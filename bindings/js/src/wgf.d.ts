@@ -20,11 +20,19 @@ export declare function matchesHost(): boolean;
  * Open the window and run, calling `init` once, `tick` at the tick rate (wgf_loop.h),
  * `frame` every frame, and `shutdown` after the last; any may be null. False when the
  * host is another major or minor version than the binding (reported on the console), or C
- * refuses (a run already going). On the web it returns at once and the browser runs
+ * refuses (a run already going). On the web, and under node, it returns at once and the browser or node runs
  * the frames. A throw out of a callback is logged and ends the run.
  */
 export declare function wgf_app_run(init: (() => void) | null, tick: (() => void) | null,
                                     frame: (() => void) | null, shutdown: (() => void) | null): boolean;
+
+/**
+ * Start a run whose frames the application steps (wgf_app_step), in a headless host alone, with the
+ * same callbacks as wgf_app_run. False when the host is another major or minor version than the
+ * binding (reported on the console), or C refuses (a run already going, or a host with a window).
+ */
+export declare function wgf_app_start(init: (() => void) | null, tick: (() => void) | null,
+                                      frame: (() => void) | null, shutdown: (() => void) | null): boolean;
 
 /**
  * A behavior: the application's code on an actor. Extend it, and register the class by name:

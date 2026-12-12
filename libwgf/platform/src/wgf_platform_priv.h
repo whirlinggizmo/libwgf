@@ -28,9 +28,17 @@ typedef struct wgf_platform_priv_desc_t {
     bool msaa; /* request 4 samples a pixel */
 } wgf_platform_priv_desc_t;
 
-/* Open the window and run: returns once the application has quit (desktop,
- * headless), or at once with the browser running frames (web). */
+/* Open the window and run: returns once the application has quit (desktop, headless natively),
+ * or at once, the browser (web) or node (headless web) running the frames. */
 void wgf_platform_priv_run(const wgf_platform_priv_desc_t *desc);
+
+/* The frames stepped by the caller, where the platform doesn't own its loop (headless): start
+ * opens the run and calls init; step runs a frame, and, once a quit is requested, calls shutdown
+ * and returns false; stop calls shutdown at once. Where a window system owns the loop (sokol_app,
+ * natively, on the web, and on Android), start refuses, and step and stop don't do anything. */
+bool wgf_platform_priv_start(const wgf_platform_priv_desc_t *desc);
+bool wgf_platform_priv_step(void);
+void wgf_platform_priv_stop(void);
 void wgf_platform_priv_request_quit(void);
 
 int wgf_platform_priv_get_framebuffer_width(void);

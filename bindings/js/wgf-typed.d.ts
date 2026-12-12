@@ -10758,15 +10758,56 @@ export declare const App: {
      * reflects what changed since the previous frame.
      *
      * Make this the last call in main. Put everything after the application's start in init, and
-     * everything before its end in shutdown. On the desktop it returns when the application has
-     * quit, but on the web it returns at once and the browser runs the frames.
+     * everything before its end in shutdown. On the desktop, and headless natively, it returns when
+     * the application has quit. On the web it returns at once and the browser runs the frames; in a
+     * headless web build under node, node runs them, so what node delivers (a request's response, a
+     * WebSocket's message) arrives between frames.
      *
      * Returns false, without doing anything, if the application is already running.
      *
-     * This is the one public call that accepts callbacks, since the window system owns the
-     * loop.
+     * It and App.start are the public calls that accept callbacks, since the loop is the window
+     * system's, or the application's own.
      */
     readonly run: (init: (() => void) | null, tick: (() => void) | null, frame: (() => void) | null, shutdown: (() => void) | null) => boolean;
+    /**
+     * Runs the application a frame at a time, its frames stepped by the caller: for a loop of the
+     * application's own, such as a test's or a server's. Only in a headless build: where a window
+     * system owns the loop (the desktop, the web, Android), App.run is the call.
+     *
+     * - App.start opens the run as App.run does, and calls init, then returns.
+     * - App.step runs one frame, as App.run runs each, and waits to the display's rate, 60 a
+     *   second, unless an autopilot flies the run. It returns true while the run goes on. Once the
+     *   application has quit (App.quit), it calls shutdown and returns false.
+     * - App.stop ends the run at once, calling shutdown.
+     *
+     *     App.start(init, tick, frame, shutdown, NULL);
+     *     while (App.step()) {
+     *     }
+     *
+     * Natively a run whose autopilot failed ends the process with exit status 1 as it ends, as
+     * App.run's does.
+     *
+     * App.start returns false, without doing anything, if the application is already running, or
+     * in a build with a window. App.step and App.stop return false, without doing anything,
+     * without a run started by App.start, and inside the run's own callbacks.
+     */
+    readonly start: (init: (() => void) | null, tick: (() => void) | null, frame: (() => void) | null, shutdown: (() => void) | null) => boolean;
+    /**
+     * Runs the application a frame at a time, its frames stepped by the caller: for a loop of the
+     * application's own, such as a test's or a server's. Only in a headless build: where a window
+     * system owns the loop (the desktop, the web, Android), App.run is the call.
+     *
+     * See start for the rest.
+     */
+    readonly step: () => boolean;
+    /**
+     * Runs the application a frame at a time, its frames stepped by the caller: for a loop of the
+     * application's own, such as a test's or a server's. Only in a headless build: where a window
+     * system owns the loop (the desktop, the web, Android), App.run is the call.
+     *
+     * See start for the rest.
+     */
+    readonly stop: () => boolean;
     /**
      * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
      * App.run, as a build that is tested or checked does.
@@ -10968,8 +11009,8 @@ export declare const App: {
      */
     readonly canQuit: () => boolean;
     /**
-     * Returns whether the application is running: from App.run starting it until shutdown
-     * finishes.
+     * Returns whether the application is running: from App.run or App.start starting it
+     * until shutdown finishes.
      */
     readonly isRunning: () => boolean;
     /**

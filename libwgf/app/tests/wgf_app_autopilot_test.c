@@ -18,7 +18,7 @@
 #include "wgf_rng.h"
 #include "wgf_touch.h"
 
-/* Autopilot runs, headless, through wgf_app_run as an application runs: an autopilot's inputs
+/* Autopilot runs, headless, stepped as an application runs (wgf_app_step): an autopilot's inputs
  * reach the application's ticks at their frames, its expectations pass and fail as the
  * probes report, its time is a display frame a frame, its seed is the random numbers',
  * its end quits; a dump queries each part for its state; and an autopilot that can't be read
@@ -105,7 +105,9 @@ static void run_autopilot(const char *text, run_t *run)
 {
     write_autopilot(text);
     memset(run, 0, sizeof(*run));
-    wgf_app_run(on_init, on_tick, on_frame, NULL, run);
+    wgf_app_start(on_init, on_tick, on_frame, NULL, run);
+    while (wgf_app_step()) {
+    }
 }
 
 static const char *passing =

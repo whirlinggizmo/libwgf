@@ -107,6 +107,22 @@ void wgf_platform_priv_request_quit(void)
     sapp_request_quit();
 }
 
+/* sokol_app owns the loop: the frames are its window system's to run, never the caller's. */
+bool wgf_platform_priv_start(const wgf_platform_priv_desc_t *desc)
+{
+    (void)desc;
+    return false;
+}
+
+bool wgf_platform_priv_step(void)
+{
+    return false;
+}
+
+void wgf_platform_priv_stop(void)
+{
+}
+
 int wgf_platform_priv_get_framebuffer_width(void)
 {
     return sapp_width();

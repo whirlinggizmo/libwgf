@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8c39f0e5f21bbf16" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "a3d3d89f5c14f356" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -166,7 +166,7 @@ function bytesOut(pointer, size) {
     return pointer === 0 || size <= 0 ? new Uint8Array(0) : host["HEAPU8"].slice(pointer, pointer + size);
 }
 
-// The JS binding's run: wgf_app_run for JS, the one call that accepts callbacks. Written by
+// The JS binding's run: wgf_app_run and wgf_app_start for JS, the calls that accept callbacks. Written by
 // hand; tools/gen_binding.py places it in wgf.js after the runtime, so it is never loaded
 // on its own.
 //
@@ -225,14 +225,9 @@ export function matchesHost() {
     return false;
 }
 
-/**
- * Open the window and run, calling `init` once, `tick` at the tick rate (wgf_loop.h),
- * `frame` every frame, and `shutdown` after the last; any may be null. False when the
- * host is another major or minor version than the binding (reported on the console), or C
- * refuses (a run already going). On the web it returns at once and the browser runs
- * the frames. C's `user` pointer doesn't have a use in JS, where a closure carries its state.
- */
-export function wgf_app_run(init, tick, frame, shutdown) {
+/** The handlers set, and the trampolines entered once; what a run and a start share. False when the
+ * host is another version than the binding (reported on the console). */
+function prepare(init, tick, frame, shutdown) {
     handlers[0] = init || null;
     handlers[1] = tick || null;
     handlers[2] = frame || null;
@@ -249,7 +244,34 @@ export function wgf_app_run(init, tick, frame, shutdown) {
     // export leaves the call out (`wgf export`), so its host doesn't retain anything for one
     if (typeof host["_wgf_scene_file_enable_reload"] === "function") host["_wgf_scene_file_enable_reload"]();
     else if (typeof host["_wgf_asset_enable_reload"] === "function") host["_wgf_asset_enable_reload"]();
+    return true;
+}
+
+/**
+ * Open the window and run, calling `init` once, `tick` at the tick rate (wgf_loop.h),
+ * `frame` every frame, and `shutdown` after the last; any may be null. False when the
+ * host is another major or minor version than the binding (reported on the console), or C
+ * refuses (a run already going). On the web, and under node, it returns at once and the browser or node runs
+ * the frames. C's `user` pointer doesn't have a use in JS, where a closure carries its state.
+ */
+export function wgf_app_run(init, tick, frame, shutdown) {
+    if (!prepare(init, tick, frame, shutdown)) return false;
     return host["_wgf_app_run"](trampolines[0], trampolines[1], trampolines[2], trampolines[3], 0) !== 0;
+}
+
+/**
+ * Start a run whose frames the application steps (wgf_app_step), in a headless host alone, with
+ * the same callbacks as wgf_app_run. False when the host is another version than the binding, or C
+ * refuses (a run already going, or a host with a window).
+ */
+export function wgf_app_start(init, tick, frame, shutdown) {
+    // a refused start leaves the run going with its own handlers, where a later run's replace them
+    const kept = handlers.slice(), keptFault = faulted;
+    if (!prepare(init, tick, frame, shutdown)) return false;
+    if (host["_wgf_app_start"](trampolines[0], trampolines[1], trampolines[2], trampolines[3], 0) !== 0) return true;
+    kept.forEach((handler, which) => { handlers[which] = handler; });
+    faulted = keptFault;
+    return false;
 }
 
 // wgf: behaviors
@@ -23785,6 +23807,32 @@ export function wgf_element_is_enabled(element) {
     return value !== 0;
 }
 
+// wgf: call wgf_app_step
+/**
+ * Runs the application a frame at a time, its frames stepped by the caller: for a loop of the
+ * application's own, such as a test's or a server's. Only in a headless build: where a window
+ * system owns the loop (the desktop, the web, Android), wgf_app_run is the call.
+ *
+ * See wgf_app_start for the rest.
+ */
+export function wgf_app_step() {
+    const value = host["_wgf_app_step"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_app_stop
+/**
+ * Runs the application a frame at a time, its frames stepped by the caller: for a loop of the
+ * application's own, such as a test's or a server's. Only in a headless build: where a window
+ * system owns the loop (the desktop, the web, Android), wgf_app_run is the call.
+ *
+ * See wgf_app_start for the rest.
+ */
+export function wgf_app_stop() {
+    const value = host["_wgf_app_stop"]();
+    return value !== 0;
+}
+
 // wgf: call wgf_app_enable_autopilot
 /**
  * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
@@ -24116,8 +24164,8 @@ export function wgf_app_can_quit() {
 
 // wgf: call wgf_app_is_running
 /**
- * Returns whether the application is running: from wgf_app_run starting it until shutdown
- * finishes.
+ * Returns whether the application is running: from wgf_app_run or wgf_app_start starting it
+ * until shutdown finishes.
  */
 export function wgf_app_is_running() {
     const value = host["_wgf_app_is_running"]();

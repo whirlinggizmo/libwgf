@@ -82,7 +82,9 @@ int main(void)
     /* a desktop's window, taller than wide: made for landscape, never held wrong */
     on_desktop = true;
     wgf_window_set_size(600, 800);
-    wgf_app_run(on_init, on_tick, on_frame, NULL, NULL);
+    wgf_app_start(on_init, on_tick, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     expect(desktop_turned == 0 && ticks >= 4, "a tall desktop window is never held wrong: its ticks run");
     on_desktop = false;
     ticks = frames = changes = 0;
@@ -116,7 +118,9 @@ int main(void)
     setenv("LIBWGF_AUTOPILOT", autopilot_path, 1);
 #endif
     wgf_window_set_size(800, 600);
-    wgf_app_run(on_init, on_tick, on_frame, NULL, NULL);
+    wgf_app_start(on_init, on_tick, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     expect(wgf_app_priv_autopilot_has_passed() && wgf_app_priv_autopilot_get_failures() == 0, "the autopilot passes");
     /* the veil (2), the phone's four sides (2 each), and its speaker (2): 12 */
     expect(triangles_turned - triangles_upright >= 12.0,

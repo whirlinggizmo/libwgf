@@ -90,6 +90,7 @@ let pauseScene = null;
 let spawned = false;
 let tasks = [];
 let fetched = null; // an HTTP request, in a browser
+let refused = null; // a WebSocket to a port that refuses it: CLOSED between frames, under node as in a browser
 let ensure = null;
 let group = null;
 let ping = null;
@@ -133,6 +134,8 @@ export function run(host, assets) {
 // ---- init: everything that doesn't require a frame ------------------------------------------
 
 function init() {
+    expect(!App.start(null, null, null, null) && !App.step() && !App.stop(),
+        "a stepped run refused while a run goes on, and its step and stop without one");
     // the optional parts, each off until its enable: refused before it (an emitter here), enabled after
     expect(!App.isEmittersEnabled() && Emitter2d.create() === null, "an emitter before emitters are enabled: refused");
     expect(!App.isArcade2dEnabled() && App.enableArcade2d() && App.isArcade2dEnabled(), "arcade2d enabled");
@@ -1601,6 +1604,7 @@ function frame() {
     }
     if (frames >= 30 && spawned && step > 3 && menuDone && !reported
         && (fetched === null || fetched.getStatus() !== HttpTaskStatus.PENDING)
+        && (refused.getStatus() !== WebsocketStatus.CONNECTING || frames >= 600)
         && Resource.getStatus(robot.getMesh()) !== ResourceStatus.PENDING
         && Resource.getStatus(gems) !== ResourceStatus.PENDING && Resource.getStatus(island) !== ResourceStatus.PENDING
         && Resource.getStatus(pixelFont) !== ResourceStatus.PENDING && Resource.getStatus(picture) !== ResourceStatus.PENDING) {
@@ -1836,6 +1840,7 @@ function network() {
         && task.getData().length === 0 && task.destroy() && !task.isAlive(), "an HTTP request, destroyed");
     if (typeof document !== "undefined") // in a browser: this file, from the page's own host (finish checks it)
         fetched = Http.request("GET", new URL("feature.js", document.baseURI).href, "X-Test: 1", null);
+    refused = Websocket.create("ws://127.0.0.1:9/");
     const connecting = Websocket.create("ws://127.0.0.1:1/");
     expect(connecting.getStatus() === WebsocketStatus.CONNECTING && connecting.destroy(), "a WebSocket, destroyed");
     const socket = Websocket.from(9 << 26 | 1); // one that was never created
@@ -1909,6 +1914,8 @@ function skinning() {
 
 function finish() {
     reported = true;
+    expect(refused.getStatus() === WebsocketStatus.CLOSED && refused.getCloseCode() === 1006 && refused.destroy(),
+        "a WebSocket refused, CLOSED with 1006 while the run goes on");
     if (fetched !== null)
         expect(fetched.getStatus() === HttpTaskStatus.DONE && fetched.getResponseCode() === 200
             && fetched.getHeaders().toLowerCase().includes("content-length: ") && fetched.getError() === ""

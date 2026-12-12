@@ -176,14 +176,18 @@ int main(void)
     set("LIBWGF_AUTOPILOT_RECORD", recording_path);
     remove(recording_path);
     memset(&played, 0, sizeof(played));
-    wgf_app_run(NULL, on_tick, quit_at_twelve, NULL, &played);
+    wgf_app_start(NULL, on_tick, quit_at_twelve, NULL, &played);
+    while (wgf_app_step()) {
+    }
     f = fopen(recording_path, "rb");
     expect(f == NULL, "an application that doesn't install the recorder doesn't record anything");
     if (f != NULL) fclose(f);
 
     wgf_app_priv_record_install();
     memset(&played, 0, sizeof(played));
-    wgf_app_run(NULL, on_tick, played_frame, NULL, &played);
+    wgf_app_start(NULL, on_tick, played_frame, NULL, &played);
+    while (wgf_app_step()) {
+    }
     f = fopen(recording_path, "rb");
     n = f != NULL ? fread(text, 1, sizeof(text) - 1, f) : 0;
     if (f != NULL) fclose(f);
@@ -196,7 +200,9 @@ int main(void)
     set("LIBWGF_AUTOPILOT_RECORD", NULL);
     set("LIBWGF_AUTOPILOT", recording_path);
     memset(&flown, 0, sizeof(flown));
-    wgf_app_run(NULL, on_tick, on_frame, NULL, &flown);
+    wgf_app_start(NULL, on_tick, on_frame, NULL, &flown);
+    while (wgf_app_step()) {
+    }
     expect(wgf_app_priv_autopilot_has_passed() && flown.frames == played.frames && flown.presses == 1 &&
                flown.ticks == played.ticks && flown.typed == 'Q' && played.typed == 'Q',
            "flown: the same frames, ticks, presses, and typing as were played");
@@ -211,7 +217,9 @@ int main(void)
         set("LIBWGF_AUTOPILOT_RECORD", recording_path);
         load_frames = 6;
         memset(&played_run, 0, sizeof(played_run));
-        wgf_app_run(loading_init, loading_tick, loading_played, NULL, &played_run);
+        wgf_app_start(loading_init, loading_tick, loading_played, NULL, &played_run);
+        while (wgf_app_step()) {
+        }
         f = fopen(recording_path, "rb");
         n = f != NULL ? fread(text, 1, sizeof(text) - 1, f) : 0;
         if (f != NULL) fclose(f);
@@ -225,7 +233,9 @@ int main(void)
         set("LIBWGF_AUTOPILOT", recording_path);
         load_frames = 15; /* a slower load */
         memset(&flown_run, 0, sizeof(flown_run));
-        wgf_app_run(loading_init, loading_tick, loading_flown, NULL, &flown_run);
+        wgf_app_start(loading_init, loading_tick, loading_flown, NULL, &flown_run);
+        while (wgf_app_step()) {
+        }
         expect(wgf_app_priv_autopilot_has_passed() && played_run.held_after > 0 &&
                    flown_run.held_after == played_run.held_after,
                "flown with a slower load: held as long after it as it was played");

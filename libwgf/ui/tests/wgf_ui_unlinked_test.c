@@ -33,6 +33,8 @@ static void on_frame(void *user)
 int main(void)
 {
     wgf_window_set_size(320, 240);
-    wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
+    wgf_app_start(NULL, NULL, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     return frames >= 3 ? 0 : 1;
 }

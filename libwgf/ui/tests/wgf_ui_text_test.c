@@ -336,7 +336,9 @@ int main(void)
 {
     expect(!wgf_ui_set_invalid(true) && !wgf_ui_is_invalid(), "outside a begun UI: refused");
     wgf_window_set_size(800, 800);
-    wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
+    wgf_app_start(NULL, NULL, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     expect(frame_number >= 45, "every frame ran");
     return failures == 0 ? 0 : 1;
 }

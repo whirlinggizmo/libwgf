@@ -388,7 +388,9 @@ static void on_init(void *user)
 int main(void)
 {
     wgf_window_set_size(800, 800);
-    wgf_app_run(on_init, NULL, on_frame, NULL, NULL);
+    wgf_app_start(on_init, NULL, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     expect(frame_number >= 44, "every frame ran");
     return failures == 0 ? 0 : 1;
 }

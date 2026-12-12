@@ -54,7 +54,9 @@ static void on_frame(void *user)
 int main(void)
 {
     wgf_window_set_size(64, 64);
-    expect(wgf_app_run(NULL, NULL, on_frame, NULL, NULL), "runs");
+    expect(wgf_app_start(NULL, NULL, on_frame, NULL, NULL), "runs");
+    while (wgf_app_step()) {
+    }
     expect(frame == 6, "every frame ran");
     if (failures == 0) printf("wgf_app_pads_test: passed\n");
     return failures == 0 ? 0 : 1;

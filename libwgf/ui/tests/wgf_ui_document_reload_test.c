@@ -236,7 +236,9 @@ static void on_frame(void *user)
 int main(void)
 {
     wgf_window_set_size(800, 600);
-    wgf_app_run(on_init, NULL, on_frame, NULL, NULL);
+    wgf_app_start(on_init, NULL, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     expect(step == 10, "every step ran");
     printf("wgf_ui_document_reload_test: %s\n", failures == 0 ? "PASS" : "FAIL");
     return failures == 0 ? 0 : 1;

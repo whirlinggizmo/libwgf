@@ -114,7 +114,9 @@ static void on_frame(void *user)
 int main(void)
 {
     wgf_window_set_size(800, 800);
-    wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
+    wgf_app_start(NULL, NULL, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     expect(frame_number >= 17, "every frame ran");
     printf("wgf_ui_text_view_test: %s\n", failures == 0 ? "PASS" : "FAIL");
     return failures == 0 ? 0 : 1;

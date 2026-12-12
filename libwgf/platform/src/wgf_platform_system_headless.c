@@ -3,6 +3,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <emscripten/eventloop.h>
+#endif
+
 #include "wgf_core_os_priv.h"
 #include "wgf_time.h"
 
@@ -11,6 +16,10 @@
  * display would show them, so code that runs on time runs as it would in a window.
  * The window's settings are stored and read back; there isn't anything to show them on.
  * Events come only from tests (wgf_platform_priv_headless_push_event).
+ *
+ * Its frames are stepped (wgf_platform_priv_start, _step, _stop): by the application itself
+ * (wgf_app_step), or by its run. Natively the run steps them in a loop until the quit. Under node
+ * (a headless web build) the run returns at once and node runs them, as a browser runs a page's.
  *
  * LIBWGF_HEADLESS_FRAMES=<n> in the environment quits after n frames, so an application
  * built headless can be run for a while and checked (tools/run_smoke.py). */
@@ -30,8 +39,16 @@ static bool paced = true;
 static sapp_event events[MAX_EVENTS];
 static int event_count;
 
-void wgf_platform_priv_run(const wgf_platform_priv_desc_t *run_desc)
+static long max_frames; /* LIBWGF_HEADLESS_FRAMES's, 0 for none */
+static long frames;
+static double last;
+static bool running; /* started and not yet shut down */
+static bool pumped;  /* node's event loop runs the frames, and waits between them (run) */
+
+bool wgf_platform_priv_start(const wgf_platform_priv_desc_t *run_desc)
 {
+    const char *frames_env = getenv("LIBWGF_HEADLESS_FRAMES");
+    if (running) return false;
     desc = *run_desc;
     quit = false;
     fullscreen = false;
@@ -40,29 +57,84 @@ void wgf_platform_priv_run(const wgf_platform_priv_desc_t *run_desc)
     position_x = position_y = 0;
     frame_duration = 1.0 / 60.0;
     event_count = 0;
-    const char *frames_env = getenv("LIBWGF_HEADLESS_FRAMES");
-    const long max_frames = frames_env != NULL ? strtol(frames_env, NULL, 10) : 0;
-    long frames = 0;
-    double last;
+    max_frames = frames_env != NULL ? strtol(frames_env, NULL, 10) : 0;
+    frames = 0;
+    running = true;
     desc.init(); /* starts core, and its clock */
     last = wgf_time_get_seconds();
-    while (!quit) {
-        const double start = wgf_time_get_seconds();
-        int i;
-        /* the queue as it is now: events pushed while delivering wait a frame */
-        const int count = event_count;
-        sapp_event delivering[MAX_EVENTS];
-        memcpy(delivering, events, sizeof(sapp_event) * (size_t)count);
-        event_count = 0;
-        for (i = 0; i < count; i++) desc.event(&delivering[i]);
-        desc.frame();
-        if (max_frames > 0 && ++frames >= max_frames) quit = true;
-        /* as a display would: no faster than its rate */
-        if (paced) wgf_core_priv_os_sleep(DISPLAY_FRAME - (wgf_time_get_seconds() - start));
-        frame_duration = wgf_time_get_seconds() - last;
-        last = wgf_time_get_seconds();
-    }
+    return true;
+}
+
+/* A frame: the events queued before it, the frame, and, paced, a wait to the display's rate. */
+static void run_frame(void)
+{
+    const double start = wgf_time_get_seconds();
+    /* the queue as it is now: events pushed while delivering wait a frame */
+    const int count = event_count;
+    sapp_event delivering[MAX_EVENTS];
+    memcpy(delivering, events, sizeof(sapp_event) * (size_t)count);
+    event_count = 0;
+    for (int i = 0; i < count; i++) desc.event(&delivering[i]);
+    desc.frame();
+    if (max_frames > 0 && ++frames >= max_frames) quit = true;
+    /* as a display would: no faster than its rate; under node's own frames its event loop waits */
+    if (paced && !pumped) wgf_core_priv_os_sleep(DISPLAY_FRAME - (wgf_time_get_seconds() - start));
+    frame_duration = wgf_time_get_seconds() - last;
+    last = wgf_time_get_seconds();
+}
+
+void wgf_platform_priv_stop(void)
+{
+    if (!running) return;
+    running = false;
     desc.shutdown();
+}
+
+bool wgf_platform_priv_step(void)
+{
+    if (!running) return false;
+    if (!quit) run_frame();
+    if (!quit) return true;
+    wgf_platform_priv_stop();
+    return false;
+}
+
+#ifdef __EMSCRIPTEN__
+/* Under node the frames are node's to run, as a browser's are its own: each is a turn of its event
+ * loop, so what node has to deliver (a fetch's response, a WebSocket's message) arrives between
+ * them. Paced, the next frame is due a display's frame after this one began; unpaced (an
+ * autopilot's run), at once, by setImmediate, without setTimeout's floor of a millisecond. */
+static void node_frame(void)
+{
+    const double start = wgf_time_get_seconds();
+    if (!wgf_platform_priv_step()) {
+        pumped = false;
+        emscripten_cancel_main_loop();
+        emscripten_runtime_keepalive_pop();
+        return;
+    }
+    if (paced) {
+        const double wait = DISPLAY_FRAME - (wgf_time_get_seconds() - start);
+        emscripten_set_main_loop_timing(EM_TIMING_SETTIMEOUT, wait > 0.0 ? (int)(wait * 1000.0) : 0);
+    } else {
+        emscripten_set_main_loop_timing(EM_TIMING_SETIMMEDIATE, 0);
+    }
+}
+#endif
+
+void wgf_platform_priv_run(const wgf_platform_priv_desc_t *run_desc)
+{
+    if (!wgf_platform_priv_start(run_desc)) return;
+#ifdef __EMSCRIPTEN__
+    pumped = true;
+    emscripten_runtime_keepalive_push();
+    emscripten_set_main_loop(node_frame, 0, false);
+    emscripten_set_main_loop_timing(paced ? EM_TIMING_SETTIMEOUT : EM_TIMING_SETIMMEDIATE,
+                                    paced ? (int)(DISPLAY_FRAME * 1000.0) : 0);
+#else
+    while (wgf_platform_priv_step()) {
+    }
+#endif
 }
 
 bool wgf_platform_priv_headless_push_event(const sapp_event *event)

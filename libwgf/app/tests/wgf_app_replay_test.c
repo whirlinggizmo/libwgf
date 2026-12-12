@@ -13,7 +13,7 @@
 #include "wgf_replay.h"
 #include "wgf_touch.h"
 
-/* Replays, headless, through wgf_app_run as an application runs: a run played by events as a
+/* Replays, headless, stepped as an application runs (wgf_app_step): a run played by events as a
  * window delivers them, recorded by the application, then played back in another run, the input
  * calls reading the same thing frame by frame; real input held back while a replay plays,
  * and noticed; pause and resume; the end; and what is refused: malformed text, playing
@@ -276,7 +276,9 @@ int main(void)
            "nothing to pause, resume, stop, or read before anything plays or records");
 
     memset(&played, 0, sizeof(played));
-    wgf_app_run(played_init, NULL, played_frame, NULL, &played);
+    wgf_app_start(played_init, NULL, played_frame, NULL, &played);
+    while (wgf_app_step()) {
+    }
     wgf_platform_priv_gamepad_set_test_pad(1, NULL); /* the real pad gone: the replay's alone */
     expect(recorded_frames == STOP_AT + 1 && strstr(recording, "wgf-autopilot 1\n") == recording &&
                strstr(recording, "\nat 3 key down space\n") != NULL && strstr(recording, "\nat 4 text Q\n") != NULL &&
@@ -288,7 +290,9 @@ int main(void)
 
     memset(&replayed, 0, sizeof(replayed));
     replayed.real_press_frame = replayed.complete_frame = -1;
-    wgf_app_run(replayed_init, NULL, replayed_frame, NULL, &replayed);
+    wgf_app_start(replayed_init, NULL, replayed_frame, NULL, &replayed);
+    while (wgf_app_step()) {
+    }
     for (i = 0; i < recorded_frames; i++) {
         if (memcmp(&played.seen[i], &replayed.seen[i], sizeof(seen_t)) != 0) {
             printf("frame %d differs: space %d/%d typed %d/%d mouse %g,%g/%g,%g touches %d/%d pad %d/%d\n", i,
@@ -316,7 +320,9 @@ int main(void)
 
     memset(&paused, 0, sizeof(paused));
     paused.complete_frame = -1;
-    wgf_app_run(paused_init, NULL, paused_frame, NULL, &paused);
+    wgf_app_start(paused_init, NULL, paused_frame, NULL, &paused);
+    while (wgf_app_step()) {
+    }
     expect(paused.down_while_paused == 4 && paused.frame_while_paused == 4, "paused: its frame and its keys held");
     expect(paused.complete_frame == 6 + 4, "resumed: complete four frames later than it would have been");
     return failures == 0 ? 0 : 1;

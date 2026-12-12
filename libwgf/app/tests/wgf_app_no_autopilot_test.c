@@ -47,7 +47,9 @@ int main(int argc, char **argv)
     expect(!wgf_app_is_autopilot_enabled(), "no runner unless enabled");
     wgf_window_set_size(64, 64);
     wgf_app_priv_set_exit_on_autopilot_failure(exits);
-    wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
+    wgf_app_start(NULL, NULL, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     if (exits) {
         /* reached only when the process wasn't ended: 0, which ctest (WILL_FAIL) reports as failing */
         printf("FAIL: with --exit, the refused autopilot didn't end the process with status 1\n");

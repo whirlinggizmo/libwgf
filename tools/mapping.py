@@ -10,6 +10,7 @@ from pathlib import Path
 # (bindings/js/src/) still reaches each from C exactly once.
 SKIPPED = {
     'wgf_app_run': 'the runtime: the binding\'s run installs its trampolines once (callbacks are C function pointers)',
+    'wgf_app_start': 'the runtime: the binding\'s start shares the run\'s trampolines (callbacks are C function pointers)',
 }
 
 VECTORS = {'wgf_vec2_t': ('Vec2', 2), 'wgf_vec3_t': ('Vec3', 3), 'wgf_vec4_t': ('Vec4', 4)}

@@ -47,6 +47,8 @@ static void tick(void *user)
 int main(void)
 {
     wgf_window_set_size(320, 240);
-    wgf_app_run(init, tick, NULL, NULL, NULL);
+    wgf_app_start(init, tick, NULL, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     return ticks >= 10 && enabled == 0 ? 0 : 1;
 }

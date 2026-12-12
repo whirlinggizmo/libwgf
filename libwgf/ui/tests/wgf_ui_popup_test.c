@@ -316,7 +316,9 @@ static void on_frame(void *user)
 int main(void)
 {
     wgf_window_set_size(800, 800);
-    wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
+    wgf_app_start(NULL, NULL, on_frame, NULL, NULL);
+    while (wgf_app_step()) {
+    }
     expect(frame_number >= 36, "every frame ran");
     expect(!wgf_ui_tooltip("x") && wgf_ui_dropdown("d", "a", 0) == 0 && !wgf_ui_begin_modal("m") &&
                !wgf_ui_is_modal_cancelled(),

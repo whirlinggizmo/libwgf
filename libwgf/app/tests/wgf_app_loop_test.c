@@ -241,7 +241,9 @@ int main(void)
            "the readout's style set");
     expect(!wgf_debug_set_fps_style(0, 8, 8, 0, 0) && wgf_debug_get_fps_size() == 14 && !wgf_debug_is_fps_visible(),
            "a size of 0 refused; the style doesn't show it");
-    expect(wgf_app_run(on_init, on_tick, on_frame, on_shutdown, &run), "runs");
+    expect(wgf_app_start(on_init, on_tick, on_frame, on_shutdown, &run), "runs");
+    while (wgf_app_step()) {
+    }
     expect(wgf_debug_is_fps_visible(), "the readout shown, and a run with it drawn every frame clean");
     wgf_debug_set_fps_visible(false);
     expect(!wgf_debug_is_fps_visible(), "and hidden");
@@ -283,14 +285,18 @@ int main(void)
     run.ticks_in_order = run.frames_in_frame = run.frame_sizes_ok = run.overlay_after = run.no_readout = 1;
     wgf_app_priv_set_overlay(count_overlay);
     wgf_loop_set_target_fps(0);
-    expect(wgf_app_run(on_init, NULL, on_frame, NULL, &run), "runs with an overlay");
+    expect(wgf_app_start(on_init, NULL, on_frame, NULL, &run), "runs with an overlay");
+    while (wgf_app_step()) {
+    }
     expect(run.overlays == run.frames && run.overlay_after, "the overlay drawn each frame, after its callback");
     wgf_app_priv_set_overlay(NULL);
 
     wgf_loop_set_target_fps(0);
     wgf_loop_set_tick_rate(60);
     wgf_loop_set_time_scale(1.0f);
-    expect(wgf_app_run(NULL, pause_tick, pause_frame, NULL, NULL), "runs, suspended a while");
+    expect(wgf_app_start(NULL, pause_tick, pause_frame, NULL, NULL), "runs, suspended a while");
+    while (wgf_app_step()) {
+    }
     expect(ticks_while_paused == 0 && pause_ticks > 0,
            "suspended: the application's tick not called; before and after, ticked");
     expect(suspended_seen && !suspended_after && !wgf_loop_is_suspended(), "suspended, and not once resumed");
@@ -301,8 +307,10 @@ int main(void)
 
     expect(!wgf_loop_is_tick_while_suspended(), "the tick callback isn't called while suspended, by default");
     wgf_loop_set_tick_while_suspended(true);
-    expect(wgf_app_run(NULL, asked_tick, asked_frame, NULL, NULL) && wgf_loop_is_tick_while_suspended(),
-           "runs, asked to tick while suspended");
+    expect(wgf_app_start(NULL, asked_tick, asked_frame, NULL, NULL), "runs, asked to tick while suspended");
+    while (wgf_app_step()) {
+    }
+    expect(wgf_loop_is_tick_while_suspended(), "and still asked to");
     expect(ticks_suspended_now >= 3 && asked_ticks > ticks_suspended_now && !wgf_loop_is_suspended_now(),
            "asked: ticked while suspended, wgf_loop_is_suspended_now true in those ticks alone");
     wgf_loop_set_tick_while_suspended(false);

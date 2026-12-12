@@ -2644,6 +2644,12 @@ export const Action = Object.freeze({
 export const App = Object.freeze({
     // wgf: member run call calls wgf_app_run
     run: raw.wgf_app_run,
+    // wgf: member start call calls wgf_app_start
+    start: raw.wgf_app_start,
+    // wgf: member step call calls wgf_app_step
+    step: raw.wgf_app_step,
+    // wgf: member stop call calls wgf_app_stop
+    stop: raw.wgf_app_stop,
     // wgf: member enableAutopilot call calls wgf_app_enable_autopilot
     enableAutopilot: raw.wgf_app_enable_autopilot,
     // wgf: member isAutopilotEnabled call calls wgf_app_is_autopilot_enabled

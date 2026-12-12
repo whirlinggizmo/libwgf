@@ -25,11 +25,19 @@ export declare function matchesHost(): boolean;
  * Open the window and run, calling `init` once, `tick` at the tick rate (wgf_loop.h),
  * `frame` every frame, and `shutdown` after the last; any may be null. False when the
  * host is another major or minor version than the binding (reported on the console), or C
- * refuses (a run already going). On the web it returns at once and the browser runs
+ * refuses (a run already going). On the web, and under node, it returns at once and the browser or node runs
  * the frames. A throw out of a callback is logged and ends the run.
  */
 export declare function wgf_app_run(init: (() => void) | null, tick: (() => void) | null,
                                     frame: (() => void) | null, shutdown: (() => void) | null): boolean;
+
+/**
+ * Start a run whose frames the application steps (wgf_app_step), in a headless host alone, with the
+ * same callbacks as wgf_app_run. False when the host is another major or minor version than the
+ * binding (reported on the console), or C refuses (a run already going, or a host with a window).
+ */
+export declare function wgf_app_start(init: (() => void) | null, tick: (() => void) | null,
+                                      frame: (() => void) | null, shutdown: (() => void) | null): boolean;
 
 /**
  * A behavior: the application's code on an actor. Extend it, and register the class by name:
@@ -16532,6 +16540,24 @@ export declare function wgf_element_set_enabled(element: wgf_element_t | 0, enab
 export declare function wgf_element_is_enabled(element: wgf_element_t | 0): boolean;
 
 /**
+ * Runs the application a frame at a time, its frames stepped by the caller: for a loop of the
+ * application's own, such as a test's or a server's. Only in a headless build: where a window
+ * system owns the loop (the desktop, the web, Android), wgf_app_run is the call.
+ *
+ * See wgf_app_start for the rest.
+ */
+export declare function wgf_app_step(): boolean;
+
+/**
+ * Runs the application a frame at a time, its frames stepped by the caller: for a loop of the
+ * application's own, such as a test's or a server's. Only in a headless build: where a window
+ * system owns the loop (the desktop, the web, Android), wgf_app_run is the call.
+ *
+ * See wgf_app_start for the rest.
+ */
+export declare function wgf_app_stop(): boolean;
+
+/**
  * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
  * wgf_app_run, as a build that is tested or checked does.
  *
@@ -16758,8 +16784,8 @@ export declare function wgf_app_quit(): void;
 export declare function wgf_app_can_quit(): boolean;
 
 /**
- * Returns whether the application is running: from wgf_app_run starting it until shutdown
- * finishes.
+ * Returns whether the application is running: from wgf_app_run or wgf_app_start starting it
+ * until shutdown finishes.
  */
 export declare function wgf_app_is_running(): boolean;
 

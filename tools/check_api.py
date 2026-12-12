@@ -75,6 +75,7 @@ GETTERS_EXEMPT = {
 # may also accept the `void *user` passed back to them. A decision, not a backlog.
 CALLBACKS_ALLOWED = {
     'wgf_app_run': ('wgf_app_callback_t', 'sokol_app owns the frame loop: on the web the browser runs it'),
+    'wgf_app_start': ('wgf_app_callback_t', 'a headless run stepped by the application (wgf_app_step) calls them'),
 }
 
 # Setters that accept several values, and the one getter per value each pairs with.

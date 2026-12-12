@@ -60,6 +60,8 @@ static struct {
     bool autopilot_failed; /* this run's autopilot was provided and failed, or refused */
     bool keep_process;     /* a test's: a failed autopilot doesn't end the process */
     long frames;           /* frames run since init */
+    bool stepped;          /* started by wgf_app_start: its frames are the application's to step */
+    bool stepping;         /* inside wgf_app_step: its callbacks may not step or stop the run */
 } app = {.tick_rate = DEFAULT_TICK_RATE, .time_scale = 1.0f};
 
 /* An autopilot passed to a build without the runner: reported, and the run ends, rather than a
@@ -303,11 +305,11 @@ static void on_shutdown(void)
     app.running = false;
 }
 
-bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callback_t frame,
-                 wgf_app_callback_t shutdown, void *user)
+/* The run opened: its callbacks stored, and the platform's description of it. */
+static wgf_platform_priv_desc_t begin(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callback_t frame,
+                                      wgf_app_callback_t shutdown, void *user)
 {
     wgf_platform_priv_desc_t desc = {0};
-    if (app.running) return false;
     app.running = true;
     app.autopilot_failed = false;
     app.init = init;
@@ -320,12 +322,62 @@ bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callb
     desc.event = on_event;
     desc.shutdown = on_shutdown;
     wgf_platform_priv_window_describe(&desc);
-    wgf_platform_priv_run(&desc);
+    return desc;
+}
+
+/* Natively the run has ended here, and its status states the autopilot's result; on the web the
+ * run returns at once, and its result is the log's. */
+static void ended(void)
+{
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-    /* natively the run has ended here, and its status states the autopilot's result; on the web
-       the run returns at once, and its result is the log's */
     if (app.autopilot_failed && !app.keep_process) exit(1);
 #endif
+}
+
+bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callback_t frame,
+                 wgf_app_callback_t shutdown, void *user)
+{
+    wgf_platform_priv_desc_t desc;
+    if (app.running) return false;
+    desc = begin(init, tick, frame, shutdown, user);
+    wgf_platform_priv_run(&desc);
+    ended();
+    return true;
+}
+
+bool wgf_app_start(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callback_t frame,
+                   wgf_app_callback_t shutdown, void *user)
+{
+    wgf_platform_priv_desc_t desc;
+    if (app.running) return false;
+    desc = begin(init, tick, frame, shutdown, user);
+    if (!wgf_platform_priv_start(&desc)) {
+        app.running = false;
+        return false;
+    }
+    app.stepped = true;
+    return true;
+}
+
+bool wgf_app_step(void)
+{
+    bool on;
+    if (!app.running || !app.stepped || app.stepping) return false;
+    app.stepping = true;
+    on = wgf_platform_priv_step();
+    app.stepping = false;
+    if (on) return true;
+    app.stepped = false;
+    ended();
+    return false;
+}
+
+bool wgf_app_stop(void)
+{
+    if (!app.running || !app.stepped || app.stepping) return false;
+    wgf_platform_priv_stop();
+    app.stepped = false;
+    ended();
     return true;
 }
 

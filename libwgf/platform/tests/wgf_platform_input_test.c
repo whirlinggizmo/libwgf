@@ -201,7 +201,9 @@ int main(void)
 {
     int frame = 0;
     wgf_window_set_size(64, 64);
-    expect(wgf_app_run(NULL, NULL, on_frame, NULL, &frame), "runs");
+    expect(wgf_app_start(NULL, NULL, on_frame, NULL, &frame), "runs");
+    while (wgf_app_step()) {
+    }
     expect(frame == 9, "every frame ran");
     tick_edges();
     return failures == 0 ? 0 : 1;
