@@ -5,6 +5,7 @@
 import { pathToFileURL } from "node:url";
 import { join, relative, resolve } from "node:path";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:net";
 import { counting } from "./reach.js";
 import { run } from "./feature.js";
 
@@ -21,4 +22,10 @@ const copy = (from, to) => {
     }
 };
 copy(resolve(assets), "/assets");
+// a host that ends every connection at once, for the WebSocket the test expects to fail: its own, so the
+// failure doesn't depend on the machine's network (a port that may not refuse, a lookup that may hang)
+const refusing = createServer((socket) => socket.destroy());
+await new Promise((ready) => refusing.listen(0, "127.0.0.1", ready));
+refusing.unref();
+globalThis.wgfFeatureRefusing = `ws://127.0.0.1:${refusing.address().port}/`;
 run(counting(host), "../assets");
