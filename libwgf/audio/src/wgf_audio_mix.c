@@ -614,8 +614,15 @@ static void copy_voice(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, vo
         } else {
             heard = voice_ptr->volume * gain * snapshot->master * wgf_audio_priv_bus_heard(voice_ptr->bus);
         }
-        job->gain_l = heard * (pan > 0.0f ? 1.0f - pan : 1.0f);
-        job->gain_r = heard * (pan < 0.0f ? 1.0f + pan : 1.0f);
+        if (job->pushed != NULL ? voice_ptr->pushed_channels == 1 : job->channels == 1) {
+            /* mono: equal power, as the web's StereoPannerNode, so it is as loud wherever it is */
+            const float angle = (pan + 1.0f) * 0.78539816f;
+            job->gain_l = pan >= 1.0f ? 0.0f : heard * cosf(angle);
+            job->gain_r = pan <= -1.0f ? 0.0f : heard * sinf(angle);
+        } else { /* stereo: a balance, the far side turned down */
+            job->gain_l = heard * (pan > 0.0f ? 1.0f - pan : 1.0f);
+            job->gain_r = heard * (pan < 0.0f ? 1.0f + pan : 1.0f);
+        }
     }
     job->loop = voice_ptr->loop;
     voice_ptr->busy = true;

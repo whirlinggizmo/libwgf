@@ -14,6 +14,8 @@
  * out, bus and voice volume heard, pause, stop, audio paused, its position, and what is
  * refused. */
 
+#define CENTER 0.70710678f /* a mono voice at pan 0, on each side: equal power */
+
 static int failures;
 
 static void expect(int ok, const char *what)
@@ -132,7 +134,7 @@ static void resampling(void)
         pull(4096, 44100);
         for (int i = 0; i < 4096; i++) {
             const int n = block * 4096 + i;
-            const float want = 0.5f * sinf(2.0f * 3.14159265f * 441.0f * (float)n / 44100.0f);
+            const float want = 0.5f * sinf(2.0f * 3.14159265f * 441.0f * (float)n / 44100.0f) * CENTER;
             if (fabsf(out[i * 2] - want) > worst) worst = fabsf(out[i * 2] - want);
             if (out[i * 2] != out[i * 2 + 1]) worst = 1.0f; /* mono: both sides alike */
         }
@@ -154,7 +156,7 @@ static void resampling(void)
     {
         float worst2 = 0.0f;
         for (int n = 0; n < 4096; n++) {
-            const float want = 0.5f * sinf(2.0f * 3.14159265f * 441.0f * (float)n / 22050.0f);
+            const float want = 0.5f * sinf(2.0f * 3.14159265f * 441.0f * (float)n / 22050.0f) * CENTER;
             if (fabsf(out[n * 2] - want) > worst2) worst2 = fabsf(out[n * 2] - want);
         }
         expect(worst2 < 1e-5f, "an octave up: the pushed samples themselves");
@@ -176,7 +178,7 @@ static void stereo_mono_and_int16(void)
     push_constant(mono, 1, 64, 0.3f, 0.0f);
     wgf_voice_play(mono);
     pull(64, 48000);
-    expect(near(out[0], 0.3f, 1e-6f) && near(out[1], 0.3f, 1e-6f), "mono: heard on both sides");
+    expect(near(out[0], 0.3f * CENTER, 1e-6f) && near(out[1], 0.3f * CENTER, 1e-6f), "mono: heard on both sides");
     wgf_voice_stop(mono);
 
     expect(wgf_voice_push_int16(stereo, ints, 8) == 4 && wgf_voice_push_int16(stereo, ints, 3) == 0,
@@ -200,14 +202,14 @@ static void underruns(void)
            "played with nothing pushed yet: silent, PLAYING, not an underrun");
     push_constant(voice, 1, 100, 0.4f, 0.0f);
     pull(256, 44100);
-    expect(near(out[99 * 2], 0.4f, 1e-6f) && silent(100, 156) && wgf_voice_get_underruns(voice) == 1,
+    expect(near(out[99 * 2], 0.4f * CENTER, 1e-6f) && silent(100, 156) && wgf_voice_get_underruns(voice) == 1,
            "100 frames for 256: played, then silence, one underrun");
     pull(256, 44100);
     expect(wgf_voice_get_underruns(voice) == 1 && wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING,
            "still empty: the same gap, not another; still PLAYING");
     push_constant(voice, 1, 10, 0.4f, 0.0f);
     pull(256, 44100);
-    expect(wgf_voice_get_underruns(voice) == 2 && near(out[0], 0.4f, 1e-6f), "more, and out again: a second");
+    expect(wgf_voice_get_underruns(voice) == 2 && near(out[0], 0.4f * CENTER, 1e-6f), "more, and out again: a second");
     push_constant(voice, 1, 512, 0.4f, 0.0f);
     pull(256, 44100);
     expect(wgf_voice_get_underruns(voice) == 2 && !silent(0, 256), "enough: none");
@@ -225,10 +227,11 @@ static void heard_and_paused(void)
     push_constant(voice, 1, 8192, 0.8f, 0.0f);
     wgf_voice_play(voice);
     pull(16, 44100);
-    expect(near(out[0], 0.8f, 1e-6f), "heard as pushed");
-    expect(wgf_voice_set_volume(voice, 0.5f) && (pull(16, 44100), near(out[0], 0.4f, 1e-6f)), "its volume heard");
+    expect(near(out[0], 0.8f * CENTER, 1e-6f), "heard as pushed");
+    expect(wgf_voice_set_volume(voice, 0.5f) && (pull(16, 44100), near(out[0], 0.4f * CENTER, 1e-6f)),
+           "its volume heard");
     expect(wgf_voice_set_bus(voice, bus) && wgf_bus_set_volume(bus, 0.5f) &&
-               (pull(16, 44100), near(out[0], 0.2f, 1e-6f)),
+               (pull(16, 44100), near(out[0], 0.2f * CENTER, 1e-6f)),
            "its bus's volume heard");
     wgf_bus_set_muted(wgf_bus_get_master(), true);
     pull(16, 44100);
@@ -241,7 +244,7 @@ static void heard_and_paused(void)
         const int queued = wgf_voice_get_queued(voice);
         expect(wgf_voice_pause(voice) && (pull(256, 44100), silent(0, 256)) && wgf_voice_get_queued(voice) == queued,
                "paused: silent, nothing taken");
-        expect(wgf_voice_resume(voice) && (pull(16, 44100), near(out[0], 0.2f, 1e-6f)) &&
+        expect(wgf_voice_resume(voice) && (pull(16, 44100), near(out[0], 0.2f * CENTER, 1e-6f)) &&
                    wgf_voice_get_queued(voice) == queued - 16,
                "resumed: on from where it was");
         wgf_audio_set_paused(true);
@@ -258,7 +261,8 @@ static void heard_and_paused(void)
                near(wgf_voice_get_playback_position(voice), 0.0f, 0.0f),
            "stopped: emptied, silent, at 0");
     push_constant(voice, 1, 32, 0.8f, 0.0f);
-    expect(wgf_voice_play(voice) && (pull(16, 44100), near(out[0], 0.2f, 1e-6f)), "pushed while STOPPED, then played");
+    expect(wgf_voice_play(voice) && (pull(16, 44100), near(out[0], 0.2f * CENTER, 1e-6f)),
+           "pushed while STOPPED, then played");
     wgf_voice_destroy(voice);
     wgf_bus_destroy(bus);
 }

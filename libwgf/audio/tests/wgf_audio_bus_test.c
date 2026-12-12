@@ -20,6 +20,8 @@
  * its voices and buses to its parent, a voice's bus and a sound's plays' bus, and what is
  * refused. */
 
+#define CENTER 0.70710678f /* a mono sound at pan 0, on each side: equal power */
+
 static int failures;
 
 static void expect(int ok, const char *what)
@@ -55,12 +57,13 @@ static int make_wav(unsigned char *wav)
     return 44 + data;
 }
 
-/* What the mixer produces now, on the left, from what is playing. */
+/* What the mixer produces now, on the left, from what is playing, as the sound's own level: a mono
+ * sound at pan 0 is 0.707 of it on each side. */
 static float level(void)
 {
     static float out[64 * 2];
     wgf_audio_priv_mix(out, 64, 44100);
-    return out[0];
+    return out[0] / CENTER;
 }
 
 int main(void)
@@ -172,10 +175,11 @@ int main(void)
                "the listener, its facing normalized; straight up refused");
         wgf_voice_set_place(placed, 0, 0, -1);
         wgf_audio_priv_mix(out, 64, 44100);
-        expect(near(out[0], 0.5f) && near(out[1], 0.5f), "in front, within its near: as it is, centered");
+        expect(near(out[0], 0.5f * CENTER) && near(out[1], 0.5f * CENTER),
+               "in front, within its near: as it is, centered");
         wgf_voice_set_place(placed, 0, 0, -6);
         wgf_audio_priv_mix(out, 64, 44100);
-        expect(near(out[0], 0.25f), "halfway out: half as loud");
+        expect(near(out[0], 0.25f * CENTER), "halfway out: half as loud");
         wgf_voice_set_place(placed, 0, 0, -20);
         wgf_audio_priv_mix(out, 64, 44100);
         expect(out[0] == 0.0f && out[1] == 0.0f, "past its far: silent");

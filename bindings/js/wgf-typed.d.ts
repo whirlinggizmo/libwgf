@@ -6630,18 +6630,19 @@ export declare class Voice extends Handle {
      */
     getPitch(): number;
     /**
-     * Sets or gets the voice's pan, its balance, clamped to [-1, 1] (default: 0).
+     * Sets or gets the voice's pan, clamped to [-1, 1] (default: 0).
      *
      * - -1 plays the left only.
-     * - 0 plays both.
      * - 1 plays the right only.
-     * - Between, the other side fades.
+     * - A mono sound is panned at equal power: at 0 each side plays it at 0.707 (3 dB down), so it is
+     *   as loud wherever it is.
+     * - A stereo sound is balanced: at 0 both sides play as recorded; between, the other side fades.
      *
      * Returns false for a non-finite pan.
      */
     setPan(pan: number): boolean;
     /**
-     * Sets or gets the voice's pan, its balance, clamped to [-1, 1] (default: 0).
+     * Sets or gets the voice's pan, clamped to [-1, 1] (default: 0).
      *
      * See setPan for the rest.
      */

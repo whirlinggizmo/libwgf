@@ -14,15 +14,16 @@
 
 /* Effects in a browser (tools/run_in_browser.py, which allows a page to play sound without an
  * input), played by Web Audio: what reaches the master gain read by an AnalyserNode the test
- * adds after it. A constant is heard as it is through a bus with an effect disabled (at the browser's pan law), at its
- * bus's volume, taken away by a high pass, let through by a low pass; each bus has its nodes and
+ * adds after it. A constant is heard as it is through a bus with an effect disabled (at equal
+ * power, as a mono sound at pan 0 is), at its bus's volume, taken away by a high pass, let through
+ * by a low pass; each bus has its nodes and
  * its effects between them; a delay's and a reverb's nodes are made (the reverb's AudioWorklet
  * once its module has loaded); and an effect destroyed leaves its bus's chain. */
 
 static int failures, frames, stage;
 static wgf_handle_t task, sound, voice;
 static wgf_effect_t filter, delay, reverb;
-static double due, base; /* the level as it is: the browser's own pan law (a mono sound at -3 dB) */
+static double due, base; /* the level as it is: a mono sound at pan 0, at equal power (-3 dB) */
 static unsigned char wav[44 + 44100 * 2];
 
 static void expect(int ok, const char *what)

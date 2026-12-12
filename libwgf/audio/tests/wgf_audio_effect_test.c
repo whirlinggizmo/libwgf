@@ -21,6 +21,7 @@
  * destroyed; and a bus's effects destroyed with it. */
 
 #define RATE 44100
+#define CENTER 0.70710678f /* a mono sound at pan 0, on each side: equal power */
 
 static int failures;
 
@@ -62,7 +63,7 @@ static float level_after(int settle)
 {
     static float out[RATE * 2];
     wgf_audio_priv_mix(out, settle + 64, RATE);
-    return out[(settle + 63) * 2];
+    return out[(settle + 63) * 2] / CENTER; /* the sound's own level: a mono sound at pan 0 is 0.707 of it */
 }
 
 /* An impulse of 1, pushed on `bus`, and `frames` frames mixed into `out`. */
@@ -189,12 +190,12 @@ int main(void)
     wgf_effect_set_feedback(delay, 0.5f);
     wgf_effect_set_mix(delay, 1.0f);
     impulse(effects, out, 2000);
-    expect(fabsf(out[0]) < 1e-6f && near(out[441 * 2], 1.0f, 1e-4f) && near(out[882 * 2], 0.5f, 1e-4f) &&
-               near(out[1323 * 2 + 1], 0.25f, 1e-4f) && fabsf(out[600 * 2]) < 1e-6f,
+    expect(fabsf(out[0]) < 1e-6f && near(out[441 * 2], CENTER, 1e-4f) && near(out[882 * 2], 0.5f * CENTER, 1e-4f) &&
+               near(out[1323 * 2 + 1], 0.25f * CENTER, 1e-4f) && fabsf(out[600 * 2]) < 1e-6f,
            "a delay's echoes: 10 ms apart, each half the one before");
     wgf_effect_set_mix(delay, 0.0f);
     impulse(effects, out, 1000);
-    expect(near(out[0], 1.0f, 1e-4f) && fabsf(out[441 * 2]) < 1e-6f, "a mix of 0: the sound alone");
+    expect(near(out[0], CENTER, 1e-4f) && fabsf(out[441 * 2]) < 1e-6f, "a mix of 0: the sound alone");
     wgf_effect_destroy(delay);
 
     reverb = wgf_effect_create_reverb(effects);

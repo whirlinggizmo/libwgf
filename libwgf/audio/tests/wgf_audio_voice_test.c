@@ -20,6 +20,8 @@
 
 #include "wgf_audio_voice_checks.c"
 
+#define CENTER 0.70710678f /* a mono sound at pan 0, on each side: equal power */
+
 static float mixed[STEP_FRAMES * 2];
 
 static void advance(double seconds)
@@ -37,7 +39,8 @@ static void settle(void)
     wgf_core_priv_part_update(0.0f);
 }
 
-/* The mixed samples: the sound's own, at its rate, at volume 1 and pan 0 on both sides,
+/* The mixed samples: the sound's own, at its rate, at volume 1 and pan 0 on both sides (mono: at
+ * equal power, each side 0.707 of it),
  * then panned right, the left fades. */
 static void check_samples(void)
 {
@@ -47,7 +50,7 @@ static void check_samples(void)
     wgf_voice_play(v);
     wgf_audio_priv_mix(out, 64, 44100);
     for (int i = 0; i < 64; i++) {
-        const float want = (float)((i % 400) * 80 - 16000) / 32768.0f;
+        const float want = (float)((i % 400) * 80 - 16000) / 32768.0f * CENTER;
         exact = exact && fabsf(out[i * 2] - want) < 1e-4f && fabsf(out[i * 2 + 1] - want) < 1e-4f;
     }
     expect(exact, "at its own rate, the sound's own samples, on both sides");
@@ -74,7 +77,7 @@ static void check_from_samples(void)
     wgf_voice_play(v);
     wgf_audio_priv_mix(out, 64, 44100);
     for (int i = 0; i < 64; i++) {
-        const float want = (float)i / 400.0f;
+        const float want = (float)i / 400.0f * CENTER;
         exact = exact && fabsf(out[i * 2] - want) < 1e-6f && fabsf(out[i * 2 + 1] - want) < 1e-6f;
     }
     expect(exact, "played: the samples given, on both sides");

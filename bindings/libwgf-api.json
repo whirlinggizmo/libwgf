@@ -33501,7 +33501,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/audio/include/wgf_voice.h",
-   "doc": "Sets or gets the voice's pan, its balance, clamped to [-1, 1] (default: 0).\n\n- -1 plays the left only.\n- 0 plays both.\n- 1 plays the right only.\n- Between, the other side fades.\n\nReturns false for a non-finite pan."
+   "doc": "Sets or gets the voice's pan, clamped to [-1, 1] (default: 0).\n\n- -1 plays the left only.\n- 1 plays the right only.\n- A mono sound is panned at equal power: at 0 each side plays it at 0.707 (3 dB down), so it is\n  as loud wherever it is.\n- A stereo sound is balanced: at 0 both sides play as recorded; between, the other side fades.\n\nReturns false for a non-finite pan."
   },
   {
    "name": "wgf_voice_get_pan",
