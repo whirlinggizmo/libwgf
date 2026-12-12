@@ -7783,8 +7783,14 @@ export function wgf_material_is_double_sided(material) {
 
 // wgf: call wgf_material_set_int
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
+ * - A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and
+ *   occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,
+ *   metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each
+ *   with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The
+ *   material's description, at the top of wgf_material.h, gives each one's default and meaning.
+ * - A custom material's are its shader's.
  * - set_int refuses a texture coordinate set other than 0 or 1.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
  *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
@@ -7800,7 +7806,7 @@ export function wgf_material_set_int(material, name, value_) {
 
 // wgf: call wgf_material_get_int
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7813,7 +7819,7 @@ export function wgf_material_get_int(material, name) {
 
 // wgf: call wgf_material_set_float
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7826,7 +7832,7 @@ export function wgf_material_set_float(material, name, value_) {
 
 // wgf: call wgf_material_get_float
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7839,7 +7845,7 @@ export function wgf_material_get_float(material, name) {
 
 // wgf: call wgf_material_set_vec2
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7852,7 +7858,7 @@ export function wgf_material_set_vec2(material, name, x, y) {
 
 // wgf: call wgf_material_get_vec2
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7866,7 +7872,7 @@ export function wgf_material_get_vec2(material, name, into) {
 
 // wgf: call wgf_material_set_vec3
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7879,7 +7885,7 @@ export function wgf_material_set_vec3(material, name, x, y, z) {
 
 // wgf: call wgf_material_get_vec3
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7893,7 +7899,7 @@ export function wgf_material_get_vec3(material, name, into) {
 
 // wgf: call wgf_material_set_vec4
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7906,7 +7912,7 @@ export function wgf_material_set_vec4(material, name, x, y, z, w) {
 
 // wgf: call wgf_material_get_vec4
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7920,7 +7926,7 @@ export function wgf_material_get_vec4(material, name, into) {
 
 // wgf: call wgf_material_set_color
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -7933,7 +7939,7 @@ export function wgf_material_set_color(material, name, color) {
 
 // wgf: call wgf_material_get_color
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */

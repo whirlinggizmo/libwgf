@@ -14805,7 +14805,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/gfx/include/wgf_material.h",
-   "doc": "Sets or gets a parameter by name, from the table above.\n\n- set_int refuses a texture coordinate set other than 0 or 1.\n- set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.\n  Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.\n- get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A\n  vec3's alpha is 255. It returns 0 for a parameter that isn't a vec3 or vec4."
+   "doc": "Sets or gets a parameter by name.\n\n- A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and\n  occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,\n  metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each\n  with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The\n  material's description, at the top of wgf_material.h, gives each one's default and meaning.\n- A custom material's are its shader's.\n- set_int refuses a texture coordinate set other than 0 or 1.\n- set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.\n  Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.\n- get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A\n  vec3's alpha is 255. It returns 0 for a parameter that isn't a vec3 or vec4."
   },
   {
    "name": "wgf_material_get_int",

@@ -150,8 +150,14 @@ WGF_API float wgf_material_get_alpha_cutoff(wgf_material_t material);
 WGF_API bool wgf_material_set_double_sided(wgf_material_t material, bool double_sided);
 WGF_API bool wgf_material_is_double_sided(wgf_material_t material);
 
-/* Sets or gets a parameter by name, from the table above.
+/* Sets or gets a parameter by name.
  *
+ * - A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and
+ *   occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,
+ *   metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each
+ *   with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The
+ *   material's description, at the top of wgf_material.h, gives each one's default and meaning.
+ * - A custom material's are its shader's.
  * - set_int refuses a texture coordinate set other than 0 or 1.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
  *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.

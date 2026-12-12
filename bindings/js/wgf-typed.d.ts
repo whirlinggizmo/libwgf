@@ -3873,8 +3873,14 @@ export declare class Material extends Handle {
      */
     isDoubleSided(): boolean;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
+     * - A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and
+     *   occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,
+     *   metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each
+     *   with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The
+     *   material's description, at the top of Material, gives each one's default and meaning.
+     * - A custom material's are its shader's.
      * - setInt refuses a texture coordinate set other than 0 or 1.
      * - setColor accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
      *   Its alpha is stored unchanged. getVec3 and getVec4 read the linear values.
@@ -3883,70 +3889,70 @@ export declare class Material extends Handle {
      */
     setInt(name: string | null, value_: number): boolean;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     getInt(name: string | null): number;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     setFloat(name: string | null, value_: number): boolean;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     getFloat(name: string | null): number;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     setVec2(name: string | null, x: number, y: number): boolean;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     getVec2<T extends number[] | Float32Array | Float64Array>(name: string | null, into: T): T;
     getVec2(name: string | null, into?: Vec2 | null): Vec2;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     setVec3(name: string | null, x: number, y: number, z: number): boolean;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     getVec3<T extends number[] | Float32Array | Float64Array>(name: string | null, into: T): T;
     getVec3(name: string | null, into?: Vec3 | null): Vec3;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     setVec4(name: string | null, x: number, y: number, z: number, w: number): boolean;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     getVec4<T extends number[] | Float32Array | Float64Array>(name: string | null, into: T): T;
     getVec4(name: string | null, into?: Vec4 | null): Vec4;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */
     setColor(name: string | null, color: Color): boolean;
     /**
-     * Sets or gets a parameter by name, from the table above.
+     * Sets or gets a parameter by name.
      *
      * See setInt for the rest.
      */

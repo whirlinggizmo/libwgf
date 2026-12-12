@@ -5553,8 +5553,14 @@ export declare function wgf_material_set_double_sided(material: wgf_material_t |
 export declare function wgf_material_is_double_sided(material: wgf_material_t | 0): boolean;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
+ * - A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and
+ *   occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,
+ *   metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each
+ *   with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The
+ *   material's description, at the top of wgf_material.h, gives each one's default and meaning.
+ * - A custom material's are its shader's.
  * - set_int refuses a texture coordinate set other than 0 or 1.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
  *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
@@ -5564,35 +5570,35 @@ export declare function wgf_material_is_double_sided(material: wgf_material_t | 
 export declare function wgf_material_set_int(material: wgf_material_t | 0, name: string | null, value_: number): boolean;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_get_int(material: wgf_material_t | 0, name: string | null): number;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_set_float(material: wgf_material_t | 0, name: string | null, value_: number): boolean;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_get_float(material: wgf_material_t | 0, name: string | null): number;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_set_vec2(material: wgf_material_t | 0, name: string | null, x: number, y: number): boolean;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -5600,14 +5606,14 @@ export declare function wgf_material_get_vec2<T extends number[] | Float32Array 
 export declare function wgf_material_get_vec2(material: wgf_material_t | 0, name: string | null, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_set_vec3(material: wgf_material_t | 0, name: string | null, x: number, y: number, z: number): boolean;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -5615,14 +5621,14 @@ export declare function wgf_material_get_vec3<T extends number[] | Float32Array 
 export declare function wgf_material_get_vec3(material: wgf_material_t | 0, name: string | null, into?: wgf_vec3_t | null): wgf_vec3_t;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_set_vec4(material: wgf_material_t | 0, name: string | null, x: number, y: number, z: number, w: number): boolean;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
@@ -5630,14 +5636,14 @@ export declare function wgf_material_get_vec4<T extends number[] | Float32Array 
 export declare function wgf_material_get_vec4(material: wgf_material_t | 0, name: string | null, into?: wgf_vec4_t | null): wgf_vec4_t;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_set_color(material: wgf_material_t | 0, name: string | null, color: wgf_color_t): boolean;
 
 /**
- * Sets or gets a parameter by name, from the table above.
+ * Sets or gets a parameter by name.
  *
  * See wgf_material_set_int for the rest.
  */
