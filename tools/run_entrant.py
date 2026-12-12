@@ -65,7 +65,11 @@ at once, one a session, beside other builds, never during a quiet turn, so its w
 with a run made alone (Rob's choice, 2026-12-11). Where quiet-turn isn't installed, or the caller
 holds the machine's turn already, it runs at once. An entrant stopped at its deadline leaves no
 result of its own: result.json is then made from its session's transcript (~/.claude/projects),
-its assistant messages and its tokens, without a cost or a count of turns.
+its assistant messages and its tokens, without a cost or a count of turns. After every run its
+transcript's totals also go to transcript.json, as claude's result.json can hold its last turn alone.
+An entrant has only Bash, Read, Write, Edit, Glob, and Grep (--tools; Rob's, 2026-12-11): before,
+those were only allowed, and others that ask nothing (Monitor, a task in the background, a to-do
+list) could be used too.
 
 --command runs a shell command in the entrant's environment in place of claude, to check
 the harness, without waiting for a turn. Linux only (bubblewrap, Xvfb). Standard library only.
@@ -96,6 +100,7 @@ HOME = Path('dist')  # the worktree's staged libwgf, its WGF_HOME
 # what the wgf tool builds a JS game against: headless, the debug page's, and an export's
 GAME_VARIANTS = ('wasm32-debug-headless', 'wasm32-debug', 'wasm32-release')
 NATIVE_OUT = HOME / 'lib' / 'linux-x64' / 'debug'  # what a C entrant builds against
+TOOLS = 'Bash,Read,Write,Edit,Glob,Grep'  # the only tools an entrant has (--tools), each allowed
 FREE_GB = 20  # the disk an entrant's run requires free: its builds
 
 
@@ -511,34 +516,48 @@ def run_web(entrant, args, helix):
                  lambda claude_json: web_sandbox(entrant, helix, claude_json))
 
 
-def from_transcript(entrant, hours):
-    """result.json for an entrant stopped at its deadline, which wrote none: its assistant messages
-    and its tokens, summed from its session's transcript (num_turns isn't: claude's counts more than
-    its messages, 64 to 54 in libwgf-beef's beef.001, so it is left null), the newest under ~/.claude/projects for its
-    directory (Claude Code names that directory for the path, each character but a letter or a
-    digit a hyphen). Its cost isn't worked out: no price is kept here."""
+def transcript_totals(entrant):
+    """The entrant's whole session, summed from its transcript, the newest under ~/.claude/projects
+    for its directory (Claude Code names that directory for the path, each character but a letter
+    or a digit a hyphen): its assistant messages (a message written in several entries, a content
+    block each, counted once), its tokens, and its first and last entries' times. claude's own
+    result.json can hold less: a session woken again after its answer (a Monitor's) reports that
+    turn alone (libwgf-beef's beef.002: 1 turn of 62 tokens, where the session had 87 messages)."""
     import json
     import re
     folder = Path.home() / '.claude' / 'projects' / re.sub(r'[^A-Za-z0-9]', '-', str(entrant))
     transcripts = sorted(folder.glob('*.jsonl'), key=lambda p: p.stat().st_mtime) if folder.is_dir() else []
     usage = {'input_tokens': 0, 'output_tokens': 0, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0}
-    seen = set()  # a message written in several entries, a content block each, is counted once
+    seen, times = set(), []
     if transcripts:
         for line in transcripts[-1].read_text(encoding='utf-8', errors='replace').splitlines():
             try:
                 entry = json.loads(line)
             except ValueError:
                 continue
-            message = entry.get('message') if isinstance(entry, dict) else None
+            if not isinstance(entry, dict):
+                continue
+            if entry.get('timestamp'):
+                times.append(entry['timestamp'])
+            message = entry.get('message')
             if entry.get('type') != 'assistant' or not isinstance(message, dict) or message.get('id') in seen:
                 continue
             seen.add(message.get('id'))
             for key in usage:
                 usage[key] += int((message.get('usage') or {}).get(key) or 0)
-    turns = len(seen)
+    return {'transcript': str(transcripts[-1]) if transcripts else None, 'assistant_messages': len(seen),
+            'usage': usage, 'first': min(times) if times else None, 'last': max(times) if times else None}
+
+
+def from_transcript(entrant, hours):
+    """result.json for an entrant stopped at its deadline, which wrote none: its transcript's totals.
+    num_turns is left null: claude's counts more than its messages (64 to 54 in libwgf-beef's
+    beef.001). Its cost isn't worked out: no price is kept here."""
+    import json
+    totals = transcript_totals(entrant)
     result = {'type': 'result', 'subtype': 'error_timeout', 'is_error': True, 'duration_ms': int(hours * 3600 * 1000),
-              'num_turns': None, 'assistant_messages': turns, 'usage': usage, 'total_cost_usd': None,
-              'transcript': str(transcripts[-1]) if transcripts else None,
+              'num_turns': None, 'assistant_messages': totals['assistant_messages'], 'usage': totals['usage'],
+              'total_cost_usd': None, 'transcript': totals['transcript'],
               'note': 'stopped at its deadline: made by run_entrant.py from the transcript'}
     (entrant / 'result.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
 
@@ -557,7 +576,7 @@ def start(entrant, args, make_env, make_wrap):
             log(entrant, 'start')
             brief = (entrant / 'brief.md').read_text(encoding='utf-8')
             command = ['claude', '-p', brief, '--model', args.model, '--output-format', 'json',
-                       '--allowedTools', 'Bash,Read,Write,Edit,Glob,Grep']
+                       '--tools', TOOLS, '--allowedTools', TOOLS]
             with open(entrant / 'result.json', 'w') as out, open(entrant / 'stderr.log', 'w') as err:
                 try:
                     code = subprocess.run(wrap + command, env=env, stdout=out, stderr=err, pass_fds=fds,
@@ -566,6 +585,9 @@ def start(entrant, args, make_env, make_wrap):
                     code = 'timeout'
             if code == 'timeout':  # result.json closed, empty: made from the transcript
                 from_transcript(entrant, args.hours)
+            import json
+            (entrant / 'transcript.json').write_text(json.dumps(transcript_totals(entrant), indent=2) + '\n',
+                                                     encoding='utf-8')
             log(entrant, f'end exit {code}')
             return 0
     finally:
