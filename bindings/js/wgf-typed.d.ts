@@ -7187,11 +7187,13 @@ export declare class Webtransport extends Handle {
     getStatus(): WebtransportStatus;
     /**
      * Returns why a CLOSED session closed: the code the other end closed it with (0 unless it gave
-     * one). -1 is a session that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+     * one); Net.CLOSE_LOST (NetListener) for a session that couldn't be made, or was lost. Returns 0
+     * until it is CLOSED.
      */
     getCloseCode(): number;
     /**
-     * Returns the reason with that code: the other end's, or the system's for -1. It may be "".
+     * Returns the reason with that code: the other end's, or the system's for a session lost. It may
+     * be "".
      */
     getCloseReason(): string;
     /**
@@ -7206,6 +7208,14 @@ export declare class Webtransport extends Handle {
      * (usually about 1,200). Returns 0 until it is OPEN.
      */
     getMaxDatagramSize(): number;
+    /**
+     * Returns a statistic of an OPEN session's, as a network listener's sessions have them (NetListener's
+     * NetStat): its round trip, its least and its variance (milliseconds), packets sent and lost,
+     * bytes sent and received. Natively they are MsQuic's, read as asked; on the web the browser's
+     * (WebTransport's getStats), read every half second, which a browser may not have every one of.
+     * Returns Net.STAT_NONE for one it doesn't have (yet), and for a session that isn't OPEN.
+     */
+    getStat(stat: NetStat): number;
     /**
      * Sends a message: reliable, and in order with the others. It is copied before the call returns.
      *

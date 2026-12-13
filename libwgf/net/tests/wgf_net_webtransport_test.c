@@ -151,12 +151,18 @@ int main(void)
     CHECK(client != 0 && wgf_webtransport_get_status(client) == WGF_WEBTRANSPORT_STATUS_CONNECTING);
     CHECK(!wgf_webtransport_send_message(client, (const unsigned char *)"early", 5) &&
           wgf_webtransport_get_max_datagram_size(client) == 0);
+    CHECK(wgf_webtransport_get_stat(client, WGF_NET_STAT_RTT) == WGF_NET_STAT_NONE); /* not OPEN yet */
     CHECK(wait_until(client_settled, NULL) && wgf_webtransport_get_status(client) == WGF_WEBTRANSPORT_STATUS_OPEN);
     if (wgf_webtransport_get_status(client) != WGF_WEBTRANSPORT_STATUS_OPEN) {
         printf("wgf_net_webtransport_test: FAIL (%s)\n", wgf_webtransport_get_close_reason(client));
         return 1;
     }
     CHECK(wgf_webtransport_get_max_datagram_size(client) >= 1000);
+    /* its statistics, MsQuic's: a round trip measured in its handshake, packets sent */
+    CHECK(wgf_webtransport_get_stat(client, WGF_NET_STAT_RTT) >= 0.0);
+    CHECK(wgf_webtransport_get_stat(client, WGF_NET_STAT_RTT_MIN) >= 0.0);
+    CHECK(wgf_webtransport_get_stat(client, WGF_NET_STAT_PACKETS_SENT) > 0.0);
+    CHECK(wgf_webtransport_get_stat(client, WGF_NET_STAT_BYTES_RECEIVED) > 0.0);
 
     /* messages back, in order, of each length */
     bytes = (unsigned char *)malloc(300000);

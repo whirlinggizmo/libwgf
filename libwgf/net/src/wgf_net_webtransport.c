@@ -353,6 +353,16 @@ bool wgf_webtransport_send_datagram(wgf_webtransport_t session, const unsigned c
     return wgf_net_priv_wt_send_datagram(found->wt, data, (size_t)size);
 }
 
+double wgf_webtransport_get_stat(wgf_webtransport_t session, wgf_net_stat_t stat)
+{
+    const session_t *found = session_of(session);
+    if (found == NULL || found->status != WGF_WEBTRANSPORT_STATUS_OPEN || found->wt == NULL || (int)stat < 0 ||
+        stat > WGF_NET_STAT_BYTES_RECEIVED) {
+        return WGF_NET_STAT_NONE;
+    }
+    return wgf_net_priv_wt_stat(found->wt, (int)stat);
+}
+
 int wgf_webtransport_get_max_datagram_size(wgf_webtransport_t session)
 {
     const session_t *found = session_of(session);

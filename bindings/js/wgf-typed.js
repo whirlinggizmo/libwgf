@@ -1782,6 +1782,8 @@ export class Webtransport extends Handle {
     sendDatagram(data) { return raw.wgf_webtransport_send_datagram(this.handle, data); }
     // wgf: member getMaxDatagramSize call calls wgf_webtransport_get_max_datagram_size
     getMaxDatagramSize() { return raw.wgf_webtransport_get_max_datagram_size(this.handle); }
+    // wgf: member getStat call calls wgf_webtransport_get_stat
+    getStat(stat) { return raw.wgf_webtransport_get_stat(this.handle, stat); }
     // wgf: member sendMessage call calls wgf_webtransport_send_message
     sendMessage(data) { return raw.wgf_webtransport_send_message(this.handle, data); }
     // wgf: member getDatagramCount call calls wgf_webtransport_get_datagram_count

@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "164a5d3b3c26eeb1" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "e9dddbcafd2a42eb" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -5972,7 +5972,8 @@ export function wgf_webtransport_get_status(session) {
 // wgf: call wgf_webtransport_get_close_code
 /**
  * Returns why a CLOSED session closed: the code the other end closed it with (0 unless it gave
- * one). -1 is a session that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+ * one); WGF_NET_CLOSE_LOST (wgf_net.h) for a session that couldn't be made, or was lost. Returns 0
+ * until it is CLOSED.
  */
 export function wgf_webtransport_get_close_code(session) {
     const value = host["_wgf_webtransport_get_close_code"](session);
@@ -5981,7 +5982,8 @@ export function wgf_webtransport_get_close_code(session) {
 
 // wgf: call wgf_webtransport_get_close_reason
 /**
- * Returns the reason with that code: the other end's, or the system's for -1. It may be "".
+ * Returns the reason with that code: the other end's, or the system's for a session lost. It may
+ * be "".
  */
 export function wgf_webtransport_get_close_reason(session) {
     const value = host["_wgf_webtransport_get_close_reason"](session);
@@ -6008,6 +6010,19 @@ export function wgf_webtransport_send_datagram(session, data) {
  */
 export function wgf_webtransport_get_max_datagram_size(session) {
     const value = host["_wgf_webtransport_get_max_datagram_size"](session);
+    return value;
+}
+
+// wgf: call wgf_webtransport_get_stat
+/**
+ * Returns a statistic of an OPEN session's, as a network listener's sessions have them (wgf_net.h's
+ * wgf_net_stat_t): its round trip, its least and its variance (milliseconds), packets sent and lost,
+ * bytes sent and received. Natively they are MsQuic's, read as asked; on the web the browser's
+ * (WebTransport's getStats), read every half second, which a browser may not have every one of.
+ * Returns WGF_NET_STAT_NONE for one it doesn't have (yet), and for a session that isn't OPEN.
+ */
+export function wgf_webtransport_get_stat(session, stat) {
+    const value = host["_wgf_webtransport_get_stat"](session, stat);
     return value;
 }
 

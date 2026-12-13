@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "wgf_net.h" /* wgf_net_stat_t, WGF_NET_STAT_NONE */
+
 /* WebTransport as a platform makes it: the browser's (wgf_net_webtransport_web.c), or natively
  * libwtf on MsQuic (wgf_net_webtransport_native.c), whose callbacks come on MsQuic's threads and
  * are queued under a lock until polled; none where neither is (wgf_net_webtransport_none.c).
@@ -42,6 +44,9 @@ bool wgf_net_priv_wt_send_datagram(wgf_net_priv_wt_t *wt, const unsigned char *d
 bool wgf_net_priv_wt_send_message(wgf_net_priv_wt_t *wt, const unsigned char *data, size_t size);
 /* What has happened, oldest first; NONE for nothing more. */
 wgf_net_priv_wt_event_t wgf_net_priv_wt_poll(wgf_net_priv_wt_t *wt);
+/* A statistic of an open session's, as wgf_net_stat_t names it (wgf_net.h): WGF_NET_STAT_NONE
+ * where it isn't had (yet). */
+double wgf_net_priv_wt_stat(wgf_net_priv_wt_t *wt, int stat);
 /* Closed, and let go of. */
 void wgf_net_priv_wt_release(wgf_net_priv_wt_t *wt);
 

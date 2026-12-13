@@ -67,6 +67,11 @@ EM_JS(void, wgf_net_js_wt_open, (int id, const char *url, const unsigned char *h
         entry["datagrams"] = transport.datagrams.writable.getWriter();
         happened(1, transport.datagrams.maxDatagramSize || 1200, new Uint8Array(0));
         read(transport.datagrams.readable, 2).catch(() => {});
+        if (typeof transport.getStats === "function") { /* its statistics, refreshed every half second */
+            const refresh = () => transport.getStats().then((stats) => { entry["stats"] = stats; }, () => {});
+            refresh();
+            entry["timer"] = setInterval(() => entry["closed"] ? clearInterval(entry["timer"]) : refresh(), 500);
+        }
         const incoming = transport.incomingUnidirectionalStreams.getReader();
         const first = await incoming.read();
         if (!first.done) read(first.value, 3).catch(() => {});
@@ -96,9 +101,20 @@ EM_JS(int, wgf_net_js_wt_send, (int id, int message, const unsigned char *data, 
     return 1;
 })
 
+/* A statistic, as wgf_net_stat_t names it, from its last getStats; -1 where it isn't had. */
+EM_JS(double, wgf_net_js_wt_stat, (int id, int stat), {
+    const entry = Module["wgf_webtransports"].get(id);
+    const stats = entry && entry["stats"];
+    const name = ["smoothedRtt", "minRtt", "rttVariation", "packetsSent", "packetsLost", "bytesSent",
+                  "bytesReceived"][stat];
+    const value = stats && name ? stats[name] : undefined;
+    return typeof value === "number" ? value : (typeof value === "bigint" ? Number(value) : -1);
+})
+
 EM_JS(void, wgf_net_js_wt_release, (int id), {
     const entry = Module["wgf_webtransports"].get(id);
     Module["wgf_webtransports"].delete(id);
+    if (entry && entry["timer"]) clearInterval(entry["timer"]);
     if (!entry || !entry["transport"] || entry["closed"]) return;
     entry["closed"] = true;
     try { entry["transport"].close({"closeCode": 0, "reason": ""}); } catch (e) {}
@@ -201,6 +217,11 @@ wgf_net_priv_wt_event_t wgf_net_priv_wt_poll(wgf_net_priv_wt_t *wt)
         event.max_datagram = kind == 1 ? code : 0;
         return event;
     }
+}
+
+double wgf_net_priv_wt_stat(wgf_net_priv_wt_t *wt, int stat)
+{
+    return wgf_net_js_wt_stat(wt->id, stat);
 }
 
 void wgf_net_priv_wt_release(wgf_net_priv_wt_t *wt)

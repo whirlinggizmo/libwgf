@@ -304,6 +304,17 @@ wgf_net_priv_wt_event_t wgf_net_priv_wt_poll(wgf_net_priv_wt_t *wt)
     return out;
 }
 
+double wgf_net_priv_wt_stat(wgf_net_priv_wt_t *wt, int stat)
+{
+    static const char *const keys[] = {"quic.smoothed_rtt_us", "quic.min_rtt_us", "quic.rtt_variance_us",
+                                       "quic.packets_sent",    "quic.packets_lost", "quic.bytes_sent",
+                                       "quic.bytes_received"};
+    uint64_t value = 0;
+    if (wt->session == NULL || stat < 0 || stat > 6) return WGF_NET_STAT_NONE;
+    if (wtf_session_get_stat(wt->session, keys[stat], &value) != WTF_SUCCESS) return WGF_NET_STAT_NONE;
+    return stat <= 2 ? (double)value / 1000.0 : (double)value; /* µs to milliseconds */
+}
+
 void wgf_net_priv_wt_release(wgf_net_priv_wt_t *wt)
 {
     wtf_stream_t *send;

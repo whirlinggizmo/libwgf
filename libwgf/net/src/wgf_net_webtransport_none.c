@@ -46,6 +46,13 @@ wgf_net_priv_wt_event_t wgf_net_priv_wt_poll(wgf_net_priv_wt_t *wt)
     return event;
 }
 
+double wgf_net_priv_wt_stat(wgf_net_priv_wt_t *wt, int stat)
+{
+    (void)wt;
+    (void)stat;
+    return WGF_NET_STAT_NONE;
+}
+
 void wgf_net_priv_wt_release(wgf_net_priv_wt_t *wt)
 {
     free(wt);

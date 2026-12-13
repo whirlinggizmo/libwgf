@@ -112,6 +112,7 @@ function echoStep() {
         const big = new Uint8Array(300).map((_, i) => i & 255);
         echo["wtSent"] = wt.sendMessage(new TextEncoder().encode("hi")) && wt.sendMessage(big)
             && wt.sendDatagram(new Uint8Array([9, 8, 7]));
+        echo["wtRtt"] = wt.getStat(NetStat.RTT); // the browser's getStats, refreshed every half second: the number is the browser's
     }
     while (wt && wt.popMessage()) echo["wtMessages"].push(Array.from(wt.getData()));
     while (wt && wt.popDatagram()) echo["wtDatagrams"].push(Array.from(wt.getData()));
@@ -1918,6 +1919,7 @@ function network() {
     const session = Webtransport.from(10 << 26 | 1); // one that was never created
     expect(session.getStatus() === WebtransportStatus.NONE && session.getCloseCode() === 0
         && session.getCloseReason() === "" && !session.sendDatagram(new Uint8Array(1)) && session.getMaxDatagramSize() === 0
+        && session.getStat(NetStat.RTT) === Net.STAT_NONE
         && !session.sendMessage(new Uint8Array(1)) && session.getDatagramCount() === 0 && session.getMessageCount() === 0
         && !session.popDatagram() && !session.popMessage() && session.getData().length === 0
         && session.getDataSize() === 0 && !session.destroy(), "a WebTransport session that isn't one");

@@ -5,6 +5,7 @@
 
 #include "wgf_api.h"
 #include "wgf_handle.h"
+#include "wgf_net.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -65,9 +66,11 @@ WGF_API bool wgf_webtransport_destroy(wgf_webtransport_t session);
 /* Returns the session's status as of this frame's start: NONE for a handle that isn't one. */
 WGF_API wgf_webtransport_status_t wgf_webtransport_get_status(wgf_webtransport_t session);
 /* Returns why a CLOSED session closed: the code the other end closed it with (0 unless it gave
- * one). -1 is a session that couldn't be made, or was lost. Returns 0 until it is CLOSED. */
+ * one); WGF_NET_CLOSE_LOST (wgf_net.h) for a session that couldn't be made, or was lost. Returns 0
+ * until it is CLOSED. */
 WGF_API int wgf_webtransport_get_close_code(wgf_webtransport_t session);
-/* Returns the reason with that code: the other end's, or the system's for -1. It may be "". */
+/* Returns the reason with that code: the other end's, or the system's for a session lost. It may
+ * be "". */
 WGF_API const char *wgf_webtransport_get_close_reason(wgf_webtransport_t session);
 
 /* Sends a datagram. It is copied before the call returns, and may be lost.
@@ -78,6 +81,12 @@ WGF_API bool wgf_webtransport_send_datagram(wgf_webtransport_t session, const un
 /* Returns the largest datagram the session sends, in bytes, which the network's path sets
  * (usually about 1,200). Returns 0 until it is OPEN. */
 WGF_API int wgf_webtransport_get_max_datagram_size(wgf_webtransport_t session);
+/* Returns a statistic of an OPEN session's, as a network listener's sessions have them (wgf_net.h's
+ * wgf_net_stat_t): its round trip, its least and its variance (milliseconds), packets sent and lost,
+ * bytes sent and received. Natively they are MsQuic's, read as asked; on the web the browser's
+ * (WebTransport's getStats), read every half second, which a browser may not have every one of.
+ * Returns WGF_NET_STAT_NONE for one it doesn't have (yet), and for a session that isn't OPEN. */
+WGF_API double wgf_webtransport_get_stat(wgf_webtransport_t session, wgf_net_stat_t stat);
 /* Sends a message: reliable, and in order with the others. It is copied before the call returns.
  *
  * Returns false if the session isn't OPEN, if `data` is NULL with a size, or if `size` is past
