@@ -241,7 +241,7 @@ wgf_net_priv_wt_t *wgf_net_priv_wt_open(const char *url, const uint8_t *hash)
     memset(&config, 0, sizeof(config));
     config.url = url;
     config.origin = "https://libwgf.invalid"; /* draft-02 servers require an origin; a native client has none */
-    config.draft = WTF_WEBTRANSPORT_DRAFT_AUTO;
+    config.draft = WTF_WEBTRANSPORT_DRAFT_02; /* as browsers speak; newer drafts require MsQuic patched (libwtf's) */
     config.require_unreliable = true;
     config.pinned_server_certificate_sha256 = hash;
     config.idle_timeout_ms = 30000;
