@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "5e2af4e69ae32198" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "164a5d3b3c26eeb1" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -921,6 +921,25 @@ export const WGF_HTTP_TASK_STATUS_NONE = 0;
 export const WGF_HTTP_TASK_STATUS_PENDING = 1;
 export const WGF_HTTP_TASK_STATUS_DONE = 2;
 export const WGF_HTTP_TASK_STATUS_FAILED = 3;
+
+export const WGF_NET_EVENT_NONE = 0;
+export const WGF_NET_EVENT_REQUEST = 1;
+export const WGF_NET_EVENT_OPEN = 2;
+export const WGF_NET_EVENT_MESSAGE = 3;
+export const WGF_NET_EVENT_DATAGRAM = 4;
+export const WGF_NET_EVENT_CLOSED = 5;
+
+export const WGF_NET_SESSION_NONE = 0;
+export const WGF_NET_SESSION_WEBSOCKET = 1;
+export const WGF_NET_SESSION_WEBTRANSPORT = 2;
+
+export const WGF_NET_STAT_RTT = 0;
+export const WGF_NET_STAT_RTT_MIN = 1;
+export const WGF_NET_STAT_RTT_VARIANCE = 2;
+export const WGF_NET_STAT_PACKETS_SENT = 3;
+export const WGF_NET_STAT_PACKETS_LOST = 4;
+export const WGF_NET_STAT_BYTES_SENT = 5;
+export const WGF_NET_STAT_BYTES_RECEIVED = 6;
 
 export const WGF_WEBSOCKET_STATUS_NONE = 0;
 export const WGF_WEBSOCKET_STATUS_CONNECTING = 1;
@@ -2043,6 +2062,9 @@ export const WGF_FRAME_STAT_COST_P95 = 8;
 export const WGF_FRAME_STAT_COST_SLOWEST = 9;
 
 export const WGF_LOG_FORMAT_MAX = 2048;
+export const WGF_NET_PORT_ANY = 0;
+export const WGF_NET_CLOSE_LOST = -1;
+export const WGF_NET_STAT_NONE = -1.0;
 export const WGF_MODEL_LAYERS = 4;
 export const WGF_COLLIDER_POLYGON_MAX = 16;
 export const WGF_BODY2D_POLYGON_MAX = 8;
@@ -5479,6 +5501,287 @@ export function wgf_http_task_get_text(task) {
  */
 export function wgf_http_task_destroy(task) {
     const value = host["_wgf_http_task_destroy"](task);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_create_websocket
+/**
+ * Creates a WebSocket listener on a TCP port, on every address (WGF_NET_PORT_ANY for a free one),
+ * serving ws://. The certificate and its key, for wss://, are NULL: wss:// isn't served yet.
+ *
+ * Returns 0, logged with why, if the port can't be listened on, if a certificate is given, or on a
+ * system without a listener (the web, Android).
+ */
+export function wgf_net_listener_create_websocket(port, certificate_path, key_path) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_net_listener_create_websocket"](port, cstr(certificate_path), cstr(key_path));
+    host["stackRestore"](mark);
+    return value >>> 0;
+}
+
+// wgf: call wgf_net_listener_create_webtransport
+/**
+ * Creates a WebTransport listener on a UDP port, on every address (WGF_NET_PORT_ANY for a free one),
+ * with a certificate and its key, PEM files, which WebTransport requires. On Windows it reads them
+ * with MsQuic's OpenSSL build (msquic.dll from Microsoft.Native.Quic.MsQuic.OpenSSL, as wgf-echo
+ * runs with): the Schannel build an application ships doesn't read a PEM file.
+ *
+ * Returns 0, logged with why, if the port can't be listened on, if either file is NULL or can't be
+ * read, without MsQuic, or on a system without a listener (the web, Android).
+ */
+export function wgf_net_listener_create_webtransport(port, certificate_path, key_path) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_net_listener_create_webtransport"](port, cstr(certificate_path), cstr(key_path));
+    host["stackRestore"](mark);
+    return value >>> 0;
+}
+
+// wgf: call wgf_net_listener_destroy
+/**
+ * Closes every session and the listener, and destroys them. Returns false for a handle that isn't
+ * one.
+ */
+export function wgf_net_listener_destroy(listener) {
+    const value = host["_wgf_net_listener_destroy"](listener);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_get_port
+/**
+ * Returns the port it listens on. Returns 0 for a handle that isn't one.
+ */
+export function wgf_net_listener_get_port(listener) {
+    const value = host["_wgf_net_listener_get_port"](listener);
+    return value;
+}
+
+// wgf: call wgf_net_listener_get_kind
+/**
+ * Returns the kind of session it accepts: NONE for a handle that isn't one.
+ */
+export function wgf_net_listener_get_kind(listener) {
+    const value = host["_wgf_net_listener_get_kind"](listener);
+    return value;
+}
+
+// wgf: call wgf_net_listener_update
+/**
+ * Gathers what happened on its sessions since the last update into its events, in the order it
+ * happened. Returns false for a handle that isn't one.
+ */
+export function wgf_net_listener_update(listener) {
+    const value = host["_wgf_net_listener_update"](listener);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_pop_event
+/**
+ * Pops the next event, which the event getters then read, until the next pop.
+ *
+ * Returns false when there isn't one: the getters then read none.
+ */
+export function wgf_net_listener_pop_event(listener) {
+    const value = host["_wgf_net_listener_pop_event"](listener);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_get_event_type
+/**
+ * Returns the event popped: its type, and its session. NONE and 0 for none.
+ */
+export function wgf_net_listener_get_event_type(listener) {
+    const value = host["_wgf_net_listener_get_event_type"](listener);
+    return value;
+}
+
+// wgf: call wgf_net_listener_get_event_session
+/**
+ * Returns the event popped: its type, and its session. NONE and 0 for none.
+ */
+export function wgf_net_listener_get_event_session(listener) {
+    const value = host["_wgf_net_listener_get_event_session"](listener);
+    return value >>> 0;
+}
+
+// wgf: call wgf_net_listener_get_data
+/**
+ * Returns a MESSAGE's or DATAGRAM's bytes, and their size. They end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for another event.
+ */
+export function wgf_net_listener_get_data(listener) {
+    const value = host["_wgf_net_listener_get_data"](listener);
+    return bytesOut(value, host["_wgf_net_listener_get_data_size"](listener));
+}
+
+// wgf: call wgf_net_listener_get_data_size
+/**
+ * Returns a MESSAGE's or DATAGRAM's bytes, and their size. They end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for another event.
+ */
+export function wgf_net_listener_get_data_size(listener) {
+    const value = host["_wgf_net_listener_get_data_size"](listener);
+    return value;
+}
+
+// wgf: call wgf_net_listener_is_event_text
+/**
+ * Returns whether a MESSAGE is text: a WebSocket's text frame. False for bytes, and for
+ * WebTransport's, which are bytes.
+ */
+export function wgf_net_listener_is_event_text(listener) {
+    const value = host["_wgf_net_listener_is_event_text"](listener);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_get_event_close_code
+/**
+ * Returns how a CLOSED session ended: the code the client or the server closed it with (0 unless it
+ * gave one; WGF_NET_CLOSE_LOST for a session lost), and its reason, which may be "". 0 and "" for
+ * another event.
+ */
+export function wgf_net_listener_get_event_close_code(listener) {
+    const value = host["_wgf_net_listener_get_event_close_code"](listener);
+    return value;
+}
+
+// wgf: call wgf_net_listener_get_event_close_reason
+/**
+ * Returns how a CLOSED session ended: the code the client or the server closed it with (0 unless it
+ * gave one; WGF_NET_CLOSE_LOST for a session lost), and its reason, which may be "". 0 and "" for
+ * another event.
+ */
+export function wgf_net_listener_get_event_close_reason(listener) {
+    const value = host["_wgf_net_listener_get_event_close_reason"](listener);
+    return str(value);
+}
+
+// wgf: call wgf_net_listener_accept_session
+/**
+ * Accepts a REQUEST: its OPEN follows. Returns false for a handle that isn't a session awaiting an
+ * answer.
+ */
+export function wgf_net_listener_accept_session(listener, session) {
+    const value = host["_wgf_net_listener_accept_session"](listener, session);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_reject_session
+/**
+ * Rejects a REQUEST with an HTTP status (401 not signed in, 403 refused, 503 full; 400 to 599),
+ * which its client reads as its session failing; its CLOSED follows. A request not answered within
+ * 5 seconds is rejected with 503.
+ *
+ * Returns false for a handle that isn't a session awaiting an answer, or a status outside those.
+ */
+export function wgf_net_listener_reject_session(listener, session, status) {
+    const value = host["_wgf_net_listener_reject_session"](listener, session, status);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_get_session_kind
+/**
+ * Returns a session's kind: NONE for a handle that isn't one.
+ */
+export function wgf_net_listener_get_session_kind(listener, session) {
+    const value = host["_wgf_net_listener_get_session_kind"](listener, session);
+    return value;
+}
+
+// wgf: call wgf_net_listener_get_session_path
+/**
+ * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+ * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+ * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+ * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ */
+export function wgf_net_listener_get_session_path(listener, session) {
+    const value = host["_wgf_net_listener_get_session_path"](listener, session);
+    return str(value);
+}
+
+// wgf: call wgf_net_listener_get_session_origin
+/**
+ * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+ * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+ * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+ * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ */
+export function wgf_net_listener_get_session_origin(listener, session) {
+    const value = host["_wgf_net_listener_get_session_origin"](listener, session);
+    return str(value);
+}
+
+// wgf: call wgf_net_listener_get_session_address
+/**
+ * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+ * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+ * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+ * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ */
+export function wgf_net_listener_get_session_address(listener, session) {
+    const value = host["_wgf_net_listener_get_session_address"](listener, session);
+    return str(value);
+}
+
+// wgf: call wgf_net_listener_get_session_stat
+/**
+ * Returns a session's statistic, as of the call: WGF_NET_STAT_NONE where its kind doesn't have it,
+ * and for a handle that isn't an open session. A WebSocket's round trip is its pings'.
+ */
+export function wgf_net_listener_get_session_stat(listener, session, stat) {
+    const value = host["_wgf_net_listener_get_session_stat"](listener, session, stat);
+    return value;
+}
+
+// wgf: call wgf_net_listener_send_message
+/**
+ * Sends a session a message: reliable, and in order with the others. Text goes as a WebSocket's
+ * text frame where `text` (WebTransport sends bytes either way). It is copied before the call
+ * returns.
+ *
+ * Returns false for a handle that isn't an open session, if `data` is NULL with a size, or if
+ * `size` is past 16 MB.
+ */
+export function wgf_net_listener_send_message(listener, session, data, text) {
+    const dataPointer = bytesIn(data, 0);
+    const value = host["_wgf_net_listener_send_message"](listener, session, dataPointer, lengthOf(data), (text ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_send_datagram
+/**
+ * Sends a session a datagram, which may be lost. It is copied before the call returns.
+ *
+ * Returns false for a handle that isn't an open WebTransport session, if `data` is NULL with a
+ * size, or if `size` is past get_max_datagram_size.
+ */
+export function wgf_net_listener_send_datagram(listener, session, data) {
+    const dataPointer = bytesIn(data, 0);
+    const value = host["_wgf_net_listener_send_datagram"](listener, session, dataPointer, lengthOf(data));
+    return value !== 0;
+}
+
+// wgf: call wgf_net_listener_get_max_datagram_size
+/**
+ * Returns the largest datagram a session sends, in bytes (usually about 1,200): 0 for one that
+ * isn't an open WebTransport session.
+ */
+export function wgf_net_listener_get_max_datagram_size(listener, session) {
+    const value = host["_wgf_net_listener_get_max_datagram_size"](listener, session);
+    return value;
+}
+
+// wgf: call wgf_net_listener_close_session
+/**
+ * Closes a session with a code and a reason (NULL for ""): a WebSocket's code is 1000 or 3000 to
+ * 4999, WebTransport's any number from 0. Its CLOSED event follows.
+ *
+ * Returns false for a handle that isn't an open session, or a WebSocket code outside those.
+ */
+export function wgf_net_listener_close_session(listener, session, code, reason) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_net_listener_close_session"](listener, session, code, cstr(reason));
+    host["stackRestore"](mark);
     return value !== 0;
 }
 

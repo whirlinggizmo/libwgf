@@ -69,6 +69,7 @@ typedef enum wgf_core_priv_part_order_t {
     WGF_CORE_PRIV_PART_HTTP,      /* HTTP requests (libwgf/net/src/wgf_net_http.c) */
     WGF_CORE_PRIV_PART_WEBSOCKETS, /* WebSockets (libwgf/net/src/wgf_net_websocket.c) */
     WGF_CORE_PRIV_PART_WEBTRANSPORT, /* WebTransport sessions (libwgf/net/src/wgf_net_webtransport.c) */
+    WGF_CORE_PRIV_PART_NET_LISTENER, /* network listeners, closed at shutdown (libwgf/net/src/wgf_net.c) */
 } wgf_core_priv_part_order_t;
 
 typedef struct wgf_core_priv_part_t {

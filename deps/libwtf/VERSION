@@ -6,5 +6,6 @@ libwtf https://github.com/andrewmd5/libwtf a0787aa
 # Changed, each marked [libwgf]: src/cert.c replaced (no OpenSSL: PEM read and SHA-256 here);
 # src/wtf_version.h added (fixed); include/wtf.h's WTF_STATIC and pinned_server_certificate_sha256;
 # src/client.c copies that pin, and doesn't turn reliable reset on for draft-02; src/utils.h defines two
-# Windows codes mingw's headers don't; src/utils.c uses arc4random_buf on Android.
+# Windows codes mingw's headers don't; src/utils.c uses arc4random_buf on Android;
+# src/http3.c and include/wtf.h's wtf_connection_request_reject, a deferred request rejected with a status.
 # Its LICENSE is Apache-2.0; its README says MIT: to settle with its author.

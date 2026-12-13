@@ -30,6 +30,8 @@ export type HttpTaskHandle = raw.wgf_http_task_t;
 export type ImageHandle = raw.wgf_image_t;
 export type MaterialHandle = raw.wgf_material_t;
 export type MeshHandle = raw.wgf_mesh_t;
+export type NetListenerHandle = raw.wgf_net_listener_t;
+export type NetSessionHandle = raw.wgf_net_session_t;
 export type PrefabHandle = raw.wgf_prefab_t;
 export type RngHandle = raw.wgf_rng_t;
 export type SceneFileHandle = raw.wgf_scene_file_t;
@@ -4385,6 +4387,206 @@ export declare class Motion {
      * It is clamped to 0 or more.
      */
     getMaxSpeed(): number;
+}
+
+// type NetListener
+/**
+ * A listener and a session are objects: handles of kind "net.listener" and "net.session".
+ *
+ * A network listener: the server's side of the transport. It accepts WebSocket or WebTransport
+ * sessions, and carries their messages and datagrams; what is done with them is the server's. Its
+ * other end is a client's wgf_websocket or wgf_webtransport. A server offering both creates one
+ * listener of each kind, and polls each; their sessions and events are alike.
+ *
+ *     listener = NetListener.createWebtransport(4433, "cert.pem", "key.pem");
+ *     ...each tick:
+ *     NetListener.update(listener);
+ *     while (NetListener.popEvent(listener)) {
+ *         session = NetListener.getEventSession(listener);
+ *         switch (NetListener.getEventType(listener)) {
+ *         case NetEventType.REQUEST: ...check its path's token: accept_session or reject_session
+ *         case NetEventType.MESSAGE: ...read get_data
+ *         ...
+ *         }
+ *     }
+ *     NetListener.sendMessage(listener, session, data, size, false);
+ *
+ * - It is polled: what happens on its sessions is gathered by update, never delivered by a call
+ *   into the program. A server in another language (through its FFI: Node, Bun, Haxe) calls update
+ *   and pops the events on its own thread, each tick; nothing calls back into it.
+ * - A session is first a REQUEST, which the server accepts or rejects (by its path, its query's
+ *   token, its origin), then OPEN, then CLOSED, however it ends: every session's CLOSED is popped.
+ * - A WebSocket listener is on a TCP port, ws:// (wss://, with a certificate, isn't served yet). A
+ *   WebTransport listener is on a UDP port, and requires a certificate (PEM files), and MsQuic,
+ *   loaded as wgf_webtransport loads it. The same number serves one of each.
+ * - A session's messages are framed as Webtransport states, so a client of libwgf's, or any
+ *   that frames them so, exchanges them; a WebSocket's are its own frames, text or bytes. Its
+ *   WebSockets are pinged every 2 seconds, their round trip measured, and one that doesn't answer
+ *   for 10 is CLOSED, lost.
+ * - Native systems alone (Linux, Windows): on the web and Android, create returns 0, logged with
+ *   why. Every call is made from one thread.
+ */
+export declare class NetListener extends Handle {
+    /** The net listener's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: NetListenerHandle;
+    /** Returns the object of a net listener `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): NetListener | null;
+    /**
+     * Creates a WebSocket listener on a TCP port, on every address (Net.PORT_ANY for a free one),
+     * serving ws://. The certificate and its key, for wss://, are NULL: wss:// isn't served yet.
+     *
+     * Returns null, logged with why, if the port can't be listened on, if a certificate is given, or on a
+     * system without a listener (the web, Android).
+     */
+    static createWebsocket(port: number, certificate_path: string | null, key_path: string | null): NetListener | null;
+    /**
+     * Creates a WebTransport listener on a UDP port, on every address (Net.PORT_ANY for a free one),
+     * with a certificate and its key, PEM files, which WebTransport requires. On Windows it reads them
+     * with MsQuic's OpenSSL build (msquic.dll from Microsoft.Native.Quic.MsQuic.OpenSSL, as wgf-echo
+     * runs with): the Schannel build an application ships doesn't read a PEM file.
+     *
+     * Returns null, logged with why, if the port can't be listened on, if either file is NULL or can't be
+     * read, without MsQuic, or on a system without a listener (the web, Android).
+     */
+    static createWebtransport(port: number, certificate_path: string | null, key_path: string | null): NetListener | null;
+    /**
+     * Closes every session and the listener, and destroys them. Returns false for a handle that isn't
+     * one.
+     */
+    destroy(): boolean;
+    /**
+     * Returns the port it listens on. Returns 0 for a handle that isn't one.
+     */
+    getPort(): number;
+    /**
+     * Returns the kind of session it accepts: NONE for a handle that isn't one.
+     */
+    getKind(): NetSessionKind;
+    /**
+     * Gathers what happened on its sessions since the last update into its events, in the order it
+     * happened. Returns false for a handle that isn't one.
+     */
+    update(): boolean;
+    /**
+     * Pops the next event, which the event getters then read, until the next pop.
+     *
+     * Returns false when there isn't one: the getters then read none.
+     */
+    popEvent(): boolean;
+    /**
+     * Returns the event popped: its type, and its session. NONE and 0 for none.
+     */
+    getEventType(): NetEventType;
+    /**
+     * Returns the event popped: its type, and its session. NONE and 0 for none.
+     */
+    getEventSession(): NetSession | null;
+    /**
+     * Returns a MESSAGE's or DATAGRAM's bytes, and their size. They end in a NUL, so a text message
+     * reads as text. Returns NULL and 0 for another event.
+     */
+    getData(): Uint8Array;
+    /**
+     * Returns a MESSAGE's or DATAGRAM's bytes, and their size. They end in a NUL, so a text message
+     * reads as text. Returns NULL and 0 for another event.
+     */
+    getDataSize(): number;
+    /**
+     * Returns whether a MESSAGE is text: a WebSocket's text frame. False for bytes, and for
+     * WebTransport's, which are bytes.
+     */
+    isEventText(): boolean;
+    /**
+     * Returns how a CLOSED session ended: the code the client or the server closed it with (0 unless it
+     * gave one; Net.CLOSE_LOST for a session lost), and its reason, which may be "". 0 and "" for
+     * another event.
+     */
+    getEventCloseCode(): number;
+    /**
+     * Returns how a CLOSED session ended: the code the client or the server closed it with (0 unless it
+     * gave one; Net.CLOSE_LOST for a session lost), and its reason, which may be "". 0 and "" for
+     * another event.
+     */
+    getEventCloseReason(): string;
+    /**
+     * Accepts a REQUEST: its OPEN follows. Returns false for a handle that isn't a session awaiting an
+     * answer.
+     */
+    acceptSession(session: NetSession | null): boolean;
+    /**
+     * Rejects a REQUEST with an HTTP status (401 not signed in, 403 refused, 503 full; 400 to 599),
+     * which its client reads as its session failing; its CLOSED follows. A request not answered within
+     * 5 seconds is rejected with 503.
+     *
+     * Returns false for a handle that isn't a session awaiting an answer, or a status outside those.
+     */
+    rejectSession(session: NetSession | null, status: number): boolean;
+    /**
+     * Returns a session's kind: NONE for a handle that isn't one.
+     */
+    getSessionKind(session: NetSession | null): NetSessionKind;
+    /**
+     * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+     * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+     * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+     * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+     */
+    getSessionPath(session: NetSession | null): string;
+    /**
+     * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+     * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+     * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+     * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+     */
+    getSessionOrigin(session: NetSession | null): string;
+    /**
+     * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+     * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+     * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+     * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+     */
+    getSessionAddress(session: NetSession | null): string;
+    /**
+     * Returns a session's statistic, as of the call: Net.STAT_NONE where its kind doesn't have it,
+     * and for a handle that isn't an open session. A WebSocket's round trip is its pings'.
+     */
+    getSessionStat(session: NetSession | null, stat: NetStat): number;
+    /**
+     * Sends a session a message: reliable, and in order with the others. Text goes as a WebSocket's
+     * text frame where `text` (WebTransport sends bytes either way). It is copied before the call
+     * returns.
+     *
+     * Returns false for a handle that isn't an open session, if `data` is NULL with a size, or if
+     * `size` is past 16 MB.
+     */
+    sendMessage(session: NetSession | null, data: Uint8Array | ArrayBuffer | null, text: boolean): boolean;
+    /**
+     * Sends a session a datagram, which may be lost. It is copied before the call returns.
+     *
+     * Returns false for a handle that isn't an open WebTransport session, if `data` is NULL with a
+     * size, or if `size` is past get_max_datagram_size.
+     */
+    sendDatagram(session: NetSession | null, data: Uint8Array | ArrayBuffer | null): boolean;
+    /**
+     * Returns the largest datagram a session sends, in bytes (usually about 1,200): 0 for one that
+     * isn't an open WebTransport session.
+     */
+    getMaxDatagramSize(session: NetSession | null): number;
+    /**
+     * Closes a session with a code and a reason (NULL for ""): a WebSocket's code is 1000 or 3000 to
+     * 4999, WebTransport's any number from 0. Its CLOSED event follows.
+     *
+     * Returns false for a handle that isn't an open session, or a WebSocket code outside those.
+     */
+    closeSession(session: NetSession | null, code: number, reason: string | null): boolean;
+}
+
+// type NetSession
+export declare class NetSession extends Handle {
+    /** The net session's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: NetSessionHandle;
+    /** Returns the object of a net session `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): NetSession | null;
 }
 
 // type Pointer
@@ -13598,6 +13800,16 @@ export declare const Mouse: {
     readonly getCursor: () => MouseCursor;
 };
 
+// type Net
+export declare const Net: {
+    /** Net.PORT_ANY. */
+    readonly PORT_ANY: 0;
+    /** Net.CLOSE_LOST. */
+    readonly CLOSE_LOST: -1;
+    /** Net.STAT_NONE. */
+    readonly STAT_NONE: -1.0;
+};
+
 // type Physics2d
 /**
  * Physics in 2D: rigid bodies on actors (Body2d), on Box2D.
@@ -16769,6 +16981,18 @@ export declare const MouseButton: { readonly LEFT: MouseButton; readonly RIGHT: 
 // type MouseCursor
 export type MouseCursor = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export declare const MouseCursor: { readonly DEFAULT: MouseCursor; readonly ARROW: MouseCursor; readonly IBEAM: MouseCursor; readonly CROSSHAIR: MouseCursor; readonly HAND: MouseCursor; readonly RESIZE_EW: MouseCursor; readonly RESIZE_NS: MouseCursor; readonly RESIZE_NWSE: MouseCursor; readonly RESIZE_NESW: MouseCursor; readonly RESIZE_ALL: MouseCursor; readonly NOT_ALLOWED: MouseCursor; };
+
+// type NetEventType
+export type NetEventType = 0 | 1 | 2 | 3 | 4 | 5;
+export declare const NetEventType: { readonly NONE: NetEventType; readonly REQUEST: NetEventType; readonly OPEN: NetEventType; readonly MESSAGE: NetEventType; readonly DATAGRAM: NetEventType; readonly CLOSED: NetEventType; };
+
+// type NetSessionKind
+export type NetSessionKind = 0 | 1 | 2;
+export declare const NetSessionKind: { readonly NONE: NetSessionKind; readonly WEBSOCKET: NetSessionKind; readonly WEBTRANSPORT: NetSessionKind; };
+
+// type NetStat
+export type NetStat = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export declare const NetStat: { readonly RTT: NetStat; readonly RTT_MIN: NetStat; readonly RTT_VARIANCE: NetStat; readonly PACKETS_SENT: NetStat; readonly PACKETS_LOST: NetStat; readonly BYTES_SENT: NetStat; readonly BYTES_RECEIVED: NetStat; };
 
 // type PlayState
 export type PlayState = 0 | 1 | 2 | 3;

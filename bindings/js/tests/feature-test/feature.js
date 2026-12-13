@@ -19,7 +19,8 @@ const {
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Http, HttpTask, HttpTaskStatus, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
-    Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
+    Model, Motion, Mouse, MouseButton, MouseCursor, Net, NetEventType, NetListener, NetSession, NetSessionKind, NetStat,
+    Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     PresentationMode, Probe, Rng, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
     SpriteFacing, Stage, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
@@ -1920,6 +1921,22 @@ function network() {
         && !session.sendMessage(new Uint8Array(1)) && session.getDatagramCount() === 0 && session.getMessageCount() === 0
         && !session.popDatagram() && !session.popMessage() && session.getData().length === 0
         && session.getDataSize() === 0 && !session.destroy(), "a WebTransport session that isn't one");
+
+    // the network listener, the server's side (wgf_net.h): there isn't one on the web
+    expect(NetListener.createWebsocket(Net.PORT_ANY, null, null) === null
+        && NetListener.createWebtransport(Net.PORT_ANY, "cert.pem", "key.pem") === null, "no network listener on the web");
+    const listener = NetListener.from(11 << 26 | 1); // never created
+    const accepted = NetSession.from(12 << 26 | 1);
+    expect(!listener.update() && !listener.popEvent() && listener.getPort() === 0 && listener.getKind() === NetSessionKind.NONE
+        && listener.getEventType() === NetEventType.NONE && listener.getEventSession() === null && listener.getData().length === 0
+        && listener.getDataSize() === 0 && !listener.isEventText() && listener.getEventCloseCode() === 0
+        && listener.getEventCloseReason() === "" && !listener.acceptSession(accepted) && !listener.rejectSession(accepted, 403)
+        && listener.getSessionKind(accepted) === NetSessionKind.NONE && listener.getSessionPath(accepted) === ""
+        && listener.getSessionOrigin(accepted) === "" && listener.getSessionAddress(accepted) === ""
+        && listener.getSessionStat(accepted, NetStat.RTT) === Net.STAT_NONE && Net.CLOSE_LOST === -1
+        && !listener.sendMessage(accepted, new Uint8Array(1), false) && !listener.sendDatagram(accepted, new Uint8Array(1))
+        && listener.getMaxDatagramSize(accepted) === 0 && !listener.closeSession(accepted, 1000, "x") && !listener.destroy(),
+        "a network listener that isn't one");
 }
 
 /** The storage's tasks, a step at a time: each step's done before the next is requested. */

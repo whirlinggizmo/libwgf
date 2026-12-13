@@ -30,6 +30,7 @@ FACET_NAMES = {'BehaviorComponent': 'behaviors'}
 # generator, and an entry is checked by the feature test (bindings/js/tests/feature-test/).
 HANDLE_KIND_NAMES = {
     'FsTask': ['core.fs_task'], 'Rng': ['core.rng'], 'HttpTask': ['net.http_task'], 'Websocket': ['net.websocket'], 'Webtransport': ['net.webtransport'],
+    'NetListener': ['net.listener'], 'NetSession': ['net.session'],
     'AssetTask': ['asset.task'],
     'TextBuffer': ['asset.text_buffer'], 'Actor': ['gfx.actor'], 'Cubemap': ['gfx.cubemap'],
     'Texture': ['gfx.texture'], 'TextureRead': ['gfx.texture_read'], 'Font': ['gfx.font'],

@@ -28,7 +28,7 @@ are altered, each stating so at its top and marking each change [libwgf]:
   `deps/sokol/VERSION` names the commit)
 - `deps/clay/clay.h`, from the Whirling Gizmo fork of Clay
   (https://github.com/robknopf/clay; `deps/clay/VERSION` names the commit)
-- `deps/libwtf/include/wtf.h`, and `src/cert.c` (replaced), `src/client.c`, `src/utils.c`,
+- `deps/libwtf/include/wtf.h`, and `src/cert.c` (replaced), `src/client.c`, `src/http3.c`, `src/utils.c`,
   `src/utils.h`, and `src/wtf_version.h` (added), from libwtf (`deps/libwtf/VERSION` lists the changes)
 - `deps/msquic/msquic_winuser.h`, from MsQuic (`deps/msquic/VERSION` states the change)
 

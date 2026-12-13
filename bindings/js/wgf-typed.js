@@ -1121,6 +1121,66 @@ export class Motion {
     // wgf: member getMaxSpeed call calls wgf_motion_get_max_speed
     getMaxSpeed() { return raw.wgf_motion_get_max_speed(this.handle); }
 }
+// wgf: class NetListener extends Handle
+export class NetListener extends Handle {
+    static from(handle) { return wrap(handle >>> 0, NetListener); }
+    // wgf: member static createWebsocket call calls wgf_net_listener_create_websocket uses NetListener
+    static createWebsocket(port, certificate_path, key_path) { return wrap(raw.wgf_net_listener_create_websocket(port, certificate_path, key_path), NetListener); }
+    // wgf: member static createWebtransport call calls wgf_net_listener_create_webtransport uses NetListener
+    static createWebtransport(port, certificate_path, key_path) { return wrap(raw.wgf_net_listener_create_webtransport(port, certificate_path, key_path), NetListener); }
+    // wgf: member destroy call calls wgf_net_listener_destroy
+    destroy() { const result = raw.wgf_net_listener_destroy(this.handle); forget(this.handle); return result; }
+    // wgf: member getPort call calls wgf_net_listener_get_port
+    getPort() { return raw.wgf_net_listener_get_port(this.handle); }
+    // wgf: member getKind call calls wgf_net_listener_get_kind
+    getKind() { return raw.wgf_net_listener_get_kind(this.handle); }
+    // wgf: member update call calls wgf_net_listener_update
+    update() { return raw.wgf_net_listener_update(this.handle); }
+    // wgf: member popEvent call calls wgf_net_listener_pop_event
+    popEvent() { return raw.wgf_net_listener_pop_event(this.handle); }
+    // wgf: member getEventType call calls wgf_net_listener_get_event_type
+    getEventType() { return raw.wgf_net_listener_get_event_type(this.handle); }
+    // wgf: member getEventSession call calls wgf_net_listener_get_event_session uses NetSession
+    getEventSession() { return wrap(raw.wgf_net_listener_get_event_session(this.handle), NetSession); }
+    // wgf: member getData call calls wgf_net_listener_get_data
+    getData() { return raw.wgf_net_listener_get_data(this.handle); }
+    // wgf: member getDataSize call calls wgf_net_listener_get_data_size
+    getDataSize() { return raw.wgf_net_listener_get_data_size(this.handle); }
+    // wgf: member isEventText call calls wgf_net_listener_is_event_text
+    isEventText() { return raw.wgf_net_listener_is_event_text(this.handle); }
+    // wgf: member getEventCloseCode call calls wgf_net_listener_get_event_close_code
+    getEventCloseCode() { return raw.wgf_net_listener_get_event_close_code(this.handle); }
+    // wgf: member getEventCloseReason call calls wgf_net_listener_get_event_close_reason
+    getEventCloseReason() { return raw.wgf_net_listener_get_event_close_reason(this.handle); }
+    // wgf: member acceptSession call calls wgf_net_listener_accept_session
+    acceptSession(session) { return raw.wgf_net_listener_accept_session(this.handle, unwrap(session)); }
+    // wgf: member rejectSession call calls wgf_net_listener_reject_session
+    rejectSession(session, status) { return raw.wgf_net_listener_reject_session(this.handle, unwrap(session), status); }
+    // wgf: member getSessionKind call calls wgf_net_listener_get_session_kind
+    getSessionKind(session) { return raw.wgf_net_listener_get_session_kind(this.handle, unwrap(session)); }
+    // wgf: member getSessionPath call calls wgf_net_listener_get_session_path
+    getSessionPath(session) { return raw.wgf_net_listener_get_session_path(this.handle, unwrap(session)); }
+    // wgf: member getSessionOrigin call calls wgf_net_listener_get_session_origin
+    getSessionOrigin(session) { return raw.wgf_net_listener_get_session_origin(this.handle, unwrap(session)); }
+    // wgf: member getSessionAddress call calls wgf_net_listener_get_session_address
+    getSessionAddress(session) { return raw.wgf_net_listener_get_session_address(this.handle, unwrap(session)); }
+    // wgf: member getSessionStat call calls wgf_net_listener_get_session_stat
+    getSessionStat(session, stat) { return raw.wgf_net_listener_get_session_stat(this.handle, unwrap(session), stat); }
+    // wgf: member sendMessage call calls wgf_net_listener_send_message
+    sendMessage(session, data, text) { return raw.wgf_net_listener_send_message(this.handle, unwrap(session), data, text); }
+    // wgf: member sendDatagram call calls wgf_net_listener_send_datagram
+    sendDatagram(session, data) { return raw.wgf_net_listener_send_datagram(this.handle, unwrap(session), data); }
+    // wgf: member getMaxDatagramSize call calls wgf_net_listener_get_max_datagram_size
+    getMaxDatagramSize(session) { return raw.wgf_net_listener_get_max_datagram_size(this.handle, unwrap(session)); }
+    // wgf: member closeSession call calls wgf_net_listener_close_session
+    closeSession(session, code, reason) { return raw.wgf_net_listener_close_session(this.handle, unwrap(session), code, reason); }
+}
+handleKinds.set("net.listener", NetListener);
+// wgf: class NetSession extends Handle
+export class NetSession extends Handle {
+    static from(handle) { return wrap(handle >>> 0, NetSession); }
+}
+handleKinds.set("net.session", NetSession);
 // wgf: class Pointer
 export class Pointer {
     constructor(actor) { this.actor = actor; this.handle = actor.handle; }
@@ -3377,6 +3437,15 @@ export const Mouse = Object.freeze({
     // wgf: member getCursor call calls wgf_mouse_get_cursor
     getCursor: raw.wgf_mouse_get_cursor,
 });
+// wgf: namespace Net
+export const Net = Object.freeze({
+    // wgf: member PORT_ANY const
+    PORT_ANY: 0,
+    // wgf: member CLOSE_LOST const
+    CLOSE_LOST: -1,
+    // wgf: member STAT_NONE const
+    STAT_NONE: -1.0,
+});
 // wgf: namespace Physics2d
 export const Physics2d = Object.freeze({
     // wgf: member setUnitsPerMeter call calls wgf_physics2d_set_units_per_meter
@@ -4077,6 +4146,12 @@ export const MaterialShading = Object.freeze({ PBR: 0, UNLIT: 1, CUSTOM: 2 });
 export const MouseButton = Object.freeze({ LEFT: 0, RIGHT: 1, MIDDLE: 2 });
 // wgf: enum MouseCursor
 export const MouseCursor = Object.freeze({ DEFAULT: 0, ARROW: 1, IBEAM: 2, CROSSHAIR: 3, HAND: 4, RESIZE_EW: 5, RESIZE_NS: 6, RESIZE_NWSE: 7, RESIZE_NESW: 8, RESIZE_ALL: 9, NOT_ALLOWED: 10 });
+// wgf: enum NetEventType
+export const NetEventType = Object.freeze({ NONE: 0, REQUEST: 1, OPEN: 2, MESSAGE: 3, DATAGRAM: 4, CLOSED: 5 });
+// wgf: enum NetSessionKind
+export const NetSessionKind = Object.freeze({ NONE: 0, WEBSOCKET: 1, WEBTRANSPORT: 2 });
+// wgf: enum NetStat
+export const NetStat = Object.freeze({ RTT: 0, RTT_MIN: 1, RTT_VARIANCE: 2, PACKETS_SENT: 3, PACKETS_LOST: 4, BYTES_SENT: 5, BYTES_RECEIVED: 6 });
 // wgf: enum PlayState
 export const PlayState = Object.freeze({ STOPPED: 0, PLAYING: 1, PAUSED: 2, COMPLETE: 3 });
 // wgf: enum PresentationMode

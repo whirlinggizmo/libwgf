@@ -1,3 +1,4 @@
+/* Altered for libwgf, each change marked [libwgf] (deps/libwtf/VERSION lists them). */
 #include "http3.h"
 
 #include "client.h"
@@ -524,6 +525,27 @@ wtf_result_t wtf_connection_request_complete(wtf_connection_request_handle_t* ha
 
     wtf_result_t result = wtf_http3_finish_connect_request(
         handle->stream, decision, &handle->response);
+    wtf_connection_request_unref(handle);
+    return result;
+}
+
+/* [libwgf] A deferred request rejected with an HTTP status of the caller's, where complete's
+ * rejection is 403: a server's 401, 429, or 503 told to its client. */
+wtf_result_t wtf_connection_request_reject(wtf_connection_request_handle_t* handle, uint16_t status_code)
+{
+    if (!handle || status_code < 400 || status_code > 599) {
+        return WTF_ERROR_INVALID_PARAMETER;
+    }
+
+    mtx_lock(&handle->mutex);
+    if (handle->completed) {
+        mtx_unlock(&handle->mutex);
+        return WTF_ERROR_INVALID_STATE;
+    }
+    handle->completed = true;
+    mtx_unlock(&handle->mutex);
+
+    wtf_result_t result = wtf_http3_send_response(handle->stream, status_code, &handle->response);
     wtf_connection_request_unref(handle);
     return result;
 }

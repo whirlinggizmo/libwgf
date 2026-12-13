@@ -635,6 +635,11 @@ WTF_API wtf_result_t wtf_connection_request_add_response_header(
 WTF_API wtf_result_t wtf_connection_request_complete(wtf_connection_request_handle_t* handle,
                                                      wtf_connection_decision_t decision);
 
+//! [libwgf] Reject a deferred connection request with an HTTP status (400 to 599), where
+//! wtf_connection_request_complete's rejection is 403. Consumes the handle's reference as complete does.
+WTF_API wtf_result_t wtf_connection_request_reject(wtf_connection_request_handle_t* handle,
+                                                   uint16_t status_code);
+
 //! Destroy the server and free resources
 //! @param server server instance to destroy
 WTF_API void wtf_server_destroy(wtf_server_t* server);

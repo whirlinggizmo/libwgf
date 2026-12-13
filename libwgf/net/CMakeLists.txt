@@ -18,6 +18,12 @@ if(NOT EMSCRIPTEN)
     else()
         list(APPEND net_platform_sources src/wgf_net_http_none.c src/wgf_net_websocket_none.c)
     endif()
+    # a network listener (wgf_net.h) on the desktop alone: the server's side
+    if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
+        list(APPEND net_platform_sources src/wgf_net_listener_websocket.c src/wgf_net_listener_webtransport.c)
+    else()
+        list(APPEND net_platform_sources src/wgf_net_listener_none.c)
+    endif()
     if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
         list(APPEND net_platform_sources src/wgf_net_quic.c src/wgf_net_webtransport_native.c)
         set(net_libwtf ON)
@@ -25,10 +31,11 @@ if(NOT EMSCRIPTEN)
         list(APPEND net_platform_sources src/wgf_net_webtransport_none.c)
     endif()
 elseif(WGF_BROWSER)
-    set(net_platform_sources src/wgf_net_http_job_web.c src/wgf_net_websocket_web.c src/wgf_net_webtransport_web.c)
+    set(net_platform_sources src/wgf_net_http_job_web.c src/wgf_net_websocket_web.c src/wgf_net_webtransport_web.c
+                             src/wgf_net_listener_none.c)
 else()
     set(net_platform_sources src/wgf_net_http_job_web.c src/wgf_net_http_native.c src/wgf_net_http_none.c
-                             src/wgf_net_websocket_web.c src/wgf_net_webtransport_none.c)
+                             src/wgf_net_websocket_web.c src/wgf_net_webtransport_none.c src/wgf_net_listener_none.c)
 endif()
 
 # WebTransport natively: libwtf (deps/libwtf), a target of its own which the archive collects, with
@@ -59,6 +66,7 @@ endif()
 
 wgf_layer(net
     SOURCES
+        src/wgf_net.c
         src/wgf_net_http.c
         src/wgf_net_websocket.c
         src/wgf_net_webtransport.c
@@ -85,6 +93,13 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
             target_link_libraries(${test} PRIVATE ws2_32)
         endif()
     endforeach()
+    if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
+        # a network listener and libwgf's own clients, in one process
+        wgf_test(net wgf_net_listener_test)
+        set_tests_properties(wgf_net_listener_test PROPERTIES SKIP_RETURN_CODE 77)
+        target_compile_definitions(wgf_net_listener_test PRIVATE
+                                   WGF_NET_TEST_DIR="${WGF_TEST_SOURCE_DIR}/libwgf/net/tests")
+    endif()
     if(net_libwtf)
         # a client against the echo server in its process, its certificate beside the test; skipped (77)
         # without MsQuic

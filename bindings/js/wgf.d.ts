@@ -126,6 +126,10 @@ export type wgf_fs_task_t = number & { readonly [kind]: "wgf_fs_task_t" };
 export type wgf_rng_t = number & { readonly [kind]: "wgf_rng_t" };
 /** A handle of kind wgf_http_task_t; 0 is none. */
 export type wgf_http_task_t = number & { readonly [kind]: "wgf_http_task_t" };
+/** A handle of kind wgf_net_listener_t; 0 is none. */
+export type wgf_net_listener_t = number & { readonly [kind]: "wgf_net_listener_t" };
+/** A handle of kind wgf_net_session_t; 0 is none. */
+export type wgf_net_session_t = number & { readonly [kind]: "wgf_net_session_t" };
 /** A handle of kind wgf_websocket_t; 0 is none. */
 export type wgf_websocket_t = number & { readonly [kind]: "wgf_websocket_t" };
 /** A handle of kind wgf_webtransport_t; 0 is none. */
@@ -603,6 +607,28 @@ export declare const WGF_HTTP_TASK_STATUS_PENDING: 1;
 export declare const WGF_HTTP_TASK_STATUS_DONE: 2;
 export declare const WGF_HTTP_TASK_STATUS_FAILED: 3;
 export type wgf_http_task_status_t = typeof WGF_HTTP_TASK_STATUS_NONE | typeof WGF_HTTP_TASK_STATUS_PENDING | typeof WGF_HTTP_TASK_STATUS_DONE | typeof WGF_HTTP_TASK_STATUS_FAILED;
+
+export declare const WGF_NET_EVENT_NONE: 0;
+export declare const WGF_NET_EVENT_REQUEST: 1;
+export declare const WGF_NET_EVENT_OPEN: 2;
+export declare const WGF_NET_EVENT_MESSAGE: 3;
+export declare const WGF_NET_EVENT_DATAGRAM: 4;
+export declare const WGF_NET_EVENT_CLOSED: 5;
+export type wgf_net_event_type_t = typeof WGF_NET_EVENT_NONE | typeof WGF_NET_EVENT_REQUEST | typeof WGF_NET_EVENT_OPEN | typeof WGF_NET_EVENT_MESSAGE | typeof WGF_NET_EVENT_DATAGRAM | typeof WGF_NET_EVENT_CLOSED;
+
+export declare const WGF_NET_SESSION_NONE: 0;
+export declare const WGF_NET_SESSION_WEBSOCKET: 1;
+export declare const WGF_NET_SESSION_WEBTRANSPORT: 2;
+export type wgf_net_session_kind_t = typeof WGF_NET_SESSION_NONE | typeof WGF_NET_SESSION_WEBSOCKET | typeof WGF_NET_SESSION_WEBTRANSPORT;
+
+export declare const WGF_NET_STAT_RTT: 0;
+export declare const WGF_NET_STAT_RTT_MIN: 1;
+export declare const WGF_NET_STAT_RTT_VARIANCE: 2;
+export declare const WGF_NET_STAT_PACKETS_SENT: 3;
+export declare const WGF_NET_STAT_PACKETS_LOST: 4;
+export declare const WGF_NET_STAT_BYTES_SENT: 5;
+export declare const WGF_NET_STAT_BYTES_RECEIVED: 6;
+export type wgf_net_stat_t = typeof WGF_NET_STAT_RTT | typeof WGF_NET_STAT_RTT_MIN | typeof WGF_NET_STAT_RTT_VARIANCE | typeof WGF_NET_STAT_PACKETS_SENT | typeof WGF_NET_STAT_PACKETS_LOST | typeof WGF_NET_STAT_BYTES_SENT | typeof WGF_NET_STAT_BYTES_RECEIVED;
 
 export declare const WGF_WEBSOCKET_STATUS_NONE: 0;
 export declare const WGF_WEBSOCKET_STATUS_CONNECTING: 1;
@@ -1785,6 +1811,9 @@ export declare const WGF_FRAME_STAT_COST_SLOWEST: 9;
 export type wgf_frame_stat_t = typeof WGF_FRAME_STAT_FRAMES | typeof WGF_FRAME_STAT_FPS | typeof WGF_FRAME_STAT_TIME_MEAN | typeof WGF_FRAME_STAT_TIME_MEDIAN | typeof WGF_FRAME_STAT_TIME_P95 | typeof WGF_FRAME_STAT_TIME_P99 | typeof WGF_FRAME_STAT_TIME_SLOWEST | typeof WGF_FRAME_STAT_COST_MEAN | typeof WGF_FRAME_STAT_COST_P95 | typeof WGF_FRAME_STAT_COST_SLOWEST;
 
 export declare const WGF_LOG_FORMAT_MAX: 2048;
+export declare const WGF_NET_PORT_ANY: 0;
+export declare const WGF_NET_CLOSE_LOST: -1;
+export declare const WGF_NET_STAT_NONE: -1.0;
 export declare const WGF_MODEL_LAYERS: 4;
 export declare const WGF_COLLIDER_POLYGON_MAX: 16;
 export declare const WGF_BODY2D_POLYGON_MAX: 8;
@@ -3978,6 +4007,179 @@ export declare function wgf_http_task_get_text(task: wgf_http_task_t | 0): strin
  * may have received the request. Returns false for a handle that isn't a task.
  */
 export declare function wgf_http_task_destroy(task: wgf_http_task_t | 0): boolean;
+
+/**
+ * Creates a WebSocket listener on a TCP port, on every address (WGF_NET_PORT_ANY for a free one),
+ * serving ws://. The certificate and its key, for wss://, are NULL: wss:// isn't served yet.
+ *
+ * Returns 0, logged with why, if the port can't be listened on, if a certificate is given, or on a
+ * system without a listener (the web, Android).
+ */
+export declare function wgf_net_listener_create_websocket(port: number, certificate_path: string | null, key_path: string | null): wgf_net_listener_t;
+
+/**
+ * Creates a WebTransport listener on a UDP port, on every address (WGF_NET_PORT_ANY for a free one),
+ * with a certificate and its key, PEM files, which WebTransport requires. On Windows it reads them
+ * with MsQuic's OpenSSL build (msquic.dll from Microsoft.Native.Quic.MsQuic.OpenSSL, as wgf-echo
+ * runs with): the Schannel build an application ships doesn't read a PEM file.
+ *
+ * Returns 0, logged with why, if the port can't be listened on, if either file is NULL or can't be
+ * read, without MsQuic, or on a system without a listener (the web, Android).
+ */
+export declare function wgf_net_listener_create_webtransport(port: number, certificate_path: string | null, key_path: string | null): wgf_net_listener_t;
+
+/**
+ * Closes every session and the listener, and destroys them. Returns false for a handle that isn't
+ * one.
+ */
+export declare function wgf_net_listener_destroy(listener: wgf_net_listener_t | 0): boolean;
+
+/**
+ * Returns the port it listens on. Returns 0 for a handle that isn't one.
+ */
+export declare function wgf_net_listener_get_port(listener: wgf_net_listener_t | 0): number;
+
+/**
+ * Returns the kind of session it accepts: NONE for a handle that isn't one.
+ */
+export declare function wgf_net_listener_get_kind(listener: wgf_net_listener_t | 0): wgf_net_session_kind_t;
+
+/**
+ * Gathers what happened on its sessions since the last update into its events, in the order it
+ * happened. Returns false for a handle that isn't one.
+ */
+export declare function wgf_net_listener_update(listener: wgf_net_listener_t | 0): boolean;
+
+/**
+ * Pops the next event, which the event getters then read, until the next pop.
+ *
+ * Returns false when there isn't one: the getters then read none.
+ */
+export declare function wgf_net_listener_pop_event(listener: wgf_net_listener_t | 0): boolean;
+
+/**
+ * Returns the event popped: its type, and its session. NONE and 0 for none.
+ */
+export declare function wgf_net_listener_get_event_type(listener: wgf_net_listener_t | 0): wgf_net_event_type_t;
+
+/**
+ * Returns the event popped: its type, and its session. NONE and 0 for none.
+ */
+export declare function wgf_net_listener_get_event_session(listener: wgf_net_listener_t | 0): wgf_net_session_t;
+
+/**
+ * Returns a MESSAGE's or DATAGRAM's bytes, and their size. They end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for another event.
+ */
+export declare function wgf_net_listener_get_data(listener: wgf_net_listener_t | 0): Uint8Array;
+
+/**
+ * Returns a MESSAGE's or DATAGRAM's bytes, and their size. They end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for another event.
+ */
+export declare function wgf_net_listener_get_data_size(listener: wgf_net_listener_t | 0): number;
+
+/**
+ * Returns whether a MESSAGE is text: a WebSocket's text frame. False for bytes, and for
+ * WebTransport's, which are bytes.
+ */
+export declare function wgf_net_listener_is_event_text(listener: wgf_net_listener_t | 0): boolean;
+
+/**
+ * Returns how a CLOSED session ended: the code the client or the server closed it with (0 unless it
+ * gave one; WGF_NET_CLOSE_LOST for a session lost), and its reason, which may be "". 0 and "" for
+ * another event.
+ */
+export declare function wgf_net_listener_get_event_close_code(listener: wgf_net_listener_t | 0): number;
+
+/**
+ * Returns how a CLOSED session ended: the code the client or the server closed it with (0 unless it
+ * gave one; WGF_NET_CLOSE_LOST for a session lost), and its reason, which may be "". 0 and "" for
+ * another event.
+ */
+export declare function wgf_net_listener_get_event_close_reason(listener: wgf_net_listener_t | 0): string;
+
+/**
+ * Accepts a REQUEST: its OPEN follows. Returns false for a handle that isn't a session awaiting an
+ * answer.
+ */
+export declare function wgf_net_listener_accept_session(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0): boolean;
+
+/**
+ * Rejects a REQUEST with an HTTP status (401 not signed in, 403 refused, 503 full; 400 to 599),
+ * which its client reads as its session failing; its CLOSED follows. A request not answered within
+ * 5 seconds is rejected with 503.
+ *
+ * Returns false for a handle that isn't a session awaiting an answer, or a status outside those.
+ */
+export declare function wgf_net_listener_reject_session(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0, status: number): boolean;
+
+/**
+ * Returns a session's kind: NONE for a handle that isn't one.
+ */
+export declare function wgf_net_listener_get_session_kind(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0): wgf_net_session_kind_t;
+
+/**
+ * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+ * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+ * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+ * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ */
+export declare function wgf_net_listener_get_session_path(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0): string;
+
+/**
+ * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+ * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+ * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+ * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ */
+export declare function wgf_net_listener_get_session_origin(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0): string;
+
+/**
+ * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
+ * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
+ * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
+ * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ */
+export declare function wgf_net_listener_get_session_address(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0): string;
+
+/**
+ * Returns a session's statistic, as of the call: WGF_NET_STAT_NONE where its kind doesn't have it,
+ * and for a handle that isn't an open session. A WebSocket's round trip is its pings'.
+ */
+export declare function wgf_net_listener_get_session_stat(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0, stat: wgf_net_stat_t): number;
+
+/**
+ * Sends a session a message: reliable, and in order with the others. Text goes as a WebSocket's
+ * text frame where `text` (WebTransport sends bytes either way). It is copied before the call
+ * returns.
+ *
+ * Returns false for a handle that isn't an open session, if `data` is NULL with a size, or if
+ * `size` is past 16 MB.
+ */
+export declare function wgf_net_listener_send_message(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0, data: Uint8Array | ArrayBuffer | null, text: boolean): boolean;
+
+/**
+ * Sends a session a datagram, which may be lost. It is copied before the call returns.
+ *
+ * Returns false for a handle that isn't an open WebTransport session, if `data` is NULL with a
+ * size, or if `size` is past get_max_datagram_size.
+ */
+export declare function wgf_net_listener_send_datagram(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0, data: Uint8Array | ArrayBuffer | null): boolean;
+
+/**
+ * Returns the largest datagram a session sends, in bytes (usually about 1,200): 0 for one that
+ * isn't an open WebTransport session.
+ */
+export declare function wgf_net_listener_get_max_datagram_size(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0): number;
+
+/**
+ * Closes a session with a code and a reason (NULL for ""): a WebSocket's code is 1000 or 3000 to
+ * 4999, WebTransport's any number from 0. Its CLOSED event follows.
+ *
+ * Returns false for a handle that isn't an open session, or a WebSocket code outside those.
+ */
+export declare function wgf_net_listener_close_session(listener: wgf_net_listener_t | 0, session: wgf_net_session_t | 0, code: number, reason: string | null): boolean;
 
 /**
  * Creates a WebSocket, CONNECTING to `url`.
