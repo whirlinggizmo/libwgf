@@ -112,6 +112,13 @@ def main():
                   f'tools/setup_msquic.py --for {tools.name} fetches it')
         else:
             shutil.copy2(library, lib / library.name)
+        # beside wgf-echo, the test server: Linux's; on Windows OpenSSL's, which reads its PEM certificate
+        server = msquic.cached(tools.name + '-openssl' if tools.name.startswith('windows') else tools.name)
+        if server is None:
+            print(f'stage_variant: no MsQuic for wgf-echo on {tools.name} in the cache, so it serves WebSocket '
+                  f'alone: tools/setup_msquic.py --for {tools.name}-openssl fetches it')
+        else:
+            shutil.copy2(server, tools / server.name)
         compiler = shdc.cached(tools.name)
         if compiler is None:
             print(f'stage_variant: no sokol-shdc for {tools.name} in the cache, so there isn\'t one beside '

@@ -6,9 +6,10 @@ path.
 
 It is downloaded once into the per-user cache and checked against its SHA-256 (tools/msquic.py
 states from where, and how the pin moves); run again, it checks the cached copy and prints.
-SYSTEM is android-arm64 (the default), linux-x64, or windows-x64. Staging an android-arm64 variant
-copies Android's from the cache into the staged tree, and an APK is packed with it from there
-(cmake/wgf_apk.cmake). Progress goes to stderr. Standard library only.
+SYSTEM is android-arm64 (the default), linux-x64, windows-x64, or windows-x64-openssl (the one
+wgf-echo, the test server, runs with on Windows). Staging a variant copies its system's from the
+cache into the staged tree: an APK is packed with Android's (cmake/wgf_apk.cmake), and a desktop
+application shipped with its own (cmake/wgf_ship.cmake). Progress goes to stderr. Standard library only.
 """
 import argparse
 import sys

@@ -14,7 +14,7 @@ API, every component in a scene file among it, its host wrapped so every call in
   trimmed     under node as `node`, its typed layer and raw binding trimmed to what its
               modules name, as a release export trims them: a member or a call the trimming
               lost fails it
-Where this machine's debug-headless build has the echo server (libwgf/net/tests/wgf_net_echo.c),
+Where this machine's debug-headless build has the echo server (libwgf/net/echo/wgf_net_echo.c),
 each step starts it: its WebSocket under node and in the browser, its WebTransport in the browser,
 with a certificate openssl makes for 10 days (a browser pins one by its hash only so). Without it,
 or without openssl or MsQuic, the step notes what it didn't test.
@@ -35,6 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
 import jsbinding  # noqa: E402
+import msquic  # noqa: E402
 import server  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
@@ -99,14 +100,14 @@ def trim_site(site):
 
 
 def echo_server(work, webtransport):
-    """The echo server started (libwgf/net/tests/wgf_net_echo.c, this machine's debug-headless build's), with
+    """The echo server started (libwgf/net/echo/wgf_net_echo.c, this machine's debug-headless build's), with
     a certificate of 10 days where `webtransport` and openssl is here: (its process, its addresses: ws, and wt
     and hash where its WebTransport started), or (None, why)."""
-    name = 'wgf_net_echo.exe' if os.name == 'nt' else 'wgf_net_echo'
+    name = 'wgf-echo.exe' if os.name == 'nt' else 'wgf-echo'
     program = variants.work(variants.native('debug-headless')) / 'libwgf' / 'net' / name
     if not program.exists():
         return None, f'no echo server: {program} isn\'t built'
-    command, hash_hex = [str(program)], None
+    command, hash_hex = [str(program), '--stdin'], None
     if webtransport and shutil.which('openssl'):
         work.mkdir(parents=True, exist_ok=True)
         cert, key = work / 'echo_cert.pem', work / 'echo_key.pem'
@@ -117,9 +118,14 @@ def echo_server(work, webtransport):
         der = base64.b64decode(''.join(line for line in pem.splitlines() if line and not line.startswith('-----')))
         hash_hex = hashlib.sha256(der).hexdigest()
         command += ['--cert', str(cert), '--key', str(key)]
-    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    env = dict(os.environ)  # the pinned MsQuic, from the cache, where the system doesn't have one
+    library = msquic.cached('windows-x64-openssl' if os.name == 'nt' else 'linux-x64')
+    if library is not None:
+        name = 'PATH' if os.name == 'nt' else 'LD_LIBRARY_PATH'
+        env[name] = str(library.parent) + os.pathsep + env.get(name, '')
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
     line = process.stdout.readline().split()
-    if len(line) != 3 or line[0] != 'wgf_net_echo:':
+    if len(line) != 3 or line[0] != 'wgf-echo:':
         process.kill()
         return None, 'the echo server didn\'t start'
     addresses = {'ws': line[1]}

@@ -94,7 +94,7 @@ let refused = null; // a WebSocket to a host that ends it, CLOSED between frames
 // node the runner's host that ends every connection (node.js), in a browser the page's own, which isn't a WebSocket's;
 // never the machine's network, where a port may not refuse and a lookup may hang (CI's did both)
 let refusedBy = 0; // when it's given up on (Date.now's): a time, not a count of frames
-// the echo server's addresses (tests/wgf_net_echo.c, which tools/check_features.py starts): node.js's under node,
+// the echo server's addresses (libwgf/net/echo/wgf_net_echo.c, wgf-echo, which tools/check_features.py starts): node.js's under node,
 // the page's query in a browser; none where it isn't built. Its WebSocket and WebTransport, driven a frame at a time.
 const echoAt = globalThis.wgfFeatureEcho
     ?? (typeof location !== "undefined" ? Object.fromEntries(new URLSearchParams(location.search)) : {});

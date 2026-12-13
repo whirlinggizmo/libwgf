@@ -12,7 +12,7 @@
 #include "wgf_webtransport.h"
 
 /* WebTransport, natively (wgf_webtransport.h), to the echo server's WebTransport half
- * (wgf_net_echo.c, libwtf directly) in this process on 127.0.0.1, pinning its certificate.
+ * (echo/wgf_net_echo.c, libwtf directly) in this process on 127.0.0.1, pinning its certificate.
  * Datagrams and messages back, messages in order and of each length the framing's size has its
  * own form for; ended by the server, with its code and reason, and by the client, which the
  * server is told of at once; a pin that doesn't match; a server that isn't there; and the calls

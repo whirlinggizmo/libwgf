@@ -85,27 +85,43 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
             target_link_libraries(${test} PRIVATE ws2_32)
         endif()
     endforeach()
-    # the echo server (tests/wgf_net_echo.c): WebSocket, and WebTransport where libwtf is built; its own
-    # program for the browser's checks (tools/check_features.py), and in the WebTransport test's process
-    add_executable(wgf_net_echo "${CMAKE_CURRENT_SOURCE_DIR}/tests/wgf_net_echo.c")
-    set_target_properties(wgf_net_echo PROPERTIES WGF_TEST ON)
+    if(net_libwtf)
+        # a client against the echo server in its process, its certificate beside the test; skipped (77)
+        # without MsQuic
+        wgf_test(net wgf_net_webtransport_test)
+        target_sources(wgf_net_webtransport_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/echo/wgf_net_echo.c")
+        target_include_directories(wgf_net_webtransport_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/echo")
+        set_tests_properties(wgf_net_webtransport_test PROPERTIES SKIP_RETURN_CODE 77)
+        target_compile_definitions(wgf_net_webtransport_test PRIVATE WGF_NET_TEST_DIR="${WGF_TEST_SOURCE_DIR}/libwgf/net/tests"
+                                   WGF_NET_ECHO_LIBRARY WGF_NET_ECHO_WEBTRANSPORT WTF_STATIC=1
+                                   QUIC_API_ENABLE_PREVIEW_FEATURES=1)
+        target_include_directories(wgf_net_webtransport_test SYSTEM PRIVATE ${net_libwtf_includes}
+                                   "${PROJECT_SOURCE_DIR}/deps/libwtf/src")
+    endif()
+endif()
+
+# wgf-echo (echo/wgf_net_echo.c), the test server: WebSocket, and WebTransport where libwtf is built.
+# A native variant's, staged in bin/<os>-<cpu>/ as wgf-pack-shader is, for libwgf's checks
+# (tools/check_features.py) and a binding's or a game's own; with the test certificate beside it,
+# and MsQuic, which tools/stage_variant.py places there. Built into the WebTransport test too.
+if(wgf_tools_platform)
+    add_executable(wgf_net_echo echo/wgf_net_echo.c)
+    set_target_properties(wgf_net_echo PROPERTIES OUTPUT_NAME wgf-echo)
     target_link_libraries(wgf_net_echo PRIVATE wgf wgf_net_priv)
     wgf_target_defaults(wgf_net_echo)
     if(WIN32)
         target_link_libraries(wgf_net_echo PRIVATE ws2_32)
     endif()
+    if(MINGW)
+        target_link_options(wgf_net_echo PRIVATE -static) # no MinGW runtime DLLs to carry beside it
+    endif()
     if(net_libwtf)
         target_compile_definitions(wgf_net_echo PRIVATE WGF_NET_ECHO_WEBTRANSPORT WTF_STATIC=1
                                    QUIC_API_ENABLE_PREVIEW_FEATURES=1)
-        target_include_directories(wgf_net_echo SYSTEM PRIVATE ${net_libwtf_includes})
-        # a client against the echo server in its process, its certificate beside the test; skipped (77)
-        # without MsQuic
-        wgf_test(net wgf_net_webtransport_test)
-        target_sources(wgf_net_webtransport_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/wgf_net_echo.c")
-        set_tests_properties(wgf_net_webtransport_test PROPERTIES SKIP_RETURN_CODE 77)
-        target_compile_definitions(wgf_net_webtransport_test PRIVATE WGF_NET_TEST_DIR="${WGF_TEST_SOURCE_DIR}/libwgf/net/tests"
-                                   WGF_NET_ECHO_LIBRARY WGF_NET_ECHO_WEBTRANSPORT WTF_STATIC=1
-                                   QUIC_API_ENABLE_PREVIEW_FEATURES=1)
-        target_include_directories(wgf_net_webtransport_test SYSTEM PRIVATE ${net_libwtf_includes})
+        target_include_directories(wgf_net_echo SYSTEM PRIVATE ${net_libwtf_includes}
+                                   "${PROJECT_SOURCE_DIR}/deps/libwtf/src") # cert.h: the certificate's hash
     endif()
+    install(TARGETS wgf_net_echo RUNTIME DESTINATION bin/${wgf_tools_platform})
+    install(FILES tests/wgf_net_webtransport_test_cert.pem DESTINATION bin/${wgf_tools_platform} RENAME wgf-echo-cert.pem)
+    install(FILES tests/wgf_net_webtransport_test_key.pem DESTINATION bin/${wgf_tools_platform} RENAME wgf-echo-key.pem)
 endif()

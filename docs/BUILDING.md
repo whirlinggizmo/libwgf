@@ -54,7 +54,8 @@ Every variant is staged into the one tree, `dist/`, laid out as a release of lib
 ```
 dist/                       ($WGF_HOME)
   bin/<os>-<cpu>/          the tools for a machine (linux-x64, windows-x64, macos-arm64):
-                           wgf-pack-shader, and the sokol-shdc it runs
+                           wgf-pack-shader, and the sokol-shdc it runs; wgf-echo, the test
+                           server, with its test certificate and the MsQuic it runs with
   include/                 the public headers, the same for every variant
   lib/<platform>/<variant>/  the archive (libwgf.a; MSVC's wgf.lib); a web variant's full host
                            beside it (wgf-host.js and .wasm, every call exported); a native
@@ -131,7 +132,18 @@ python3 tools/gen_shaders.py           # every shader's header, and the examples
 dist/bin/linux-x64/wgf-pack-shader name.glsl  # a custom shader packed into name.wgfshader (-o: elsewhere)
 python3 tools/gen_brdf_lut.py          # the environments' BRDF table header again (--check: fail if stale)
 python3 tools/setup_shdc.py            # the pinned sokol-shdc, downloaded once into the per-user cache; prints its path (--for: another system's)
-python3 tools/setup_msquic.py          # the pinned MsQuic, likewise: Android's by default (--for: linux-x64, windows-x64)
+```
+
+## The test server
+
+`wgf-echo` (`libwgf/net/echo/`), a native variant's tool staged in `bin/<os>-<cpu>/`, is the server libwgf's network checks run against, and a binding's or a game's own: a WebSocket on a TCP port and WebTransport on the UDP port of the same number, each echoing what it receives (its source states each step: the text or datagram "close" ends it with a code and reason). Staged beside it are the test certificate (`wgf-echo-cert.pem`, `wgf-echo-key.pem`, whose key is public: for tests alone) and the MsQuic it runs with: Linux's, and on Windows Microsoft's OpenSSL build, which reads a PEM certificate where the Schannel one an application ships doesn't (`tools/msquic.py`).
+
+Its certificate is `--cert` and `--key`, else `$CERTS_DIR/<host name>/cert.pem` and `privkey.pem` (`CERTS_DIR` `~/keys` by default, the host name `$HOSTNAME`'s or the system's: one from mkcert, which this machine's browsers trust), else the test certificate. It prints its addresses and the certificate's SHA-256, which a client pins it by (`wgf_webtransport_create`, a browser's `serverCertificateHashes`); with a certificate a browser trusts, a client doesn't pin it. Its WebSocket listens on 127.0.0.1 unless `--host` names another address (0.0.0.0: every one, for a phone or another machine); WebTransport listens on every address. In a browser, a page from `http://localhost` (a phone's, through `adb reverse`) reaches both; a page from elsewhere requires a secure page for WebTransport, and `wss://`, which it doesn't serve yet.
+
+```sh
+dist/bin/linux-x64/wgf-echo                       # serves until stopped (Ctrl-C); --port N, --host ADDRESS, --cert/--key
+dist/bin/linux-x64/wgf-echo --stdin               # until its standard input ends, as tools/check_features.py starts it
+python3 tools/setup_msquic.py                     # the pinned MsQuic, downloaded once into the per-user cache: Android's by default (--for: linux-x64, windows-x64, windows-x64-openssl)
 ```
 
 ## The bindings

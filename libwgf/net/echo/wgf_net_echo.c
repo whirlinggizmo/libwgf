@@ -1,10 +1,18 @@
-/* An echo server for libwgf's network tests: WebSocket on a TCP port and WebTransport on the UDP
- * port of the same number, on 127.0.0.1.
+/* wgf-echo, the test server for libwgf's network calls: WebSocket on a TCP port and WebTransport on
+ * the UDP port of the same number. Staged in bin/<os>-<cpu>/ (libwgf/net/CMakeLists.txt), for
+ * libwgf's checks, and a binding's or a game's own.
  *
- *     wgf_net_echo [--port N] [--cert cert.pem --key key.pem]
+ *     wgf-echo [--port N] [--host ADDRESS] [--cert cert.pem --key key.pem] [--stdin]
  *
- * It prints one line, "wgf_net_echo: ws://127.0.0.1:N/ https://127.0.0.1:N/" (the second "none"
- * without a certificate, MsQuic, or libwtf), then serves until its standard input ends.
+ * The WebSocket listens on ADDRESS (default 127.0.0.1; 0.0.0.0 for every address, as a phone or
+ * another machine requires), WebTransport on every address. Its certificate, WebTransport's: --cert
+ * and --key; else $CERTS_DIR/<host name>/cert.pem and privkey.pem, the host name $HOSTNAME's or the
+ * system's and CERTS_DIR ~/keys by default (a certificate a browser trusts, from mkcert, say: then a
+ * client doesn't pin it); else the test certificate beside it (wgf-echo-cert.pem and -key.pem,
+ * which a client pins by its hash). It prints a line, "wgf-echo: ws://ADDRESS:N/
+ * https://ADDRESS:N/" (the second "none" without a certificate, MsQuic, or libwtf), then
+ * "wgf-echo: certificate PATH, SHA-256 HASH" where it has one, and serves until it is stopped
+ * (Ctrl-C), or with --stdin until its standard input ends, as a check that starts it requires.
  *
  * - WebSocket: a message back as it came, text as text and bytes as bytes; the text "close" ends
  *   it with 4000 and "bye"; a ping answered; a close returned.
@@ -15,16 +23,23 @@
  * Built as its own program for the browser's checks (tools/check_features.py), and into the
  * native WebTransport test (wgf_net_webtransport_test.c), with WGF_NET_ECHO_LIBRARY. */
 
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200112L /* gethostname */
+#endif
+
 #include "wgf_net_echo.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "wgf_core_format_priv.h"
+#include "wgf_core_os_priv.h"
 #include "wgf_core_thread_priv.h"
 #include "wgf_net_quic_priv.h"
 
 #if defined(WGF_NET_ECHO_WEBTRANSPORT)
+#include "cert.h"
 #include "wtf.h"
 #endif
 
@@ -319,19 +334,77 @@ static void accept_loop(void *argument)
     }
 }
 
+static bool readable(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) return false;
+    fclose(file);
+    return true;
+}
+
+/* The certificate and key WebTransport serves with, where none is named: $CERTS_DIR/<host name>/'s
+ * (cert.pem, privkey.pem), else the test certificate beside the program. False without either. */
+static bool find_certificate(char *certificate, char *key, size_t size)
+{
+    char dir[1024], host[256];
+    const char *certs = getenv("CERTS_DIR"), *name = getenv("HOSTNAME"), *home = getenv("HOME");
+#if defined(_WIN32)
+    if (home == NULL) home = getenv("USERPROFILE");
+#endif
+    if (name == NULL || name[0] == '\0') {
+        if (gethostname(host, (int)sizeof(host)) != 0) host[0] = '\0';
+        host[sizeof(host) - 1] = '\0';
+        name = host;
+    }
+    if (certs != NULL && certs[0] != '\0') wgf_core_priv_format(dir, sizeof(dir), "%s", certs);
+    else if (home != NULL) wgf_core_priv_format(dir, sizeof(dir), "%s/keys", home);
+    else dir[0] = '\0';
+    if (dir[0] != '\0' && name[0] != '\0') {
+        wgf_core_priv_format(certificate, size, "%s/%s/cert.pem", dir, name);
+        wgf_core_priv_format(key, size, "%s/%s/privkey.pem", dir, name);
+        if (readable(certificate) && readable(key)) return true;
+    }
+    if (!wgf_core_priv_os_executable_dir(dir, sizeof(dir))) return false;
+    wgf_core_priv_format(certificate, size, "%s/wgf-echo-cert.pem", dir);
+    wgf_core_priv_format(key, size, "%s/wgf-echo-key.pem", dir);
+    return readable(certificate) && readable(key);
+}
+
+/* "wgf-echo: certificate PATH, SHA-256 HASH", the hash a client pins it by (wgf_webtransport_create). */
+static void print_certificate(const char *path)
+{
+#if defined(WGF_NET_ECHO_WEBTRANSPORT)
+    uint8_t *der = NULL, digest[WTF_CERT_SHA256_SIZE];
+    size_t length = 0, i;
+    if (wtf_cert_load_der_from_file(path, &der, &length) != WTF_SUCCESS) return;
+    if (wtf_cert_sha256(der, length, digest)) {
+        printf("wgf-echo: certificate %s, SHA-256 ", path);
+        for (i = 0; i < WTF_CERT_SHA256_SIZE; i++) printf("%s%02x", i > 0 ? ":" : "", digest[i]);
+        printf("\n");
+    }
+    free(der);
+#else
+    (void)path;
+#endif
+}
+
 int main(int argc, char **argv)
 {
-    const char *certificate = NULL, *key = NULL;
+    char found_certificate[1200], found_key[1200];
+    const char *certificate = NULL, *key = NULL, *host = "127.0.0.1";
     struct sockaddr_in address;
     socklen_t length = sizeof(address);
     wgf_core_priv_thread_t acceptor;
     socket_t listening;
     int port = 0, i;
-    bool webtransport;
-    for (i = 1; i + 1 < argc; i += 2) {
-        if (strcmp(argv[i], "--port") == 0) port = atoi(argv[i + 1]);
-        else if (strcmp(argv[i], "--cert") == 0) certificate = argv[i + 1];
-        else if (strcmp(argv[i], "--key") == 0) key = argv[i + 1];
+    bool webtransport, until_stdin = false;
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--stdin") == 0) until_stdin = true;
+        else if (i + 1 >= argc) break;
+        else if (strcmp(argv[i], "--port") == 0) port = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--host") == 0) host = argv[++i];
+        else if (strcmp(argv[i], "--cert") == 0) certificate = argv[++i];
+        else if (strcmp(argv[i], "--key") == 0) key = argv[++i];
     }
 #if defined(_WIN32)
     {
@@ -341,22 +414,31 @@ int main(int argc, char **argv)
 #else
     signal(SIGPIPE, SIG_IGN);
 #endif
+    if ((certificate == NULL || key == NULL) &&
+        find_certificate(found_certificate, found_key, sizeof(found_certificate))) {
+        certificate = found_certificate;
+        key = found_key;
+    }
     listening = socket(AF_INET, SOCK_STREAM, 0);
     memset(&address, 0, sizeof(address));
     address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     address.sin_port = htons((unsigned short)port);
-    if (listening == INVALID_SOCKET || bind(listening, (struct sockaddr *)&address, sizeof(address)) != 0 ||
-        listen(listening, 16) != 0 || getsockname(listening, (struct sockaddr *)&address, &length) != 0) {
-        fprintf(stderr, "wgf_net_echo: port %d couldn't be listened on\n", port);
+    if (listening == INVALID_SOCKET || inet_pton(AF_INET, host, &address.sin_addr) != 1 ||
+        bind(listening, (struct sockaddr *)&address, sizeof(address)) != 0 || listen(listening, 16) != 0 ||
+        getsockname(listening, (struct sockaddr *)&address, &length) != 0) {
+        fprintf(stderr, "wgf-echo: %s port %d couldn't be listened on\n", host, port);
         return 1;
     }
     port = ntohs(address.sin_port);
     webtransport = certificate != NULL && key != NULL && wgf_net_echo_wt_start(port, certificate, key);
     if (!wgf_core_priv_thread_create(&acceptor, accept_loop, (void *)(size_t)listening)) return 1;
-    if (webtransport) printf("wgf_net_echo: ws://127.0.0.1:%d/ https://127.0.0.1:%d/\n", port, port);
-    else printf("wgf_net_echo: ws://127.0.0.1:%d/ none\n", port);
+    if (webtransport) printf("wgf-echo: ws://%s:%d/ https://%s:%d/\n", host, port, host, port);
+    else printf("wgf-echo: ws://%s:%d/ none\n", host, port);
+    if (webtransport) print_certificate(certificate);
     fflush(stdout);
+    if (!until_stdin) {
+        for (;;) wgf_core_priv_os_sleep(1.0); /* until it is stopped */
+    }
     while (getchar() != EOF) {
     }
     wgf_net_echo_wt_stop();

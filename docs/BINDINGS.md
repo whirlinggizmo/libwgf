@@ -84,6 +84,8 @@ What an application built with libwgf ships with it, in any language. The rule i
 - **libwgf's notices** (`$WGF_HOME/THIRD_PARTY_NOTICES.md`) go with every application: the licenses of the code libwgf vendors require it (that file says which and why). Beside the application as `libwgf-THIRD_PARTY_NOTICES.md` is how libwgf's tools ship it; a game may place it with its own credits instead.
 - **MsQuic** goes with a native application that names it, as one that makes a WebTransport session does: its file contains the text `libmsquic.so` or `msquic.dll` (`wgf_net_quic.c` loads it by that name). Each native variant stages the one to ship (`$WGF_HOME/lib/<platform>/<variant>/libmsquic.so` on Linux and Android, `msquic.dll` on Windows; `tools/msquic.py` states where it is from). libwgf looks for it beside the executable first, then on the system's search path, which a player's machine doesn't have it on: on the desktop it is placed beside the executable, and on Android in the APK's `lib/arm64-v8a/`. An application that doesn't name it is shipped without it.
 
+A binding's own tests of its network calls run against `$WGF_HOME/bin/<os>-<cpu>/wgf-echo`, libwgf's test server (BUILDING.md, "The test server"): what it echoes, and how a session ends, are the same as in libwgf's own checks.
+
 libwgf's default way, which `wgf_app` uses and a binding's build may call after each link, is `$WGF_HOME/cmake/wgf_ship.cmake` (`cmake -DWGF_SHIP_APP=<the application> -DWGF_SHIP_LIB=<the variant's lib folder> -P ...`); on Android, `$WGF_HOME/cmake/wgf_apk.cmake`, or its front end `$WGF_HOME/tools/pack_apk.py`, packs an APK by the same rule. What an application ships may grow; a change to it is stated here, and the bindings' sessions are told, as an API change is.
 
 ## Checks
