@@ -260,13 +260,39 @@ static int client_frame(socket_t client, unsigned char **data, size_t *size)
     return head[0] & 0x0F;
 }
 
+/* A request header's value, its name matched without regard to case, as HTTP's are (a browser
+ * sends "Sec-WebSocket-Key", Node "sec-websocket-key"), spaces after the colon skipped: copied
+ * into out. False where the request doesn't have it, or it doesn't fit. */
+static bool header_value(const char *request, const char *name, char *out, size_t size)
+{
+    const size_t name_length = strlen(name);
+    const char *line = strstr(request, "\r\n");
+    while (line != NULL && line[2] != '\r' && line[2] != '\0') {
+        const char *field = line + 2;
+        size_t i = 0, n;
+        while (i < name_length && field[i] != '\0' &&
+               (field[i] | 0x20) == (name[i] | 0x20)) i++; /* ASCII letters, '-' unchanged */
+        if (i == name_length && field[i] == ':') {
+            field += i + 1;
+            while (*field == ' ' || *field == '\t') field++;
+            n = strcspn(field, "\r\n");
+            while (n > 0 && (field[n - 1] == ' ' || field[n - 1] == '\t')) n--;
+            if (n >= size) return false;
+            memcpy(out, field, n);
+            out[n] = '\0';
+            return true;
+        }
+        line = strstr(field, "\r\n");
+    }
+    return false;
+}
+
 /* One connection: its opening, then messages back until it closes. Fragmented messages aren't
  * joined: a browser's and libwgf's are one frame each. */
 static void serve(void *argument)
 {
     const socket_t client = (socket_t)(size_t)argument;
-    char request[4096], accept[32], reply[160];
-    const char *key;
+    char request[4096], accept[32], reply[160], key[64];
     size_t have = 0;
     for (;;) {
         const int count = (int)recv(client, request + have, (int)(sizeof(request) - 1 - have), 0);
@@ -276,17 +302,8 @@ static void serve(void *argument)
         if (strstr(request, "\r\n\r\n") != NULL) break;
         if (have == sizeof(request) - 1) goto done;
     }
-    key = strstr(request, "Sec-WebSocket-Key: ");
-    if (key == NULL) goto done;
-    key += strlen("Sec-WebSocket-Key: ");
-    {
-        char text[64];
-        size_t n = strcspn(key, "\r\n");
-        if (n >= sizeof(text)) goto done;
-        memcpy(text, key, n);
-        text[n] = '\0';
-        wgf_net_priv_ws_accept_of(text, accept);
-    }
+    if (!header_value(request, "Sec-WebSocket-Key", key, sizeof(key))) goto done;
+    wgf_net_priv_ws_accept_of(key, accept);
     snprintf(reply, sizeof(reply),
              "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
              "Sec-WebSocket-Accept: %s\r\n\r\n",
@@ -405,6 +422,13 @@ int main(int argc, char **argv)
         key = found_key;
     }
     listening = socket(AF_INET, SOCK_STREAM, 0);
+#if !defined(_WIN32) /* a port its last run left in TIME_WAIT listened on again at once (Windows's
+                        SO_REUSEADDR would let two share it, so it isn't set there) */
+    if (listening != INVALID_SOCKET) {
+        const int on = 1;
+        setsockopt(listening, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
+    }
+#endif
     memset(&address, 0, sizeof(address));
     address.sin_family = AF_INET;
     address.sin_port = htons((unsigned short)port);

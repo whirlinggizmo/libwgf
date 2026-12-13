@@ -68,8 +68,14 @@ static void load(void)
     }
     for (i = 0; i < QUIC_LIBRARY_COUNT && library == NULL; i++) library = load_named(library_names[i]);
     if (library == NULL) {
+#if defined(_WIN32)
         wgf_core_priv_format(quic.why, sizeof(quic.why), "MsQuic isn't installed (%s), which WebTransport is made with",
                              library_names[0]);
+#else
+        wgf_core_priv_format(quic.why, sizeof(quic.why),
+                             "MsQuic isn't installed (%s or %s), which WebTransport is made with", library_names[0],
+                             library_names[1]);
+#endif
         return;
     }
     *(void **)&quic.open = symbol(library, "MsQuicOpenVersion");
