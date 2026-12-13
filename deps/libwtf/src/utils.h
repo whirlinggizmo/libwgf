@@ -3,6 +3,15 @@
 
 #include "types.h"
 
+#ifdef __MINGW32__ // libwgf: two Windows codes mingw's headers don't define
+#ifndef WSA_SECURE_HOST_NOT_FOUND
+#define WSA_SECURE_HOST_NOT_FOUND 11032L
+#endif
+#ifndef E_NOT_VALID_STATE
+#define E_NOT_VALID_STATE HRESULT_FROM_WIN32(ERROR_INVALID_STATE)
+#endif
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

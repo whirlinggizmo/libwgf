@@ -139,7 +139,8 @@ int main(void)
     port = 40000 + (int)(time(NULL) % 20000);
     if (!wgf_net_echo_wt_start(port, CERT, KEY)) {
         printf("wgf_net_webtransport_test: SKIP (an echo server couldn't be started: %s)\n",
-               wgf_net_priv_quic_why()[0] != '\0' ? wgf_net_priv_quic_why() : "the port is used");
+               wgf_net_priv_quic_why()[0] != '\0' ? wgf_net_priv_quic_why()
+               : "the port is used, or this MsQuic, Schannel's, doesn't read a PEM certificate");
         wgf_core_priv_shutdown();
         return failures == 0 ? 77 : 1;
     }

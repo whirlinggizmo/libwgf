@@ -18,9 +18,8 @@ if(NOT EMSCRIPTEN)
     else()
         list(APPEND net_platform_sources src/wgf_net_http_none.c src/wgf_net_websocket_none.c)
     endif()
-    # not yet with mingw (MsQuic's headers require MSVC's annotations) or on Android (libwtf calls
-    # getrandom, past libwgf's API level)
-    if(MSVC OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
+    # not yet on Android, where MsQuic isn't built
+    if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
         list(APPEND net_platform_sources src/wgf_net_quic.c src/wgf_net_webtransport_native.c)
         set(net_libwtf ON)
     else()

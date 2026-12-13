@@ -38,6 +38,10 @@ Environment:
 
 #include <stdint.h>
 
+#ifdef __MINGW32__ // libwgf: mingw's sal.h lacks most of the annotations, which the stub defines away
+#include "quic_sal_stub.h"
+#endif
+
 #define QUIC_INLINE inline
 
 #define SUCCESS_HRESULT_FROM_WIN32(x) \

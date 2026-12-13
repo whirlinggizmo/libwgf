@@ -5,5 +5,6 @@ libwtf https://github.com/andrewmd5/libwtf a0787aa
 # libwgf/net/src/wgf_net_quic.c), googletest, its build, samples, and tests.
 # Changed, each marked "libwgf:": src/cert.c replaced (no OpenSSL: PEM read and SHA-256 here);
 # src/wtf_version.h added (fixed); include/wtf.h's WTF_STATIC and pinned_server_certificate_sha256;
-# src/client.c copies that pin, and doesn't turn reliable reset on for draft-02.
+# src/client.c copies that pin, and doesn't turn reliable reset on for draft-02; src/utils.h defines two
+# Windows codes mingw's headers don't.
 # Its LICENSE is Apache-2.0; its README says MIT: to settle with its author.
