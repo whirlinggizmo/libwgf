@@ -4425,6 +4425,11 @@ export declare class Motion {
  *   for 10 is CLOSED, lost.
  * - Native systems alone (Linux, Windows): on the web and Android, create returns 0, logged with
  *   why. Every call is made from one thread.
+ *
+ * It is in libwgf, and in a library of its own, for a server that doesn't run libwgf's frame:
+ * libwgf-net-listener.so, wgf-net-listener.dll (beside libwgf.a in the staged tree), which another
+ * language loads through its FFI. The listener needs nothing more; net's clients there
+ * (wgf_websocket, wgf_webtransport) advance in libwgf's frame alone, so a server uses the listener.
  */
 export declare class NetListener extends Handle {
     /** The net listener's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */

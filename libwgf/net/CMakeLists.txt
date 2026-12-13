@@ -173,3 +173,56 @@ if(wgf_tools_platform)
     install(FILES tests/wgf_net_webtransport_test_cert.pem DESTINATION bin/${wgf_tools_platform} RENAME wgf-echo-cert.pem)
     install(FILES tests/wgf_net_webtransport_test_key.pem DESTINATION bin/${wgf_tools_platform} RENAME wgf-echo-key.pem)
 endif()
+
+# The network layer as a library of its own, libwgf-net-listener.so (wgf-net-listener.dll on Windows):
+# a server that doesn't run libwgf's frame, in another language, reaches wgf_net.h's listener (and net's
+# clients) through its FFI. math's, core's, and net's sources are compiled again, position-independent,
+# exporting the public calls alone (WGF_API: Windows's dllexport with WGF_API_EXPORT); mbedTLS and libwtf
+# are linked in. Staged beside libwgf.a.
+if(wgf_tools_platform)
+    set(listener_sources)
+    foreach(layer math core net)
+        get_target_property(layer_sources wgf_${layer} SOURCES)
+        get_target_property(layer_dir wgf_${layer} SOURCE_DIR)
+        foreach(source IN LISTS layer_sources)
+            if(IS_ABSOLUTE "${source}")
+                list(APPEND listener_sources "${source}")
+            else()
+                list(APPEND listener_sources "${layer_dir}/${source}")
+            endif()
+        endforeach()
+    endforeach()
+    add_library(wgf_net_listener_shared SHARED ${listener_sources})
+    set_target_properties(wgf_net_listener_shared PROPERTIES OUTPUT_NAME wgf-net-listener)
+    if(WIN32)
+        set_target_properties(wgf_net_listener_shared PROPERTIES PREFIX "")
+    endif()
+    foreach(layer math core net)
+        target_include_directories(wgf_net_listener_shared PRIVATE $<TARGET_PROPERTY:wgf_${layer},INCLUDE_DIRECTORIES>)
+        target_compile_definitions(wgf_net_listener_shared PRIVATE $<TARGET_PROPERTY:wgf_${layer},COMPILE_DEFINITIONS>)
+    endforeach()
+    target_compile_definitions(wgf_net_listener_shared PRIVATE WGF_API_EXPORT)
+    # third-party headers as the layers have them, system's: their warnings not libwgf's (an -I of one is ignored)
+    target_include_directories(wgf_net_listener_shared SYSTEM PRIVATE ${net_mbedtls_includes} ${net_libwtf_includes}
+                               "${PROJECT_SOURCE_DIR}/deps/sokol" "${PROJECT_SOURCE_DIR}/deps/cjson")
+    wgf_target_defaults(wgf_net_listener_shared)
+    foreach(objects wgf_net_mbedtls wgf_net_libwtf)
+        if(TARGET ${objects})
+            set_target_properties(${objects} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+            target_link_libraries(wgf_net_listener_shared PRIVATE ${objects})
+        endif()
+    endforeach()
+    find_package(Threads REQUIRED)
+    if(WIN32)
+        target_link_libraries(wgf_net_listener_shared PRIVATE winhttp ws2_32 secur32 crypt32 bcrypt iphlpapi Threads::Threads)
+        if(MINGW)
+            target_link_options(wgf_net_listener_shared PRIVATE -static) # no MinGW runtime DLLs to carry beside it
+        endif()
+    else()
+        target_link_libraries(wgf_net_listener_shared PRIVATE Threads::Threads ${CMAKE_DL_LIBS} m)
+    endif()
+    install(TARGETS wgf_net_listener_shared
+            LIBRARY DESTINATION "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}"
+            RUNTIME DESTINATION "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}"
+            ARCHIVE DESTINATION "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}")
+endif()

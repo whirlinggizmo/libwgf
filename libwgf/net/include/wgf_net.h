@@ -41,7 +41,12 @@ extern "C" {
  *   WebSockets are pinged every 2 seconds, their round trip measured, and one that doesn't answer
  *   for 10 is CLOSED, lost.
  * - Native systems alone (Linux, Windows): on the web and Android, create returns 0, logged with
- *   why. Every call is made from one thread. */
+ *   why. Every call is made from one thread.
+ *
+ * It is in libwgf, and in a library of its own, for a server that doesn't run libwgf's frame:
+ * libwgf-net-listener.so, wgf-net-listener.dll (beside libwgf.a in the staged tree), which another
+ * language loads through its FFI. The listener needs nothing more; net's clients there
+ * (wgf_websocket, wgf_webtransport) advance in libwgf's frame alone, so a server uses the listener. */
 
 /* The port a create picks: a free one, which get_port then reads. */
 #define WGF_NET_PORT_ANY 0

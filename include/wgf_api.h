@@ -7,7 +7,9 @@
  * the library is static and doesn't export anything, so WGF_API expands to nothing. libwgf's header
  * checks parse with WGF_API_PARSE defined, so they see the mark on every platform. */
 
-#if defined(_WIN32) && !defined(WGF_API_PARSE)
+#if defined(_WIN32) && defined(WGF_API_EXPORT) && !defined(WGF_API_PARSE)
+#define WGF_API __declspec(dllexport) /* a DLL of libwgf's: the network listener's (libwgf/net/CMakeLists.txt) */
+#elif defined(_WIN32) && !defined(WGF_API_PARSE)
 #define WGF_API
 #else
 #define WGF_API __attribute__((visibility("default")))
