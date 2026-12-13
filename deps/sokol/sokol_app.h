@@ -216,8 +216,9 @@
         For a complete list search for the sapp_desc structure declaration
         below.
 
-        DO NOT call any sokol-app function from inside sokol_main(), since
-        sokol-app will not be initialized at this point.
+        DO NOT call sokol-app functions from inside sokol_main(), since
+        sokol-app will not be initialized at this point. The only exception
+        to this rule are the functions sapp_valid() and sapp_android_get_native_activity().
 
         The .width and .height parameters are the preferred size of the 3D
         rendering canvas. The actual size may differ from this depending on
@@ -1632,12 +1633,30 @@ enum {
     type what struct fields actually contain useful values, so you
     should first check the event type before reading other struct
     fields.
+
+    NOTES on key_code vs char_code:
+
+    - .key_code is the physical key position on a US keyboard layout
+      (e.g. on a German layout, the 'Z' key is SAPP_KEYCODE_Y), the
+      .key_code field is only populated in the SAPP_EVENTTYPE_KEY_UP/DOWN
+      events
+    - .char_code in SAPP_EVENTTYPE_KEY_UP/DOWN events is the localized
+      UNICODE code point with Shift/CapsLock applied (not implemented
+      for Android and iOS)
+    - keys pressed with Alt/AltGr modifiers, or 'unprintable' characters
+      give a .char_code = 0
+    - for regular text input, use the SAPP_EVENTTYPE_CHAR event's
+      .char_code field
+    - there are minor platform differences for dead key behaviour
+      (e.g. Circumflex+Acute+Grave Accent), if possible don't rely on those
+      for multi-platform apps
+
 */
 typedef struct sapp_event {
     uint64_t frame_count;               // current frame counter, always valid, useful for checking if two events were issued in the same frame
     sapp_event_type type;               // the event type, always valid
     sapp_keycode key_code;              // the virtual key code, only valid in KEY_UP, KEY_DOWN
-    uint32_t char_code;                 // the UTF-32 character code, only valid in CHAR events
+    uint32_t char_code;                 // the UTF-32 character code, valid in CHAR, KEY_UP and KEY_DOWN events
     bool key_repeat;                    // true if this is a key-repeat event, valid in KEY_UP, KEY_DOWN and CHAR
     uint32_t modifiers;                 // current modifier keys, valid in all key-, char- and mouse-events
     sapp_mousebutton mouse_button;      // mouse button that was pressed or released, valid in MOUSE_DOWN, MOUSE_UP
@@ -2329,13 +2348,7 @@ inline void sapp_run(const sapp_desc& desc) { return sapp_run(&desc); }
 
 #endif // SOKOL_APP_INCLUDED
 
-// ██ ███    ███ ██████  ██      ███████ ███    ███ ███████ ███    ██ ████████  █████  ████████ ██  ██████  ███    ██
-// ██ ████  ████ ██   ██ ██      ██      ████  ████ ██      ████   ██    ██    ██   ██    ██    ██ ██    ██ ████   ██
-// ██ ██ ████ ██ ██████  ██      █████   ██ ████ ██ █████   ██ ██  ██    ██    ███████    ██    ██ ██    ██ ██ ██  ██
-// ██ ██  ██  ██ ██      ██      ██      ██  ██  ██ ██      ██  ██ ██    ██    ██   ██    ██    ██ ██    ██ ██  ██ ██
-// ██ ██      ██ ██      ███████ ███████ ██      ██ ███████ ██   ████    ██    ██   ██    ██    ██  ██████  ██   ████
-//
-// >>implementation
+//>>implementation
 #ifdef SOKOL_APP_IMPL
 #define SOKOL_APP_IMPL_INCLUDED (1)
 
@@ -2538,7 +2551,6 @@ inline void sapp_run(const sapp_desc& desc) { return sapp_run(&desc); }
     #endif
 
     #if !defined(SOKOL_NO_ENTRY)    // if SOKOL_NO_ENTRY is defined, it's the application's responsibility to use the right subsystem
-
         #if defined(SOKOL_WIN32_FORCE_MAIN) && defined(SOKOL_WIN32_FORCE_WINMAIN)
             // If both are defined, it's the application's responsibility to use the right subsystem
         #elif defined(SOKOL_WIN32_FORCE_MAIN)
@@ -2581,6 +2593,7 @@ inline void sapp_run(const sapp_desc& desc) { return sapp_run(&desc); }
     #include <unistd.h>
     #include <time.h>
     #include <android/native_activity.h>
+    #include <android/configuration.h>
     #include <android/looper.h>
     #if __ANDROID_API__ >= 29
         #include <android/choreographer.h>
@@ -2616,18 +2629,19 @@ inline void sapp_run(const sapp_desc& desc) { return sapp_run(&desc); }
     #else
         #define _SAPP_CLEAR_ARC_STRUCT(type, item) { item = (type) { 0 }; }
     #endif
+    #if __has_feature(objc_arc)
+        #define _SAPP_OBJC_RELEASE(obj) { obj = nil; }
+        #define _SAPP_OBJC_RETAIN(obj) (obj)
+    #else
+        #define _SAPP_OBJC_RELEASE(obj) { [obj release]; obj = nil; }
+        #define _SAPP_OBJC_RETAIN(obj) [obj retain]
+    #endif
 #else
     #define _SAPP_CLEAR_ARC_STRUCT(type, item) { _sapp_clear(&item, sizeof(item)); }
 #endif
 
 
-// ███████ ██████   █████  ███    ███ ███████     ████████ ██ ███    ███ ██ ███    ██  ██████
-// ██      ██   ██ ██   ██ ████  ████ ██             ██    ██ ████  ████ ██ ████   ██ ██
-// █████   ██████  ███████ ██ ████ ██ █████          ██    ██ ██ ████ ██ ██ ██ ██  ██ ██   ███
-// ██      ██   ██ ██   ██ ██  ██  ██ ██             ██    ██ ██  ██  ██ ██ ██  ██ ██ ██    ██
-// ██      ██   ██ ██   ██ ██      ██ ███████        ██    ██ ██      ██ ██ ██   ████  ██████
-//
-// >>frame timing
+//>>timing
 typedef struct {
     #if defined(_SAPP_APPLE)
         struct {
@@ -2768,13 +2782,7 @@ _SOKOL_PRIVATE double _sapp_timing_get(_sapp_timing_t* t) {
     return t->smooth_dt;
 }
 
-// ███████ ████████ ██████  ██    ██  ██████ ████████ ███████
-// ██         ██    ██   ██ ██    ██ ██         ██    ██
-// ███████    ██    ██████  ██    ██ ██         ██    ███████
-//      ██    ██    ██   ██ ██    ██ ██         ██         ██
-// ███████    ██    ██   ██  ██████   ██████    ██    ███████
-//
-// >> structs
+//>>structs
 #if defined(SOKOL_WGPU)
 typedef struct {
     WGPUInstance instance;
@@ -2860,10 +2868,14 @@ typedef struct {
 @end
 @interface _sapp_macos_window_delegate : NSObject<NSWindowDelegate>
 @end
-#if defined(SOKOL_METAL) || defined(SOKOL_WGPU)
+#if defined(SOKOL_METAL)
     @interface _sapp_macos_view : NSView
     - (void)displayLinkFired:(id)sender;
     - (void)obscuredTimerFired:(NSTimer*)timer;
+    @end
+#elif defined(SOKOL_WGPU)
+    @interface _sapp_macos_view : NSView
+    - (void)displayLinkFired:(id)sender;
     @end
 #elif defined(SOKOL_GLCORE)
     @interface _sapp_macos_view : NSOpenGLView
@@ -2887,6 +2899,11 @@ typedef struct {
         CAMetalLayer* mtl_layer;
         CADisplayLink* display_link;
     } wgpu;
+    #endif
+    #if defined(SOKOL_GLCORE)
+    struct {
+        NSTimer* timer;
+    } gl;
     #endif
 } _sapp_macos_t;
 
@@ -3012,6 +3029,7 @@ typedef struct {
         size_t size;
         void* ptr;
     } raw_input_data;
+    BYTE key_state[256];    // used in _sapp_win32_key_to_unicode()
 } _sapp_win32_t;
 
 #if defined(SOKOL_GLCORE)
@@ -3117,6 +3135,7 @@ typedef struct {
     bool has_created;
     bool has_resumed;
     bool has_focus;
+    float density_scale;    // display density / 160 dpi
     EGLConfig config;
     EGLDisplay display;
     EGLContext context;
@@ -3390,13 +3409,13 @@ typedef struct {
 } _sapp_t;
 static _sapp_t _sapp;
 
-// ██       ██████   ██████   ██████  ██ ███    ██  ██████
-// ██      ██    ██ ██       ██       ██ ████   ██ ██
-// ██      ██    ██ ██   ███ ██   ███ ██ ██ ██  ██ ██   ███
-// ██      ██    ██ ██    ██ ██    ██ ██ ██  ██ ██ ██    ██
-// ███████  ██████   ██████   ██████  ██ ██   ████  ██████
-//
-// >>logging
+//>>forward-references
+_SOKOL_PRIVATE void _sapp_init_state(const sapp_desc* desc);
+_SOKOL_PRIVATE void _sapp_discard_state(void);
+_SOKOL_PRIVATE void _sapp_set_icon(const sapp_icon_desc* desc);
+_SOKOL_PRIVATE void _sapp_cleanup(void);
+
+//>>logging
 #if defined(SOKOL_DEBUG)
 #define _SAPP_LOGITEM_XMACRO(item,msg) #item ": " msg,
 static const char* _sapp_log_messages[] = {
@@ -3432,13 +3451,7 @@ static void _sapp_log(sapp_log_item log_item, uint32_t log_level, const char* ms
     }
 }
 
-// ███    ███ ███████ ███    ███  ██████  ██████  ██    ██
-// ████  ████ ██      ████  ████ ██    ██ ██   ██  ██  ██
-// ██ ████ ██ █████   ██ ████ ██ ██    ██ ██████    ████
-// ██  ██  ██ ██      ██  ██  ██ ██    ██ ██   ██    ██
-// ██      ██ ███████ ██      ██  ██████  ██   ██    ██
-//
-// >>memory
+//>>memory
 _SOKOL_PRIVATE void _sapp_clear(void* ptr, size_t size) {
     SOKOL_ASSERT(ptr && (size > 0));
     memset(ptr, 0, size);
@@ -3472,13 +3485,7 @@ _SOKOL_PRIVATE void _sapp_free(void* ptr) {
     }
 }
 
-// ██   ██ ███████ ██      ██████  ███████ ██████  ███████
-// ██   ██ ██      ██      ██   ██ ██      ██   ██ ██
-// ███████ █████   ██      ██████  █████   ██████  ███████
-// ██   ██ ██      ██      ██      ██      ██   ██      ██
-// ██   ██ ███████ ███████ ██      ███████ ██   ██ ███████
-//
-// >>helpers
+//>>helpers
 
 // round float to int and at least 1
 _SOKOL_PRIVATE int _sapp_roundf_gzero(float f) {
@@ -3490,6 +3497,7 @@ _SOKOL_PRIVATE int _sapp_roundf_gzero(float f) {
 }
 
 _SOKOL_PRIVATE void _sapp_call_init(void) {
+    SOKOL_ASSERT(_sapp.valid);
     if (_sapp.desc.init_cb) {
         _sapp.desc.init_cb();
     } else if (_sapp.desc.init_userdata_cb) {
@@ -3509,7 +3517,7 @@ _SOKOL_PRIVATE void _sapp_call_frame(void) {
 }
 
 _SOKOL_PRIVATE void _sapp_call_cleanup(void) {
-    if (!_sapp.cleanup_called) {
+    if (_sapp.init_called && !_sapp.cleanup_called) {
         if (_sapp.desc.cleanup_cb) {
             _sapp.desc.cleanup_cb();
         } else if (_sapp.desc.cleanup_userdata_cb) {
@@ -3541,6 +3549,13 @@ _SOKOL_PRIVATE char* _sapp_dropped_file_path_ptr(int index) {
     int offset = index * _sapp.drop.max_path_length;
     SOKOL_ASSERT(offset < _sapp.drop.buf_size);
     return &_sapp.drop.buffer[offset];
+}
+
+_SOKOL_PRIVATE void _sapp_clear_drop_buffer(void) {
+    if (_sapp.drop.enabled) {
+        SOKOL_ASSERT(_sapp.drop.buffer);
+        _sapp_clear(_sapp.drop.buffer, (size_t)_sapp.drop.buf_size);
+    }
 }
 
 /* Copy a string (either zero-terminated or with explicit length)
@@ -3582,39 +3597,6 @@ _SOKOL_PRIVATE bool _sapp_strcpy(const char* src, char* dst, size_t dst_buf_len)
     return _sapp_strcpy_range(src, 0, dst, dst_buf_len);
 }
 
-_SOKOL_PRIVATE sapp_desc _sapp_desc_defaults(const sapp_desc* desc) {
-    SOKOL_ASSERT(desc);
-    SOKOL_ASSERT((desc->allocator.alloc_fn && desc->allocator.free_fn) || (!desc->allocator.alloc_fn && !desc->allocator.free_fn));
-    sapp_desc res = *desc;
-    res.depth_format = _sapp_def(res.depth_format, SAPP_PIXELFORMAT_DEPTH);
-    res.composite_mode = _sapp_def(res.composite_mode, SAPP_COMPOSITEMODE_OPAQUE);
-    res.sample_count = _sapp_def(res.sample_count, 1);
-    res.swap_interval = _sapp_def(res.swap_interval, 1);
-    if (0 == res.gl.major_version) {
-        #if defined(SOKOL_GLCORE)
-            res.gl.major_version = 4;
-            #if defined(_SAPP_APPLE)
-                res.gl.minor_version = 1;
-            #else
-                res.gl.minor_version = 3;
-            #endif
-        #elif defined(SOKOL_GLES3)
-            res.gl.major_version = 3;
-            #if defined(_SAPP_ANDROID) || defined(_SAPP_LINUX)
-                res.gl.minor_version = 1;
-            #else
-                res.gl.minor_version = 0;
-            #endif
-        #endif
-    }
-    res.html5.canvas_selector = _sapp_def(res.html5.canvas_selector, "#canvas");
-    res.clipboard_size = _sapp_def(res.clipboard_size, 8192);
-    res.max_dropped_files = _sapp_def(res.max_dropped_files, 1);
-    res.max_dropped_file_path_length = _sapp_def(res.max_dropped_file_path_length, 2048);
-    res.window_title = _sapp_def(res.window_title, "sokol");
-    return res;
-}
-
 _SOKOL_PRIVATE void _sapp_assert_desc(const sapp_desc* desc) {
     switch (desc->depth_format) {
         case SAPP_PIXELFORMAT_NONE:
@@ -3623,66 +3605,8 @@ _SOKOL_PRIVATE void _sapp_assert_desc(const sapp_desc* desc) {
             break;
         default:
             _SAPP_PANIC(SWAPCHAIN_DEPTHFORMAT_INVALID);
+            break;
     }
-}
-
-_SOKOL_PRIVATE void _sapp_init_state(const sapp_desc* desc) {
-    SOKOL_ASSERT(desc);
-    SOKOL_ASSERT(desc->width >= 0);
-    SOKOL_ASSERT(desc->height >= 0);
-    SOKOL_ASSERT(desc->sample_count >= 0);
-    SOKOL_ASSERT(desc->swap_interval >= 0);
-    SOKOL_ASSERT(desc->clipboard_size >= 0);
-    SOKOL_ASSERT(desc->max_dropped_files >= 0);
-    SOKOL_ASSERT(desc->max_dropped_file_path_length >= 0);
-    _SAPP_CLEAR_ARC_STRUCT(_sapp_t, _sapp);
-    _sapp.desc = _sapp_desc_defaults(desc);
-    _sapp_assert_desc(&_sapp.desc);
-    _sapp.first_frame = true;
-    // NOTE: _sapp.desc.width/height may be 0! Platform backends need to deal with this
-    _sapp.window_width = _sapp.desc.width;
-    _sapp.window_height = _sapp.desc.height;
-    _sapp.framebuffer_width = _sapp.window_width;
-    _sapp.framebuffer_height = _sapp.window_height;
-    _sapp_strcpy(_sapp.desc.html5.canvas_selector, _sapp.html5_canvas_selector, sizeof(_sapp.html5_canvas_selector));
-    _sapp.desc.html5.canvas_selector = _sapp.html5_canvas_selector;
-    _sapp.html5_ask_leave_site = _sapp.desc.html5.ask_leave_site;
-    _sapp.clipboard.enabled = _sapp.desc.enable_clipboard;
-    if (_sapp.clipboard.enabled) {
-        _sapp.clipboard.buf_size = _sapp.desc.clipboard_size;
-        _sapp.clipboard.buffer = (char*) _sapp_malloc_clear((size_t)_sapp.clipboard.buf_size);
-    }
-    _sapp.drop.enabled = _sapp.desc.enable_dragndrop;
-    if (_sapp.drop.enabled) {
-        _sapp.drop.max_files = _sapp.desc.max_dropped_files;
-        _sapp.drop.max_path_length = _sapp.desc.max_dropped_file_path_length;
-        _sapp.drop.buf_size = _sapp.drop.max_files * _sapp.drop.max_path_length;
-        _sapp.drop.buffer = (char*) _sapp_malloc_clear((size_t)_sapp.drop.buf_size);
-    }
-    _sapp_strcpy(_sapp.desc.window_title, _sapp.window_title, sizeof(_sapp.window_title));
-    _sapp.desc.window_title = _sapp.window_title;
-    _sapp.dpi_scale = 1.0f;
-    _sapp.fullscreen = _sapp.desc.fullscreen;
-    _sapp.mouse.shown = true;
-    _sapp_timing_init(&_sapp.timing);
-}
-
-_SOKOL_PRIVATE void _sapp_discard_state(void) {
-    if (_sapp.clipboard.enabled) {
-        SOKOL_ASSERT(_sapp.clipboard.buffer);
-        _sapp_free((void*)_sapp.clipboard.buffer);
-    }
-    if (_sapp.drop.enabled) {
-        SOKOL_ASSERT(_sapp.drop.buffer);
-        _sapp_free((void*)_sapp.drop.buffer);
-    }
-    if (_sapp.default_icon_pixels) {
-        _sapp_free((void*)_sapp.default_icon_pixels);
-    }
-    for (int i = 0; i < _SAPP_MOUSECURSOR_NUM; i++) {
-        sapp_unbind_mouse_cursor_image((sapp_mouse_cursor) i);
-    }
-    _SAPP_CLEAR_ARC_STRUCT(_sapp_t, _sapp);
 }
 
 _SOKOL_PRIVATE void _sapp_init_event(sapp_event_type type) {
@@ -3701,7 +3625,7 @@ _SOKOL_PRIVATE void _sapp_init_event(sapp_event_type type) {
 }
 
 _SOKOL_PRIVATE bool _sapp_events_enabled(void) {
-    /* only send events when an event callback is set, and the init function was called */
+    // only send events when an event callback is set, and the init function was called
     return (_sapp.desc.event_cb || _sapp.desc.event_userdata_cb) && _sapp.init_called;
 }
 
@@ -3710,13 +3634,6 @@ _SOKOL_PRIVATE sapp_keycode _sapp_translate_key(int scan_code) {
         return _sapp.keycodes[scan_code];
     } else {
         return SAPP_KEYCODE_INVALID;
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_clear_drop_buffer(void) {
-    if (_sapp.drop.enabled) {
-        SOKOL_ASSERT(_sapp.drop.buffer);
-        _sapp_clear(_sapp.drop.buffer, (size_t)_sapp.drop.buf_size);
     }
 }
 
@@ -3892,13 +3809,7 @@ _SOKOL_PRIVATE void _sapp_setup_default_icon(void) {
     SOKOL_ASSERT(dst == dst_end);
 }
 
-// ██     ██  ██████  ██████  ██    ██
-// ██     ██ ██       ██   ██ ██    ██
-// ██  █  ██ ██   ███ ██████  ██    ██
-// ██ ███ ██ ██    ██ ██      ██    ██
-//  ███ ███   ██████  ██       ██████
-//
-// >>wgpu
+//>>wgpu
 #if defined(SOKOL_WGPU)
 
 _SOKOL_PRIVATE WGPUStringView _sapp_wgpu_stringview(const char* str) {
@@ -4399,14 +4310,8 @@ _SOKOL_PRIVATE void _sapp_wgpu_frame(void) {
 }
 #endif // SOKOL_WGPU
 
-// ██    ██ ██    ██ ██      ██   ██  █████  ███    ██
-// ██    ██ ██    ██ ██      ██  ██  ██   ██ ████   ██
-// ██    ██ ██    ██ ██      █████   ███████ ██ ██  ██
-//  ██  ██  ██    ██ ██      ██  ██  ██   ██ ██  ██ ██
-//   ████    ██████  ███████ ██   ██ ██   ██ ██   ████
-//
-// >>vulkan
-// >>vk
+//>>vulkan
+//>>vk
 #if defined(SOKOL_VULKAN)
 
 #if defined(__cplusplus)
@@ -5327,3493 +5232,9 @@ _SOKOL_PRIVATE void _sapp_vk_frame(void) {
         _sapp.vk.sync_slot = (_sapp.vk.sync_slot + 1) % _sapp.vk.num_swapchain_images;
     }
 }
-
 #endif // SOKOL_VULKAN
 
-//  █████  ██████  ██████  ██      ███████
-// ██   ██ ██   ██ ██   ██ ██      ██
-// ███████ ██████  ██████  ██      █████
-// ██   ██ ██      ██      ██      ██
-// ██   ██ ██      ██      ███████ ███████
-//
-// >>apple
-#if defined(_SAPP_APPLE)
-
-#if __has_feature(objc_arc)
-#define _SAPP_OBJC_RELEASE(obj) { obj = nil; }
-#else
-#define _SAPP_OBJC_RELEASE(obj) { [obj release]; obj = nil; }
-#endif
-
-#if defined(SOKOL_METAL)
-_SOKOL_PRIVATE id<MTLTexture> _sapp_mtl_create_texture(int width, int height, MTLPixelFormat fmt, int sample_count, const char* label) {
-    MTLTextureDescriptor* mtl_desc = [[MTLTextureDescriptor alloc] init];
-    if (sample_count > 1) {
-        mtl_desc.textureType = MTLTextureType2DMultisample;
-    } else {
-        mtl_desc.textureType = MTLTextureType2D;
-    }
-    mtl_desc.pixelFormat = fmt;
-    mtl_desc.width = (NSUInteger)width;
-    mtl_desc.height = (NSUInteger)height;
-    mtl_desc.depth = 1;
-    mtl_desc.mipmapLevelCount = 1;
-    mtl_desc.arrayLength = 1;
-    mtl_desc.sampleCount = (NSUInteger)sample_count;
-    mtl_desc.usage = MTLTextureUsageRenderTarget;
-    mtl_desc.resourceOptions = MTLResourceStorageModePrivate;
-    id<MTLTexture> mtl_tex = [_sapp.mtl.device newTextureWithDescriptor:mtl_desc];
-    _SAPP_OBJC_RELEASE(mtl_desc);
-    #if defined(SOKOL_DEBUG)
-    if (mtl_tex) {
-        mtl_tex.label = [NSString stringWithUTF8String:label];
-    }
-    #else
-        _SOKOL_UNUSED(label);
-    #endif
-    return mtl_tex;
-}
-
-_SOKOL_PRIVATE MTLPixelFormat _sapp_mtl_depth_format(void) {
-    switch (_sapp.desc.depth_format) {
-        case SAPP_PIXELFORMAT_DEPTH: return MTLPixelFormatDepth32Float;
-        case SAPP_PIXELFORMAT_DEPTH_STENCIL: return MTLPixelFormatDepth32Float_Stencil8;
-        default: SOKOL_UNREACHABLE; return MTLPixelFormatInvalid;
-    }
-}
-
-_SOKOL_PRIVATE MTLPixelFormat _sapp_mtl_color_format(void) {
-    if (_sapp.desc.hdr) {
-        return MTLPixelFormatRGBA16Float;
-    } else {
-        if (_sapp.desc.srgb) {
-            return MTLPixelFormatBGRA8Unorm_sRGB;
-        } else {
-            return MTLPixelFormatBGRA8Unorm;
-        }
-    }
-}
-
-_SOKOL_PRIVATE CFStringRef _sapp_mtl_color_space(void) {
-    if (_sapp.desc.hdr) {
-        return kCGColorSpaceExtendedLinearDisplayP3;
-    } else {
-        return kCGColorSpaceSRGB;
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_mtl_swapchain_create(int width, int height) {
-    const int sample_count = _sapp.desc.sample_count;
-    if (_sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE) {
-        MTLPixelFormat format = _sapp_mtl_depth_format();
-        _sapp.mtl.depth_tex =_sapp_mtl_create_texture(width, height, format, sample_count, "swapchain_depth_tex");
-        if (nil == _sapp.mtl.depth_tex) {
-            _SAPP_PANIC(METAL_CREATE_SWAPCHAIN_DEPTH_TEXTURE_FAILED);
-        }
-    }
-    if (_sapp.desc.sample_count > 1) {
-        MTLPixelFormat format = _sapp_mtl_color_format();
-        _sapp.mtl.msaa_tex = _sapp_mtl_create_texture(width, height, format, sample_count, "swapchain_msaa_tex");
-        if (nil == _sapp.mtl.msaa_tex) {
-            _SAPP_PANIC(METAL_CREATE_SWAPCHAIN_MSAA_TEXTURE_FAILED);
-        }
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_mtl_swapchain_destroy(void) {
-    if (_sapp.mtl.depth_tex) {
-        _SAPP_OBJC_RELEASE(_sapp.mtl.depth_tex);
-    }
-    if (_sapp.mtl.msaa_tex) {
-        _SAPP_OBJC_RELEASE(_sapp.mtl.msaa_tex);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_mtl_swapchain_resize(int width, int height) {
-    _sapp_mtl_swapchain_destroy();
-    _sapp_mtl_swapchain_create(width, height);
-}
-
-_SOKOL_PRIVATE id<CAMetalDrawable> _sapp_mtl_swapchain_next(void) {
-    id<CAMetalDrawable> drawable = [_sapp.mtl.layer nextDrawable];
-    SOKOL_ASSERT(drawable != nil);
-    return drawable;
-}
-
-#endif
-
-
-// ███    ███  █████   ██████  ██████  ███████
-// ████  ████ ██   ██ ██      ██    ██ ██
-// ██ ████ ██ ███████ ██      ██    ██ ███████
-// ██  ██  ██ ██   ██ ██      ██    ██      ██
-// ██      ██ ██   ██  ██████  ██████  ███████
-//
-// >>macos
-#if defined(_SAPP_MACOS)
-
-#define _SAPP_MACOS_MTL_OBSCURED_FRAME_DURATION_IN_SECONDS (0.0166667)
-
-_SOKOL_PRIVATE NSInteger _sapp_macos_max_fps(void) {
-    return [NSScreen.mainScreen maximumFramesPerSecond];
-}
-
-#if defined(SOKOL_METAL)
-
-_SOKOL_PRIVATE bool _sapp_macos_mtl_display_link_active(void) {
-    return (nil != _sapp.mtl.display_link) && (!_sapp.mtl.display_link.paused);
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_timing_init(void) {
-    _sapp.mtl.timing.timestamp = 0.0;
-    _sapp.mtl.timing.frame_duration_sec = 1.0 / _sapp_macos_max_fps();
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_timing_update(void) {
-    // NOTE: if display link is not active, frame duration will be provided
-    // by the regular platform-agnostic timing code
-    if (_sapp_macos_mtl_display_link_active()) {
-        CFTimeInterval cur_timestamp = _sapp.mtl.display_link.timestamp;
-        // skip first frame (frame_duration had been initialized to display refresh rate)
-        if (_sapp.mtl.timing.timestamp > 0.0) {
-            const double dt = cur_timestamp - _sapp.mtl.timing.timestamp;
-            _sapp.mtl.timing.frame_duration_sec = _sapp_timing_clamp(&_sapp.timing, dt);
-        } else {
-            SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
-        }
-        _sapp.mtl.timing.timestamp = cur_timestamp;
-    }
-}
-
-_SOKOL_PRIVATE double _sapp_macos_mtl_timing_frame_duration(void) {
-    if (_sapp_macos_mtl_display_link_active()) {
-        SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
-        return _sapp.mtl.timing.frame_duration_sec;
-    } else {
-        return _sapp_timing_get(&_sapp.timing);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_start_display_link(void) {
-    if (nil != _sapp.mtl.display_link) {
-        _sapp.mtl.display_link.paused = false;
-        return;
-    }
-    // NOTE: CADisplayLink is only available since macOS 14.0
-    SOKOL_ASSERT(nil == _sapp.mtl.display_link);
-    SOKOL_ASSERT(nil == _sapp.mtl.obscured_timer);
-    SOKOL_ASSERT(nil != _sapp.macos.view);
-    NSInteger max_fps = _sapp_macos_max_fps();
-    _sapp.mtl.display_link = [_sapp.macos.view displayLinkWithTarget:_sapp.macos.view selector:@selector(displayLinkFired:)];
-    const float preferred_fps = max_fps / _sapp.desc.swap_interval;
-    const CAFrameRateRange frame_rate_range = { preferred_fps, preferred_fps, preferred_fps };
-    _sapp.mtl.display_link.preferredFrameRateRange = frame_rate_range;
-    [_sapp.mtl.display_link addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_stop_display_link(void) {
-    if (nil != _sapp.mtl.display_link) {
-        _sapp.mtl.display_link.paused = true;
-    }
-}
-
-_SOKOL_PRIVATE bool _sapp_macos_mtl_is_obscured(void) {
-    return nil != _sapp.mtl.obscured_timer;
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_start_obscured_timer(void) {
-    SOKOL_ASSERT(nil == _sapp.mtl.obscured_timer);
-    _sapp.mtl.obscured_timer = [NSTimer
-        timerWithTimeInterval: _SAPP_MACOS_MTL_OBSCURED_FRAME_DURATION_IN_SECONDS
-        target: _sapp.macos.view
-        selector: @selector(obscuredTimerFired:)
-        userInfo: nil
-        repeats: YES];
-    [[NSRunLoop currentRunLoop] addTimer:_sapp.mtl.obscured_timer forMode:NSRunLoopCommonModes];
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_stop_obscured_timer(void) {
-    if (nil != _sapp.mtl.obscured_timer) {
-        [_sapp.mtl.obscured_timer invalidate];
-        _sapp.mtl.obscured_timer = nil;
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_transition_to_occluded(void) {
-    if (_sapp_macos_mtl_display_link_active()) {
-        _sapp_macos_mtl_stop_display_link();
-        _sapp_macos_mtl_start_obscured_timer();
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_transition_to_visible(void) {
-    if (!_sapp_macos_mtl_display_link_active()) {
-        _sapp_macos_mtl_stop_obscured_timer();
-        _sapp_macos_mtl_start_display_link();
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_init(void) {
-    _sapp.mtl.device = MTLCreateSystemDefaultDevice();
-    _sapp.mtl.layer = [CAMetalLayer layer];
-    _sapp.mtl.layer.device = _sapp.mtl.device;
-    _sapp.mtl.layer.magnificationFilter = kCAFilterNearest;
-    _sapp.mtl.layer.opaque = _sapp.desc.composite_mode == SAPP_COMPOSITEMODE_OPAQUE;
-    _sapp.mtl.layer.pixelFormat = _sapp_mtl_color_format();
-    _sapp.mtl.layer.framebufferOnly = true;
-    CGColorSpaceRef colorspace = CGColorSpaceCreateWithName(_sapp_mtl_color_space());
-    _sapp.mtl.layer.colorspace = colorspace;
-    CGColorSpaceRelease(colorspace);
-    if (_sapp.desc.hdr) {
-        _sapp.mtl.layer.wantsExtendedDynamicRangeContent = YES;
-    }
-    if (_sapp.desc.metal.disable_display_sync) {
-        _sapp.mtl.layer.displaySyncEnabled = false;
-    }
-    //NOTE: default is 3: _sapp.macos.mtl.layer.maximumDrawableCount = 2;
-    _sapp.macos.view = [[_sapp_macos_view alloc] init];
-    [_sapp.macos.view updateTrackingAreas];
-    _sapp.macos.view.wantsLayer = YES;
-    _sapp.macos.view.layer = _sapp.mtl.layer;
-    _sapp_macos_mtl_start_display_link();
-    _sapp_macos_mtl_timing_init();
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mtl_discard_state(void) {
-    _sapp_macos_mtl_stop_display_link();
-    _sapp_macos_mtl_stop_obscured_timer();
-    _sapp_mtl_swapchain_destroy();
-    _SAPP_OBJC_RELEASE(_sapp.mtl.layer);
-    _SAPP_OBJC_RELEASE(_sapp.mtl.device);
-}
-
-_SOKOL_PRIVATE bool _sapp_macos_mtl_update_framebuffer_dimensions(NSRect view_bounds) {
-    _sapp.framebuffer_width = _sapp_roundf_gzero(view_bounds.size.width * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(view_bounds.size.height * _sapp.dpi_scale);
-    const CGSize cur_fb_size = _sapp.mtl.layer.drawableSize;
-    int cur_fb_width = _sapp_roundf_gzero(cur_fb_size.width);
-    int cur_fb_height = _sapp_roundf_gzero(cur_fb_size.height);
-    bool dim_changed = (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
-    if (dim_changed) {
-        const CGSize drawable_size = { (CGFloat) _sapp.framebuffer_width, (CGFloat) _sapp.framebuffer_height };
-        _sapp.mtl.layer.drawableSize = drawable_size;
-        _sapp_mtl_swapchain_resize(_sapp.framebuffer_width, _sapp.framebuffer_height);
-    }
-    return dim_changed;
-}
-#endif
-
-#if defined(SOKOL_WGPU)
-_SOKOL_PRIVATE void _sapp_macos_wgpu_init(void) {
-    NSInteger max_fps = _sapp_macos_max_fps();
-    _sapp.macos.wgpu.mtl_layer = [CAMetalLayer layer];
-    _sapp.macos.wgpu.mtl_layer.magnificationFilter = kCAFilterNearest;
-    _sapp.macos.wgpu.mtl_layer.opaque = true;
-    // NOTE: might experiment with this, valid values are 2 or 3 (default: 3), I don't see any difference tbh
-    // _sapp.macos.wgpu.mtl_layer.maximumDrawableCount = 2;
-    _sapp.macos.view = [[_sapp_macos_view alloc] init];
-    [_sapp.macos.view updateTrackingAreas];
-    _sapp.macos.view.wantsLayer = YES;
-    _sapp.macos.view.layer = _sapp.macos.wgpu.mtl_layer;
-    _sapp.macos.wgpu.display_link = [_sapp.macos.view displayLinkWithTarget:_sapp.macos.view selector:@selector(displayLinkFired:)];
-    float preferred_fps = max_fps / _sapp.swap_interval;
-    CAFrameRateRange frame_rate_range = { preferred_fps, preferred_fps, preferred_fps };
-    _sapp.macos.wgpu.display_link.preferredFrameRateRange = frame_rate_range;
-    [_sapp.macos.wgpu.display_link addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
-    _sapp_wgpu_init();
-}
-
-_SOKOL_PRIVATE void _sapp_macos_wgpu_discard_state(void) {
-    _SAPP_OBJC_RELEASE(_sapp.macos.wgpu.display_link);
-    _SAPP_OBJC_RELEASE(_sapp.macos.wgpu.mtl_layer);
-    _sapp_wgpu_discard();
-}
-
-_SOKOL_PRIVATE bool _sapp_macos_wgpu_update_framebuffer_dimensions(NSRect view_bounds) {
-    _sapp.framebuffer_width = _sapp_roundf_gzero(view_bounds.size.width * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(view_bounds.size.height * _sapp.dpi_scale);
-    const CGSize cur_fb_size = _sapp.macos.wgpu.mtl_layer.drawableSize;
-    int cur_fb_width = _sapp_roundf_gzero(cur_fb_size.width);
-    int cur_fb_height = _sapp_roundf_gzero(cur_fb_size.height);
-    bool dim_changed = (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
-    if (dim_changed) {
-        const CGSize drawable_size = { (CGFloat) _sapp.framebuffer_width, (CGFloat) _sapp.framebuffer_height };
-        _sapp.macos.wgpu.mtl_layer.drawableSize = drawable_size;
-        _sapp_wgpu_swapchain_size_changed();
-    }
-    return dim_changed;
-}
-#endif
-
-#if defined(SOKOL_GLCORE)
-_SOKOL_PRIVATE void _sapp_macos_gl_init(NSRect window_rect) {
-    const int sample_count = _sapp.desc.sample_count;
-    const sapp_pixel_format dfmt = _sapp.desc.depth_format;
-    NSOpenGLPixelFormatAttribute attrs[32];
-    int i = 0;
-    attrs[i++] = NSOpenGLPFAAccelerated;
-    attrs[i++] = NSOpenGLPFADoubleBuffer;
-    attrs[i++] = NSOpenGLPFAOpenGLProfile;
-    const int glVersion = _sapp.desc.gl.major_version * 10 + _sapp.desc.gl.minor_version;
-    switch(glVersion) {
-        case 10: attrs[i++] = NSOpenGLProfileVersionLegacy;  break;
-        case 32: attrs[i++] = NSOpenGLProfileVersion3_2Core; break;
-        case 41: attrs[i++] = NSOpenGLProfileVersion4_1Core; break;
-        default:
-            _SAPP_PANIC(MACOS_INVALID_NSOPENGL_PROFILE);
-    }
-    attrs[i++] = NSOpenGLPFAColorSize; attrs[i++] = 24;
-    attrs[i++] = NSOpenGLPFAAlphaSize; attrs[i++] = 8;
-    if (dfmt != SAPP_PIXELFORMAT_NONE) {
-        attrs[i++] = NSOpenGLPFADepthSize; attrs[i++] = 24;
-    }
-    if (dfmt == SAPP_PIXELFORMAT_DEPTH_STENCIL) {
-        attrs[i++] = NSOpenGLPFAStencilSize; attrs[i++] = 8;
-    }
-    if (sample_count > 1) {
-        attrs[i++] = NSOpenGLPFAMultisample;
-        attrs[i++] = NSOpenGLPFASampleBuffers; attrs[i++] = 1;
-        attrs[i++] = NSOpenGLPFASamples; attrs[i++] = (NSOpenGLPixelFormatAttribute)sample_count;
-    } else {
-        attrs[i++] = NSOpenGLPFASampleBuffers; attrs[i++] = 0;
-    }
-    attrs[i++] = 0;
-    NSOpenGLPixelFormat* glpixelformat_obj = [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
-    SOKOL_ASSERT(glpixelformat_obj != nil);
-
-    _sapp.macos.view = [[_sapp_macos_view alloc]
-        initWithFrame:window_rect
-        pixelFormat:glpixelformat_obj];
-    _SAPP_OBJC_RELEASE(glpixelformat_obj);
-    [_sapp.macos.view updateTrackingAreas];
-    if (_sapp.desc.high_dpi) {
-        [_sapp.macos.view setWantsBestResolutionOpenGLSurface:YES];
-    } else {
-        [_sapp.macos.view setWantsBestResolutionOpenGLSurface:NO];
-    }
-
-    NSTimer* timer_obj = [NSTimer timerWithTimeInterval:0.001
-        target:_sapp.macos.view
-        selector:@selector(timerFired:)
-        userInfo:nil
-        repeats:YES];
-    [[NSRunLoop currentRunLoop] addTimer:timer_obj forMode:NSDefaultRunLoopMode];
-    timer_obj = nil;
-}
-
-_SOKOL_PRIVATE void _sapp_macos_gl_discard_state(void) {
-    // nothing to do here
-}
-
-_SOKOL_PRIVATE bool _sapp_macos_gl_update_framebuffer_dimensions(NSRect view_bounds) {
-    const int cur_fb_width = _sapp_roundf_gzero(view_bounds.size.width * _sapp.dpi_scale);
-    const int cur_fb_height = _sapp_roundf_gzero(view_bounds.size.height * _sapp.dpi_scale);
-    const bool dim_changed = (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
-    _sapp.framebuffer_width = cur_fb_width;
-    _sapp.framebuffer_height = cur_fb_height;
-    return dim_changed;
-}
-#endif
-
-_SOKOL_PRIVATE void _sapp_macos_init_keytable(void) {
-    _sapp.keycodes[0x1D] = SAPP_KEYCODE_0;
-    _sapp.keycodes[0x12] = SAPP_KEYCODE_1;
-    _sapp.keycodes[0x13] = SAPP_KEYCODE_2;
-    _sapp.keycodes[0x14] = SAPP_KEYCODE_3;
-    _sapp.keycodes[0x15] = SAPP_KEYCODE_4;
-    _sapp.keycodes[0x17] = SAPP_KEYCODE_5;
-    _sapp.keycodes[0x16] = SAPP_KEYCODE_6;
-    _sapp.keycodes[0x1A] = SAPP_KEYCODE_7;
-    _sapp.keycodes[0x1C] = SAPP_KEYCODE_8;
-    _sapp.keycodes[0x19] = SAPP_KEYCODE_9;
-    _sapp.keycodes[0x00] = SAPP_KEYCODE_A;
-    _sapp.keycodes[0x0B] = SAPP_KEYCODE_B;
-    _sapp.keycodes[0x08] = SAPP_KEYCODE_C;
-    _sapp.keycodes[0x02] = SAPP_KEYCODE_D;
-    _sapp.keycodes[0x0E] = SAPP_KEYCODE_E;
-    _sapp.keycodes[0x03] = SAPP_KEYCODE_F;
-    _sapp.keycodes[0x05] = SAPP_KEYCODE_G;
-    _sapp.keycodes[0x04] = SAPP_KEYCODE_H;
-    _sapp.keycodes[0x22] = SAPP_KEYCODE_I;
-    _sapp.keycodes[0x26] = SAPP_KEYCODE_J;
-    _sapp.keycodes[0x28] = SAPP_KEYCODE_K;
-    _sapp.keycodes[0x25] = SAPP_KEYCODE_L;
-    _sapp.keycodes[0x2E] = SAPP_KEYCODE_M;
-    _sapp.keycodes[0x2D] = SAPP_KEYCODE_N;
-    _sapp.keycodes[0x1F] = SAPP_KEYCODE_O;
-    _sapp.keycodes[0x23] = SAPP_KEYCODE_P;
-    _sapp.keycodes[0x0C] = SAPP_KEYCODE_Q;
-    _sapp.keycodes[0x0F] = SAPP_KEYCODE_R;
-    _sapp.keycodes[0x01] = SAPP_KEYCODE_S;
-    _sapp.keycodes[0x11] = SAPP_KEYCODE_T;
-    _sapp.keycodes[0x20] = SAPP_KEYCODE_U;
-    _sapp.keycodes[0x09] = SAPP_KEYCODE_V;
-    _sapp.keycodes[0x0D] = SAPP_KEYCODE_W;
-    _sapp.keycodes[0x07] = SAPP_KEYCODE_X;
-    _sapp.keycodes[0x10] = SAPP_KEYCODE_Y;
-    _sapp.keycodes[0x06] = SAPP_KEYCODE_Z;
-    _sapp.keycodes[0x27] = SAPP_KEYCODE_APOSTROPHE;
-    _sapp.keycodes[0x2A] = SAPP_KEYCODE_BACKSLASH;
-    _sapp.keycodes[0x2B] = SAPP_KEYCODE_COMMA;
-    _sapp.keycodes[0x18] = SAPP_KEYCODE_EQUAL;
-    _sapp.keycodes[0x32] = SAPP_KEYCODE_GRAVE_ACCENT;
-    _sapp.keycodes[0x21] = SAPP_KEYCODE_LEFT_BRACKET;
-    _sapp.keycodes[0x1B] = SAPP_KEYCODE_MINUS;
-    _sapp.keycodes[0x2F] = SAPP_KEYCODE_PERIOD;
-    _sapp.keycodes[0x1E] = SAPP_KEYCODE_RIGHT_BRACKET;
-    _sapp.keycodes[0x29] = SAPP_KEYCODE_SEMICOLON;
-    _sapp.keycodes[0x2C] = SAPP_KEYCODE_SLASH;
-    _sapp.keycodes[0x0A] = SAPP_KEYCODE_WORLD_1;
-    _sapp.keycodes[0x33] = SAPP_KEYCODE_BACKSPACE;
-    _sapp.keycodes[0x39] = SAPP_KEYCODE_CAPS_LOCK;
-    _sapp.keycodes[0x75] = SAPP_KEYCODE_DELETE;
-    _sapp.keycodes[0x7D] = SAPP_KEYCODE_DOWN;
-    _sapp.keycodes[0x77] = SAPP_KEYCODE_END;
-    _sapp.keycodes[0x24] = SAPP_KEYCODE_ENTER;
-    _sapp.keycodes[0x35] = SAPP_KEYCODE_ESCAPE;
-    _sapp.keycodes[0x7A] = SAPP_KEYCODE_F1;
-    _sapp.keycodes[0x78] = SAPP_KEYCODE_F2;
-    _sapp.keycodes[0x63] = SAPP_KEYCODE_F3;
-    _sapp.keycodes[0x76] = SAPP_KEYCODE_F4;
-    _sapp.keycodes[0x60] = SAPP_KEYCODE_F5;
-    _sapp.keycodes[0x61] = SAPP_KEYCODE_F6;
-    _sapp.keycodes[0x62] = SAPP_KEYCODE_F7;
-    _sapp.keycodes[0x64] = SAPP_KEYCODE_F8;
-    _sapp.keycodes[0x65] = SAPP_KEYCODE_F9;
-    _sapp.keycodes[0x6D] = SAPP_KEYCODE_F10;
-    _sapp.keycodes[0x67] = SAPP_KEYCODE_F11;
-    _sapp.keycodes[0x6F] = SAPP_KEYCODE_F12;
-    _sapp.keycodes[0x69] = SAPP_KEYCODE_F13;
-    _sapp.keycodes[0x6B] = SAPP_KEYCODE_F14;
-    _sapp.keycodes[0x71] = SAPP_KEYCODE_F15;
-    _sapp.keycodes[0x6A] = SAPP_KEYCODE_F16;
-    _sapp.keycodes[0x40] = SAPP_KEYCODE_F17;
-    _sapp.keycodes[0x4F] = SAPP_KEYCODE_F18;
-    _sapp.keycodes[0x50] = SAPP_KEYCODE_F19;
-    _sapp.keycodes[0x5A] = SAPP_KEYCODE_F20;
-    _sapp.keycodes[0x73] = SAPP_KEYCODE_HOME;
-    _sapp.keycodes[0x72] = SAPP_KEYCODE_INSERT;
-    _sapp.keycodes[0x7B] = SAPP_KEYCODE_LEFT;
-    _sapp.keycodes[0x3A] = SAPP_KEYCODE_LEFT_ALT;
-    _sapp.keycodes[0x3B] = SAPP_KEYCODE_LEFT_CONTROL;
-    _sapp.keycodes[0x38] = SAPP_KEYCODE_LEFT_SHIFT;
-    _sapp.keycodes[0x37] = SAPP_KEYCODE_LEFT_SUPER;
-    _sapp.keycodes[0x6E] = SAPP_KEYCODE_MENU;
-    _sapp.keycodes[0x47] = SAPP_KEYCODE_NUM_LOCK;
-    _sapp.keycodes[0x79] = SAPP_KEYCODE_PAGE_DOWN;
-    _sapp.keycodes[0x74] = SAPP_KEYCODE_PAGE_UP;
-    _sapp.keycodes[0x7C] = SAPP_KEYCODE_RIGHT;
-    _sapp.keycodes[0x3D] = SAPP_KEYCODE_RIGHT_ALT;
-    _sapp.keycodes[0x3E] = SAPP_KEYCODE_RIGHT_CONTROL;
-    _sapp.keycodes[0x3C] = SAPP_KEYCODE_RIGHT_SHIFT;
-    _sapp.keycodes[0x36] = SAPP_KEYCODE_RIGHT_SUPER;
-    _sapp.keycodes[0x31] = SAPP_KEYCODE_SPACE;
-    _sapp.keycodes[0x30] = SAPP_KEYCODE_TAB;
-    _sapp.keycodes[0x7E] = SAPP_KEYCODE_UP;
-    _sapp.keycodes[0x52] = SAPP_KEYCODE_KP_0;
-    _sapp.keycodes[0x53] = SAPP_KEYCODE_KP_1;
-    _sapp.keycodes[0x54] = SAPP_KEYCODE_KP_2;
-    _sapp.keycodes[0x55] = SAPP_KEYCODE_KP_3;
-    _sapp.keycodes[0x56] = SAPP_KEYCODE_KP_4;
-    _sapp.keycodes[0x57] = SAPP_KEYCODE_KP_5;
-    _sapp.keycodes[0x58] = SAPP_KEYCODE_KP_6;
-    _sapp.keycodes[0x59] = SAPP_KEYCODE_KP_7;
-    _sapp.keycodes[0x5B] = SAPP_KEYCODE_KP_8;
-    _sapp.keycodes[0x5C] = SAPP_KEYCODE_KP_9;
-    _sapp.keycodes[0x45] = SAPP_KEYCODE_KP_ADD;
-    _sapp.keycodes[0x41] = SAPP_KEYCODE_KP_DECIMAL;
-    _sapp.keycodes[0x4B] = SAPP_KEYCODE_KP_DIVIDE;
-    _sapp.keycodes[0x4C] = SAPP_KEYCODE_KP_ENTER;
-    _sapp.keycodes[0x51] = SAPP_KEYCODE_KP_EQUAL;
-    _sapp.keycodes[0x43] = SAPP_KEYCODE_KP_MULTIPLY;
-    _sapp.keycodes[0x4E] = SAPP_KEYCODE_KP_SUBTRACT;
-}
-
-_SOKOL_PRIVATE void _sapp_macos_discard_state(void) {
-    // NOTE: it's safe to call [release] on a nil object
-    if (_sapp.macos.keyup_monitor != nil) {
-        [NSEvent removeMonitor:_sapp.macos.keyup_monitor];
-        // NOTE: removeMonitor also releases the object
-        _sapp.macos.keyup_monitor = nil;
-    }
-    _SAPP_OBJC_RELEASE(_sapp.macos.tracking_area);
-    _SAPP_OBJC_RELEASE(_sapp.macos.app_dlg);
-    _SAPP_OBJC_RELEASE(_sapp.macos.win_dlg);
-    _SAPP_OBJC_RELEASE(_sapp.macos.view);
-    #if defined(SOKOL_METAL)
-        _sapp_macos_mtl_discard_state();
-    #elif defined(SOKOL_GLCORE)
-        _sapp_macos_gl_discard_state();
-    #elif defined(SOKOL_WGPU)
-        _sapp_macos_wgpu_discard_state();
-    #endif
-    _SAPP_OBJC_RELEASE(_sapp.macos.window);
-}
-
-// undocumented methods for creating cursors (see GLFW 3.4 and imgui_impl_osx.mm)
-@interface NSCursor()
-+ (id)_windowResizeNorthWestSouthEastCursor;
-+ (id)_windowResizeNorthEastSouthWestCursor;
-+ (id)_windowResizeNorthSouthCursor;
-+ (id)_windowResizeEastWestCursor;
-@end
-
-_SOKOL_PRIVATE void _sapp_macos_init_cursors(void) {
-    for (size_t i = 0; i < _SAPP_MOUSECURSOR_NUM; i++) {
-        _sapp.macos.standard_cursors[i] = nil;
-        _sapp.macos.custom_cursors[i] = nil;
-    }
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_ARROW] = [NSCursor arrowCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_IBEAM] = [NSCursor IBeamCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_CROSSHAIR] = [NSCursor crosshairCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_POINTING_HAND] = [NSCursor pointingHandCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_EW] = [NSCursor respondsToSelector:@selector(_windowResizeEastWestCursor)] ? [NSCursor _windowResizeEastWestCursor] : [NSCursor resizeLeftRightCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_NS] = [NSCursor respondsToSelector:@selector(_windowResizeNorthSouthCursor)] ? [NSCursor _windowResizeNorthSouthCursor] : [NSCursor resizeUpDownCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_NWSE] = [NSCursor respondsToSelector:@selector(_windowResizeNorthWestSouthEastCursor)] ? [NSCursor _windowResizeNorthWestSouthEastCursor] : [NSCursor closedHandCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_NESW] = [NSCursor respondsToSelector:@selector(_windowResizeNorthEastSouthWestCursor)] ? [NSCursor _windowResizeNorthEastSouthWestCursor] : [NSCursor closedHandCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_ALL] = [NSCursor closedHandCursor];
-    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_NOT_ALLOWED] = [NSCursor operationNotAllowedCursor];
-}
-
-_SOKOL_PRIVATE void _sapp_macos_run(const sapp_desc* desc) {
-    _sapp_init_state(desc);
-    _sapp_macos_init_keytable();
-    [NSApplication sharedApplication];
-
-    // set the application dock icon as early as possible, otherwise
-    // the dummy icon will be visible for a short time
-    sapp_set_icon(&_sapp.desc.icon);
-    _sapp.macos.app_dlg = [[_sapp_macos_app_delegate alloc] init];
-    NSApp.delegate = _sapp.macos.app_dlg;
-
-    // workaround for "no key-up sent while Cmd is pressed" taken from GLFW:
-    NSEvent* (^keyup_monitor)(NSEvent*) = ^NSEvent* (NSEvent* event) {
-        if ([event modifierFlags] & NSEventModifierFlagCommand) {
-            [[NSApp keyWindow] sendEvent:event];
-        }
-        return event;
-    };
-    _sapp.macos.keyup_monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyUp handler:keyup_monitor];
-
-    [NSApp run];
-    // NOTE: [NSApp run] never returns, instead cleanup code
-    // must be put into applicationWillTerminate
-}
-
-/* MacOS entry function */
-#if !defined(SOKOL_NO_ENTRY)
-int main(int argc, char* argv[]) {
-    sapp_desc desc = sokol_main(argc, argv);
-    _sapp_macos_run(&desc);
-    return 0;
-}
-#endif /* SOKOL_NO_ENTRY */
-
-_SOKOL_PRIVATE uint32_t _sapp_macos_mods(NSEvent* ev) {
-    const NSEventModifierFlags f = (ev == nil) ? NSEvent.modifierFlags : ev.modifierFlags;
-    const NSUInteger b = NSEvent.pressedMouseButtons;
-    uint32_t m = 0;
-    if (f & NSEventModifierFlagShift) {
-        m |= SAPP_MODIFIER_SHIFT;
-    }
-    if (f & NSEventModifierFlagControl) {
-        m |= SAPP_MODIFIER_CTRL;
-    }
-    if (f & NSEventModifierFlagOption) {
-        m |= SAPP_MODIFIER_ALT;
-    }
-    if (f & NSEventModifierFlagCommand) {
-        m |= SAPP_MODIFIER_SUPER;
-    }
-    if (0 != (b & (1<<0))) {
-        m |= SAPP_MODIFIER_LMB;
-    }
-    if (0 != (b & (1<<1))) {
-        m |= SAPP_MODIFIER_RMB;
-    }
-    if (0 != (b & (1<<2))) {
-        m |= SAPP_MODIFIER_MMB;
-    }
-    return m;
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mouse_event(sapp_event_type type, sapp_mousebutton btn, uint32_t mod) {
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(type);
-        _sapp.event.mouse_button = btn;
-        _sapp.event.modifiers = mod;
-        _sapp_call_event(&_sapp.event);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_key_event(sapp_event_type type, sapp_keycode key, bool repeat, uint32_t mod) {
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(type);
-        _sapp.event.key_code = key;
-        _sapp.event.key_repeat = repeat;
-        _sapp.event.modifiers = mod;
-        _sapp_call_event(&_sapp.event);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_app_event(sapp_event_type type) {
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(type);
-        _sapp_call_event(&_sapp.event);
-    }
-}
-
-// called in applicationDidFinishedLaunching when no window size was provided
-_SOKOL_PRIVATE void _sapp_macos_init_default_dimensions(void) {
-    if (_sapp.desc.high_dpi) {
-        _sapp.dpi_scale = NSScreen.mainScreen.backingScaleFactor;
-    } else {
-        _sapp.dpi_scale = 1.0f;
-    }
-    NSRect screen_rect = NSScreen.mainScreen.frame;
-    // use 4/5 of screen size as default size
-    const float default_widthf = (screen_rect.size.width * 4.0f) / 5.0f;
-    const float default_heightf = (screen_rect.size.height * 4.0f) / 5.0f;
-    if (_sapp.window_width == 0) {
-        _sapp.window_width = _sapp_roundf_gzero(default_widthf);
-    }
-    if (_sapp.window_height == 0) {
-        _sapp.window_height = _sapp_roundf_gzero(default_heightf);
-    }
-    _sapp.framebuffer_width = _sapp_roundf_gzero(default_widthf * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(default_heightf * _sapp.dpi_scale);
-}
-
-/* NOTE: unlike the iOS version of this function, the macOS version
-    can dynamically update the DPI scaling factor when a window is moved
-    between HighDPI / LowDPI screens.
-*/
-_SOKOL_PRIVATE void _sapp_macos_update_dimensions(void) {
-    if (_sapp.desc.high_dpi) {
-        _sapp.dpi_scale = [_sapp.macos.window screen].backingScaleFactor;
-    } else {
-        _sapp.dpi_scale = 1.0f;
-    }
-    // NOTE: needed because we set layerContentsPlacement to a non-scaling value in windowWillStartLiveResize.
-    _sapp.macos.view.layer.contentsScale = _sapp.dpi_scale;
-    const NSRect bounds = [_sapp.macos.view bounds];
-    _sapp.window_width = _sapp_roundf_gzero(bounds.size.width);
-    _sapp.window_height = _sapp_roundf_gzero(bounds.size.height);
-    #if defined(SOKOL_METAL)
-        bool dim_changed = _sapp_macos_mtl_update_framebuffer_dimensions(bounds);
-    #elif defined(SOKOL_GLCORE)
-        bool dim_changed = _sapp_macos_gl_update_framebuffer_dimensions(bounds);
-    #elif defined(SOKOL_WGPU)
-        bool dim_changed = _sapp_macos_wgpu_update_framebuffer_dimensions(bounds);
-    #endif
-    if (dim_changed && !_sapp.first_frame) {
-        _sapp_macos_app_event(SAPP_EVENTTYPE_RESIZED);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_toggle_fullscreen(void) {
-    /* NOTE: the _sapp.fullscreen flag is also notified by the
-       windowDidEnterFullscreen / windowDidExitFullscreen
-       event handlers
-    */
-    _sapp.fullscreen = !_sapp.fullscreen;
-    [_sapp.macos.window toggleFullScreen:nil];
-}
-
-_SOKOL_PRIVATE void _sapp_macos_set_clipboard_string(const char* str) {
-    @autoreleasepool {
-        NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
-        [pasteboard declareTypes:@[NSPasteboardTypeString] owner:nil];
-        [pasteboard setString:@(str) forType:NSPasteboardTypeString];
-    }
-}
-
-_SOKOL_PRIVATE const char* _sapp_macos_get_clipboard_string(void) {
-    SOKOL_ASSERT(_sapp.clipboard.buffer);
-    @autoreleasepool {
-        _sapp.clipboard.buffer[0] = 0;
-        NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
-        if (![[pasteboard types] containsObject:NSPasteboardTypeString]) {
-            return _sapp.clipboard.buffer;
-        }
-        NSString* str = [pasteboard stringForType:NSPasteboardTypeString];
-        if (!str) {
-            return _sapp.clipboard.buffer;
-        }
-        _sapp_strcpy([str UTF8String], _sapp.clipboard.buffer, (size_t)_sapp.clipboard.buf_size);
-    }
-    return _sapp.clipboard.buffer;
-}
-
-_SOKOL_PRIVATE void _sapp_macos_update_window_title(void) {
-    [_sapp.macos.window setTitle: [NSString stringWithUTF8String:_sapp.window_title]];
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mouse_update_from_nspoint(NSPoint mouse_pos, bool clear_dxdy) {
-    if (!_sapp.mouse.locked) {
-        float new_x = mouse_pos.x * _sapp.dpi_scale;
-        float new_y = _sapp.framebuffer_height - (mouse_pos.y * _sapp.dpi_scale) - 1;
-        if (clear_dxdy) {
-            _sapp.mouse.dx = 0.0f;
-            _sapp.mouse.dy = 0.0f;
-        } else if (_sapp.mouse.pos_valid) {
-            // don't update dx/dy in the very first update
-            _sapp.mouse.dx = new_x - _sapp.mouse.x;
-            _sapp.mouse.dy = new_y - _sapp.mouse.y;
-        }
-        _sapp.mouse.x = new_x;
-        _sapp.mouse.y = new_y;
-        _sapp.mouse.pos_valid = true;
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_mouse_update_from_nsevent(NSEvent* event, bool clear_dxdy) {
-    _sapp_macos_mouse_update_from_nspoint(event.locationInWindow, clear_dxdy);
-}
-
-_SOKOL_PRIVATE void _sapp_macos_show_mouse(bool visible) {
-    /* NOTE: this function is only called when the mouse visibility actually changes */
-    if (visible) {
-        CGDisplayShowCursor(kCGDirectMainDisplay);
-    } else {
-        CGDisplayHideCursor(kCGDirectMainDisplay);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_lock_mouse(bool lock) {
-    if (lock == _sapp.mouse.locked) {
-        return;
-    }
-    _sapp.mouse.dx = 0.0f;
-    _sapp.mouse.dy = 0.0f;
-    _sapp.mouse.locked = lock;
-    /*
-        NOTE that this code doesn't warp the mouse cursor to the window
-        center as everybody else does it. This lead to a spike in the
-        *second* mouse-moved event after the warp happened. The
-        mouse centering doesn't seem to be required (mouse-moved events
-        are reported correctly even when the cursor is at an edge of the screen).
-
-        NOTE also that the hide/show of the mouse cursor should properly
-        stack with calls to sapp_show_mouse()
-    */
-    if (_sapp.mouse.locked) {
-        CGAssociateMouseAndMouseCursorPosition(NO);
-        [NSCursor hide];
-    } else {
-        [NSCursor unhide];
-        CGAssociateMouseAndMouseCursorPosition(YES);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_macos_update_cursor(sapp_mouse_cursor cursor, bool shown) {
-    // show/hide cursor only if visibility status has changed (required because show/hide stacks)
-    if (shown != _sapp.mouse.shown) {
-        if (shown) {
-            [NSCursor unhide];
-        } else {
-            [NSCursor hide];
-        }
-    }
-
-    // update cursor
-    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
-    NSCursor* ns_cursor = 0;
-    if (_sapp.custom_cursor_bound[cursor]) {
-        SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor]);
-        ns_cursor = _sapp.macos.custom_cursors[cursor];
-    } else if (_sapp.macos.standard_cursors[cursor]) {
-        ns_cursor = _sapp.macos.standard_cursors[cursor];
-    } else {
-        ns_cursor = [NSCursor arrowCursor];
-    }
-    [ns_cursor set];
-}
-
-_SOKOL_PRIVATE bool _sapp_macos_make_custom_mouse_cursor(sapp_mouse_cursor cursor, const sapp_image_desc* desc) {
-    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
-    SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor] == nil);
-
-    // NOTE: see glfw for reference https://github.com/glfw/glfw/blob/ac10768495837eb98da27d01fe706073d6d251c2/src/cocoa_window.m#L1712
-    NSBitmapImageRep* rep = [[NSBitmapImageRep alloc]
-        initWithBitmapDataPlanes:NULL
-        pixelsWide:desc->width
-        pixelsHigh:desc->height
-        bitsPerSample:8
-        samplesPerPixel:4
-        hasAlpha:YES
-        isPlanar:NO
-        colorSpaceName:NSCalibratedRGBColorSpace
-        bitmapFormat:NSBitmapFormatAlphaNonpremultiplied
-        bytesPerRow:desc->width * 4
-        bitsPerPixel:32];
-    if (rep != nil) {
-        memcpy([rep bitmapData], desc->pixels.ptr, (size_t) (desc->width * desc->height * 4));
-
-        NSImage* native = [[NSImage alloc] initWithSize:NSMakeSize(desc->width, desc->height)];
-        SOKOL_ASSERT(native);
-        [native addRepresentation:rep];
-
-        _sapp.macos.custom_cursors[cursor] = [[NSCursor alloc]
-            initWithImage:native
-            hotSpot:NSMakePoint(desc->cursor_hotspot_x, desc->cursor_hotspot_y)];
-        SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor] != nil);
-
-        _SAPP_OBJC_RELEASE(native);
-        _SAPP_OBJC_RELEASE(rep);
-        return true;
-    }
-    return false;
-}
-
-_SOKOL_PRIVATE void _sapp_macos_destroy_custom_mouse_cursor(sapp_mouse_cursor cursor) {
-    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
-    SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor] != nil);
-    _SAPP_OBJC_RELEASE(_sapp.macos.custom_cursors[cursor]);
-}
-
-_SOKOL_PRIVATE void _sapp_macos_set_icon(const sapp_icon_desc* icon_desc, int num_images) {
-    NSDockTile* dock_tile = NSApp.dockTile;
-    const int wanted_width = (int) dock_tile.size.width;
-    const int wanted_height = (int) dock_tile.size.height;
-    const int img_index = _sapp_image_bestmatch(icon_desc->images, num_images, wanted_width, wanted_height);
-    const sapp_image_desc* img_desc = &icon_desc->images[img_index];
-
-    CGColorSpaceRef cg_color_space = CGColorSpaceCreateDeviceRGB();
-    CFDataRef cf_data = CFDataCreate(kCFAllocatorDefault, (const UInt8*)img_desc->pixels.ptr, (CFIndex)img_desc->pixels.size);
-    CGDataProviderRef cg_data_provider = CGDataProviderCreateWithCFData(cf_data);
-    CGImageRef cg_img = CGImageCreate(
-        (size_t)img_desc->width,    // width
-        (size_t)img_desc->height,   // height
-        8,                          // bitsPerComponent
-        32,                         // bitsPerPixel
-        (size_t)img_desc->width * 4,// bytesPerRow
-        cg_color_space,             // space
-        kCGImageAlphaLast | kCGImageByteOrderDefault,  // bitmapInfo
-        cg_data_provider,           // provider
-        NULL,                       // decode
-        false,                      // shouldInterpolate
-        kCGRenderingIntentDefault);
-    CFRelease(cf_data);
-    CGDataProviderRelease(cg_data_provider);
-    CGColorSpaceRelease(cg_color_space);
-
-    NSImage* ns_image = [[NSImage alloc] initWithCGImage:cg_img size:dock_tile.size];
-    dock_tile.contentView = [NSImageView imageViewWithImage:ns_image];
-    [dock_tile display];
-    _SAPP_OBJC_RELEASE(ns_image);
-    CGImageRelease(cg_img);
-}
-
-_SOKOL_PRIVATE void _sapp_macos_frame(void) {
-    _sapp_timing_update(&_sapp.timing, 0.0);
-    #if defined(SOKOL_METAL)
-    _sapp_macos_mtl_timing_update();
-    #endif
-    #if defined(_SAPP_ANY_GL)
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
-    #endif
-    @autoreleasepool {
-        #if defined(SOKOL_WGPU)
-        _sapp_wgpu_frame();
-        #else
-        _sapp_frame();
-        #endif
-    }
-    #if defined(_SAPP_ANY_GL)
-    [[_sapp.macos.view openGLContext] flushBuffer];
-    #endif
-    if (_sapp.quit_requested || _sapp.quit_ordered) {
-        [_sapp.macos.window performClose:nil];
-    }
-}
-
-@implementation _sapp_macos_app_delegate
-- (void)applicationDidFinishLaunching:(NSNotification*)aNotification {
-    _SOKOL_UNUSED(aNotification);
-    // NOTE: keep activationPolicy in front of window creation (see https://github.com/floooh/sokol/issues/1500)
-    NSApp.activationPolicy = NSApplicationActivationPolicyRegular;
-    _sapp_macos_init_cursors();
-    if ((_sapp.window_width == 0) || (_sapp.window_height == 0)) {
-        _sapp_macos_init_default_dimensions();
-    }
-    const NSUInteger style =
-        NSWindowStyleMaskTitled |
-        NSWindowStyleMaskClosable |
-        NSWindowStyleMaskMiniaturizable |
-        NSWindowStyleMaskResizable;
-    NSRect window_rect = NSMakeRect(0, 0, _sapp.window_width, _sapp.window_height);
-    _sapp.macos.window = [[_sapp_macos_window alloc]
-        initWithContentRect:window_rect
-        styleMask:style
-        backing:NSBackingStoreBuffered
-        defer:NO];
-    _sapp.macos.window.releasedWhenClosed = NO; // this is necessary for proper cleanup in applicationWillTerminate
-    _sapp.macos.window.title = [NSString stringWithUTF8String:_sapp.window_title];
-    _sapp.macos.window.acceptsMouseMovedEvents = YES;
-    _sapp.macos.window.restorable = YES;
-    if (_sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE) {
-        _sapp.macos.window.opaque = NO;
-        _sapp.macos.window.backgroundColor = [NSColor clearColor];
-        _sapp.macos.window.hasShadow = NO;
-    }
-    _sapp.macos.win_dlg = [[_sapp_macos_window_delegate alloc] init];
-    _sapp.macos.window.delegate = _sapp.macos.win_dlg;
-    #if defined(SOKOL_METAL)
-        _sapp_macos_mtl_init();
-    #elif defined(SOKOL_GLCORE)
-        _sapp_macos_gl_init(window_rect);
-    #elif defined(SOKOL_WGPU)
-        _sapp_macos_wgpu_init();
-    #endif
-    _sapp.macos.window.contentView = _sapp.macos.view;
-    [_sapp.macos.window makeFirstResponder:_sapp.macos.view];
-    [_sapp.macos.window center];
-    _sapp.valid = true;
-    if (_sapp.fullscreen) {
-        /* ^^^ on GL, this already toggles a rendered frame, so set the valid flag before */
-        [_sapp.macos.window toggleFullScreen:self];
-    }
-    [NSApp activateIgnoringOtherApps:YES];
-    [_sapp.macos.window makeKeyAndOrderFront:nil];
-    _sapp_macos_update_dimensions();
-
-    // workaround for window not being focused during a long init callback
-    // for details see: https://github.com/floooh/sokol/pull/982
-    // also see: https://gitlab.gnome.org/GNOME/gtk/-/issues/2342
-    NSEvent *focusevent = [NSEvent otherEventWithType:NSEventTypeAppKitDefined
-        location:NSZeroPoint
-        modifierFlags:0x40
-        timestamp:0
-        windowNumber:0
-        context:nil
-        subtype:NSEventSubtypeApplicationActivated
-        data1:0
-        data2:0];
-    [NSApp postEvent:focusevent atStart:YES];
-}
-
-- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)sender {
-    _SOKOL_UNUSED(sender);
-    return YES;
-}
-
-- (void)applicationWillTerminate:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    _sapp_call_cleanup();
-    _sapp_macos_discard_state();
-    _sapp_discard_state();
-}
-@end
-
-@implementation _sapp_macos_window_delegate
-- (BOOL)windowShouldClose:(id)sender {
-    _SOKOL_UNUSED(sender);
-    // only give user-code a chance to intervene when sapp_quit() wasn't already called
-    if (!_sapp.quit_ordered) {
-        // if window should be closed and event handling is enabled, give user code
-        //  a chance to intervene via sapp_cancel_quit()
-        _sapp.quit_requested = true;
-        _sapp_macos_app_event(SAPP_EVENTTYPE_QUIT_REQUESTED);
-        /* user code hasn't intervened, quit the app */
-        if (_sapp.quit_requested) {
-            _sapp.quit_ordered = true;
-        }
-    }
-    if (_sapp.quit_ordered) {
-        return YES;
-    } else {
-        return NO;
-    }
-}
-
-- (void)windowWillStartLiveResize:(NSNotification *)notification {
-    #if defined(SOKOL_METAL) || defined(SOKOL_WGPU)
-        // Work around the MTKView/CAMetalLayer resizing glitch by "anchoring" the layer to the window corner opposite
-        // to the currently manipulated corner (or edge). This prevents the content stretching back and
-        // forth during resizing. This is a workaround for this issue: https://github.com/floooh/sokol/issues/700
-        // Can be removed if/when migrating to CAMetalLayer: https://github.com/floooh/sokol/issues/727
-        bool resizing_from_left = _sapp.mouse.x < _sapp.window_width/2;
-        bool resizing_from_top = _sapp.mouse.y < _sapp.window_height/2;
-        NSViewLayerContentsPlacement placement;
-        if (resizing_from_left) {
-            placement = resizing_from_top ? NSViewLayerContentsPlacementBottomRight : NSViewLayerContentsPlacementTopRight;
-        } else {
-            placement = resizing_from_top ? NSViewLayerContentsPlacementBottomLeft : NSViewLayerContentsPlacementTopLeft;
-        }
-        _sapp.macos.view.layerContentsPlacement = placement;
-    #endif
-}
-
-- (void)windowDidResize:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    _sapp_macos_update_dimensions();
-}
-
-- (void)windowDidChangeScreen:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    _sapp_macos_update_dimensions();
-}
-
-- (void)windowDidMiniaturize:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    #if defined(SOKOL_METAL)
-    _sapp_macos_mtl_transition_to_occluded();
-    #endif
-    _sapp_macos_app_event(SAPP_EVENTTYPE_ICONIFIED);
-}
-
-- (void)windowDidDeminiaturize:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    #if defined(SOKOL_METAL)
-    _sapp_macos_mtl_transition_to_visible();
-    #endif
-    _sapp_macos_app_event(SAPP_EVENTTYPE_RESTORED);
-}
-
-- (void)windowDidChangeOcclusionState:(NSNotification*)notification {
-    #if defined(SOKOL_METAL)
-    if (_sapp.macos.window.occlusionState & NSWindowOcclusionStateVisible) {
-        _sapp_macos_mtl_transition_to_visible();
-    } else {
-        _sapp_macos_mtl_transition_to_occluded();
-    }
-    #endif
-}
-
-- (void)windowDidBecomeKey:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    _sapp_macos_app_event(SAPP_EVENTTYPE_FOCUSED);
-}
-
-- (void)windowDidResignKey:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    _sapp_macos_app_event(SAPP_EVENTTYPE_UNFOCUSED);
-}
-
-- (void)windowDidEnterFullScreen:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    _sapp.fullscreen = true;
-}
-
-- (void)windowDidExitFullScreen:(NSNotification*)notification {
-    _SOKOL_UNUSED(notification);
-    _sapp.fullscreen = false;
-}
-@end
-
-@implementation _sapp_macos_window
-- (instancetype)initWithContentRect:(NSRect)contentRect
-                          styleMask:(NSWindowStyleMask)style
-                            backing:(NSBackingStoreType)backingStoreType
-                              defer:(BOOL)flag {
-    if (self = [super initWithContentRect:contentRect styleMask:style backing:backingStoreType defer:flag]) {
-        #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 101300
-            [self registerForDraggedTypes:[NSArray arrayWithObject:NSPasteboardTypeFileURL]];
-        #endif
-    }
-    return self;
-}
-
-- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-    return NSDragOperationCopy;
-}
-
-- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
-    return NSDragOperationCopy;
-}
-
-- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
-    #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 101300
-    NSPasteboard *pboard = [sender draggingPasteboard];
-    if ([pboard.types containsObject:NSPasteboardTypeFileURL]) {
-        _sapp_clear_drop_buffer();
-        _sapp.drop.num_files = ((int)pboard.pasteboardItems.count > _sapp.drop.max_files) ? _sapp.drop.max_files : (int)pboard.pasteboardItems.count;
-        bool drop_failed = false;
-        for (int i = 0; i < _sapp.drop.num_files; i++) {
-            NSURL *fileUrl = [NSURL fileURLWithPath:[pboard.pasteboardItems[(NSUInteger)i] stringForType:NSPasteboardTypeFileURL]];
-            if (!_sapp_strcpy(fileUrl.standardizedURL.path.UTF8String, _sapp_dropped_file_path_ptr(i), (size_t)_sapp.drop.max_path_length)) {
-                _SAPP_ERROR(DROPPED_FILE_PATH_TOO_LONG);
-                drop_failed = true;
-                break;
-            }
-        }
-        if (!drop_failed) {
-            if (_sapp_events_enabled()) {
-                _sapp_macos_mouse_update_from_nspoint(sender.draggingLocation, true);
-                _sapp_init_event(SAPP_EVENTTYPE_FILES_DROPPED);
-                _sapp.event.modifiers = _sapp_macos_mods(nil);
-                _sapp_call_event(&_sapp.event);
-            }
-        } else {
-            _sapp_clear_drop_buffer();
-            _sapp.drop.num_files = 0;
-        }
-        return YES;
-    }
-    #endif
-    return NO;
-}
-@end
-
-@implementation _sapp_macos_view
-#if defined(SOKOL_GLCORE)
-- (void)timerFired:(id)sender {
-    _SOKOL_UNUSED(sender);
-    [self setNeedsDisplay:YES];
-}
-- (void)prepareOpenGL {
-    [super prepareOpenGL];
-    // NOTE: NSOpenGLContext swap interval is broken/ignored since macOS 13
-    GLint swap_interval = _sapp.desc.swap_interval;
-    if (_sapp.desc.disable_vsync) {
-        swap_interval = 0;
-    }
-    NSOpenGLContext* ctx = [_sapp.macos.view openGLContext];
-    [ctx setValues:&swap_interval forParameter:NSOpenGLContextParameterSwapInterval];
-    if (_sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE) {
-        GLint opacity = 0;
-        [ctx setValues:&opacity forParameter:NSOpenGLContextParameterSurfaceOpacity];
-    }
-    [ctx makeCurrentContext];
-}
-- (void)drawRect:(NSRect)rect {
-    _SOKOL_UNUSED(rect);
-    _sapp_macos_frame();
-}
-#elif defined(SOKOL_METAL) || defined(SOKOL_WGPU)
-- (void)displayLinkFired:(id)sender {
-    _SOKOL_UNUSED(sender);
-    if (!_sapp_macos_mtl_is_obscured()) {
-        _sapp_macos_frame();
-    }
-}
-- (void)obscuredTimerFired:(NSTimer*)timer {
-    _SOKOL_UNUSED(timer);
-    if (_sapp_macos_mtl_is_obscured()) {
-        _sapp_macos_frame();
-    }
-}
-#endif
-- (BOOL)isOpaque {
-    return _sapp.desc.composite_mode == SAPP_COMPOSITEMODE_OPAQUE;
-}
-- (BOOL)canBecomeKeyView {
-    return YES;
-}
-- (BOOL)acceptsFirstResponder {
-    return YES;
-}
-// clicking an inactive window also sends a mouse button event
-// (same behaviour as on Windows and Linux)
-- (BOOL)acceptsFirstMouse:(NSEvent*)event {
-    _SOKOL_UNUSED(event);
-    return YES;
-}
-- (void)updateTrackingAreas {
-    if (_sapp.macos.tracking_area != nil) {
-        [self removeTrackingArea:_sapp.macos.tracking_area];
-        _SAPP_OBJC_RELEASE(_sapp.macos.tracking_area);
-    }
-    const NSTrackingAreaOptions options = NSTrackingMouseEnteredAndExited |
-                                          NSTrackingActiveInKeyWindow |
-                                          NSTrackingEnabledDuringMouseDrag |
-                                          NSTrackingCursorUpdate |
-                                          NSTrackingInVisibleRect |
-                                          NSTrackingAssumeInside;
-    _sapp.macos.tracking_area = [[NSTrackingArea alloc] initWithRect:[self bounds] options:options owner:self userInfo:nil];
-    [self addTrackingArea:_sapp.macos.tracking_area];
-    [super updateTrackingAreas];
-}
-
-// helper function to make GL context active
-static void _sapp_gl_make_current(void) {
-    #if defined(SOKOL_GLCORE)
-    [[_sapp.macos.view openGLContext] makeCurrentContext];
-    #endif
-}
-
-- (void)mouseEntered:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, true);
-    /* don't send mouse enter/leave while dragging (so that it behaves the same as
-       on Windows while SetCapture is active
-    */
-    if (0 == _sapp.macos.mouse_buttons) {
-        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_ENTER, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
-    }
-}
-- (void)mouseExited:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, true);
-    if (0 == _sapp.macos.mouse_buttons) {
-        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_LEAVE, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
-    }
-}
-- (void)mouseDown:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_DOWN, SAPP_MOUSEBUTTON_LEFT, _sapp_macos_mods(event));
-    _sapp.macos.mouse_buttons |= (1<<SAPP_MOUSEBUTTON_LEFT);
-}
-- (void)mouseUp:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_UP, SAPP_MOUSEBUTTON_LEFT, _sapp_macos_mods(event));
-    _sapp.macos.mouse_buttons &= ~(1<<SAPP_MOUSEBUTTON_LEFT);
-}
-- (void)rightMouseDown:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_DOWN, SAPP_MOUSEBUTTON_RIGHT, _sapp_macos_mods(event));
-    _sapp.macos.mouse_buttons |= (1<<SAPP_MOUSEBUTTON_RIGHT);
-}
-- (void)rightMouseUp:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_UP, SAPP_MOUSEBUTTON_RIGHT, _sapp_macos_mods(event));
-    _sapp.macos.mouse_buttons &= ~(1<<SAPP_MOUSEBUTTON_RIGHT);
-}
-- (void)otherMouseDown:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    if (2 == event.buttonNumber) {
-        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_DOWN, SAPP_MOUSEBUTTON_MIDDLE, _sapp_macos_mods(event));
-        _sapp.macos.mouse_buttons |= (1<<SAPP_MOUSEBUTTON_MIDDLE);
-    }
-}
-- (void)otherMouseUp:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    if (2 == event.buttonNumber) {
-        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_UP, SAPP_MOUSEBUTTON_MIDDLE, _sapp_macos_mods(event));
-        _sapp.macos.mouse_buttons &= ~(1<<SAPP_MOUSEBUTTON_MIDDLE);
-    }
-}
-- (void)otherMouseDragged:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    if (2 == event.buttonNumber) {
-        if (_sapp.mouse.locked) {
-            _sapp.mouse.dx = [event deltaX];
-            _sapp.mouse.dy = [event deltaY];
-        }
-        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
-    }
-}
-- (void)mouseMoved:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    if (_sapp.mouse.locked) {
-        _sapp.mouse.dx = [event deltaX];
-        _sapp.mouse.dy = [event deltaY];
-    }
-    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID , _sapp_macos_mods(event));
-}
-- (void)mouseDragged:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    if (_sapp.mouse.locked) {
-        _sapp.mouse.dx = [event deltaX];
-        _sapp.mouse.dy = [event deltaY];
-    }
-    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID , _sapp_macos_mods(event));
-}
-- (void)rightMouseDragged:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, false);
-    if (_sapp.mouse.locked) {
-        _sapp.mouse.dx = [event deltaX];
-        _sapp.mouse.dy = [event deltaY];
-    }
-    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
-}
-- (void)scrollWheel:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_mouse_update_from_nsevent(event, true);
-    if (_sapp_events_enabled()) {
-        float dx = (float) event.scrollingDeltaX;
-        float dy = (float) event.scrollingDeltaY;
-        if (event.hasPreciseScrollingDeltas) {
-            dx *= 0.1;
-            dy *= 0.1;
-        }
-        if ((_sapp_absf(dx) > 0.0f) || (_sapp_absf(dy) > 0.0f)) {
-            _sapp_init_event(SAPP_EVENTTYPE_MOUSE_SCROLL);
-            _sapp.event.modifiers = _sapp_macos_mods(event);
-            _sapp.event.scroll_x = dx;
-            _sapp.event.scroll_y = dy;
-            _sapp_call_event(&_sapp.event);
-        }
-    }
-}
-- (void)keyDown:(NSEvent*)event {
-    if (_sapp_events_enabled()) {
-        _sapp_gl_make_current();
-        const uint32_t mods = _sapp_macos_mods(event);
-        const sapp_keycode key_code = _sapp_translate_key(event.keyCode);
-        _sapp_macos_key_event(SAPP_EVENTTYPE_KEY_DOWN, key_code, event.isARepeat, mods);
-        const NSString* chars = event.characters;
-        const NSUInteger len = chars.length;
-        if (len > 0) {
-            _sapp_init_event(SAPP_EVENTTYPE_CHAR);
-            _sapp.event.modifiers = mods;
-            for (NSUInteger i = 0; i < len; i++) {
-                const unichar codepoint = [chars characterAtIndex:i];
-                if ((codepoint & 0xFF00) == 0xF700) {
-                    continue;
-                }
-                _sapp.event.char_code = codepoint;
-                _sapp.event.key_repeat = event.isARepeat;
-                _sapp_call_event(&_sapp.event);
-            }
-        }
-        /* if this is a Cmd+V (paste), also send a CLIPBOARD_PASTE event */
-        if (_sapp.clipboard.enabled && (mods == SAPP_MODIFIER_SUPER) && (key_code == SAPP_KEYCODE_V)) {
-            _sapp_init_event(SAPP_EVENTTYPE_CLIPBOARD_PASTED);
-            _sapp_call_event(&_sapp.event);
-        }
-    }
-}
-
-- (BOOL)performKeyEquivalent:(NSEvent*)event {
-    // fixes Ctrl-Tab keydown not triggering a keyDown event
-    //
-    // NOTE: it seems that Ctrl-F1 cannot be intercepted the same way, but since
-    // this enabled critical accessibility features that's probably a good thing.
-    switch (_sapp_translate_key(event.keyCode)) {
-        case SAPP_KEYCODE_TAB:
-            [_sapp.macos.view keyDown:event];
-            return YES;
-        default:
-            return NO;
-    }
-}
-
-- (void)keyUp:(NSEvent*)event {
-    _sapp_gl_make_current();
-    _sapp_macos_key_event(SAPP_EVENTTYPE_KEY_UP,
-        _sapp_translate_key(event.keyCode),
-        event.isARepeat,
-        _sapp_macos_mods(event));
-}
-
-- (void)flagsChanged:(NSEvent*)event {
-    const uint32_t old_f = _sapp.macos.flags_changed_store;
-    const uint32_t new_f = (uint32_t)event.modifierFlags;
-    _sapp.macos.flags_changed_store = new_f;
-    sapp_keycode key_code = SAPP_KEYCODE_INVALID;
-    bool down = false;
-    if ((new_f ^ old_f) & NSEventModifierFlagShift) {
-        key_code = SAPP_KEYCODE_LEFT_SHIFT;
-        down = 0 != (new_f & NSEventModifierFlagShift);
-    }
-    if ((new_f ^ old_f) & NSEventModifierFlagControl) {
-        key_code = SAPP_KEYCODE_LEFT_CONTROL;
-        down = 0 != (new_f & NSEventModifierFlagControl);
-    }
-    if ((new_f ^ old_f) & NSEventModifierFlagOption) {
-        key_code = SAPP_KEYCODE_LEFT_ALT;
-        down = 0 != (new_f & NSEventModifierFlagOption);
-    }
-    if ((new_f ^ old_f) & NSEventModifierFlagCommand) {
-        key_code = SAPP_KEYCODE_LEFT_SUPER;
-        down = 0 != (new_f & NSEventModifierFlagCommand);
-    }
-    if (key_code != SAPP_KEYCODE_INVALID) {
-        _sapp_macos_key_event(down ? SAPP_EVENTTYPE_KEY_DOWN : SAPP_EVENTTYPE_KEY_UP,
-            key_code,
-            false,
-            _sapp_macos_mods(event));
-    }
-}
-- (void)cursorUpdate:(NSEvent *)event {
-    _sapp_macos_update_cursor(_sapp.mouse.current_cursor, _sapp.mouse.shown);
-}
-@end
-
-#endif // macOS
-
-// ██  ██████  ███████
-// ██ ██    ██ ██
-// ██ ██    ██ ███████
-// ██ ██    ██      ██
-// ██  ██████  ███████
-//
-// >>ios
-#if defined(_SAPP_IOS)
-
-_SOKOL_PRIVATE NSInteger _sapp_ios_max_fps(void) {
-    return _sapp.ios.window.windowScene.screen.maximumFramesPerSecond;
-}
-
-#if defined(SOKOL_METAL)
-
-_SOKOL_PRIVATE void _sapp_ios_mtl_timing_init(void) {
-    _sapp.mtl.timing.timestamp = 0.0;
-    _sapp.mtl.timing.frame_duration_sec = 1.0 / _sapp_ios_max_fps();
-}
-
-_SOKOL_PRIVATE void _sapp_ios_mtl_timing_update(void) {
-    const CFTimeInterval cur_timestamp = _sapp.mtl.display_link.timestamp;
-    // skip first frame (frame_duration had been initialized to display refresh rate)
-    if (_sapp.mtl.timing.timestamp > 0.0) {
-        const double dt = cur_timestamp - _sapp.mtl.timing.timestamp;
-        _sapp.mtl.timing.frame_duration_sec = _sapp_timing_clamp(&_sapp.timing, dt);
-    } else {
-        SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
-    }
-    _sapp.mtl.timing.timestamp = cur_timestamp;
-}
-
-_SOKOL_PRIVATE double _sapp_ios_mtl_timing_frame_duration(void) {
-    SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
-    return _sapp.mtl.timing.frame_duration_sec;
-}
-
-_SOKOL_PRIVATE void _sapp_ios_mtl_start_display_link(void) {
-    SOKOL_ASSERT(nil == _sapp.mtl.display_link);
-    SOKOL_ASSERT(nil != _sapp.ios.view);
-    _sapp.mtl.display_link = [CADisplayLink displayLinkWithTarget:_sapp.ios.view selector:@selector(displayLinkFired:)];
-    const float preferred_fps = _sapp_ios_max_fps() / _sapp.desc.swap_interval;
-    const CAFrameRateRange frame_rate_range = { preferred_fps, preferred_fps, preferred_fps };
-    _sapp.mtl.display_link.preferredFrameRateRange = frame_rate_range;
-    [_sapp.mtl.display_link addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
-}
-
-_SOKOL_PRIVATE void _sapp_ios_mtl_stop_display_link(void) {
-    if (nil != _sapp.mtl.display_link) {
-        [_sapp.mtl.display_link invalidate];
-        // NOTE: the run-loop held the only string reference to the display link
-        _sapp.mtl.display_link = nil;
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_ios_mtl_init(UIWindowScene* windowScene) {
-    _sapp.mtl.device = MTLCreateSystemDefaultDevice();
-
-    _sapp.ios.view = [[_sapp_ios_view alloc] initWithFrame:windowScene.screen.bounds];
-    _sapp.ios.view.userInteractionEnabled = YES;
-    #if !defined(_SAPP_TVOS)
-        _sapp.ios.view.multipleTouchEnabled = YES;
-    #endif
-
-    _sapp.mtl.layer = [CAMetalLayer layer];
-    _sapp.mtl.layer.device = _sapp.mtl.device;
-    // NOTE: hardwired to opaque is intended on iOS
-    _sapp.mtl.layer.opaque = YES;
-    _sapp.mtl.layer.framebufferOnly = YES;
-    _sapp.mtl.layer.pixelFormat = _sapp_mtl_color_format();
-    CGColorSpaceRef colorspace = CGColorSpaceCreateWithName(_sapp_mtl_color_space());
-    _sapp.mtl.layer.colorspace = colorspace;
-    CGColorSpaceRelease(colorspace);
-    #if !defined(_SAPP_TVOS)
-    if (_sapp.desc.hdr) {
-        // NOTE: CAMetalLayer.wantsExtendedDynamicRangeContent not available on tvOS
-        _sapp.mtl.layer.wantsExtendedDynamicRangeContent = YES;
-    }
-    #endif
-    // NOTE: CAMetalLayer.displaySyncEnabled doesn't exist on iOS
-    _sapp.mtl.layer.frame = _sapp.ios.view.layer.frame;
-
-    [_sapp.ios.view.layer addSublayer:_sapp.mtl.layer];
-
-    _sapp.ios.view_ctrl = [[UIViewController alloc] init];
-    _sapp.ios.view_ctrl.modalPresentationStyle = UIModalPresentationFullScreen;
-    _sapp.ios.view_ctrl.view = _sapp.ios.view;
-    _sapp.ios.window.rootViewController = _sapp.ios.view_ctrl;
-
-    _sapp_ios_mtl_start_display_link();
-    _sapp_ios_mtl_timing_init();
-}
-
-_SOKOL_PRIVATE void _sapp_ios_mtl_discard_state(void) {
-    _sapp_ios_mtl_stop_display_link();
-    _sapp_mtl_swapchain_destroy();
-    _SAPP_OBJC_RELEASE(_sapp.mtl.layer);
-    _SAPP_OBJC_RELEASE(_sapp.ios.view_ctrl);
-    _SAPP_OBJC_RELEASE(_sapp.mtl.device);
-}
-
-_SOKOL_PRIVATE bool _sapp_ios_mtl_update_framebuffer_dimensions(CGRect screen_rect) {
-    // get current screen size and if it changed, update the MTKView drawable size
-    _sapp.framebuffer_width = _sapp_roundf_gzero(screen_rect.size.width * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(screen_rect.size.height * _sapp.dpi_scale);
-    const CGSize cur_size = _sapp.mtl.layer.drawableSize;
-    const int cur_width = _sapp_roundf_gzero(cur_size.width);
-    const int cur_height = _sapp_roundf_gzero(cur_size.height);
-    const bool dim_changed = (_sapp.framebuffer_width != cur_width) || (_sapp.framebuffer_height != cur_height);
-    if (dim_changed) {
-        const CGSize drawable_size = { (CGFloat) _sapp.framebuffer_width, (CGFloat) _sapp.framebuffer_height };
-        _sapp.mtl.layer.drawableSize = drawable_size;
-        _sapp.mtl.layer.frame = screen_rect;
-        _sapp_mtl_swapchain_resize(_sapp.framebuffer_width, _sapp.framebuffer_height);
-    }
-    return dim_changed;
-}
-#endif
-
-#if defined(SOKOL_GLES3)
-_SOKOL_PRIVATE void _sapp_ios_gles3_init(UIWindowScene* windowScene) {
-    const CGRect screen_rect = windowScene.screen.bounds;
-    const bool msaa_requested = _sapp.desc.sample_count > 1;
-    const bool srgb_requested = _sapp.desc.srgb;
-    const bool depth_requested = _sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE;
-    const bool stencil_requested = _sapp.desc.depth_format == SAPP_PIXELFORMAT_DEPTH_STENCIL;
-    _sapp.ios.eagl_ctx = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
-    _sapp.ios.eagl_ctx = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
-    _sapp.ios.view = [[_sapp_ios_view alloc] initWithFrame:screen_rect];
-    if (srgb_requested) {
-        _sapp.ios.view.drawableColorFormat = GLKViewDrawableColorFormatSRGBA8888;
-    } else {
-        _sapp.ios.view.drawableColorFormat = GLKViewDrawableColorFormatRGBA8888;
-    }
-    if (depth_requested) {
-        _sapp.ios.view.drawableDepthFormat = GLKViewDrawableDepthFormat24;
-    } else {
-        _sapp.ios.view.drawableDepthFormat = GLKViewDrawableDepthFormatNone;
-    }
-    if (stencil_requested) {
-        _sapp.ios.view.drawableStencilFormat = GLKViewDrawableStencilFormat8;
-    } else {
-        _sapp.ios.view.drawableStencilFormat = GLKViewDrawableStencilFormatNone;
-    }
-    if (msaa_requested) {
-        _sapp.ios.view.drawableMultisample = GLKViewDrawableMultisample4X;
-    } else {
-        _sapp.ios.view.drawableMultisample = GLKViewDrawableMultisampleNone;
-    }
-    _sapp.ios.view.context = _sapp.ios.eagl_ctx;
-    _sapp.ios.view.enableSetNeedsDisplay = NO;
-    _sapp.ios.view.userInteractionEnabled = YES;
-    _sapp.ios.view.multipleTouchEnabled = YES;
-    // on GLKView, contentScaleFactor appears to work just fine!
-    if (_sapp.desc.high_dpi) {
-        _sapp.ios.view.contentScaleFactor = _sapp.dpi_scale;
-    } else {
-        _sapp.ios.view.contentScaleFactor = 1.0;
-    }
-    _sapp.ios.view_ctrl = [[GLKViewController alloc] init];
-    _sapp.ios.view_ctrl.view = _sapp.ios.view;
-    _sapp.ios.view_ctrl.preferredFramesPerSecond = _sapp_ios_max_fps() / _sapp.desc.swap_interval;
-    _sapp.ios.window.rootViewController = _sapp.ios.view_ctrl;
-}
-
-_SOKOL_PRIVATE void _sapp_ios_gles3_discard_state(void) {
-    _SAPP_OBJC_RELEASE(_sapp.ios.view_ctrl);
-    _SAPP_OBJC_RELEASE(_sapp.ios.eagl_ctx);
-}
-
-_SOKOL_PRIVATE bool _sapp_ios_gles3_update_framebuffer_dimensions(CGRect screen_rect) {
-    _sapp.framebuffer_width = _sapp_roundf_gzero(screen_rect.size.width * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(screen_rect.size.height * _sapp.dpi_scale);
-    int cur_fb_width = _sapp_roundf_gzero(_sapp.ios.view.drawableWidth);
-    int cur_fb_height = _sapp_roundf_gzero(_sapp.ios.view.drawableHeight);
-    return (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
-}
-#endif
-
-_SOKOL_PRIVATE void _sapp_ios_discard_state(void) {
-    // NOTE: it's safe to call [release] on a nil object
-    _SAPP_OBJC_RELEASE(_sapp.ios.textfield_dlg);
-    _SAPP_OBJC_RELEASE(_sapp.ios.textfield);
-    #if defined(SOKOL_METAL)
-        _sapp_ios_mtl_discard_state();
-    #else
-        _sapp_ios_gles3_discard_state();
-    #endif
-    _SAPP_OBJC_RELEASE(_sapp.ios.view);
-    _SAPP_OBJC_RELEASE(_sapp.ios.window);
-}
-
-_SOKOL_PRIVATE void _sapp_ios_run(const sapp_desc* desc) {
-    _sapp_init_state(desc);
-    static int argc = 1;
-    static char* argv[] = { (char*)"sokol_app" };
-    UIApplicationMain(argc, argv, nil, NSStringFromClass([_sapp_scene_delegate class]));
-}
-
-/* iOS entry function */
-#if !defined(SOKOL_NO_ENTRY)
-int main(int argc, char* argv[]) {
-    sapp_desc desc = sokol_main(argc, argv);
-    _sapp_ios_run(&desc);
-    return 0;
-}
-#endif /* SOKOL_NO_ENTRY */
-
-_SOKOL_PRIVATE void _sapp_ios_app_event(sapp_event_type type) {
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(type);
-        _sapp_call_event(&_sapp.event);
-    }
-}
-
-/* tvOS requires that the menu button goes to home screen when app navigation reaches its root */
-_SOKOL_PRIVATE bool _sapp_tvos_press_event(sapp_event_type type, NSSet<UIPress *>* presses) {
-    bool consume_event = false;
-    if (_sapp_events_enabled()) {
-        for (UIPress *press in presses) {
-            sapp_keycode key = SAPP_KEYCODE_INVALID;
-            switch (press.type) {
-                case UIPressTypeUpArrow:    key = SAPP_KEYCODE_UP; break;
-                case UIPressTypeDownArrow:  key = SAPP_KEYCODE_DOWN; break;
-                case UIPressTypeLeftArrow:  key = SAPP_KEYCODE_LEFT; break;
-                case UIPressTypeRightArrow: key = SAPP_KEYCODE_RIGHT; break;
-                case UIPressTypeSelect:     key = SAPP_KEYCODE_ENTER; break;
-                case UIPressTypeMenu:       key = SAPP_KEYCODE_MENU; break;
-                case UIPressTypePlayPause:  key = SAPP_KEYCODE_PAUSE; break;
-                default: break;
-            }
-            if (key != SAPP_KEYCODE_INVALID) {
-                _sapp_init_event(type);
-                _sapp.event.key_code = key;
-                _sapp.event.key_repeat = false;
-                _sapp.event.modifiers = 0;
-                consume_event |= _sapp_call_event(&_sapp.event);
-            }
-        }
-    }
-    return consume_event;
-}
-
-_SOKOL_PRIVATE void _sapp_ios_touch_event(sapp_event_type type, NSSet<UITouch *>* touches, UIEvent* event) {
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(type);
-        NSEnumerator* enumerator = event.allTouches.objectEnumerator;
-        UITouch* ios_touch;
-        while ((ios_touch = [enumerator nextObject])) {
-            if ((_sapp.event.num_touches + 1) < SAPP_MAX_TOUCHPOINTS) {
-                CGPoint ios_pos = [ios_touch locationInView:_sapp.ios.view];
-                sapp_touchpoint* cur_point = &_sapp.event.touches[_sapp.event.num_touches++];
-                cur_point->identifier = (uintptr_t) ios_touch;
-                cur_point->pos_x = ios_pos.x * _sapp.dpi_scale;
-                cur_point->pos_y = ios_pos.y * _sapp.dpi_scale;
-                cur_point->changed = [touches containsObject:ios_touch];
-            }
-        }
-        if (_sapp.event.num_touches > 0) {
-            _sapp_call_event(&_sapp.event);
-        }
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_ios_update_dimensions(void) {
-    CGRect screen_rect = _sapp.ios.window.windowScene.screen.bounds;
-    _sapp.window_width = _sapp_roundf_gzero(screen_rect.size.width);
-    _sapp.window_height = _sapp_roundf_gzero(screen_rect.size.height);
-    #if defined(SOKOL_METAL)
-        bool dim_changed = _sapp_ios_mtl_update_framebuffer_dimensions(screen_rect);
-    #else
-        bool dim_changed = _sapp_ios_gles3_update_framebuffer_dimensions(screen_rect);
-    #endif
-    if (dim_changed && !_sapp.first_frame) {
-        _sapp_ios_app_event(SAPP_EVENTTYPE_RESIZED);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_ios_frame(void) {
-    _sapp_timing_update(&_sapp.timing, 0.0);
-    #if defined(SOKOL_METAL)
-    _sapp_ios_mtl_timing_update();
-    #endif
-    #if defined(_SAPP_ANY_GL)
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
-    #endif
-    @autoreleasepool {
-        _sapp_ios_update_dimensions();
-        _sapp_frame();
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_ios_show_keyboard(bool shown) {
-    /* if not happened yet, create an invisible text field */
-    if (nil == _sapp.ios.textfield) {
-        _sapp.ios.textfield_dlg = [[_sapp_textfield_dlg alloc] init];
-        _sapp.ios.textfield = [[UITextField alloc] initWithFrame:CGRectMake(10, 10, 100, 50)];
-        _sapp.ios.textfield.keyboardType = UIKeyboardTypeDefault;
-        _sapp.ios.textfield.returnKeyType = UIReturnKeyDefault;
-        _sapp.ios.textfield.autocapitalizationType = UITextAutocapitalizationTypeNone;
-        _sapp.ios.textfield.autocorrectionType = UITextAutocorrectionTypeNo;
-        _sapp.ios.textfield.spellCheckingType = UITextSpellCheckingTypeNo;
-        _sapp.ios.textfield.hidden = YES;
-        _sapp.ios.textfield.text = @"x";
-        _sapp.ios.textfield.delegate = _sapp.ios.textfield_dlg;
-        [_sapp.ios.view_ctrl.view addSubview:_sapp.ios.textfield];
-
-#if !defined(_SAPP_TVOS)
-        [[NSNotificationCenter defaultCenter] addObserver:_sapp.ios.textfield_dlg
-            selector:@selector(keyboardWasShown:)
-            name:UIKeyboardDidShowNotification object:nil];
-        [[NSNotificationCenter defaultCenter] addObserver:_sapp.ios.textfield_dlg
-            selector:@selector(keyboardWillBeHidden:)
-            name:UIKeyboardWillHideNotification object:nil];
-        [[NSNotificationCenter defaultCenter] addObserver:_sapp.ios.textfield_dlg
-            selector:@selector(keyboardDidChangeFrame:)
-            name:UIKeyboardDidChangeFrameNotification object:nil];
-#endif
-    }
-    if (shown) {
-        // setting the text field as first responder brings up the onscreen keyboard
-        [_sapp.ios.textfield becomeFirstResponder];
-    } else {
-        [_sapp.ios.textfield resignFirstResponder];
-    }
-}
-
-@implementation _sapp_scene_delegate
-- (UISceneConfiguration*) application:(UIApplication*)application
-    configurationForConnectingSceneSession:(UISceneSession*)connectingSceneSession
-    options:(UISceneConnectionOptions*)options
-{
-    UISceneConfiguration* config = [[UISceneConfiguration alloc] initWithName:@"SokolSceneConfiguration" sessionRole:connectingSceneSession.role];
-    config.delegateClass = [_sapp_scene_delegate class];
-    return config;
-}
-
-- (void)scene:(UIScene*)scene willConnectToSession:(UISceneSession*)session options:(UISceneConnectionOptions*)connectionOptions {
-    UIWindowScene* windowScene = (UIWindowScene*)scene;
-    CGRect screen_rect = windowScene.screen.bounds;
-    _sapp.ios.window = [[UIWindow alloc] initWithWindowScene:windowScene];
-    _sapp.window_width = _sapp_roundf_gzero(screen_rect.size.width);
-    _sapp.window_height = _sapp_roundf_gzero(screen_rect.size.height);
-    if (_sapp.desc.high_dpi) {
-        _sapp.dpi_scale = (float) windowScene.screen.nativeScale;
-    } else {
-        _sapp.dpi_scale = 1.0f;
-    }
-    _sapp.framebuffer_width = _sapp_roundf_gzero(_sapp.window_width * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(_sapp.window_height * _sapp.dpi_scale);
-    #if defined(SOKOL_METAL)
-        _sapp_ios_mtl_init(windowScene);
-    #else
-        _sapp_ios_gles3_init(windowScene);
-    #endif
-    [_sapp.ios.window makeKeyAndVisible];
-    _sapp.valid = true;
-}
-
-- (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions {
-    return YES;
-}
-
-- (void)sceneWillResignActive:(UIScene*)scene {
-    if (!_sapp.ios.suspended) {
-        _sapp.ios.suspended = true;
-        #if defined(SOKOL_METAL)
-        if (nil != _sapp.mtl.display_link) {
-            _sapp.mtl.display_link.paused = YES;
-        }
-        #endif
-        _sapp_ios_app_event(SAPP_EVENTTYPE_SUSPENDED);
-    }
-}
-
-- (void)sceneDidBecomeActive:(UIScene*)scene {
-    if (_sapp.ios.suspended) {
-        _sapp.ios.suspended = false;
-        #if defined(SOKOL_METAL)
-        if (nil != _sapp.mtl.display_link) {
-            _sapp.mtl.display_link.paused = NO;
-        }
-        #endif
-        _sapp_ios_app_event(SAPP_EVENTTYPE_RESUMED);
-    }
-}
-
-/* NOTE: this method will rarely ever be called, iOS application
-    which are terminated by the user are usually killed via signal 9
-    by the operating system.
-*/
-- (void)applicationWillTerminate:(UIApplication *)application {
-    _SOKOL_UNUSED(application);
-    _sapp_call_cleanup();
-    _sapp_ios_discard_state();
-    _sapp_discard_state();
-}
-@end
-
-@implementation _sapp_textfield_dlg
-- (void)keyboardWasShown:(NSNotification*)notif {
-    _sapp.onscreen_keyboard_shown = true;
-    /* query the keyboard's size, and modify the content view's size */
-#if !defined(_SAPP_TVOS)
-    if (_sapp.desc.ios.keyboard_resizes_canvas) {
-        NSDictionary* info = notif.userInfo;
-        CGFloat kbd_h = [[info objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue].size.height;
-        CGRect view_frame = _sapp.ios.window.windowScene.screen.bounds;
-        view_frame.size.height -= kbd_h;
-        _sapp.ios.view.frame = view_frame;
-    }
-#endif
-}
-- (void)keyboardWillBeHidden:(NSNotification*)notif {
-    _sapp.onscreen_keyboard_shown = false;
-    if (_sapp.desc.ios.keyboard_resizes_canvas) {
-        _sapp.ios.view.frame = _sapp.ios.window.windowScene.screen.bounds;
-    }
-}
-- (void)keyboardDidChangeFrame:(NSNotification*)notif {
-    /* this is for the case when the screen rotation changes while the keyboard is open */
-#if !defined(_SAPP_TVOS)
-    if (_sapp.onscreen_keyboard_shown && _sapp.desc.ios.keyboard_resizes_canvas) {
-        NSDictionary* info = notif.userInfo;
-        CGFloat kbd_h = [[info objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue].size.height;
-        CGRect view_frame = _sapp.ios.window.windowScene.screen.bounds;
-        view_frame.size.height -= kbd_h;
-        _sapp.ios.view.frame = view_frame;
-    }
-#endif
-}
-- (BOOL)textField:(UITextField*)textField shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString*)string {
-    if (_sapp_events_enabled()) {
-        const NSUInteger len = string.length;
-        if (len > 0) {
-            for (NSUInteger i = 0; i < len; i++) {
-                unichar c = [string characterAtIndex:i];
-                if (c >= 32) {
-                    /* ignore surrogates for now */
-                    if ((c < 0xD800) || (c > 0xDFFF)) {
-                        _sapp_init_event(SAPP_EVENTTYPE_CHAR);
-                        _sapp.event.char_code = c;
-                        _sapp_call_event(&_sapp.event);
-                    }
-                }
-                if (c <= 32) {
-                    sapp_keycode k = SAPP_KEYCODE_INVALID;
-                    switch (c) {
-                        case 10: k = SAPP_KEYCODE_ENTER; break;
-                        case 32: k = SAPP_KEYCODE_SPACE; break;
-                        default: break;
-                    }
-                    if (k != SAPP_KEYCODE_INVALID) {
-                        _sapp_init_event(SAPP_EVENTTYPE_KEY_DOWN);
-                        _sapp.event.key_code = k;
-                        _sapp_call_event(&_sapp.event);
-                        _sapp_init_event(SAPP_EVENTTYPE_KEY_UP);
-                        _sapp.event.key_code = k;
-                        _sapp_call_event(&_sapp.event);
-                    }
-                }
-            }
-        } else {
-            // this was a backspace
-            _sapp_init_event(SAPP_EVENTTYPE_KEY_DOWN);
-            _sapp.event.key_code = SAPP_KEYCODE_BACKSPACE;
-            _sapp_call_event(&_sapp.event);
-            _sapp_init_event(SAPP_EVENTTYPE_KEY_UP);
-            _sapp.event.key_code = SAPP_KEYCODE_BACKSPACE;
-            _sapp_call_event(&_sapp.event);
-        }
-    }
-    return NO;
-}
-@end
-
-@implementation _sapp_ios_view
-#if defined(SOKOL_METAL)
-- (void)displayLinkFired:(id)sender {
-    _SOKOL_UNUSED(sender);
-    _sapp_ios_frame();
-}
-#else
-- (void)drawRect:(CGRect)rect {
-    _SOKOL_UNUSED(rect);
-    _sapp_ios_frame();
-}
-#endif
-
-- (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
-    if (!_sapp_tvos_press_event(SAPP_EVENTTYPE_KEY_DOWN, presses)) {
-        [super pressesBegan:presses withEvent:event];
-    }
-}
-- (void)pressesChanged:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
-}
-- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
-    if (!_sapp_tvos_press_event(SAPP_EVENTTYPE_KEY_UP, presses)) {
-        [super pressesEnded:presses withEvent:event];
-    }
-}
-- (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
-    if (!_sapp_tvos_press_event(SAPP_EVENTTYPE_KEY_UP, presses)) {
-        [super pressesCancelled:presses withEvent:event];
-    }
-}
-- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
-    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_BEGAN, touches, event);
-}
-- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
-    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_MOVED, touches, event);
-}
-- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
-    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_ENDED, touches, event);
-}
-- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
-    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_CANCELLED, touches, event);
-}
-@end
-#endif /* TARGET_OS_IPHONE */
-
-#endif /* _SAPP_APPLE */
-
-// ███████ ███    ███ ███████  ██████ ██████  ██ ██████  ████████ ███████ ███    ██
-// ██      ████  ████ ██      ██      ██   ██ ██ ██   ██    ██    ██      ████   ██
-// █████   ██ ████ ██ ███████ ██      ██████  ██ ██████     ██    █████   ██ ██  ██
-// ██      ██  ██  ██      ██ ██      ██   ██ ██ ██         ██    ██      ██  ██ ██
-// ███████ ██      ██ ███████  ██████ ██   ██ ██ ██         ██    ███████ ██   ████
-//
-// >>emscripten
-#if defined(_SAPP_EMSCRIPTEN)
-
-#if defined(EM_JS_DEPS)
-EM_JS_DEPS(sokol_app, "$withStackSave,$stringToUTF8OnStack,$findCanvasEventTarget")
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-typedef void (*_sapp_html5_fetch_callback) (const sapp_html5_fetch_response*);
-
-EMSCRIPTEN_KEEPALIVE void _sapp_emsc_onpaste(const char* str) {
-    if (_sapp.clipboard.enabled) {
-        _sapp_strcpy(str, _sapp.clipboard.buffer, (size_t)_sapp.clipboard.buf_size);
-        if (_sapp_events_enabled()) {
-            _sapp_init_event(SAPP_EVENTTYPE_CLIPBOARD_PASTED);
-            _sapp_call_event(&_sapp.event);
-        }
-    }
-}
-
-/*  https://developer.mozilla.org/en-US/docs/Web/API/WindowEventHandlers/onbeforeunload */
-EMSCRIPTEN_KEEPALIVE int _sapp_html5_get_ask_leave_site(void) {
-    return _sapp.html5_ask_leave_site ? 1 : 0;
-}
-
-EMSCRIPTEN_KEEPALIVE void _sapp_emsc_begin_drop(int num) {
-    if (!_sapp.drop.enabled) {
-        return;
-    }
-    if (num < 0) {
-        num = 0;
-    }
-    if (num > _sapp.drop.max_files) {
-        num = _sapp.drop.max_files;
-    }
-    _sapp.drop.num_files = num;
-    _sapp_clear_drop_buffer();
-}
-
-EMSCRIPTEN_KEEPALIVE void _sapp_emsc_drop(int i, const char* name) {
-    /* NOTE: name is only the filename part, not a path */
-    if (!_sapp.drop.enabled) {
-        return;
-    }
-    if (0 == name) {
-        return;
-    }
-    SOKOL_ASSERT(_sapp.drop.num_files <= _sapp.drop.max_files);
-    if ((i < 0) || (i >= _sapp.drop.num_files)) {
-        return;
-    }
-    if (!_sapp_strcpy(name, _sapp_dropped_file_path_ptr(i), (size_t)_sapp.drop.max_path_length)) {
-        _SAPP_ERROR(DROPPED_FILE_PATH_TOO_LONG);
-        _sapp.drop.num_files = 0;
-    }
-}
-
-EMSCRIPTEN_KEEPALIVE void _sapp_emsc_end_drop(int x, int y, int mods) {
-    if (!_sapp.drop.enabled) {
-        return;
-    }
-    if (0 == _sapp.drop.num_files) {
-        /* there was an error copying the filenames */
-        _sapp_clear_drop_buffer();
-        return;
-
-    }
-    if (_sapp_events_enabled()) {
-        _sapp.mouse.x = (float)x * _sapp.dpi_scale;
-        _sapp.mouse.y = (float)y * _sapp.dpi_scale;
-        _sapp.mouse.dx = 0.0f;
-        _sapp.mouse.dy = 0.0f;
-        _sapp_init_event(SAPP_EVENTTYPE_FILES_DROPPED);
-        // see sapp_js_add_dragndrop_listeners for mods constants
-        if (mods & 1) { _sapp.event.modifiers |= SAPP_MODIFIER_SHIFT; }
-        if (mods & 2) { _sapp.event.modifiers |= SAPP_MODIFIER_CTRL; }
-        if (mods & 4) { _sapp.event.modifiers |= SAPP_MODIFIER_ALT; }
-        if (mods & 8) { _sapp.event.modifiers |= SAPP_MODIFIER_SUPER; }
-        _sapp_call_event(&_sapp.event);
-    }
-}
-
-EMSCRIPTEN_KEEPALIVE void _sapp_emsc_invoke_fetch_cb(int index, int success, int error_code, _sapp_html5_fetch_callback callback, uint32_t fetched_size, void* buf_ptr, uint32_t buf_size, void* user_data) {
-    _SAPP_STRUCT(sapp_html5_fetch_response, response);
-    response.succeeded = (0 != success);
-    response.error_code = (sapp_html5_fetch_error) error_code;
-    response.file_index = index;
-    response.data.ptr = buf_ptr;
-    response.data.size = fetched_size;
-    response.buffer.ptr = buf_ptr;
-    response.buffer.size = buf_size;
-    response.user_data = user_data;
-    callback(&response);
-}
-
-// will be called after the request/exitFullscreen promise rejects
-// to restore the _sapp.fullscreen flag to the actual fullscreen state
-EMSCRIPTEN_KEEPALIVE void _sapp_emsc_set_fullscreen_flag(int f) {
-    _sapp.fullscreen = (bool)f;
-}
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif
-
-EM_JS(void, sapp_js_add_beforeunload_listener, (void), {
-    Module.sokol_beforeunload = (event) => {
-        if (__sapp_html5_get_ask_leave_site() != 0) {
-            event.preventDefault();
-            event.returnValue = ' ';
-        }
-    };
-    window.addEventListener('beforeunload', Module.sokol_beforeunload);
-})
-
-EM_JS(void, sapp_js_remove_beforeunload_listener, (void), {
-    window.removeEventListener('beforeunload', Module.sokol_beforeunload);
-})
-
-EM_JS(void, sapp_js_add_clipboard_listener, (void), {
-    Module.sokol_paste = (event) => {
-        const pasted_str = event.clipboardData.getData('text');
-        withStackSave(() => {
-            const cstr = stringToUTF8OnStack(pasted_str);
-            __sapp_emsc_onpaste(cstr);
-        });
-    };
-    window.addEventListener('paste', Module.sokol_paste);
-})
-
-EM_JS(void, sapp_js_remove_clipboard_listener, (void), {
-    window.removeEventListener('paste', Module.sokol_paste);
-})
-
-EM_JS(void, sapp_js_write_clipboard, (const char* c_str), {
-    // NOTE: wasm64 compatibility (see: https://github.com/floooh/sokol/pull/1590)
-    const str = UTF8ToString(Number(c_str));
-    const ta = document.createElement('textarea');
-    ta.setAttribute('autocomplete', 'off');
-    ta.setAttribute('autocorrect', 'off');
-    ta.setAttribute('autocapitalize', 'off');
-    ta.setAttribute('spellcheck', 'false');
-    ta.style.left = -100 + 'px';
-    ta.style.top = -100 + 'px';
-    ta.style.height = 1;
-    ta.style.width = 1;
-    ta.value = str;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-})
-
-_SOKOL_PRIVATE void _sapp_emsc_set_clipboard_string(const char* str) {
-    sapp_js_write_clipboard(str);
-}
-
-EM_JS(void, sapp_js_add_dragndrop_listeners, (void), {
-    Module.sokol_drop_files = [];
-    Module.sokol_dragenter = (event) => {
-        event.stopPropagation();
-        event.preventDefault();
-    };
-    Module.sokol_dragleave = (event) => {
-        event.stopPropagation();
-        event.preventDefault();
-    };
-    Module.sokol_dragover = (event) => {
-        event.stopPropagation();
-        event.preventDefault();
-    };
-    Module.sokol_drop = (event) => {
-        event.stopPropagation();
-        event.preventDefault();
-        const files = event.dataTransfer.files;
-        Module.sokol_dropped_files = files;
-        __sapp_emsc_begin_drop(files.length);
-        for (let i = 0; i < files.length; i++) {
-            withStackSave(() => {
-                const cstr = stringToUTF8OnStack(files[i].name);
-                __sapp_emsc_drop(i, cstr);
-            });
-        }
-        let mods = 0;
-        if (event.shiftKey) { mods |= 1; }
-        if (event.ctrlKey) { mods |= 2; }
-        if (event.altKey) { mods |= 4; }
-        if (event.metaKey) { mods |= 8; }
-        // FIXME? see computation of targetX/targetY in emscripten via getClientBoundingRect
-        __sapp_emsc_end_drop(event.clientX, event.clientY, mods);
-    };
-    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
-    const canvas = Module.sapp_emsc_target;
-    canvas.addEventListener('dragenter', Module.sokol_dragenter, false);
-    canvas.addEventListener('dragleave', Module.sokol_dragleave, false);
-    canvas.addEventListener('dragover',  Module.sokol_dragover, false);
-    canvas.addEventListener('drop',      Module.sokol_drop, false);
-})
-
-EM_JS(uint32_t, sapp_js_dropped_file_size, (int index), {
-    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
-    const files = Module.sokol_dropped_files;
-    if ((index < 0) || (index >= files.length)) {
-        return 0;
-    } else {
-        return files[index].size;
-    }
-})
-
-EM_JS(void, sapp_js_fetch_dropped_file, (int index, _sapp_html5_fetch_callback callback, void* buf_ptr, uint32_t buf_size, void* user_data), {
-    const reader = new FileReader();
-    reader.onload = (loadEvent) => {
-        const content = loadEvent.target.result;
-        if (content.byteLength > buf_size) {
-            // SAPP_HTML5_FETCH_ERROR_BUFFER_TOO_SMALL
-            __sapp_emsc_invoke_fetch_cb(index, 0, 1, callback, 0, buf_ptr, buf_size, user_data);
-        } else {
-            HEAPU8.set(new Uint8Array(content), buf_ptr);
-            __sapp_emsc_invoke_fetch_cb(index, 1, 0, callback, content.byteLength, buf_ptr, buf_size, user_data);
-        }
-    };
-    reader.onerror = () => {
-        // SAPP_HTML5_FETCH_ERROR_OTHER
-        __sapp_emsc_invoke_fetch_cb(index, 0, 2, callback, 0, buf_ptr, buf_size, user_data);
-    };
-    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
-    const files = Module.sokol_dropped_files;
-    reader.readAsArrayBuffer(files[index]);
-})
-
-EM_JS(void, sapp_js_remove_dragndrop_listeners, (void), {
-    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
-    const canvas = Module.sapp_emsc_target;
-    canvas.removeEventListener('dragenter', Module.sokol_dragenter);
-    canvas.removeEventListener('dragleave', Module.sokol_dragleave);
-    canvas.removeEventListener('dragover',  Module.sokol_dragover);
-    canvas.removeEventListener('drop',      Module.sokol_drop);
-})
-
-EM_JS(void, sapp_js_init, (const char* c_str_target_selector, const char* c_str_document_title), {
-    if (c_str_document_title !== 0) {
-        // NOTE: wasm64 compatibility (see: https://github.com/floooh/sokol/pull/1590)
-        document.title = UTF8ToString(Number(c_str_document_title));
-    }
-    // NOTE: wasm64 compatibility (see: https://github.com/floooh/sokol/pull/1590)
-    const target_selector_str = UTF8ToString(Number(c_str_target_selector));
-    if (Module['canvas'] !== undefined) {
-        if (typeof Module['canvas'] === 'object') {
-            specialHTMLTargets[target_selector_str] = Module['canvas'];
-        } else {
-            console.warn("sokol_app.h: Module['canvas'] is set but is not an object");
-        }
-    }
-    Module.sapp_emsc_target = findCanvasEventTarget(target_selector_str);
-    if (!Module.sapp_emsc_target) {
-        console.warn("sokol_app.h: can't find html5_canvas_selector ", target_selector_str);
-    }
-    if (!Module.sapp_emsc_target.requestPointerLock) {
-        console.warn("sokol_app.h: target doesn't support requestPointerLock: ", target_selector_str);
-    }
-})
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_pointerlockchange_cb(int emsc_type, const EmscriptenPointerlockChangeEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(emsc_type);
-    _SOKOL_UNUSED(user_data);
-    _sapp.mouse.locked = emsc_event->isActive;
-    return EM_TRUE;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_pointerlockerror_cb(int emsc_type, const void* reserved, void* user_data) {
-    _SOKOL_UNUSED(emsc_type);
-    _SOKOL_UNUSED(reserved);
-    _SOKOL_UNUSED(user_data);
-    _sapp.mouse.locked = false;
-    _sapp.emsc.mouse_lock_requested = false;
-    return true;
-}
-
-EM_JS(void, sapp_js_request_pointerlock, (void), {
-    if (Module.sapp_emsc_target) {
-        if (Module.sapp_emsc_target.requestPointerLock) {
-            Module.sapp_emsc_target.requestPointerLock();
-        }
-    }
-})
-
-EM_JS(void, sapp_js_exit_pointerlock, (void), {
-    if (document.exitPointerLock) {
-        document.exitPointerLock();
-    }
-})
-
-_SOKOL_PRIVATE void _sapp_emsc_lock_mouse(bool lock) {
-    if (lock) {
-        /* request mouse-lock during event handler invocation (see _sapp_emsc_update_mouse_lock_state) */
-        _sapp.emsc.mouse_lock_requested = true;
-    } else {
-        /* NOTE: the _sapp.mouse_locked state will be set in the pointerlockchange callback */
-        _sapp.emsc.mouse_lock_requested = false;
-        sapp_js_exit_pointerlock();
-    }
-}
-
-/* called from inside event handlers to check if mouse lock had been requested,
-   and if yes, actually enter mouse lock.
-*/
-_SOKOL_PRIVATE void _sapp_emsc_update_mouse_lock_state(void) {
-    if (_sapp.emsc.mouse_lock_requested) {
-        _sapp.emsc.mouse_lock_requested = false;
-        sapp_js_request_pointerlock();
-    }
-}
-
-// set mouse cursor type
-EM_JS(void, sapp_js_set_cursor, (int cursor_type, int shown, int use_custom_cursor_image), {
-    if (Module.sapp_emsc_target) {
-        let cursor;
-        if (shown === 0) {
-            cursor = "none";
-        } else if (use_custom_cursor_image != 0) {
-            cursor = Module.__sapp_custom_cursors[cursor_type].css_property;
-        } else switch (cursor_type) {
-            case 0: cursor = "auto"; break;         // SAPP_MOUSECURSOR_DEFAULT
-            case 1: cursor = "default"; break;      // SAPP_MOUSECURSOR_ARROW
-            case 2: cursor = "text"; break;         // SAPP_MOUSECURSOR_IBEAM
-            case 3: cursor = "crosshair"; break;    // SAPP_MOUSECURSOR_CROSSHAIR
-            case 4: cursor = "pointer"; break;      // SAPP_MOUSECURSOR_POINTING_HAND
-            case 5: cursor = "ew-resize"; break;    // SAPP_MOUSECURSOR_RESIZE_EW
-            case 6: cursor = "ns-resize"; break;    // SAPP_MOUSECURSOR_RESIZE_NS
-            case 7: cursor = "nwse-resize"; break;  // SAPP_MOUSECURSOR_RESIZE_NWSE
-            case 8: cursor = "nesw-resize"; break;  // SAPP_MOUSECURSOR_RESIZE_NESW
-            case 9: cursor = "all-scroll"; break;   // SAPP_MOUSECURSOR_RESIZE_ALL
-            case 10: cursor = "not-allowed"; break; // SAPP_MOUSECURSOR_NOT_ALLOWED
-            default: cursor = "auto"; break;
-        }
-        Module.sapp_emsc_target.style.cursor = cursor;
-    }
-})
-
-_SOKOL_PRIVATE void _sapp_emsc_update_cursor(sapp_mouse_cursor cursor, bool shown) {
-    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
-    bool custom_cursor = _sapp.custom_cursor_bound[cursor];
-    sapp_js_set_cursor((int)cursor, shown ? 1 : 0, custom_cursor ? 1 : 0);
-}
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdollar-in-identifier-extension"
-EM_JS(void, sapp_js_make_custom_mouse_cursor, (int cursor_slot_idx, int width, int height, const void* pixels_ptr, int hotspot_x, int hotspot_y), {
-    // encode the cursor pixels into a BMP which then is encoded into an 'object url'
-    const bmp_hdr_size = 14;
-    const dib_hdr_size = 124; // common values are 56, I saw 124 for the rgba32-1.bmp file of the test suite included in firefox, and 108 from wikipedia example 2 (transparent)
-    const pixels_size = width * height * 4;
-    const bmp_size = bmp_hdr_size + dib_hdr_size + pixels_size;
-    const bmp = new Uint8Array(bmp_size);
-    let idx = 0;
-    const w8 = (val) => {
-        bmp[idx++] = val & 255;
-    };
-    const w16 = (val) => {
-        bmp[idx++] = val & 255;
-        bmp[idx++] = (val >> 8) & 255;
-    };
-    const w32 = (val) => {
-        bmp[idx++] = val & 255;
-        bmp[idx++] = (val >> 8) & 255;
-        bmp[idx++] = (val >> 16) & 255;
-        bmp[idx++] = (val >> 24) & 255;
-    };
-
-    // bmp file header
-    w8(66); // 'B'
-    w8(77); // 'M'
-    w32(bmp_size);
-    w32(0); // reserved
-    w32(bmp_hdr_size + dib_hdr_size); // offset to pixel data
-    assert(idx == bmp_hdr_size);
-
-    // DIB header
-    w32(dib_hdr_size); // header size
-    w32(width);
-    w32(height);
-    w16(1); // planes
-    w16(32); // bits per pixel
-    w32(3); // compression method. 3 = BI_BITFIELDS
-    w32(pixels_size); // image size
-    w32(2835); // pixel per metre horizontal
-    w32(2835); // pixel per metre vertical
-    w32(0); // colors number
-    w32(0); // important colors
-    w32(0x000000ff); // red channel bit mask (big endian)
-    w32(0x0000ff00); // green channel bit mask (big endian)
-    w32(0x00ff0000); // blue channel bit mask (big endian)
-    w32(0xff000000); // alpha channel bit mask (big endian)
-    w8(66); w8(71); w8(82); w8(115); // color space type: 'sRGB'
-    idx += 64; // color space stuff, unused for 'Win ' or 'sRGB'
-    assert(idx == bmp_hdr_size + dib_hdr_size);
-    const row_pitch = width * 4;
-    for (let y = 0; y < height; y++) {
-        const src_idx = pixels_ptr + y * row_pitch;
-        const dst_idx = idx + (height - y - 1) * row_pitch;
-        const row_data = HEAPU8.slice(src_idx, src_idx + row_pitch);
-        bmp.set(row_data, dst_idx);
-    }
-    const blob = new Blob([bmp.buffer], { type: 'image/bmp' });
-    const url = URL.createObjectURL(blob);
-
-    const cursor_slot = {
-        css_property: `url('${url}') ${hotspot_x} ${hotspot_y}, auto`,
-        blob_url: url // so we can release it later
-    };
-
-    // Store a reference to the js cursor object in a global table, indexed by its sapp_mouse_cursor
-    if (!Module.__sapp_custom_cursors) {
-        Module.__sapp_custom_cursors = Array().fill(null);
-    }
-    Module.__sapp_custom_cursors[cursor_slot_idx] = cursor_slot;
-})
-
-#pragma GCC diagnostic pop
-EM_JS(void, sapp_js_destroy_custom_mouse_cursor, (int cursor_slot_idx), {
-    if (Module.__sapp_custom_cursors) {
-        const cursor = Module.__sapp_custom_cursors[cursor_slot_idx];
-        URL.revokeObjectURL(cursor.blob_url); // release the url, which should allow the blob to be garbage collected.
-        Module.__sapp_custom_cursors[cursor_slot_idx] = null; // clear this array entry
-    }
-})
-
-_SOKOL_PRIVATE bool _sapp_emsc_make_custom_mouse_cursor(sapp_mouse_cursor cursor, const sapp_image_desc* desc) {
-    sapp_js_make_custom_mouse_cursor((int)cursor, desc->width, desc->height, desc->pixels.ptr, desc->cursor_hotspot_x, desc->cursor_hotspot_y);
-    return true;
-}
-
-_SOKOL_PRIVATE void _sapp_emsc_destroy_custom_mouse_cursor(sapp_mouse_cursor cursor) {
-    sapp_js_destroy_custom_mouse_cursor((int) cursor);
-}
-
-// NOTE: this callback is needed to react to the user actively leaving fullscreen mode via Esc
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_fullscreenchange_cb(int emsc_type, const EmscriptenFullscreenChangeEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(emsc_type);
-    _SOKOL_UNUSED(user_data);
-    _sapp.fullscreen = emsc_event->isFullscreen;
-    return true;
-}
-
-EM_JS(void, sapp_js_toggle_fullscreen, (void), {
-    const canvas = Module.sapp_emsc_target;
-    if (canvas) {
-        // NOTE: Safari had the prefix until 2023, Firefox until 2018
-        const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement;
-        let p = undefined;
-        if (!fullscreenElement) {
-            if (canvas.requestFullscreen) {
-                p = canvas.requestFullscreen();
-            } else if (canvas.webkitRequestFullscreen) {
-                p = canvas.webkitRequestFullscreen();
-            } else if (canvas.mozRequestFullScreen) {
-                p = canvas.mozRequestFullScreen();
-            }
-            if (p) {
-                p.catch((err) => {
-                    console.warn('sapp_js_toggle_fullscreen(): failed to enter fullscreen mode with', err);
-                    __sapp_emsc_set_fullscreen_flag(0);
-                });
-            } else {
-                console.warn('sapp_js_toogle_fullscreen(): browser has no [webkit|moz]requestFullscreen function');
-                __sapp_emsc_set_fullscreen_flag(0);
-            }
-        } else {
-            if (document.exitFullscreen) {
-                p = document.exitFullscreen();
-            } else if (document.webkitExitFullscreen) {
-                p = document.webkitExitFullscreen();
-            } else if (document.mozCancelFullScreen) {
-                p = document.mozCancelFullScreen();
-            }
-            if (p) {
-                p.catch((err) => {
-                    console.warn('sapp_js_toggle_fullscreen(): failed to exit fullscreen mode with', err);
-                    __sapp_emsc_set_fullscreen_flag(1);
-                });
-            } else {
-                console.warn('sapp_js_toggle_fullscreen(): browser has no [wekbit|moz]exitFullscreen');
-                // NOTE: don't need to explicitly set the fullscreen flag here
-            }
-        }
-    }
-})
-
-_SOKOL_PRIVATE void _sapp_emsc_toggle_fullscreen(void) {
-    // toggle the fullscreen flag preliminary, this may be undone
-    // when requesting/exiting fullscreen mode actually fails
-    _sapp.fullscreen = !_sapp.fullscreen;
-    sapp_js_toggle_fullscreen();
-}
-
-/* JS helper functions to update browser tab favicon */
-EM_JS(void, sapp_js_clear_favicon, (void), {
-    const link = document.getElementById('sokol-app-favicon');
-    if (link) {
-        document.head.removeChild(link);
-    }
-})
-
-EM_JS(void, sapp_js_set_favicon, (int w, int h, const uint8_t* pixels), {
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    const img_data = ctx.createImageData(w, h);
-    img_data.data.set(HEAPU8.subarray(pixels, pixels + w*h*4));
-    ctx.putImageData(img_data, 0, 0);
-    const new_link = document.createElement('link');
-    new_link.id = 'sokol-app-favicon';
-    new_link.rel = 'shortcut icon';
-    new_link.href = canvas.toDataURL();
-    document.head.appendChild(new_link);
-})
-
-_SOKOL_PRIVATE void _sapp_emsc_set_icon(const sapp_icon_desc* icon_desc, int num_images) {
-    SOKOL_ASSERT((num_images > 0) && (num_images <= SAPP_MAX_ICONIMAGES));
-    sapp_js_clear_favicon();
-    // find the best matching image candidate for 16x16 pixels
-    int img_index = _sapp_image_bestmatch(icon_desc->images, num_images, 16, 16);
-    const sapp_image_desc* img_desc = &icon_desc->images[img_index];
-    sapp_js_set_favicon(img_desc->width, img_desc->height, (const uint8_t*) img_desc->pixels.ptr);
-}
-
-_SOKOL_PRIVATE uint32_t _sapp_emsc_mouse_button_mods(uint16_t buttons) {
-    uint32_t m = 0;
-    if (0 != (buttons & (1<<0))) { m |= SAPP_MODIFIER_LMB; }
-    if (0 != (buttons & (1<<1))) { m |= SAPP_MODIFIER_RMB; } // not a bug
-    if (0 != (buttons & (1<<2))) { m |= SAPP_MODIFIER_MMB; } // not a bug
-    return m;
-}
-
-_SOKOL_PRIVATE uint32_t _sapp_emsc_mouse_event_mods(const EmscriptenMouseEvent* ev) {
-    uint32_t m = 0;
-    if (ev->ctrlKey)    { m |= SAPP_MODIFIER_CTRL; }
-    if (ev->shiftKey)   { m |= SAPP_MODIFIER_SHIFT; }
-    if (ev->altKey)     { m |= SAPP_MODIFIER_ALT; }
-    if (ev->metaKey)    { m |= SAPP_MODIFIER_SUPER; }
-    m |= _sapp_emsc_mouse_button_mods(_sapp.emsc.mouse_buttons);
-    return m;
-}
-
-_SOKOL_PRIVATE uint32_t _sapp_emsc_key_event_mods(const EmscriptenKeyboardEvent* ev) {
-    uint32_t m = 0;
-    if (ev->ctrlKey)    { m |= SAPP_MODIFIER_CTRL; }
-    if (ev->shiftKey)   { m |= SAPP_MODIFIER_SHIFT; }
-    if (ev->altKey)     { m |= SAPP_MODIFIER_ALT; }
-    if (ev->metaKey)    { m |= SAPP_MODIFIER_SUPER; }
-    m |= _sapp_emsc_mouse_button_mods(_sapp.emsc.mouse_buttons);
-    return m;
-}
-
-_SOKOL_PRIVATE uint32_t _sapp_emsc_touch_event_mods(const EmscriptenTouchEvent* ev) {
-    uint32_t m = 0;
-    if (ev->ctrlKey)    { m |= SAPP_MODIFIER_CTRL; }
-    if (ev->shiftKey)   { m |= SAPP_MODIFIER_SHIFT; }
-    if (ev->altKey)     { m |= SAPP_MODIFIER_ALT; }
-    if (ev->metaKey)    { m |= SAPP_MODIFIER_SUPER; }
-    m |= _sapp_emsc_mouse_button_mods(_sapp.emsc.mouse_buttons);
-    return m;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_size_changed(int event_type, const EmscriptenUiEvent* ui_event, void* user_data) {
-    _SOKOL_UNUSED(event_type);
-    _SOKOL_UNUSED(user_data);
-    double w, h;
-    emscripten_get_element_css_size(_sapp.html5_canvas_selector, &w, &h);
-    /* The above method might report zero when toggling HTML5 fullscreen,
-       in that case use the window's inner width reported by the
-       emscripten event. This works ok when toggling *into* fullscreen
-       but doesn't properly restore the previous canvas size when switching
-       back from fullscreen.
-
-       In general, due to the HTML5's fullscreen API's flaky nature it is
-       recommended to use 'soft fullscreen' (stretching the WebGL canvas
-       over the browser windows client rect) with a CSS definition like this:
-
-            position: absolute;
-            top: 0px;
-            left: 0px;
-            margin: 0px;
-            border: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            display: block;
-    */
-    if (w < 1.0) {
-        w = ui_event->windowInnerWidth;
-    } else {
-        _sapp.window_width = _sapp_roundf_gzero(w);
-    }
-    if (h < 1.0) {
-        h = ui_event->windowInnerHeight;
-    } else {
-        _sapp.window_height = _sapp_roundf_gzero(h);
-    }
-    if (_sapp.desc.high_dpi) {
-        _sapp.dpi_scale = emscripten_get_device_pixel_ratio();
-    }
-    _sapp.framebuffer_width = _sapp_roundf_gzero(w * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(h * _sapp.dpi_scale);
-    emscripten_set_canvas_element_size(_sapp.html5_canvas_selector, _sapp.framebuffer_width, _sapp.framebuffer_height);
-    #if defined(SOKOL_WGPU)
-        // on WebGPU: recreate size-dependent rendering surfaces
-        _sapp_wgpu_swapchain_size_changed();
-    #endif
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(SAPP_EVENTTYPE_RESIZED);
-        _sapp_call_event(&_sapp.event);
-    }
-    return true;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_mouse_cb(int emsc_type, const EmscriptenMouseEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(user_data);
-    bool consume_event = !_sapp.desc.html5.bubble_mouse_events;
-    _sapp.emsc.mouse_buttons = emsc_event->buttons;
-    if (_sapp.mouse.locked) {
-        _sapp.mouse.dx = (float) emsc_event->movementX;
-        _sapp.mouse.dy = (float) emsc_event->movementY;
-    } else {
-        float new_x = emsc_event->targetX * _sapp.dpi_scale;
-        float new_y = emsc_event->targetY * _sapp.dpi_scale;
-        if (_sapp.mouse.pos_valid) {
-            _sapp.mouse.dx = new_x - _sapp.mouse.x;
-            _sapp.mouse.dy = new_y - _sapp.mouse.y;
-        }
-        _sapp.mouse.x = new_x;
-        _sapp.mouse.y = new_y;
-        _sapp.mouse.pos_valid = true;
-    }
-    if (_sapp_events_enabled() && (emsc_event->button >= 0) && (emsc_event->button < SAPP_MAX_MOUSEBUTTONS)) {
-        sapp_event_type type;
-        bool is_button_event = false;
-        bool clear_dxdy = false;
-        switch (emsc_type) {
-            case EMSCRIPTEN_EVENT_MOUSEDOWN:
-                type = SAPP_EVENTTYPE_MOUSE_DOWN;
-                is_button_event = true;
-                break;
-            case EMSCRIPTEN_EVENT_MOUSEUP:
-                type = SAPP_EVENTTYPE_MOUSE_UP;
-                is_button_event = true;
-                break;
-            case EMSCRIPTEN_EVENT_MOUSEMOVE:
-                type = SAPP_EVENTTYPE_MOUSE_MOVE;
-                break;
-            case EMSCRIPTEN_EVENT_MOUSEENTER:
-                type = SAPP_EVENTTYPE_MOUSE_ENTER;
-                clear_dxdy = true;
-                break;
-            case EMSCRIPTEN_EVENT_MOUSELEAVE:
-                type = SAPP_EVENTTYPE_MOUSE_LEAVE;
-                clear_dxdy = true;
-                break;
-            default:
-                type = SAPP_EVENTTYPE_INVALID;
-                break;
-        }
-        if (clear_dxdy) {
-            _sapp.mouse.dx = 0.0f;
-            _sapp.mouse.dy = 0.0f;
-        }
-        if (type != SAPP_EVENTTYPE_INVALID) {
-            _sapp_init_event(type);
-            _sapp.event.modifiers = _sapp_emsc_mouse_event_mods(emsc_event);
-            if (is_button_event) {
-                switch (emsc_event->button) {
-                    case 0: _sapp.event.mouse_button = SAPP_MOUSEBUTTON_LEFT; break;
-                    case 1: _sapp.event.mouse_button = SAPP_MOUSEBUTTON_MIDDLE; break;
-                    case 2: _sapp.event.mouse_button = SAPP_MOUSEBUTTON_RIGHT; break;
-                    default: _sapp.event.mouse_button = (sapp_mousebutton)emsc_event->button; break;
-                }
-            } else {
-                _sapp.event.mouse_button = SAPP_MOUSEBUTTON_INVALID;
-            }
-            consume_event |= _sapp_call_event(&_sapp.event);
-        }
-        // mouse lock can only be activated in mouse button events (not in move, enter or leave)
-        if (is_button_event) {
-            _sapp_emsc_update_mouse_lock_state();
-        }
-    }
-    return consume_event;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_wheel_cb(int emsc_type, const EmscriptenWheelEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(emsc_type);
-    _SOKOL_UNUSED(user_data);
-    bool consume_event = !_sapp.desc.html5.bubble_wheel_events;
-    _sapp.emsc.mouse_buttons = emsc_event->mouse.buttons;
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(SAPP_EVENTTYPE_MOUSE_SCROLL);
-        _sapp.event.modifiers = _sapp_emsc_mouse_event_mods(&emsc_event->mouse);
-        /* see https://github.com/floooh/sokol/issues/339 */
-        float scale;
-        switch (emsc_event->deltaMode) {
-            case DOM_DELTA_PIXEL: scale = -0.01f; break;
-            case DOM_DELTA_LINE:  scale = -1.33f; break;
-            case DOM_DELTA_PAGE:  scale = -10.0f; break; // FIXME: this is a guess
-            default:              scale = -0.1f; break;  // shouldn't happen
-        }
-        _sapp.event.scroll_x = scale * (float)emsc_event->deltaX;
-        _sapp.event.scroll_y = scale * (float)emsc_event->deltaY;
-        consume_event |= _sapp_call_event(&_sapp.event);
-    }
-    _sapp_emsc_update_mouse_lock_state();
-    return consume_event;
-}
-
-static struct {
-    const char* str;
-    sapp_keycode code;
-} _sapp_emsc_keymap[] = {
-    { "Backspace",      SAPP_KEYCODE_BACKSPACE },
-    { "Tab",            SAPP_KEYCODE_TAB },
-    { "Enter",          SAPP_KEYCODE_ENTER },
-    { "ShiftLeft",      SAPP_KEYCODE_LEFT_SHIFT },
-    { "ShiftRight",     SAPP_KEYCODE_RIGHT_SHIFT },
-    { "ControlLeft",    SAPP_KEYCODE_LEFT_CONTROL },
-    { "ControlRight",   SAPP_KEYCODE_RIGHT_CONTROL },
-    { "AltLeft",        SAPP_KEYCODE_LEFT_ALT },
-    { "AltRight",       SAPP_KEYCODE_RIGHT_ALT },
-    { "Pause",          SAPP_KEYCODE_PAUSE },
-    { "CapsLock",       SAPP_KEYCODE_CAPS_LOCK },
-    { "Escape",         SAPP_KEYCODE_ESCAPE },
-    { "Space",          SAPP_KEYCODE_SPACE },
-    { "PageUp",         SAPP_KEYCODE_PAGE_UP },
-    { "PageDown",       SAPP_KEYCODE_PAGE_DOWN },
-    { "End",            SAPP_KEYCODE_END },
-    { "Home",           SAPP_KEYCODE_HOME },
-    { "ArrowLeft",      SAPP_KEYCODE_LEFT },
-    { "ArrowUp",        SAPP_KEYCODE_UP },
-    { "ArrowRight",     SAPP_KEYCODE_RIGHT },
-    { "ArrowDown",      SAPP_KEYCODE_DOWN },
-    { "PrintScreen",    SAPP_KEYCODE_PRINT_SCREEN },
-    { "Insert",         SAPP_KEYCODE_INSERT },
-    { "Delete",         SAPP_KEYCODE_DELETE },
-    { "Digit0",         SAPP_KEYCODE_0 },
-    { "Digit1",         SAPP_KEYCODE_1 },
-    { "Digit2",         SAPP_KEYCODE_2 },
-    { "Digit3",         SAPP_KEYCODE_3 },
-    { "Digit4",         SAPP_KEYCODE_4 },
-    { "Digit5",         SAPP_KEYCODE_5 },
-    { "Digit6",         SAPP_KEYCODE_6 },
-    { "Digit7",         SAPP_KEYCODE_7 },
-    { "Digit8",         SAPP_KEYCODE_8 },
-    { "Digit9",         SAPP_KEYCODE_9 },
-    { "KeyA",           SAPP_KEYCODE_A },
-    { "KeyB",           SAPP_KEYCODE_B },
-    { "KeyC",           SAPP_KEYCODE_C },
-    { "KeyD",           SAPP_KEYCODE_D },
-    { "KeyE",           SAPP_KEYCODE_E },
-    { "KeyF",           SAPP_KEYCODE_F },
-    { "KeyG",           SAPP_KEYCODE_G },
-    { "KeyH",           SAPP_KEYCODE_H },
-    { "KeyI",           SAPP_KEYCODE_I },
-    { "KeyJ",           SAPP_KEYCODE_J },
-    { "KeyK",           SAPP_KEYCODE_K },
-    { "KeyL",           SAPP_KEYCODE_L },
-    { "KeyM",           SAPP_KEYCODE_M },
-    { "KeyN",           SAPP_KEYCODE_N },
-    { "KeyO",           SAPP_KEYCODE_O },
-    { "KeyP",           SAPP_KEYCODE_P },
-    { "KeyQ",           SAPP_KEYCODE_Q },
-    { "KeyR",           SAPP_KEYCODE_R },
-    { "KeyS",           SAPP_KEYCODE_S },
-    { "KeyT",           SAPP_KEYCODE_T },
-    { "KeyU",           SAPP_KEYCODE_U },
-    { "KeyV",           SAPP_KEYCODE_V },
-    { "KeyW",           SAPP_KEYCODE_W },
-    { "KeyX",           SAPP_KEYCODE_X },
-    { "KeyY",           SAPP_KEYCODE_Y },
-    { "KeyZ",           SAPP_KEYCODE_Z },
-    { "MetaLeft",       SAPP_KEYCODE_LEFT_SUPER },
-    { "MetaRight",      SAPP_KEYCODE_RIGHT_SUPER },
-    { "Numpad0",        SAPP_KEYCODE_KP_0 },
-    { "Numpad1",        SAPP_KEYCODE_KP_1 },
-    { "Numpad2",        SAPP_KEYCODE_KP_2 },
-    { "Numpad3",        SAPP_KEYCODE_KP_3 },
-    { "Numpad4",        SAPP_KEYCODE_KP_4 },
-    { "Numpad5",        SAPP_KEYCODE_KP_5 },
-    { "Numpad6",        SAPP_KEYCODE_KP_6 },
-    { "Numpad7",        SAPP_KEYCODE_KP_7 },
-    { "Numpad8",        SAPP_KEYCODE_KP_8 },
-    { "Numpad9",        SAPP_KEYCODE_KP_9 },
-    { "NumpadMultiply", SAPP_KEYCODE_KP_MULTIPLY },
-    { "NumpadAdd",      SAPP_KEYCODE_KP_ADD },
-    { "NumpadSubtract", SAPP_KEYCODE_KP_SUBTRACT },
-    { "NumpadDecimal",  SAPP_KEYCODE_KP_DECIMAL },
-    { "NumpadDivide",   SAPP_KEYCODE_KP_DIVIDE },
-    { "F1",             SAPP_KEYCODE_F1 },
-    { "F2",             SAPP_KEYCODE_F2 },
-    { "F3",             SAPP_KEYCODE_F3 },
-    { "F4",             SAPP_KEYCODE_F4 },
-    { "F5",             SAPP_KEYCODE_F5 },
-    { "F6",             SAPP_KEYCODE_F6 },
-    { "F7",             SAPP_KEYCODE_F7 },
-    { "F8",             SAPP_KEYCODE_F8 },
-    { "F9",             SAPP_KEYCODE_F9 },
-    { "F10",            SAPP_KEYCODE_F10 },
-    { "F11",            SAPP_KEYCODE_F11 },
-    { "F12",            SAPP_KEYCODE_F12 },
-    { "NumLock",        SAPP_KEYCODE_NUM_LOCK },
-    { "ScrollLock",     SAPP_KEYCODE_SCROLL_LOCK },
-    { "Semicolon",      SAPP_KEYCODE_SEMICOLON },
-    { "Equal",          SAPP_KEYCODE_EQUAL },
-    { "Comma",          SAPP_KEYCODE_COMMA },
-    { "Minus",          SAPP_KEYCODE_MINUS },
-    { "Period",         SAPP_KEYCODE_PERIOD },
-    { "Slash",          SAPP_KEYCODE_SLASH },
-    { "Backquote",      SAPP_KEYCODE_GRAVE_ACCENT },
-    { "BracketLeft",    SAPP_KEYCODE_LEFT_BRACKET },
-    { "Backslash",      SAPP_KEYCODE_BACKSLASH },
-    { "BracketRight",   SAPP_KEYCODE_RIGHT_BRACKET },
-    { "Quote",          SAPP_KEYCODE_GRAVE_ACCENT },    // FIXME: ???
-    { 0, SAPP_KEYCODE_INVALID },
-};
-
-_SOKOL_PRIVATE sapp_keycode _sapp_emsc_translate_key(const char* str) {
-    int i = 0;
-    const char* keystr;
-    while (( keystr = _sapp_emsc_keymap[i].str )) {
-        if (0 == strcmp(str, keystr)) {
-            return _sapp_emsc_keymap[i].code;
-        }
-        i += 1;
-    }
-    return SAPP_KEYCODE_INVALID;
-}
-
-// returns true if the key code is a 'character key', this is used to decide
-// if a key event needs to bubble up to create a char event
-_SOKOL_PRIVATE bool _sapp_emsc_is_char_key(sapp_keycode key_code) {
-    return key_code < SAPP_KEYCODE_WORLD_1;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_key_cb(int emsc_type, const EmscriptenKeyboardEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(user_data);
-    bool consume_event = false;
-    if (_sapp_events_enabled()) {
-        sapp_event_type type;
-        switch (emsc_type) {
-            case EMSCRIPTEN_EVENT_KEYDOWN:
-                type = SAPP_EVENTTYPE_KEY_DOWN;
-                break;
-            case EMSCRIPTEN_EVENT_KEYUP:
-                type = SAPP_EVENTTYPE_KEY_UP;
-                break;
-            case EMSCRIPTEN_EVENT_KEYPRESS:
-                type = SAPP_EVENTTYPE_CHAR;
-                break;
-            default:
-                type = SAPP_EVENTTYPE_INVALID;
-                break;
-        }
-        if (type != SAPP_EVENTTYPE_INVALID) {
-            bool send_keyup_followup = false;
-            _sapp_init_event(type);
-            _sapp.event.key_repeat = emsc_event->repeat;
-            _sapp.event.modifiers = _sapp_emsc_key_event_mods(emsc_event);
-            if (type == SAPP_EVENTTYPE_CHAR) {
-                // NOTE: charCode doesn't appear to be supported on Android Chrome
-                _sapp.event.char_code = emsc_event->charCode;
-                consume_event |= !_sapp.desc.html5.bubble_char_events;
-            } else {
-                if (0 != emsc_event->code[0]) {
-                    // This code path is for desktop browsers which send untranslated 'physical' key code strings
-                    // (which is what we actually want for key events)
-                    _sapp.event.key_code = _sapp_emsc_translate_key(emsc_event->code);
-                } else {
-                    // This code path is for mobile browsers which only send localized key code
-                    // strings. Note that the translation will only work for a small subset
-                    // of localization-agnostic keys (like Enter, arrow keys, etc...), but
-                    // regular alpha-numeric keys will all result in an SAPP_KEYCODE_INVALID)
-                    _sapp.event.key_code = _sapp_emsc_translate_key(emsc_event->key);
-                }
-
-                // Special hack for macOS: if the Super key is pressed, macOS doesn't
-                //  send keyUp events. As a workaround, to prevent keys from
-                //  "sticking", we'll send a keyup event following a keydown
-                //  when the SUPER key is pressed
-                if ((type == SAPP_EVENTTYPE_KEY_DOWN) &&
-                    (_sapp.event.key_code != SAPP_KEYCODE_LEFT_SUPER) &&
-                    (_sapp.event.key_code != SAPP_KEYCODE_RIGHT_SUPER) &&
-                    (_sapp.event.modifiers & SAPP_MODIFIER_SUPER))
-                {
-                    send_keyup_followup = true;
-                }
-
-                // 'character key events' will always need to bubble up, otherwise the browser
-                // wouldn't be able to generate character events.
-                if (!_sapp_emsc_is_char_key(_sapp.event.key_code)) {
-                    consume_event |= !_sapp.desc.html5.bubble_key_events;
-                }
-            }
-            consume_event |= _sapp_call_event(&_sapp.event);
-            if (send_keyup_followup) {
-                _sapp.event.type = SAPP_EVENTTYPE_KEY_UP;
-                consume_event |= _sapp_call_event(&_sapp.event);
-            }
-        }
-    }
-    _sapp_emsc_update_mouse_lock_state();
-    return consume_event;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_touch_cb(int emsc_type, const EmscriptenTouchEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(user_data);
-    bool consume_event = !_sapp.desc.html5.bubble_touch_events;
-    if (_sapp_events_enabled()) {
-        sapp_event_type type;
-        switch (emsc_type) {
-            case EMSCRIPTEN_EVENT_TOUCHSTART:
-                type = SAPP_EVENTTYPE_TOUCHES_BEGAN;
-                break;
-            case EMSCRIPTEN_EVENT_TOUCHMOVE:
-                type = SAPP_EVENTTYPE_TOUCHES_MOVED;
-                break;
-            case EMSCRIPTEN_EVENT_TOUCHEND:
-                type = SAPP_EVENTTYPE_TOUCHES_ENDED;
-                break;
-            case EMSCRIPTEN_EVENT_TOUCHCANCEL:
-                type = SAPP_EVENTTYPE_TOUCHES_CANCELLED;
-                break;
-            default:
-                type = SAPP_EVENTTYPE_INVALID;
-                break;
-        }
-        if (type != SAPP_EVENTTYPE_INVALID) {
-            _sapp_init_event(type);
-            _sapp.event.modifiers = _sapp_emsc_touch_event_mods(emsc_event);
-            _sapp.event.num_touches = emsc_event->numTouches;
-            if (_sapp.event.num_touches > SAPP_MAX_TOUCHPOINTS) {
-                _sapp.event.num_touches = SAPP_MAX_TOUCHPOINTS;
-            }
-            for (int i = 0; i < _sapp.event.num_touches; i++) {
-                const EmscriptenTouchPoint* src = &emsc_event->touches[i];
-                sapp_touchpoint* dst = &_sapp.event.touches[i];
-                dst->identifier = (uintptr_t)src->identifier;
-                dst->pos_x = src->targetX * _sapp.dpi_scale;
-                dst->pos_y = src->targetY * _sapp.dpi_scale;
-                dst->changed = src->isChanged;
-            }
-            consume_event |= _sapp_call_event(&_sapp.event);
-        }
-    }
-    return consume_event;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_focus_cb(int emsc_type, const EmscriptenFocusEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(emsc_type);
-    _SOKOL_UNUSED(emsc_event);
-    _SOKOL_UNUSED(user_data);
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(SAPP_EVENTTYPE_FOCUSED);
-        _sapp_call_event(&_sapp.event);
-    }
-    return true;
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_blur_cb(int emsc_type, const EmscriptenFocusEvent* emsc_event, void* user_data) {
-    _SOKOL_UNUSED(emsc_type);
-    _SOKOL_UNUSED(emsc_event);
-    _SOKOL_UNUSED(user_data);
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(SAPP_EVENTTYPE_UNFOCUSED);
-        _sapp_call_event(&_sapp.event);
-    }
-    return true;
-}
-
-#if defined(SOKOL_GLES3)
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_webgl_context_cb(int emsc_type, const void* reserved, void* user_data) {
-    _SOKOL_UNUSED(reserved);
-    _SOKOL_UNUSED(user_data);
-    sapp_event_type type;
-    switch (emsc_type) {
-        case EMSCRIPTEN_EVENT_WEBGLCONTEXTLOST:     type = SAPP_EVENTTYPE_SUSPENDED; break;
-        case EMSCRIPTEN_EVENT_WEBGLCONTEXTRESTORED: type = SAPP_EVENTTYPE_RESUMED; break;
-        default:                                    type = SAPP_EVENTTYPE_INVALID; break;
-    }
-    if (_sapp_events_enabled() && (SAPP_EVENTTYPE_INVALID != type)) {
-        _sapp_init_event(type);
-        _sapp_call_event(&_sapp.event);
-    }
-    return true;
-}
-
-_SOKOL_PRIVATE void _sapp_emsc_webgl_init(void) {
-    const sapp_pixel_format depth_fmt = _sapp.desc.depth_format;
-    const bool wants_alpha = _sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE;
-    const bool wants_premul_alpha = _sapp.desc.composite_mode == SAPP_COMPOSITEMODE_PREMULTIPLIED;
-    const bool wants_depth = depth_fmt != SAPP_PIXELFORMAT_NONE;
-    const bool wants_stencil = depth_fmt == SAPP_PIXELFORMAT_DEPTH_STENCIL;
-    EmscriptenWebGLContextAttributes attrs;
-    emscripten_webgl_init_context_attributes(&attrs);
-    attrs.alpha = wants_alpha;
-    attrs.depth = wants_depth;
-    attrs.stencil = wants_stencil;
-    attrs.antialias = _sapp.desc.sample_count > 1;
-    attrs.premultipliedAlpha = wants_premul_alpha;
-    attrs.preserveDrawingBuffer = _sapp.desc.html5.preserve_drawing_buffer;
-    attrs.enableExtensionsByDefault = true;
-    attrs.majorVersion = 2;
-    EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_create_context(_sapp.html5_canvas_selector, &attrs);
-    // FIXME: error message?
-    emscripten_webgl_make_context_current(ctx);
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
-}
-#endif
-
-_SOKOL_PRIVATE void _sapp_emsc_register_eventhandlers(void) {
-    // NOTE: HTML canvas doesn't receive input focus, this is why key event handlers are added
-    // to the window object (this could be worked around by adding a "tab index" to the
-    // canvas)
-    emscripten_set_mousedown_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
-    emscripten_set_mouseup_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
-    emscripten_set_mousemove_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
-    emscripten_set_mouseenter_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
-    emscripten_set_mouseleave_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
-    emscripten_set_wheel_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_wheel_cb);
-    emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_key_cb);
-    emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_key_cb);
-    emscripten_set_keypress_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_key_cb);
-    emscripten_set_touchstart_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
-    emscripten_set_touchmove_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
-    emscripten_set_touchend_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
-    emscripten_set_touchcancel_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
-    emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, _sapp_emsc_pointerlockchange_cb);
-    emscripten_set_pointerlockerror_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, _sapp_emsc_pointerlockerror_cb);
-    emscripten_set_focus_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_focus_cb);
-    emscripten_set_blur_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_blur_cb);
-    emscripten_set_fullscreenchange_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_fullscreenchange_cb);
-    sapp_js_add_beforeunload_listener();
-    if (_sapp.clipboard.enabled) {
-        sapp_js_add_clipboard_listener();
-    }
-    if (_sapp.drop.enabled) {
-        sapp_js_add_dragndrop_listeners();
-    }
-    #if defined(SOKOL_GLES3)
-        emscripten_set_webglcontextlost_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_webgl_context_cb);
-        emscripten_set_webglcontextrestored_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_webgl_context_cb);
-    #endif
-}
-
-_SOKOL_PRIVATE void _sapp_emsc_unregister_eventhandlers(void) {
-    emscripten_set_mousedown_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_mouseup_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_mousemove_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_mouseenter_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_mouseleave_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_wheel_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
-    emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
-    emscripten_set_keypress_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
-    emscripten_set_touchstart_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_touchmove_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_touchend_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_touchcancel_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, 0);
-    emscripten_set_pointerlockerror_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, 0);
-    emscripten_set_focus_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
-    emscripten_set_blur_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
-    emscripten_set_fullscreenchange_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    if (!_sapp.desc.html5.canvas_resize) {
-        emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
-    }
-    sapp_js_remove_beforeunload_listener();
-    if (_sapp.clipboard.enabled) {
-        sapp_js_remove_clipboard_listener();
-    }
-    if (_sapp.drop.enabled) {
-        sapp_js_remove_dragndrop_listeners();
-    }
-    #if defined(SOKOL_GLES3)
-        emscripten_set_webglcontextlost_callback(_sapp.html5_canvas_selector, 0, true, 0);
-        emscripten_set_webglcontextrestored_callback(_sapp.html5_canvas_selector, 0, true, 0);
-    #endif
-}
-
-_SOKOL_PRIVATE EM_BOOL _sapp_emsc_frame_animation_loop(double time, void* userData) {
-    _SOKOL_UNUSED(userData);
-    _sapp_timing_update(&_sapp.timing, time / 1000.0);
-
-    #if defined(SOKOL_WGPU)
-        _sapp_wgpu_frame();
-    #else
-        _sapp_frame();
-    #endif
-
-    // quit-handling
-    if (_sapp.quit_requested) {
-        _sapp_init_event(SAPP_EVENTTYPE_QUIT_REQUESTED);
-        _sapp_call_event(&_sapp.event);
-        if (_sapp.quit_requested) {
-            _sapp.quit_ordered = true;
-        }
-    }
-    if (_sapp.quit_ordered) {
-        _sapp_emsc_unregister_eventhandlers();
-        #if defined(SOKOL_WGPU)
-            _sapp_wgpu_discard();
-        #endif
-        _sapp_call_cleanup();
-        _sapp_discard_state();
-        return EM_FALSE;
-    }
-    return EM_TRUE;
-}
-
-_SOKOL_PRIVATE void _sapp_emsc_frame_main_loop(void) {
-    const double time = emscripten_performance_now();
-    if (!_sapp_emsc_frame_animation_loop(time, 0)) {
-        emscripten_cancel_main_loop();
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_emsc_run(const sapp_desc* desc) {
-    _sapp_init_state(desc);
-    _sapp.fullscreen = false; // override user provided fullscreen state: can't start in fullscreen on the web!
-    const char* document_title = desc->html5.update_document_title ? _sapp.window_title : 0;
-    sapp_js_init(_sapp.html5_canvas_selector, document_title);
-    double w, h;
-    if (_sapp.desc.html5.canvas_resize) {
-        w = (double) _sapp_def(_sapp.desc.width, _SAPP_FALLBACK_DEFAULT_WINDOW_WIDTH);
-        h = (double) _sapp_def(_sapp.desc.height, _SAPP_FALLBACK_DEFAULT_WINDOW_HEIGHT);
-    } else {
-        emscripten_get_element_css_size(_sapp.html5_canvas_selector, &w, &h);
-        emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, false, _sapp_emsc_size_changed);
-    }
-    if (_sapp.desc.high_dpi) {
-        _sapp.dpi_scale = emscripten_get_device_pixel_ratio();
-    }
-    _sapp.window_width = _sapp_roundf_gzero(w);
-    _sapp.window_height = _sapp_roundf_gzero(h);
-    _sapp.framebuffer_width = _sapp_roundf_gzero(w * _sapp.dpi_scale);
-    _sapp.framebuffer_height = _sapp_roundf_gzero(h * _sapp.dpi_scale);
-    emscripten_set_canvas_element_size(_sapp.html5_canvas_selector, _sapp.framebuffer_width, _sapp.framebuffer_height);
-    #if defined(SOKOL_GLES3)
-        _sapp_emsc_webgl_init();
-    #elif defined(SOKOL_WGPU)
-        _sapp_wgpu_init();
-    #endif
-    _sapp.valid = true;
-    _sapp_emsc_register_eventhandlers();
-    sapp_set_icon(&desc->icon);
-
-    // start the frame loop
-    if (_sapp.desc.html5.use_emsc_set_main_loop) {
-        emscripten_set_main_loop(_sapp_emsc_frame_main_loop, 0, _sapp.desc.html5.emsc_set_main_loop_simulate_infinite_loop);
-    } else {
-        emscripten_request_animation_frame_loop(_sapp_emsc_frame_animation_loop, 0);
-    }
-    // NOT A BUG: do not call _sapp_discard_state() here, instead this is
-    // called in _sapp_emsc_frame() when the application is ordered to quit
-}
-
-#if !defined(SOKOL_NO_ENTRY)
-int main(int argc, char* argv[]) {
-    sapp_desc desc = sokol_main(argc, argv);
-    _sapp_emsc_run(&desc);
-    return 0;
-}
-#endif /* SOKOL_NO_ENTRY */
-#endif /* _SAPP_EMSCRIPTEN */
-
-//  ██████  ██          ██   ██ ███████ ██      ██████  ███████ ██████  ███████
-// ██       ██          ██   ██ ██      ██      ██   ██ ██      ██   ██ ██
-// ██   ███ ██          ███████ █████   ██      ██████  █████   ██████  ███████
-// ██    ██ ██          ██   ██ ██      ██      ██      ██      ██   ██      ██
-//  ██████  ███████     ██   ██ ███████ ███████ ██      ███████ ██   ██ ███████
-//
-// >>gl helpers
-#if defined(SOKOL_GLCORE)
-typedef struct {
-    int         red_bits;
-    int         green_bits;
-    int         blue_bits;
-    int         alpha_bits;
-    int         depth_bits;
-    int         stencil_bits;
-    int         samples;
-    bool        doublebuffer;
-    bool        srgb_capable;
-    uintptr_t   handle;
-} _sapp_gl_fbconfig;
-
-_SOKOL_PRIVATE void _sapp_gl_init_fbconfig(_sapp_gl_fbconfig* fbconfig) {
-    _sapp_clear(fbconfig, sizeof(_sapp_gl_fbconfig));
-    /* -1 means "don't care" */
-    fbconfig->red_bits = -1;
-    fbconfig->green_bits = -1;
-    fbconfig->blue_bits = -1;
-    fbconfig->alpha_bits = -1;
-    fbconfig->depth_bits = -1;
-    fbconfig->stencil_bits = -1;
-    fbconfig->samples = -1;
-}
-
-typedef struct {
-    int least_missing;
-    int least_color_diff;
-    int least_extra_diff;
-    bool best_match;
-} _sapp_gl_fbselect;
-
-_SOKOL_PRIVATE void _sapp_gl_init_fbselect(_sapp_gl_fbselect* fbselect) {
-    _sapp_clear(fbselect, sizeof(_sapp_gl_fbselect));
-    fbselect->least_missing = 1000000;
-    fbselect->least_color_diff = 10000000;
-    fbselect->least_extra_diff = 10000000;
-    fbselect->best_match = false;
-}
-
-// NOTE: this is used only in the WGL code path
-_SOKOL_PRIVATE bool _sapp_gl_select_fbconfig(_sapp_gl_fbselect* fbselect, const _sapp_gl_fbconfig* desired, const _sapp_gl_fbconfig* current) {
-    int missing = 0;
-    if (desired->doublebuffer != current->doublebuffer) {
-        return false;
-    }
-    if ((desired->alpha_bits > 0) && (current->alpha_bits == 0)) {
-        missing++;
-    }
-    if ((desired->depth_bits > 0) && (current->depth_bits == 0)) {
-        missing++;
-    }
-    if ((desired->stencil_bits > 0) && (current->stencil_bits == 0)) {
-        missing++;
-    }
-    if (desired->srgb_capable && !current->srgb_capable) {
-        missing++;
-    }
-    if ((desired->samples > 0) && (current->samples == 0)) {
-        /* Technically, several multisampling buffers could be
-            involved, but that's a lower level implementation detail and
-            not important to us here, so we count them as one
-        */
-        missing++;
-    }
-
-    /* These polynomials make many small channel size differences matter
-        less than one large channel size difference
-        Calculate color channel size difference value
-    */
-    int color_diff = 0;
-    if (desired->red_bits != -1) {
-        color_diff += (desired->red_bits - current->red_bits) * (desired->red_bits - current->red_bits);
-    }
-    if (desired->green_bits != -1) {
-        color_diff += (desired->green_bits - current->green_bits) * (desired->green_bits - current->green_bits);
-    }
-    if (desired->blue_bits != -1) {
-        color_diff += (desired->blue_bits - current->blue_bits) * (desired->blue_bits - current->blue_bits);
-    }
-
-    /* Calculate non-color channel size difference value */
-    int extra_diff = 0;
-    if (desired->alpha_bits != -1) {
-        extra_diff += (desired->alpha_bits - current->alpha_bits) * (desired->alpha_bits - current->alpha_bits);
-    }
-    if (desired->depth_bits != -1) {
-        extra_diff += (desired->depth_bits - current->depth_bits) * (desired->depth_bits - current->depth_bits);
-    }
-    if (desired->stencil_bits != -1) {
-        extra_diff += (desired->stencil_bits - current->stencil_bits) * (desired->stencil_bits - current->stencil_bits);
-    }
-    // if srgb is not requested, still accept srgb-formats, some GL drivers
-    // report only SRGB pixel formats
-    if (!desired->srgb_capable && current->srgb_capable) {
-        extra_diff++;
-    }
-    if (desired->samples != -1) {
-        extra_diff += (desired->samples - current->samples) * (desired->samples - current->samples);
-    }
-
-    /* Figure out if the current one is better than the best one found so far
-        Least number of missing buffers is the most important heuristic,
-        then color buffer size match and lastly size match for other buffers
-    */
-    bool new_closest = false;
-    if (missing < fbselect->least_missing) {
-        new_closest = true;
-    } else if (missing == fbselect->least_missing) {
-        if ((color_diff < fbselect->least_color_diff) ||
-            ((color_diff == fbselect->least_color_diff) && (extra_diff < fbselect->least_extra_diff)))
-        {
-            new_closest = true;
-        }
-    }
-    if (new_closest) {
-        fbselect->least_missing = missing;
-        fbselect->least_color_diff = color_diff;
-        fbselect->least_extra_diff = extra_diff;
-        fbselect->best_match = (missing | color_diff | extra_diff) == 0;
-    }
-    return new_closest;
-}
-
-// NOTE: this is used only in the GLX code path
-_SOKOL_PRIVATE const _sapp_gl_fbconfig* _sapp_gl_choose_fbconfig(const _sapp_gl_fbconfig* desired, const _sapp_gl_fbconfig* alternatives, int count) {
-    int missing, least_missing = 1000000;
-    int color_diff, least_color_diff = 10000000;
-    int extra_diff, least_extra_diff = 10000000;
-    const _sapp_gl_fbconfig* current;
-    const _sapp_gl_fbconfig* closest = 0;
-    for (int i = 0;  i < count;  i++) {
-        current = alternatives + i;
-        if (desired->doublebuffer != current->doublebuffer) {
-            continue;
-        }
-        missing = 0;
-        if (desired->alpha_bits > 0 && current->alpha_bits == 0) {
-            missing++;
-        }
-        if (desired->depth_bits > 0 && current->depth_bits == 0) {
-            missing++;
-        }
-        if (desired->stencil_bits > 0 && current->stencil_bits == 0) {
-            missing++;
-        }
-        if (desired->srgb_capable && !current->srgb_capable) {
-            missing++;
-        }
-        if (desired->samples > 0 && current->samples == 0) {
-            /* Technically, several multisampling buffers could be
-                involved, but that's a lower level implementation detail and
-                not important to us here, so we count them as one
-            */
-            missing++;
-        }
-
-        /* These polynomials make many small channel size differences matter
-            less than one large channel size difference
-            Calculate color channel size difference value
-        */
-        color_diff = 0;
-        if (desired->red_bits != -1) {
-            color_diff += (desired->red_bits - current->red_bits) * (desired->red_bits - current->red_bits);
-        }
-        if (desired->green_bits != -1) {
-            color_diff += (desired->green_bits - current->green_bits) * (desired->green_bits - current->green_bits);
-        }
-        if (desired->blue_bits != -1) {
-            color_diff += (desired->blue_bits - current->blue_bits) * (desired->blue_bits - current->blue_bits);
-        }
-
-        /* Calculate non-color channel size difference value */
-        extra_diff = 0;
-        if (desired->alpha_bits != -1) {
-            extra_diff += (desired->alpha_bits - current->alpha_bits) * (desired->alpha_bits - current->alpha_bits);
-        }
-        if (desired->depth_bits != -1) {
-            extra_diff += (desired->depth_bits - current->depth_bits) * (desired->depth_bits - current->depth_bits);
-        }
-        if (desired->stencil_bits != -1) {
-            extra_diff += (desired->stencil_bits - current->stencil_bits) * (desired->stencil_bits - current->stencil_bits);
-        }
-        if (!desired->srgb_capable && current->srgb_capable) {
-            extra_diff++;
-        }
-        if (desired->samples != -1) {
-            extra_diff += (desired->samples - current->samples) * (desired->samples - current->samples);
-        }
-
-        /* Figure out if the current one is better than the best one found so far
-            Least number of missing buffers is the most important heuristic,
-            then color buffer size match and lastly size match for other buffers
-        */
-        if (missing < least_missing) {
-            closest = current;
-        } else if (missing == least_missing) {
-            if ((color_diff < least_color_diff) ||
-                (color_diff == least_color_diff && extra_diff < least_extra_diff))
-            {
-                closest = current;
-            }
-        }
-        if (current == closest) {
-            least_missing = missing;
-            least_color_diff = color_diff;
-            least_extra_diff = extra_diff;
-        }
-    }
-    return closest;
-}
-#endif
-
-// ██     ██ ██ ███    ██ ██████   ██████  ██     ██ ███████
-// ██     ██ ██ ████   ██ ██   ██ ██    ██ ██     ██ ██
-// ██  █  ██ ██ ██ ██  ██ ██   ██ ██    ██ ██  █  ██ ███████
-// ██ ███ ██ ██ ██  ██ ██ ██   ██ ██    ██ ██ ███ ██      ██
-//  ███ ███  ██ ██   ████ ██████   ██████   ███ ███  ███████
-//
-// >>windows
-#if defined(_SAPP_WIN32)
-_SOKOL_PRIVATE bool _sapp_win32_utf8_to_wide(const char* src, wchar_t* dst, int dst_num_bytes) {
-    SOKOL_ASSERT(src && dst && (dst_num_bytes > 1));
-    _sapp_clear(dst, (size_t)dst_num_bytes);
-    const int dst_chars = dst_num_bytes / (int)sizeof(wchar_t);
-    const int dst_needed = MultiByteToWideChar(CP_UTF8, 0, src, -1, 0, 0);
-    if ((dst_needed > 0) && (dst_needed < dst_chars)) {
-        MultiByteToWideChar(CP_UTF8, 0, src, -1, dst, dst_chars);
-        return true;
-    } else {
-        // input string doesn't fit into destination buffer
-        return false;
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_win32_app_event(sapp_event_type type) {
-    if (_sapp_events_enabled()) {
-        _sapp_init_event(type);
-        _sapp_call_event(&_sapp.event);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_win32_init_keytable(void) {
-    /* same as GLFW */
-    _sapp.keycodes[0x00B] = SAPP_KEYCODE_0;
-    _sapp.keycodes[0x002] = SAPP_KEYCODE_1;
-    _sapp.keycodes[0x003] = SAPP_KEYCODE_2;
-    _sapp.keycodes[0x004] = SAPP_KEYCODE_3;
-    _sapp.keycodes[0x005] = SAPP_KEYCODE_4;
-    _sapp.keycodes[0x006] = SAPP_KEYCODE_5;
-    _sapp.keycodes[0x007] = SAPP_KEYCODE_6;
-    _sapp.keycodes[0x008] = SAPP_KEYCODE_7;
-    _sapp.keycodes[0x009] = SAPP_KEYCODE_8;
-    _sapp.keycodes[0x00A] = SAPP_KEYCODE_9;
-    _sapp.keycodes[0x01E] = SAPP_KEYCODE_A;
-    _sapp.keycodes[0x030] = SAPP_KEYCODE_B;
-    _sapp.keycodes[0x02E] = SAPP_KEYCODE_C;
-    _sapp.keycodes[0x020] = SAPP_KEYCODE_D;
-    _sapp.keycodes[0x012] = SAPP_KEYCODE_E;
-    _sapp.keycodes[0x021] = SAPP_KEYCODE_F;
-    _sapp.keycodes[0x022] = SAPP_KEYCODE_G;
-    _sapp.keycodes[0x023] = SAPP_KEYCODE_H;
-    _sapp.keycodes[0x017] = SAPP_KEYCODE_I;
-    _sapp.keycodes[0x024] = SAPP_KEYCODE_J;
-    _sapp.keycodes[0x025] = SAPP_KEYCODE_K;
-    _sapp.keycodes[0x026] = SAPP_KEYCODE_L;
-    _sapp.keycodes[0x032] = SAPP_KEYCODE_M;
-    _sapp.keycodes[0x031] = SAPP_KEYCODE_N;
-    _sapp.keycodes[0x018] = SAPP_KEYCODE_O;
-    _sapp.keycodes[0x019] = SAPP_KEYCODE_P;
-    _sapp.keycodes[0x010] = SAPP_KEYCODE_Q;
-    _sapp.keycodes[0x013] = SAPP_KEYCODE_R;
-    _sapp.keycodes[0x01F] = SAPP_KEYCODE_S;
-    _sapp.keycodes[0x014] = SAPP_KEYCODE_T;
-    _sapp.keycodes[0x016] = SAPP_KEYCODE_U;
-    _sapp.keycodes[0x02F] = SAPP_KEYCODE_V;
-    _sapp.keycodes[0x011] = SAPP_KEYCODE_W;
-    _sapp.keycodes[0x02D] = SAPP_KEYCODE_X;
-    _sapp.keycodes[0x015] = SAPP_KEYCODE_Y;
-    _sapp.keycodes[0x02C] = SAPP_KEYCODE_Z;
-    _sapp.keycodes[0x028] = SAPP_KEYCODE_APOSTROPHE;
-    _sapp.keycodes[0x02B] = SAPP_KEYCODE_BACKSLASH;
-    _sapp.keycodes[0x033] = SAPP_KEYCODE_COMMA;
-    _sapp.keycodes[0x00D] = SAPP_KEYCODE_EQUAL;
-    _sapp.keycodes[0x029] = SAPP_KEYCODE_GRAVE_ACCENT;
-    _sapp.keycodes[0x01A] = SAPP_KEYCODE_LEFT_BRACKET;
-    _sapp.keycodes[0x00C] = SAPP_KEYCODE_MINUS;
-    _sapp.keycodes[0x034] = SAPP_KEYCODE_PERIOD;
-    _sapp.keycodes[0x01B] = SAPP_KEYCODE_RIGHT_BRACKET;
-    _sapp.keycodes[0x027] = SAPP_KEYCODE_SEMICOLON;
-    _sapp.keycodes[0x035] = SAPP_KEYCODE_SLASH;
-    _sapp.keycodes[0x056] = SAPP_KEYCODE_WORLD_2;
-    _sapp.keycodes[0x00E] = SAPP_KEYCODE_BACKSPACE;
-    _sapp.keycodes[0x153] = SAPP_KEYCODE_DELETE;
-    _sapp.keycodes[0x14F] = SAPP_KEYCODE_END;
-    _sapp.keycodes[0x01C] = SAPP_KEYCODE_ENTER;
-    _sapp.keycodes[0x001] = SAPP_KEYCODE_ESCAPE;
-    _sapp.keycodes[0x147] = SAPP_KEYCODE_HOME;
-    _sapp.keycodes[0x152] = SAPP_KEYCODE_INSERT;
-    _sapp.keycodes[0x15D] = SAPP_KEYCODE_MENU;
-    _sapp.keycodes[0x151] = SAPP_KEYCODE_PAGE_DOWN;
-    _sapp.keycodes[0x149] = SAPP_KEYCODE_PAGE_UP;
-    _sapp.keycodes[0x045] = SAPP_KEYCODE_PAUSE;
-    _sapp.keycodes[0x146] = SAPP_KEYCODE_PAUSE;
-    _sapp.keycodes[0x039] = SAPP_KEYCODE_SPACE;
-    _sapp.keycodes[0x00F] = SAPP_KEYCODE_TAB;
-    _sapp.keycodes[0x03A] = SAPP_KEYCODE_CAPS_LOCK;
-    _sapp.keycodes[0x145] = SAPP_KEYCODE_NUM_LOCK;
-    _sapp.keycodes[0x046] = SAPP_KEYCODE_SCROLL_LOCK;
-    _sapp.keycodes[0x03B] = SAPP_KEYCODE_F1;
-    _sapp.keycodes[0x03C] = SAPP_KEYCODE_F2;
-    _sapp.keycodes[0x03D] = SAPP_KEYCODE_F3;
-    _sapp.keycodes[0x03E] = SAPP_KEYCODE_F4;
-    _sapp.keycodes[0x03F] = SAPP_KEYCODE_F5;
-    _sapp.keycodes[0x040] = SAPP_KEYCODE_F6;
-    _sapp.keycodes[0x041] = SAPP_KEYCODE_F7;
-    _sapp.keycodes[0x042] = SAPP_KEYCODE_F8;
-    _sapp.keycodes[0x043] = SAPP_KEYCODE_F9;
-    _sapp.keycodes[0x044] = SAPP_KEYCODE_F10;
-    _sapp.keycodes[0x057] = SAPP_KEYCODE_F11;
-    _sapp.keycodes[0x058] = SAPP_KEYCODE_F12;
-    _sapp.keycodes[0x064] = SAPP_KEYCODE_F13;
-    _sapp.keycodes[0x065] = SAPP_KEYCODE_F14;
-    _sapp.keycodes[0x066] = SAPP_KEYCODE_F15;
-    _sapp.keycodes[0x067] = SAPP_KEYCODE_F16;
-    _sapp.keycodes[0x068] = SAPP_KEYCODE_F17;
-    _sapp.keycodes[0x069] = SAPP_KEYCODE_F18;
-    _sapp.keycodes[0x06A] = SAPP_KEYCODE_F19;
-    _sapp.keycodes[0x06B] = SAPP_KEYCODE_F20;
-    _sapp.keycodes[0x06C] = SAPP_KEYCODE_F21;
-    _sapp.keycodes[0x06D] = SAPP_KEYCODE_F22;
-    _sapp.keycodes[0x06E] = SAPP_KEYCODE_F23;
-    _sapp.keycodes[0x076] = SAPP_KEYCODE_F24;
-    _sapp.keycodes[0x038] = SAPP_KEYCODE_LEFT_ALT;
-    _sapp.keycodes[0x01D] = SAPP_KEYCODE_LEFT_CONTROL;
-    _sapp.keycodes[0x02A] = SAPP_KEYCODE_LEFT_SHIFT;
-    _sapp.keycodes[0x15B] = SAPP_KEYCODE_LEFT_SUPER;
-    _sapp.keycodes[0x137] = SAPP_KEYCODE_PRINT_SCREEN;
-    _sapp.keycodes[0x138] = SAPP_KEYCODE_RIGHT_ALT;
-    _sapp.keycodes[0x11D] = SAPP_KEYCODE_RIGHT_CONTROL;
-    _sapp.keycodes[0x036] = SAPP_KEYCODE_RIGHT_SHIFT;
-    _sapp.keycodes[0x136] = SAPP_KEYCODE_RIGHT_SHIFT;
-    _sapp.keycodes[0x15C] = SAPP_KEYCODE_RIGHT_SUPER;
-    _sapp.keycodes[0x150] = SAPP_KEYCODE_DOWN;
-    _sapp.keycodes[0x14B] = SAPP_KEYCODE_LEFT;
-    _sapp.keycodes[0x14D] = SAPP_KEYCODE_RIGHT;
-    _sapp.keycodes[0x148] = SAPP_KEYCODE_UP;
-    _sapp.keycodes[0x052] = SAPP_KEYCODE_KP_0;
-    _sapp.keycodes[0x04F] = SAPP_KEYCODE_KP_1;
-    _sapp.keycodes[0x050] = SAPP_KEYCODE_KP_2;
-    _sapp.keycodes[0x051] = SAPP_KEYCODE_KP_3;
-    _sapp.keycodes[0x04B] = SAPP_KEYCODE_KP_4;
-    _sapp.keycodes[0x04C] = SAPP_KEYCODE_KP_5;
-    _sapp.keycodes[0x04D] = SAPP_KEYCODE_KP_6;
-    _sapp.keycodes[0x047] = SAPP_KEYCODE_KP_7;
-    _sapp.keycodes[0x048] = SAPP_KEYCODE_KP_8;
-    _sapp.keycodes[0x049] = SAPP_KEYCODE_KP_9;
-    _sapp.keycodes[0x04E] = SAPP_KEYCODE_KP_ADD;
-    _sapp.keycodes[0x053] = SAPP_KEYCODE_KP_DECIMAL;
-    _sapp.keycodes[0x135] = SAPP_KEYCODE_KP_DIVIDE;
-    _sapp.keycodes[0x11C] = SAPP_KEYCODE_KP_ENTER;
-    _sapp.keycodes[0x037] = SAPP_KEYCODE_KP_MULTIPLY;
-    _sapp.keycodes[0x04A] = SAPP_KEYCODE_KP_SUBTRACT;
-}
-#endif // _SAPP_WIN32
-
-#if defined(_SAPP_WIN32)
-
+//>>d3d11
 #if defined(SOKOL_D3D11)
 
 #if defined(__cplusplus)
@@ -9240,10 +5661,226 @@ _SOKOL_PRIVATE void _sapp_d3d11_present(bool from_winproc) {
     }
     _sapp_dxgi_Present(_sapp.dxgi.swapchain, swap_interval, flags);
 }
-
 #endif /* SOKOL_D3D11 */
 
+//>>gl
+//>>gl helpers
 #if defined(SOKOL_GLCORE)
+typedef struct {
+    int         red_bits;
+    int         green_bits;
+    int         blue_bits;
+    int         alpha_bits;
+    int         depth_bits;
+    int         stencil_bits;
+    int         samples;
+    bool        doublebuffer;
+    bool        srgb_capable;
+    uintptr_t   handle;
+} _sapp_gl_fbconfig;
+
+_SOKOL_PRIVATE void _sapp_gl_init_fbconfig(_sapp_gl_fbconfig* fbconfig) {
+    _sapp_clear(fbconfig, sizeof(_sapp_gl_fbconfig));
+    /* -1 means "don't care" */
+    fbconfig->red_bits = -1;
+    fbconfig->green_bits = -1;
+    fbconfig->blue_bits = -1;
+    fbconfig->alpha_bits = -1;
+    fbconfig->depth_bits = -1;
+    fbconfig->stencil_bits = -1;
+    fbconfig->samples = -1;
+}
+
+typedef struct {
+    int least_missing;
+    int least_color_diff;
+    int least_extra_diff;
+    bool best_match;
+} _sapp_gl_fbselect;
+
+_SOKOL_PRIVATE void _sapp_gl_init_fbselect(_sapp_gl_fbselect* fbselect) {
+    _sapp_clear(fbselect, sizeof(_sapp_gl_fbselect));
+    fbselect->least_missing = 1000000;
+    fbselect->least_color_diff = 10000000;
+    fbselect->least_extra_diff = 10000000;
+    fbselect->best_match = false;
+}
+
+// NOTE: this is used only in the WGL code path
+_SOKOL_PRIVATE bool _sapp_gl_select_fbconfig(_sapp_gl_fbselect* fbselect, const _sapp_gl_fbconfig* desired, const _sapp_gl_fbconfig* current) {
+    int missing = 0;
+    if (desired->doublebuffer != current->doublebuffer) {
+        return false;
+    }
+    if ((desired->alpha_bits > 0) && (current->alpha_bits == 0)) {
+        missing++;
+    }
+    if ((desired->depth_bits > 0) && (current->depth_bits == 0)) {
+        missing++;
+    }
+    if ((desired->stencil_bits > 0) && (current->stencil_bits == 0)) {
+        missing++;
+    }
+    if (desired->srgb_capable && !current->srgb_capable) {
+        missing++;
+    }
+    if ((desired->samples > 0) && (current->samples == 0)) {
+        /* Technically, several multisampling buffers could be
+            involved, but that's a lower level implementation detail and
+            not important to us here, so we count them as one
+        */
+        missing++;
+    }
+
+    /* These polynomials make many small channel size differences matter
+        less than one large channel size difference
+        Calculate color channel size difference value
+    */
+    int color_diff = 0;
+    if (desired->red_bits != -1) {
+        color_diff += (desired->red_bits - current->red_bits) * (desired->red_bits - current->red_bits);
+    }
+    if (desired->green_bits != -1) {
+        color_diff += (desired->green_bits - current->green_bits) * (desired->green_bits - current->green_bits);
+    }
+    if (desired->blue_bits != -1) {
+        color_diff += (desired->blue_bits - current->blue_bits) * (desired->blue_bits - current->blue_bits);
+    }
+
+    /* Calculate non-color channel size difference value */
+    int extra_diff = 0;
+    if (desired->alpha_bits != -1) {
+        extra_diff += (desired->alpha_bits - current->alpha_bits) * (desired->alpha_bits - current->alpha_bits);
+    }
+    if (desired->depth_bits != -1) {
+        extra_diff += (desired->depth_bits - current->depth_bits) * (desired->depth_bits - current->depth_bits);
+    }
+    if (desired->stencil_bits != -1) {
+        extra_diff += (desired->stencil_bits - current->stencil_bits) * (desired->stencil_bits - current->stencil_bits);
+    }
+    // if srgb is not requested, still accept srgb-formats, some GL drivers
+    // report only SRGB pixel formats
+    if (!desired->srgb_capable && current->srgb_capable) {
+        extra_diff++;
+    }
+    if (desired->samples != -1) {
+        extra_diff += (desired->samples - current->samples) * (desired->samples - current->samples);
+    }
+
+    /* Figure out if the current one is better than the best one found so far
+        Least number of missing buffers is the most important heuristic,
+        then color buffer size match and lastly size match for other buffers
+    */
+    bool new_closest = false;
+    if (missing < fbselect->least_missing) {
+        new_closest = true;
+    } else if (missing == fbselect->least_missing) {
+        if ((color_diff < fbselect->least_color_diff) ||
+            ((color_diff == fbselect->least_color_diff) && (extra_diff < fbselect->least_extra_diff)))
+        {
+            new_closest = true;
+        }
+    }
+    if (new_closest) {
+        fbselect->least_missing = missing;
+        fbselect->least_color_diff = color_diff;
+        fbselect->least_extra_diff = extra_diff;
+        fbselect->best_match = (missing | color_diff | extra_diff) == 0;
+    }
+    return new_closest;
+}
+
+// NOTE: this is used only in the GLX code path
+_SOKOL_PRIVATE const _sapp_gl_fbconfig* _sapp_gl_choose_fbconfig(const _sapp_gl_fbconfig* desired, const _sapp_gl_fbconfig* alternatives, int count) {
+    int missing, least_missing = 1000000;
+    int color_diff, least_color_diff = 10000000;
+    int extra_diff, least_extra_diff = 10000000;
+    const _sapp_gl_fbconfig* current;
+    const _sapp_gl_fbconfig* closest = 0;
+    for (int i = 0;  i < count;  i++) {
+        current = alternatives + i;
+        if (desired->doublebuffer != current->doublebuffer) {
+            continue;
+        }
+        missing = 0;
+        if (desired->alpha_bits > 0 && current->alpha_bits == 0) {
+            missing++;
+        }
+        if (desired->depth_bits > 0 && current->depth_bits == 0) {
+            missing++;
+        }
+        if (desired->stencil_bits > 0 && current->stencil_bits == 0) {
+            missing++;
+        }
+        if (desired->srgb_capable && !current->srgb_capable) {
+            missing++;
+        }
+        if (desired->samples > 0 && current->samples == 0) {
+            /* Technically, several multisampling buffers could be
+                involved, but that's a lower level implementation detail and
+                not important to us here, so we count them as one
+            */
+            missing++;
+        }
+
+        /* These polynomials make many small channel size differences matter
+            less than one large channel size difference
+            Calculate color channel size difference value
+        */
+        color_diff = 0;
+        if (desired->red_bits != -1) {
+            color_diff += (desired->red_bits - current->red_bits) * (desired->red_bits - current->red_bits);
+        }
+        if (desired->green_bits != -1) {
+            color_diff += (desired->green_bits - current->green_bits) * (desired->green_bits - current->green_bits);
+        }
+        if (desired->blue_bits != -1) {
+            color_diff += (desired->blue_bits - current->blue_bits) * (desired->blue_bits - current->blue_bits);
+        }
+
+        /* Calculate non-color channel size difference value */
+        extra_diff = 0;
+        if (desired->alpha_bits != -1) {
+            extra_diff += (desired->alpha_bits - current->alpha_bits) * (desired->alpha_bits - current->alpha_bits);
+        }
+        if (desired->depth_bits != -1) {
+            extra_diff += (desired->depth_bits - current->depth_bits) * (desired->depth_bits - current->depth_bits);
+        }
+        if (desired->stencil_bits != -1) {
+            extra_diff += (desired->stencil_bits - current->stencil_bits) * (desired->stencil_bits - current->stencil_bits);
+        }
+        if (!desired->srgb_capable && current->srgb_capable) {
+            extra_diff++;
+        }
+        if (desired->samples != -1) {
+            extra_diff += (desired->samples - current->samples) * (desired->samples - current->samples);
+        }
+
+        /* Figure out if the current one is better than the best one found so far
+            Least number of missing buffers is the most important heuristic,
+            then color buffer size match and lastly size match for other buffers
+        */
+        if (missing < least_missing) {
+            closest = current;
+        } else if (missing == least_missing) {
+            if ((color_diff < least_color_diff) ||
+                (color_diff == least_color_diff && extra_diff < least_extra_diff))
+            {
+                closest = current;
+            }
+        }
+        if (current == closest) {
+            least_missing = missing;
+            least_color_diff = color_diff;
+            least_extra_diff = extra_diff;
+        }
+    }
+    return closest;
+}
+#endif
+
+//>>wgl
+#if defined(_SAPP_WIN32) && defined(SOKOL_GLCORE)
 _SOKOL_PRIVATE void _sapp_wgl_init(void) {
     _sapp.wgl.opengl32 = LoadLibraryA("opengl32.dll");
     if (!_sapp.wgl.opengl32) {
@@ -9377,7 +6014,7 @@ _SOKOL_PRIVATE int _sapp_wgl_attrib(int pixel_format, int attrib) {
 
 _SOKOL_PRIVATE void _sapp_wgl_attribiv(int pixel_format, int num_attribs, const int* attribs, int* results) {
     SOKOL_ASSERT(_sapp.wgl.arb_pixel_format);
-    if (!_sapp.wgl.GetPixelFormatAttribivARB(_sapp.win32.dc, pixel_format, 0, num_attribs, attribs, results)) {
+    if (!_sapp.wgl.GetPixelFormatAttribivARB(_sapp.win32.dc, pixel_format, 0, (UINT)num_attribs, attribs, results)) {
         _SAPP_PANIC(WIN32_GET_PIXELFORMAT_ATTRIB_FAILED);
     }
 }
@@ -9556,7 +6193,3756 @@ _SOKOL_PRIVATE void _sapp_wgl_swap_buffers(void) {
     /* FIXME: DwmIsCompositionEnabled? (see GLFW) */
     SwapBuffers(_sapp.win32.dc);
 }
-#endif /* SOKOL_GLCORE */
+#endif // WGL
+
+//>>glx
+#if defined(_SAPP_GLX)
+
+_SOKOL_PRIVATE void _sapp_x11_grab_error_handler(void);
+_SOKOL_PRIVATE void _sapp_x11_release_error_handler(void);
+
+_SOKOL_PRIVATE bool _sapp_glx_has_ext(const char* ext, const char* extensions) {
+    SOKOL_ASSERT(ext);
+    const char* start = extensions;
+    while (true) {
+        const char* where = strstr(start, ext);
+        if (!where) {
+            return false;
+        }
+        const char* terminator = where + strlen(ext);
+        if ((where == start) || (*(where - 1) == ' ')) {
+            if (*terminator == ' ' || *terminator == '\0') {
+                break;
+            }
+        }
+        start = terminator;
+    }
+    return true;
+}
+
+_SOKOL_PRIVATE bool _sapp_glx_extsupported(const char* ext, const char* extensions) {
+    if (extensions) {
+        return _sapp_glx_has_ext(ext, extensions);
+    } else {
+        return false;
+    }
+}
+
+_SOKOL_PRIVATE void* _sapp_glx_getprocaddr(const char* procname) {
+    if (_sapp.glx.GetProcAddress) {
+        return (void*) _sapp.glx.GetProcAddress(procname);
+    } else if (_sapp.glx.GetProcAddressARB) {
+        return (void*) _sapp.glx.GetProcAddressARB(procname);
+    } else {
+        return dlsym(_sapp.glx.libgl, procname);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_glx_load(void) {
+    const char* sonames[] = { "libGL.so.1", "libGL.so", 0 };
+    for (int i = 0; sonames[i]; i++) {
+        _sapp.glx.libgl = dlopen(sonames[i], RTLD_LAZY|RTLD_GLOBAL);
+        if (_sapp.glx.libgl) {
+            break;
+        }
+    }
+    if (!_sapp.glx.libgl) {
+        _SAPP_PANIC(LINUX_GLX_LOAD_LIBGL_FAILED);
+    }
+    _sapp.glx.GetFBConfigs          = (PFNGLXGETFBCONFIGSPROC)          dlsym(_sapp.glx.libgl, "glXGetFBConfigs");
+    _sapp.glx.GetFBConfigAttrib     = (PFNGLXGETFBCONFIGATTRIBPROC)     dlsym(_sapp.glx.libgl, "glXGetFBConfigAttrib");
+    _sapp.glx.GetClientString       = (PFNGLXGETCLIENTSTRINGPROC)       dlsym(_sapp.glx.libgl, "glXGetClientString");
+    _sapp.glx.QueryExtension        = (PFNGLXQUERYEXTENSIONPROC)        dlsym(_sapp.glx.libgl, "glXQueryExtension");
+    _sapp.glx.QueryVersion          = (PFNGLXQUERYVERSIONPROC)          dlsym(_sapp.glx.libgl, "glXQueryVersion");
+    _sapp.glx.DestroyContext        = (PFNGLXDESTROYCONTEXTPROC)        dlsym(_sapp.glx.libgl, "glXDestroyContext");
+    _sapp.glx.MakeCurrent           = (PFNGLXMAKECURRENTPROC)           dlsym(_sapp.glx.libgl, "glXMakeCurrent");
+    _sapp.glx.SwapBuffers           = (PFNGLXSWAPBUFFERSPROC)           dlsym(_sapp.glx.libgl, "glXSwapBuffers");
+    _sapp.glx.QueryExtensionsString = (PFNGLXQUERYEXTENSIONSSTRINGPROC) dlsym(_sapp.glx.libgl, "glXQueryExtensionsString");
+    _sapp.glx.CreateWindow          = (PFNGLXCREATEWINDOWPROC)          dlsym(_sapp.glx.libgl, "glXCreateWindow");
+    _sapp.glx.DestroyWindow         = (PFNGLXDESTROYWINDOWPROC)         dlsym(_sapp.glx.libgl, "glXDestroyWindow");
+    _sapp.glx.GetProcAddress        = (PFNGLXGETPROCADDRESSPROC)        dlsym(_sapp.glx.libgl, "glXGetProcAddress");
+    _sapp.glx.GetProcAddressARB     = (PFNGLXGETPROCADDRESSPROC)        dlsym(_sapp.glx.libgl, "glXGetProcAddressARB");
+    _sapp.glx.GetVisualFromFBConfig = (PFNGLXGETVISUALFROMFBCONFIGPROC) dlsym(_sapp.glx.libgl, "glXGetVisualFromFBConfig");
+    if (!_sapp.glx.GetFBConfigs ||
+        !_sapp.glx.GetFBConfigAttrib ||
+        !_sapp.glx.GetClientString ||
+        !_sapp.glx.QueryExtension ||
+        !_sapp.glx.QueryVersion ||
+        !_sapp.glx.DestroyContext ||
+        !_sapp.glx.MakeCurrent ||
+        !_sapp.glx.SwapBuffers ||
+        !_sapp.glx.QueryExtensionsString ||
+        !_sapp.glx.CreateWindow ||
+        !_sapp.glx.DestroyWindow ||
+        !_sapp.glx.GetProcAddress ||
+        !_sapp.glx.GetProcAddressARB ||
+        !_sapp.glx.GetVisualFromFBConfig)
+    {
+        _SAPP_PANIC(LINUX_GLX_LOAD_ENTRY_POINTS_FAILED);
+    }
+
+    if (!_sapp.glx.QueryExtension(_sapp.x11.display, &_sapp.glx.error_base, &_sapp.glx.event_base)) {
+        _SAPP_PANIC(LINUX_GLX_EXTENSION_NOT_FOUND);
+    }
+    if (!_sapp.glx.QueryVersion(_sapp.x11.display, &_sapp.glx.major, &_sapp.glx.minor)) {
+        _SAPP_PANIC(LINUX_GLX_QUERY_VERSION_FAILED);
+    }
+    if (_sapp.glx.major == 1 && _sapp.glx.minor < 3) {
+        _SAPP_PANIC(LINUX_GLX_VERSION_TOO_LOW);
+    }
+    const char* exts = _sapp.glx.QueryExtensionsString(_sapp.x11.display, _sapp.x11.screen);
+    if (_sapp_glx_extsupported("GLX_EXT_swap_control", exts)) {
+        _sapp.glx.SwapIntervalEXT = (PFNGLXSWAPINTERVALEXTPROC) _sapp_glx_getprocaddr("glXSwapIntervalEXT");
+        _sapp.glx.EXT_swap_control = 0 != _sapp.glx.SwapIntervalEXT;
+    }
+    if (_sapp_glx_extsupported("GLX_MESA_swap_control", exts)) {
+        _sapp.glx.SwapIntervalMESA = (PFNGLXSWAPINTERVALMESAPROC) _sapp_glx_getprocaddr("glXSwapIntervalMESA");
+        _sapp.glx.MESA_swap_control = 0 != _sapp.glx.SwapIntervalMESA;
+    }
+    _sapp.glx.ARB_multisample = _sapp_glx_extsupported("GLX_ARB_multisample", exts);
+    _sapp.glx.ARB_framebuffer_srgb = _sapp_glx_extsupported("GLX_ARB_framebuffer_sRGB", exts);
+    if (!_sapp.glx.ARB_framebuffer_srgb) {
+        // also check EXT just to be sure (for instance the NVIDIA Windows GL driver only supports EXT_framebuffer_sRGB)
+        _sapp.glx.ARB_framebuffer_srgb = _sapp_glx_extsupported("GLX_EXT_framebuffer_sRGB", exts);
+    }
+    if (_sapp_glx_extsupported("GLX_ARB_create_context", exts)) {
+        _sapp.glx.CreateContextAttribsARB = (PFNGLXCREATECONTEXTATTRIBSARBPROC) _sapp_glx_getprocaddr("glXCreateContextAttribsARB");
+        _sapp.glx.ARB_create_context = 0 != _sapp.glx.CreateContextAttribsARB;
+    }
+    _sapp.glx.ARB_create_context_profile = _sapp_glx_extsupported("GLX_ARB_create_context_profile", exts);
+}
+
+_SOKOL_PRIVATE int _sapp_glx_attrib(GLXFBConfig fbconfig, int attrib) {
+    int value;
+    _sapp.glx.GetFBConfigAttrib(_sapp.x11.display, fbconfig, attrib, &value);
+    return value;
+}
+
+_SOKOL_PRIVATE GLXFBConfig _sapp_glx_choosefbconfig(void) {
+    GLXFBConfig* native_configs;
+    _sapp_gl_fbconfig* usable_configs;
+    const _sapp_gl_fbconfig* closest;
+    int i, native_count, usable_count;
+    const char* vendor;
+    bool trust_window_bit = true;
+
+    /* HACK: This is a (hopefully temporary) workaround for Chromium
+           (VirtualBox GL) not setting the window bit on any GLXFBConfigs
+    */
+    vendor = _sapp.glx.GetClientString(_sapp.x11.display, GLX_VENDOR);
+    if (vendor && strcmp(vendor, "Chromium") == 0) {
+        trust_window_bit = false;
+    }
+
+    native_configs = _sapp.glx.GetFBConfigs(_sapp.x11.display, _sapp.x11.screen, &native_count);
+    if (!native_configs || !native_count) {
+        _SAPP_PANIC(LINUX_GLX_NO_GLXFBCONFIGS);
+    }
+
+    usable_configs = (_sapp_gl_fbconfig*) _sapp_malloc_clear((size_t)native_count * sizeof(_sapp_gl_fbconfig));
+    usable_count = 0;
+    for (i = 0;  i < native_count;  i++) {
+        const GLXFBConfig n = native_configs[i];
+        _sapp_gl_fbconfig* u = usable_configs + usable_count;
+        _sapp_gl_init_fbconfig(u);
+
+        /* Only consider RGBA GLXFBConfigs */
+        if (0 == (_sapp_glx_attrib(n, GLX_RENDER_TYPE) & GLX_RGBA_BIT)) {
+            continue;
+        }
+        /* Only consider window GLXFBConfigs */
+        if (0 == (_sapp_glx_attrib(n, GLX_DRAWABLE_TYPE) & GLX_WINDOW_BIT)) {
+            if (trust_window_bit) {
+                continue;
+            }
+        }
+        u->red_bits = _sapp_glx_attrib(n, GLX_RED_SIZE);
+        u->green_bits = _sapp_glx_attrib(n, GLX_GREEN_SIZE);
+        u->blue_bits = _sapp_glx_attrib(n, GLX_BLUE_SIZE);
+        u->alpha_bits = _sapp_glx_attrib(n, GLX_ALPHA_SIZE);
+        u->depth_bits = _sapp_glx_attrib(n, GLX_DEPTH_SIZE);
+        u->stencil_bits = _sapp_glx_attrib(n, GLX_STENCIL_SIZE);
+        if (_sapp.glx.ARB_multisample) {
+            u->samples = _sapp_glx_attrib(n, GLX_SAMPLES);
+        }
+        u->doublebuffer = (bool)_sapp_glx_attrib(n, GLX_DOUBLEBUFFER);
+        if (_sapp.glx.ARB_framebuffer_srgb) {
+            u->srgb_capable = (bool)_sapp_glx_attrib(n, GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB);
+        }
+        u->handle = (uintptr_t) n;
+        usable_count++;
+    }
+
+    bool wants_depth = _sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE;
+    bool wants_stencil = _sapp.desc.depth_format == SAPP_PIXELFORMAT_DEPTH_STENCIL;
+    bool wants_msaa = (_sapp.desc.sample_count > 1) && _sapp.glx.ARB_multisample;
+    bool wants_srgb = _sapp.desc.srgb && _sapp.glx.ARB_framebuffer_srgb;
+
+    _sapp_gl_fbconfig desired;
+    _sapp_gl_init_fbconfig(&desired);
+    desired.red_bits = 8;
+    desired.green_bits = 8;
+    desired.blue_bits = 8;
+    desired.alpha_bits = 8;
+    if (wants_depth) {
+        desired.depth_bits = 24;
+    } else {
+        desired.depth_bits = 0;
+    }
+    if (wants_stencil) {
+        desired.stencil_bits = 8;
+    } else {
+        desired.stencil_bits = 0;
+    }
+    desired.doublebuffer = true;
+    if (wants_msaa) {
+        desired.samples = _sapp.desc.sample_count;
+    } else {
+        desired.samples = 0;
+    }
+    desired.srgb_capable = wants_srgb;
+
+    closest = _sapp_gl_choose_fbconfig(&desired, usable_configs, usable_count);
+    GLXFBConfig result = 0;
+    if (closest) {
+        result = (GLXFBConfig) closest->handle;
+    }
+    XFree(native_configs);
+    _sapp_free(usable_configs);
+    return result;
+}
+
+_SOKOL_PRIVATE void _sapp_glx_choose_visual(Visual** visual, int* depth) {
+    GLXFBConfig native = _sapp_glx_choosefbconfig();
+    if (0 == native) {
+        _SAPP_PANIC(LINUX_GLX_NO_SUITABLE_GLXFBCONFIG);
+    }
+    XVisualInfo* result = _sapp.glx.GetVisualFromFBConfig(_sapp.x11.display, native);
+    if (!result) {
+        _SAPP_PANIC(LINUX_GLX_GET_VISUAL_FROM_FBCONFIG_FAILED);
+    }
+    *visual = result->visual;
+    *depth = result->depth;
+    XFree(result);
+}
+
+_SOKOL_PRIVATE void _sapp_glx_make_current(void) {
+    _sapp.glx.MakeCurrent(_sapp.x11.display, _sapp.glx.window, _sapp.glx.ctx);
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
+}
+
+_SOKOL_PRIVATE void _sapp_glx_create_context(void) {
+    GLXFBConfig native = _sapp_glx_choosefbconfig();
+    if (0 == native){
+        _SAPP_PANIC(LINUX_GLX_NO_SUITABLE_GLXFBCONFIG);
+    }
+    if (!(_sapp.glx.ARB_create_context && _sapp.glx.ARB_create_context_profile)) {
+        _SAPP_PANIC(LINUX_GLX_REQUIRED_EXTENSIONS_MISSING);
+    }
+    _sapp_x11_grab_error_handler();
+    const int attribs[] = {
+        GLX_CONTEXT_MAJOR_VERSION_ARB, _sapp.desc.gl.major_version,
+        GLX_CONTEXT_MINOR_VERSION_ARB, _sapp.desc.gl.minor_version,
+        GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
+        GLX_CONTEXT_FLAGS_ARB, GLX_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB,
+        0, 0
+    };
+    _sapp.glx.ctx = _sapp.glx.CreateContextAttribsARB(_sapp.x11.display, native, NULL, True, attribs);
+    if (!_sapp.glx.ctx) {
+        _SAPP_PANIC(LINUX_GLX_CREATE_CONTEXT_FAILED);
+    }
+    _sapp_x11_release_error_handler();
+    _sapp.glx.window = _sapp.glx.CreateWindow(_sapp.x11.display, native, _sapp.x11.window, NULL);
+    if (!_sapp.glx.window) {
+        _SAPP_PANIC(LINUX_GLX_CREATE_WINDOW_FAILED);
+    }
+    _sapp_glx_make_current();
+}
+
+_SOKOL_PRIVATE void _sapp_glx_destroy_context(void) {
+    if (_sapp.glx.window) {
+        _sapp.glx.DestroyWindow(_sapp.x11.display, _sapp.glx.window);
+        _sapp.glx.window = 0;
+    }
+    if (_sapp.glx.ctx) {
+        _sapp.glx.DestroyContext(_sapp.x11.display, _sapp.glx.ctx);
+        _sapp.glx.ctx = 0;
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_glx_swap_buffers(void) {
+    _sapp.glx.SwapBuffers(_sapp.x11.display, _sapp.glx.window);
+}
+
+_SOKOL_PRIVATE void _sapp_glx_swapinterval(int interval) {
+    if (_sapp.glx.EXT_swap_control) {
+        _sapp.glx.SwapIntervalEXT(_sapp.x11.display, _sapp.glx.window, interval);
+    } else if (_sapp.glx.MESA_swap_control) {
+        _sapp.glx.SwapIntervalMESA(interval);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_glx_init(void (*create_window_cb)(Visual* visual_or_null, int depth)) {
+    SOKOL_ASSERT(create_window_cb);
+    _sapp_glx_load();
+    Visual* visual = 0;
+    int depth = 0;
+    _sapp_glx_choose_visual(&visual, &depth);
+    create_window_cb(visual, depth);
+    _sapp_glx_create_context();
+    if (_sapp.desc.disable_vsync) {
+        _sapp_glx_swapinterval(0);
+    } else {
+        _sapp_glx_swapinterval(_sapp.desc.swap_interval);
+    }
+}
+#endif // _SAPP_GLX
+
+//>>linux+egl
+#if defined(_SAPP_LINUX) && defined(_SAPP_EGL)
+_SOKOL_PRIVATE void _sapp_egl_init(void (*create_window_cb)(Visual* visual_or_null, int depth)) {
+    SOKOL_ASSERT(create_window_cb);
+    #if defined(SOKOL_GLCORE)
+        if (!eglBindAPI(EGL_OPENGL_API)) {
+            _SAPP_PANIC(LINUX_EGL_BIND_OPENGL_API_FAILED);
+        }
+    #else
+        if (!eglBindAPI(EGL_OPENGL_ES_API)) {
+            _SAPP_PANIC(LINUX_EGL_BIND_OPENGL_ES_API_FAILED);
+        }
+    #endif
+
+    _sapp.egl.display = eglGetDisplay((EGLNativeDisplayType)_sapp.x11.display);
+    if (EGL_NO_DISPLAY == _sapp.egl.display) {
+        _SAPP_PANIC(LINUX_EGL_GET_DISPLAY_FAILED);
+    }
+
+    EGLint major, minor;
+    if (!eglInitialize(_sapp.egl.display, &major, &minor)) {
+        _SAPP_PANIC(LINUX_EGL_INITIALIZE_FAILED);
+    }
+
+    // FIXME: composite mode is not fully supported yet
+    bool wants_alpha = _sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE;
+    bool wants_msaa = _sapp.desc.sample_count > 1;
+    bool wants_depth = _sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE;
+    bool wants_stencil = _sapp.desc.depth_format == SAPP_PIXELFORMAT_DEPTH_STENCIL;
+    bool wants_srgb = _sapp.desc.srgb;
+
+    EGLint sample_buffers = wants_msaa ? 1 : 0;
+    EGLint sample_count = wants_msaa ? _sapp.desc.sample_count : 0;
+    EGLint alpha_size = wants_alpha ? 8 : 0;
+    EGLint depth_size = wants_depth ? 24 : 0;
+    EGLint stencil_size = wants_stencil ? 8 : 0;
+    const EGLint config_attrs[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        #if defined(SOKOL_GLCORE)
+            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+        #elif defined(SOKOL_GLES3)
+            EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+        #endif
+        EGL_RED_SIZE, 8,
+        EGL_GREEN_SIZE, 8,
+        EGL_BLUE_SIZE, 8,
+        EGL_ALPHA_SIZE, alpha_size,
+        EGL_DEPTH_SIZE, depth_size,
+        EGL_STENCIL_SIZE, stencil_size,
+        EGL_SAMPLE_BUFFERS, sample_buffers,
+        EGL_SAMPLES, sample_count,
+        EGL_NONE,
+    };
+
+    EGLConfig egl_configs[32];
+    EGLint config_count;
+    if (!eglChooseConfig(_sapp.egl.display, config_attrs, egl_configs, 32, &config_count) || config_count == 0) {
+        _SAPP_PANIC(LINUX_EGL_NO_CONFIGS);
+    }
+
+    EGLConfig config = egl_configs[0];
+    for (int i = 0; i < config_count; ++i) {
+        EGLConfig c = egl_configs[i];
+        EGLint r, g, b, a, d, s, n;
+        if (eglGetConfigAttrib(_sapp.egl.display, c, EGL_RED_SIZE, &r) &&
+            eglGetConfigAttrib(_sapp.egl.display, c, EGL_GREEN_SIZE, &g) &&
+            eglGetConfigAttrib(_sapp.egl.display, c, EGL_BLUE_SIZE, &b) &&
+            eglGetConfigAttrib(_sapp.egl.display, c, EGL_ALPHA_SIZE, &a) &&
+            eglGetConfigAttrib(_sapp.egl.display, c, EGL_DEPTH_SIZE, &d) &&
+            eglGetConfigAttrib(_sapp.egl.display, c, EGL_STENCIL_SIZE, &s) &&
+            eglGetConfigAttrib(_sapp.egl.display, c, EGL_SAMPLES, &n) &&
+            (r == 8) && (g == 8) && (b == 8) &&
+            (a == alpha_size) &&
+            (d == depth_size) &&
+            (s == stencil_size) &&
+            (n == sample_count))
+        {
+            config = c;
+            break;
+        }
+    }
+
+    EGLint visual_id;
+    if (!eglGetConfigAttrib(_sapp.egl.display, config, EGL_NATIVE_VISUAL_ID, &visual_id)) {
+        _SAPP_PANIC(LINUX_EGL_NO_NATIVE_VISUAL);
+    }
+
+    _SAPP_STRUCT(XVisualInfo, visual_info_template);
+    visual_info_template.visualid = (VisualID)visual_id;
+
+    int num_visuals;
+    XVisualInfo* visual_info = XGetVisualInfo(_sapp.x11.display, VisualIDMask, &visual_info_template, &num_visuals);
+    if (!visual_info) {
+        _SAPP_PANIC(LINUX_EGL_GET_VISUAL_INFO_FAILED);
+    }
+    create_window_cb(visual_info->visual, visual_info->depth);
+    XFree(visual_info);
+
+    EGLint srgb_surface_attribs[] = {
+        EGL_GL_COLORSPACE, EGL_GL_COLORSPACE_SRGB,
+        EGL_NONE,
+    };
+    const EGLint* surf_attrs = wants_srgb ? srgb_surface_attribs : 0;
+    _sapp.egl.surface = eglCreateWindowSurface(_sapp.egl.display, config, (EGLNativeWindowType)_sapp.x11.window, surf_attrs);
+    if (EGL_NO_SURFACE == _sapp.egl.surface) {
+        _SAPP_PANIC(LINUX_EGL_CREATE_WINDOW_SURFACE_FAILED);
+    }
+
+    EGLint ctx_attrs[] = {
+        EGL_CONTEXT_MAJOR_VERSION, _sapp.desc.gl.major_version,
+        EGL_CONTEXT_MINOR_VERSION, _sapp.desc.gl.minor_version,
+        #if defined(SOKOL_GLCORE)
+            EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
+        #endif
+        EGL_NONE,
+    };
+
+    _sapp.egl.context = eglCreateContext(_sapp.egl.display, config, EGL_NO_CONTEXT, ctx_attrs);
+    if (EGL_NO_CONTEXT == _sapp.egl.context) {
+        _SAPP_PANIC(LINUX_EGL_CREATE_CONTEXT_FAILED);
+    }
+
+    if (!eglMakeCurrent(_sapp.egl.display, _sapp.egl.surface, _sapp.egl.surface, _sapp.egl.context)) {
+        _SAPP_PANIC(LINUX_EGL_MAKE_CURRENT_FAILED);
+    }
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
+
+    if (_sapp.desc.disable_vsync) {
+        eglSwapInterval(_sapp.egl.display, 0);
+    } else {
+        eglSwapInterval(_sapp.egl.display, _sapp.desc.swap_interval);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_egl_destroy(void) {
+    if (_sapp.egl.display != EGL_NO_DISPLAY) {
+        eglMakeCurrent(_sapp.egl.display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+
+        if (_sapp.egl.context != EGL_NO_CONTEXT) {
+            eglDestroyContext(_sapp.egl.display, _sapp.egl.context);
+            _sapp.egl.context = EGL_NO_CONTEXT;
+        }
+
+        if (_sapp.egl.surface != EGL_NO_SURFACE) {
+            eglDestroySurface(_sapp.egl.display, _sapp.egl.surface);
+            _sapp.egl.surface = EGL_NO_SURFACE;
+        }
+
+        eglTerminate(_sapp.egl.display);
+        _sapp.egl.display = EGL_NO_DISPLAY;
+    }
+}
+
+
+#endif
+
+//>>metal
+#if defined(SOKOL_METAL)
+_SOKOL_PRIVATE id<MTLTexture> _sapp_mtl_create_texture(int width, int height, MTLPixelFormat fmt, int sample_count, const char* label) {
+    MTLTextureDescriptor* mtl_desc = [[MTLTextureDescriptor alloc] init];
+    if (sample_count > 1) {
+        mtl_desc.textureType = MTLTextureType2DMultisample;
+    } else {
+        mtl_desc.textureType = MTLTextureType2D;
+    }
+    mtl_desc.pixelFormat = fmt;
+    mtl_desc.width = (NSUInteger)width;
+    mtl_desc.height = (NSUInteger)height;
+    mtl_desc.depth = 1;
+    mtl_desc.mipmapLevelCount = 1;
+    mtl_desc.arrayLength = 1;
+    mtl_desc.sampleCount = (NSUInteger)sample_count;
+    mtl_desc.usage = MTLTextureUsageRenderTarget;
+    mtl_desc.resourceOptions = MTLResourceStorageModePrivate;
+    id<MTLTexture> mtl_tex = [_sapp.mtl.device newTextureWithDescriptor:mtl_desc];
+    _SAPP_OBJC_RELEASE(mtl_desc);
+    #if defined(SOKOL_DEBUG)
+    if (mtl_tex) {
+        mtl_tex.label = [NSString stringWithUTF8String:label];
+    }
+    #else
+        _SOKOL_UNUSED(label);
+    #endif
+    return mtl_tex;
+}
+
+_SOKOL_PRIVATE MTLPixelFormat _sapp_mtl_depth_format(void) {
+    switch (_sapp.desc.depth_format) {
+        case SAPP_PIXELFORMAT_DEPTH: return MTLPixelFormatDepth32Float;
+        case SAPP_PIXELFORMAT_DEPTH_STENCIL: return MTLPixelFormatDepth32Float_Stencil8;
+        default: SOKOL_UNREACHABLE; return MTLPixelFormatInvalid;
+    }
+}
+
+_SOKOL_PRIVATE MTLPixelFormat _sapp_mtl_color_format(void) {
+    if (_sapp.desc.hdr) {
+        return MTLPixelFormatRGBA16Float;
+    } else {
+        if (_sapp.desc.srgb) {
+            return MTLPixelFormatBGRA8Unorm_sRGB;
+        } else {
+            return MTLPixelFormatBGRA8Unorm;
+        }
+    }
+}
+
+_SOKOL_PRIVATE CFStringRef _sapp_mtl_color_space(void) {
+    if (_sapp.desc.hdr) {
+        return kCGColorSpaceExtendedLinearDisplayP3;
+    } else {
+        return kCGColorSpaceSRGB;
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_mtl_swapchain_create(int width, int height) {
+    const int sample_count = _sapp.desc.sample_count;
+    if (_sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE) {
+        MTLPixelFormat format = _sapp_mtl_depth_format();
+        _sapp.mtl.depth_tex =_sapp_mtl_create_texture(width, height, format, sample_count, "swapchain_depth_tex");
+        if (nil == _sapp.mtl.depth_tex) {
+            _SAPP_PANIC(METAL_CREATE_SWAPCHAIN_DEPTH_TEXTURE_FAILED);
+        }
+    }
+    if (_sapp.desc.sample_count > 1) {
+        MTLPixelFormat format = _sapp_mtl_color_format();
+        _sapp.mtl.msaa_tex = _sapp_mtl_create_texture(width, height, format, sample_count, "swapchain_msaa_tex");
+        if (nil == _sapp.mtl.msaa_tex) {
+            _SAPP_PANIC(METAL_CREATE_SWAPCHAIN_MSAA_TEXTURE_FAILED);
+        }
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_mtl_swapchain_destroy(void) {
+    if (_sapp.mtl.depth_tex) {
+        _SAPP_OBJC_RELEASE(_sapp.mtl.depth_tex);
+    }
+    if (_sapp.mtl.msaa_tex) {
+        _SAPP_OBJC_RELEASE(_sapp.mtl.msaa_tex);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_mtl_swapchain_resize(int width, int height) {
+    _sapp_mtl_swapchain_destroy();
+    _sapp_mtl_swapchain_create(width, height);
+}
+
+_SOKOL_PRIVATE id<CAMetalDrawable> _sapp_mtl_swapchain_next(void) {
+    id<CAMetalDrawable> drawable = [_sapp.mtl.layer nextDrawable];
+    SOKOL_ASSERT(drawable != nil);
+    return drawable;
+}
+#endif // metal
+
+//>>macos+metal
+#if defined(_SAPP_MACOS) && defined(SOKOL_METAL)
+
+#define _SAPP_MACOS_MTL_OBSCURED_FRAME_DURATION_IN_SECONDS (0.0166667)
+
+_SOKOL_PRIVATE bool _sapp_macos_mtl_display_link_active(void) {
+    return (nil != _sapp.mtl.display_link) && (!_sapp.mtl.display_link.paused);
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_timing_init(void) {
+    _sapp.mtl.timing.timestamp = 0.0;
+    _sapp.mtl.timing.frame_duration_sec = 1.0 / [NSScreen.mainScreen maximumFramesPerSecond];
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_timing_update(void) {
+    // NOTE: if display link is not active, frame duration will be provided
+    // by the regular platform-agnostic timing code
+    if (_sapp_macos_mtl_display_link_active()) {
+        CFTimeInterval cur_timestamp = _sapp.mtl.display_link.timestamp;
+        // skip first frame (frame_duration had been initialized to display refresh rate)
+        if (_sapp.mtl.timing.timestamp > 0.0) {
+            const double dt = cur_timestamp - _sapp.mtl.timing.timestamp;
+            _sapp.mtl.timing.frame_duration_sec = _sapp_timing_clamp(&_sapp.timing, dt);
+        } else {
+            SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
+        }
+        _sapp.mtl.timing.timestamp = cur_timestamp;
+    }
+}
+
+_SOKOL_PRIVATE double _sapp_macos_mtl_timing_frame_duration(void) {
+    if (_sapp_macos_mtl_display_link_active()) {
+        SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
+        return _sapp.mtl.timing.frame_duration_sec;
+    } else {
+        return _sapp_timing_get(&_sapp.timing);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_start_display_link(void) {
+    if (nil != _sapp.mtl.display_link) {
+        _sapp.mtl.display_link.paused = false;
+        return;
+    }
+    // NOTE: CADisplayLink is only available since macOS 14.0
+    SOKOL_ASSERT(nil == _sapp.mtl.display_link);
+    SOKOL_ASSERT(nil == _sapp.mtl.obscured_timer);
+    SOKOL_ASSERT(nil != _sapp.macos.view);
+    const NSInteger max_fps = [NSScreen.mainScreen maximumFramesPerSecond];
+    // manual retain needed with ARC disabled, see: https://github.com/floooh/sokol/issues/1677
+    _sapp.mtl.display_link = _SAPP_OBJC_RETAIN([_sapp.macos.view displayLinkWithTarget:_sapp.macos.view selector:@selector(displayLinkFired:)]);
+    const float preferred_fps = max_fps / _sapp.desc.swap_interval;
+    const CAFrameRateRange frame_rate_range = { preferred_fps, preferred_fps, preferred_fps };
+    _sapp.mtl.display_link.preferredFrameRateRange = frame_rate_range;
+    [_sapp.mtl.display_link addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_stop_display_link(void) {
+    if (nil != _sapp.mtl.display_link) {
+        _sapp.mtl.display_link.paused = true;
+    }
+}
+
+_SOKOL_PRIVATE bool _sapp_macos_mtl_is_obscured(void) {
+    return nil != _sapp.mtl.obscured_timer;
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_start_obscured_timer(void) {
+    SOKOL_ASSERT(nil == _sapp.mtl.obscured_timer);
+    _sapp.mtl.obscured_timer = _SAPP_OBJC_RETAIN([NSTimer
+        timerWithTimeInterval: _SAPP_MACOS_MTL_OBSCURED_FRAME_DURATION_IN_SECONDS
+        target: _sapp.macos.view
+        selector: @selector(obscuredTimerFired:)
+        userInfo: nil
+        repeats: YES]);
+    [[NSRunLoop currentRunLoop] addTimer:_sapp.mtl.obscured_timer forMode:NSRunLoopCommonModes];
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_stop_obscured_timer(void) {
+    if (nil != _sapp.mtl.obscured_timer) {
+        [_sapp.mtl.obscured_timer invalidate];
+        _SAPP_OBJC_RELEASE(_sapp.mtl.obscured_timer);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_transition_to_occluded(void) {
+    if (_sapp_macos_mtl_display_link_active()) {
+        _sapp_macos_mtl_stop_display_link();
+        _sapp_macos_mtl_start_obscured_timer();
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_transition_to_visible(void) {
+    if (!_sapp_macos_mtl_display_link_active()) {
+        _sapp_macos_mtl_stop_obscured_timer();
+        _sapp_macos_mtl_start_display_link();
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_init(void) {
+    _sapp.mtl.device = MTLCreateSystemDefaultDevice();
+    _sapp.mtl.layer = [[CAMetalLayer alloc] init];
+    _sapp.mtl.layer.device = _sapp.mtl.device;
+    _sapp.mtl.layer.magnificationFilter = kCAFilterNearest;
+    _sapp.mtl.layer.opaque = _sapp.desc.composite_mode == SAPP_COMPOSITEMODE_OPAQUE;
+    _sapp.mtl.layer.pixelFormat = _sapp_mtl_color_format();
+    _sapp.mtl.layer.framebufferOnly = true;
+    CGColorSpaceRef colorspace = CGColorSpaceCreateWithName(_sapp_mtl_color_space());
+    _sapp.mtl.layer.colorspace = colorspace;
+    CGColorSpaceRelease(colorspace);
+    if (_sapp.desc.hdr) {
+        _sapp.mtl.layer.wantsExtendedDynamicRangeContent = YES;
+    }
+    if (_sapp.desc.metal.disable_display_sync) {
+        _sapp.mtl.layer.displaySyncEnabled = false;
+    }
+    //NOTE: default is 3: _sapp.macos.mtl.layer.maximumDrawableCount = 2;
+    _sapp.macos.view = [[_sapp_macos_view alloc] init];
+    [_sapp.macos.view updateTrackingAreas];
+    _sapp.macos.view.wantsLayer = YES;
+    _sapp.macos.view.layer = _sapp.mtl.layer;
+    _sapp_macos_mtl_start_display_link();
+    _sapp_macos_mtl_timing_init();
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mtl_discard_state(void) {
+    _sapp_macos_mtl_stop_display_link();
+    if (nil != _sapp.mtl.display_link) {
+        [_sapp.mtl.display_link invalidate];
+        _SAPP_OBJC_RELEASE(_sapp.mtl.display_link);
+    }
+    _sapp_macos_mtl_stop_obscured_timer();
+    _sapp_mtl_swapchain_destroy();
+    _SAPP_OBJC_RELEASE(_sapp.mtl.layer);
+    _SAPP_OBJC_RELEASE(_sapp.mtl.device);
+}
+
+_SOKOL_PRIVATE bool _sapp_macos_mtl_update_framebuffer_dimensions(NSRect view_bounds) {
+    _sapp.framebuffer_width = _sapp_roundf_gzero(view_bounds.size.width * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(view_bounds.size.height * _sapp.dpi_scale);
+    const CGSize cur_fb_size = _sapp.mtl.layer.drawableSize;
+    int cur_fb_width = _sapp_roundf_gzero(cur_fb_size.width);
+    int cur_fb_height = _sapp_roundf_gzero(cur_fb_size.height);
+    bool dim_changed = (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
+    if (dim_changed) {
+        const CGSize drawable_size = { (CGFloat) _sapp.framebuffer_width, (CGFloat) _sapp.framebuffer_height };
+        _sapp.mtl.layer.drawableSize = drawable_size;
+        _sapp_mtl_swapchain_resize(_sapp.framebuffer_width, _sapp.framebuffer_height);
+    }
+    return dim_changed;
+}
+#endif // macos+metal
+
+//>>ios+metal
+#if defined(_SAPP_IOS) && defined(SOKOL_METAL)
+_SOKOL_PRIVATE void _sapp_ios_mtl_timing_init(void) {
+    _sapp.mtl.timing.timestamp = 0.0;
+    const NSInteger max_fps = _sapp.ios.window.windowScene.screen.maximumFramesPerSecond;
+    _sapp.mtl.timing.frame_duration_sec = 1.0 / max_fps;
+}
+
+_SOKOL_PRIVATE void _sapp_ios_mtl_timing_update(void) {
+    const CFTimeInterval cur_timestamp = _sapp.mtl.display_link.timestamp;
+    // skip first frame (frame_duration had been initialized to display refresh rate)
+    if (_sapp.mtl.timing.timestamp > 0.0) {
+        const double dt = cur_timestamp - _sapp.mtl.timing.timestamp;
+        _sapp.mtl.timing.frame_duration_sec = _sapp_timing_clamp(&_sapp.timing, dt);
+    } else {
+        SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
+    }
+    _sapp.mtl.timing.timestamp = cur_timestamp;
+}
+
+_SOKOL_PRIVATE double _sapp_ios_mtl_timing_frame_duration(void) {
+    SOKOL_ASSERT(_sapp.mtl.timing.frame_duration_sec > 0.0);
+    return _sapp.mtl.timing.frame_duration_sec;
+}
+
+_SOKOL_PRIVATE void _sapp_ios_mtl_start_display_link(void) {
+    SOKOL_ASSERT(nil == _sapp.mtl.display_link);
+    SOKOL_ASSERT(nil != _sapp.ios.view);
+    _sapp.mtl.display_link = _SAPP_OBJC_RETAIN([CADisplayLink displayLinkWithTarget:_sapp.ios.view selector:@selector(displayLinkFired:)]);
+    const NSInteger max_fps = _sapp.ios.window.windowScene.screen.maximumFramesPerSecond;
+    const float preferred_fps = (float)max_fps / (float)_sapp.desc.swap_interval;
+    const CAFrameRateRange frame_rate_range = { preferred_fps, preferred_fps, preferred_fps };
+    _sapp.mtl.display_link.preferredFrameRateRange = frame_rate_range;
+    [_sapp.mtl.display_link addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
+}
+
+_SOKOL_PRIVATE void _sapp_ios_mtl_stop_display_link(void) {
+    if (nil != _sapp.mtl.display_link) {
+        [_sapp.mtl.display_link invalidate];
+        _SAPP_OBJC_RELEASE(_sapp.mtl.display_link);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_ios_mtl_init(UIWindowScene* windowScene) {
+    _sapp.mtl.device = MTLCreateSystemDefaultDevice();
+
+    _sapp.ios.view = [[_sapp_ios_view alloc] initWithFrame:windowScene.screen.bounds];
+    _sapp.ios.view.userInteractionEnabled = YES;
+    #if !defined(_SAPP_TVOS)
+        _sapp.ios.view.multipleTouchEnabled = YES;
+    #endif
+
+    _sapp.mtl.layer = [[CAMetalLayer alloc] init];
+    _sapp.mtl.layer.device = _sapp.mtl.device;
+    // NOTE: hardwired to opaque is intended on iOS
+    _sapp.mtl.layer.opaque = YES;
+    _sapp.mtl.layer.framebufferOnly = YES;
+    _sapp.mtl.layer.pixelFormat = _sapp_mtl_color_format();
+    CGColorSpaceRef colorspace = CGColorSpaceCreateWithName(_sapp_mtl_color_space());
+    _sapp.mtl.layer.colorspace = colorspace;
+    CGColorSpaceRelease(colorspace);
+    #if !defined(_SAPP_TVOS)
+    if (_sapp.desc.hdr) {
+        // NOTE: CAMetalLayer.wantsExtendedDynamicRangeContent not available on tvOS
+        _sapp.mtl.layer.wantsExtendedDynamicRangeContent = YES;
+    }
+    #endif
+    // NOTE: CAMetalLayer.displaySyncEnabled doesn't exist on iOS
+    _sapp.mtl.layer.frame = _sapp.ios.view.layer.frame;
+
+    [_sapp.ios.view.layer addSublayer:_sapp.mtl.layer];
+
+    _sapp.ios.view_ctrl = [[UIViewController alloc] init];
+    _sapp.ios.view_ctrl.modalPresentationStyle = UIModalPresentationFullScreen;
+    _sapp.ios.view_ctrl.view = _sapp.ios.view;
+    _sapp.ios.window.rootViewController = _sapp.ios.view_ctrl;
+
+    _sapp_ios_mtl_start_display_link();
+    _sapp_ios_mtl_timing_init();
+}
+
+_SOKOL_PRIVATE void _sapp_ios_mtl_discard_state(void) {
+    _sapp_ios_mtl_stop_display_link();
+    _sapp_mtl_swapchain_destroy();
+    _SAPP_OBJC_RELEASE(_sapp.mtl.layer);
+    _SAPP_OBJC_RELEASE(_sapp.ios.view_ctrl);
+    _SAPP_OBJC_RELEASE(_sapp.mtl.device);
+}
+
+_SOKOL_PRIVATE bool _sapp_ios_mtl_update_framebuffer_dimensions(CGRect screen_rect) {
+    // get current screen size and if it changed, update the MTKView drawable size
+    _sapp.framebuffer_width = _sapp_roundf_gzero(screen_rect.size.width * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(screen_rect.size.height * _sapp.dpi_scale);
+    const CGSize cur_size = _sapp.mtl.layer.drawableSize;
+    const int cur_width = _sapp_roundf_gzero(cur_size.width);
+    const int cur_height = _sapp_roundf_gzero(cur_size.height);
+    const bool dim_changed = (_sapp.framebuffer_width != cur_width) || (_sapp.framebuffer_height != cur_height);
+    if (dim_changed) {
+        const CGSize drawable_size = { (CGFloat) _sapp.framebuffer_width, (CGFloat) _sapp.framebuffer_height };
+        _sapp.mtl.layer.drawableSize = drawable_size;
+        _sapp.mtl.layer.frame = screen_rect;
+        _sapp_mtl_swapchain_resize(_sapp.framebuffer_width, _sapp.framebuffer_height);
+    }
+    return dim_changed;
+}
+#endif // ios+metal
+
+//>>macos+wgpu
+#if defined(_SAPP_MACOS) && defined(SOKOL_WGPU)
+_SOKOL_PRIVATE void _sapp_macos_wgpu_init(void) {
+    const NSInteger max_fps = [NSScreen.mainScreen maximumFramesPerSecond];
+    _sapp.macos.wgpu.mtl_layer = [[CAMetalLayer alloc] init];
+    _sapp.macos.wgpu.mtl_layer.magnificationFilter = kCAFilterNearest;
+    _sapp.macos.wgpu.mtl_layer.opaque = true;
+    // NOTE: might experiment with this, valid values are 2 or 3 (default: 3), I don't see any difference tbh
+    // _sapp.macos.wgpu.mtl_layer.maximumDrawableCount = 2;
+    _sapp.macos.view = [[_sapp_macos_view alloc] init];
+    [_sapp.macos.view updateTrackingAreas];
+    _sapp.macos.view.wantsLayer = YES;
+    _sapp.macos.view.layer = _sapp.macos.wgpu.mtl_layer;
+    _sapp.macos.wgpu.display_link = _SAPP_OBJC_RETAIN([_sapp.macos.view displayLinkWithTarget:_sapp.macos.view selector:@selector(displayLinkFired:)]);
+    float preferred_fps = max_fps / _sapp.desc.swap_interval;
+    CAFrameRateRange frame_rate_range = { preferred_fps, preferred_fps, preferred_fps };
+    _sapp.macos.wgpu.display_link.preferredFrameRateRange = frame_rate_range;
+    [_sapp.macos.wgpu.display_link addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
+    _sapp_wgpu_init();
+}
+
+_SOKOL_PRIVATE void _sapp_macos_wgpu_discard_state(void) {
+    if (nil != _sapp.macos.wgpu.display_link) {
+        [_sapp.macos.wgpu.display_link invalidate];
+        _SAPP_OBJC_RELEASE(_sapp.macos.wgpu.display_link);
+    }
+    _SAPP_OBJC_RELEASE(_sapp.macos.wgpu.mtl_layer);
+    _sapp_wgpu_discard();
+}
+
+_SOKOL_PRIVATE bool _sapp_macos_wgpu_update_framebuffer_dimensions(NSRect view_bounds) {
+    _sapp.framebuffer_width = _sapp_roundf_gzero(view_bounds.size.width * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(view_bounds.size.height * _sapp.dpi_scale);
+    const CGSize cur_fb_size = _sapp.macos.wgpu.mtl_layer.drawableSize;
+    int cur_fb_width = _sapp_roundf_gzero(cur_fb_size.width);
+    int cur_fb_height = _sapp_roundf_gzero(cur_fb_size.height);
+    bool dim_changed = (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
+    if (dim_changed) {
+        const CGSize drawable_size = { (CGFloat) _sapp.framebuffer_width, (CGFloat) _sapp.framebuffer_height };
+        _sapp.macos.wgpu.mtl_layer.drawableSize = drawable_size;
+        _sapp_wgpu_swapchain_size_changed();
+    }
+    return dim_changed;
+}
+#endif // macos+wgpu
+
+//>>macos+gl
+#if defined(_SAPP_MACOS) && defined(SOKOL_GLCORE)
+_SOKOL_PRIVATE void _sapp_macos_gl_init(NSRect window_rect) {
+    const int sample_count = _sapp.desc.sample_count;
+    const sapp_pixel_format dfmt = _sapp.desc.depth_format;
+    NSOpenGLPixelFormatAttribute attrs[32];
+    int i = 0;
+    attrs[i++] = NSOpenGLPFAAccelerated;
+    attrs[i++] = NSOpenGLPFADoubleBuffer;
+    attrs[i++] = NSOpenGLPFAOpenGLProfile;
+    const int glVersion = _sapp.desc.gl.major_version * 10 + _sapp.desc.gl.minor_version;
+    switch(glVersion) {
+        case 10: attrs[i++] = NSOpenGLProfileVersionLegacy;  break;
+        case 32: attrs[i++] = NSOpenGLProfileVersion3_2Core; break;
+        case 41: attrs[i++] = NSOpenGLProfileVersion4_1Core; break;
+        default:
+            _SAPP_PANIC(MACOS_INVALID_NSOPENGL_PROFILE);
+    }
+    attrs[i++] = NSOpenGLPFAColorSize; attrs[i++] = 24;
+    attrs[i++] = NSOpenGLPFAAlphaSize; attrs[i++] = 8;
+    if (dfmt != SAPP_PIXELFORMAT_NONE) {
+        attrs[i++] = NSOpenGLPFADepthSize; attrs[i++] = 24;
+    }
+    if (dfmt == SAPP_PIXELFORMAT_DEPTH_STENCIL) {
+        attrs[i++] = NSOpenGLPFAStencilSize; attrs[i++] = 8;
+    }
+    if (sample_count > 1) {
+        attrs[i++] = NSOpenGLPFAMultisample;
+        attrs[i++] = NSOpenGLPFASampleBuffers; attrs[i++] = 1;
+        attrs[i++] = NSOpenGLPFASamples; attrs[i++] = (NSOpenGLPixelFormatAttribute)sample_count;
+    } else {
+        attrs[i++] = NSOpenGLPFASampleBuffers; attrs[i++] = 0;
+    }
+    attrs[i++] = 0;
+    NSOpenGLPixelFormat* glpixelformat_obj = [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
+    SOKOL_ASSERT(glpixelformat_obj != nil);
+
+    _sapp.macos.view = [[_sapp_macos_view alloc]
+        initWithFrame:window_rect
+        pixelFormat:glpixelformat_obj];
+    _SAPP_OBJC_RELEASE(glpixelformat_obj);
+    [_sapp.macos.view updateTrackingAreas];
+    if (_sapp.desc.high_dpi) {
+        [_sapp.macos.view setWantsBestResolutionOpenGLSurface:YES];
+    } else {
+        [_sapp.macos.view setWantsBestResolutionOpenGLSurface:NO];
+    }
+
+    _sapp.macos.gl.timer = _SAPP_OBJC_RETAIN([NSTimer timerWithTimeInterval:0.001
+        target:_sapp.macos.view
+        selector:@selector(timerFired:)
+        userInfo:nil
+        repeats:YES]);
+    [[NSRunLoop currentRunLoop] addTimer:_sapp.macos.gl.timer forMode:NSDefaultRunLoopMode];
+}
+
+_SOKOL_PRIVATE void _sapp_macos_gl_discard_state(void) {
+    if (nil != _sapp.macos.gl.timer) {
+        [_sapp.macos.gl.timer invalidate];
+        _SAPP_OBJC_RELEASE(_sapp.macos.gl.timer);
+    }
+}
+
+_SOKOL_PRIVATE bool _sapp_macos_gl_update_framebuffer_dimensions(NSRect view_bounds) {
+    const int cur_fb_width = _sapp_roundf_gzero(view_bounds.size.width * _sapp.dpi_scale);
+    const int cur_fb_height = _sapp_roundf_gzero(view_bounds.size.height * _sapp.dpi_scale);
+    const bool dim_changed = (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
+    _sapp.framebuffer_width = cur_fb_width;
+    _sapp.framebuffer_height = cur_fb_height;
+    return dim_changed;
+}
+#endif // macos+gl
+
+//>>ios+gles3
+#if defined(_SAPP_IOS) && defined(SOKOL_GLES3)
+_SOKOL_PRIVATE void _sapp_ios_gles3_init(UIWindowScene* windowScene) {
+    const CGRect screen_rect = windowScene.screen.bounds;
+    const bool msaa_requested = _sapp.desc.sample_count > 1;
+    const bool srgb_requested = _sapp.desc.srgb;
+    const bool depth_requested = _sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE;
+    const bool stencil_requested = _sapp.desc.depth_format == SAPP_PIXELFORMAT_DEPTH_STENCIL;
+    _sapp.ios.eagl_ctx = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
+    _sapp.ios.view = [[_sapp_ios_view alloc] initWithFrame:screen_rect];
+    if (srgb_requested) {
+        _sapp.ios.view.drawableColorFormat = GLKViewDrawableColorFormatSRGBA8888;
+    } else {
+        _sapp.ios.view.drawableColorFormat = GLKViewDrawableColorFormatRGBA8888;
+    }
+    if (depth_requested) {
+        _sapp.ios.view.drawableDepthFormat = GLKViewDrawableDepthFormat24;
+    } else {
+        _sapp.ios.view.drawableDepthFormat = GLKViewDrawableDepthFormatNone;
+    }
+    if (stencil_requested) {
+        _sapp.ios.view.drawableStencilFormat = GLKViewDrawableStencilFormat8;
+    } else {
+        _sapp.ios.view.drawableStencilFormat = GLKViewDrawableStencilFormatNone;
+    }
+    if (msaa_requested) {
+        _sapp.ios.view.drawableMultisample = GLKViewDrawableMultisample4X;
+    } else {
+        _sapp.ios.view.drawableMultisample = GLKViewDrawableMultisampleNone;
+    }
+    _sapp.ios.view.context = _sapp.ios.eagl_ctx;
+    _sapp.ios.view.enableSetNeedsDisplay = NO;
+    _sapp.ios.view.userInteractionEnabled = YES;
+    _sapp.ios.view.multipleTouchEnabled = YES;
+    // on GLKView, contentScaleFactor appears to work just fine!
+    if (_sapp.desc.high_dpi) {
+        _sapp.ios.view.contentScaleFactor = _sapp.dpi_scale;
+    } else {
+        _sapp.ios.view.contentScaleFactor = 1.0;
+    }
+    _sapp.ios.view_ctrl = [[GLKViewController alloc] init];
+    _sapp.ios.view_ctrl.view = _sapp.ios.view;
+    const NSInteger max_fps = _sapp.ios.window.windowScene.screen.maximumFramesPerSecond;
+    _sapp.ios.view_ctrl.preferredFramesPerSecond = max_fps / _sapp.desc.swap_interval;
+    _sapp.ios.window.rootViewController = _sapp.ios.view_ctrl;
+}
+
+_SOKOL_PRIVATE void _sapp_ios_gles3_discard_state(void) {
+    _SAPP_OBJC_RELEASE(_sapp.ios.view_ctrl);
+    _SAPP_OBJC_RELEASE(_sapp.ios.eagl_ctx);
+}
+
+_SOKOL_PRIVATE bool _sapp_ios_gles3_update_framebuffer_dimensions(CGRect screen_rect) {
+    _sapp.framebuffer_width = _sapp_roundf_gzero(screen_rect.size.width * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(screen_rect.size.height * _sapp.dpi_scale);
+    int cur_fb_width = _sapp_roundf_gzero(_sapp.ios.view.drawableWidth);
+    int cur_fb_height = _sapp_roundf_gzero(_sapp.ios.view.drawableHeight);
+    return (_sapp.framebuffer_width != cur_fb_width) || (_sapp.framebuffer_height != cur_fb_height);
+}
+#endif // ios+gles3
+
+//>>macos
+#if defined(_SAPP_MACOS)
+_SOKOL_PRIVATE void _sapp_macos_init_keytable(void) {
+    _sapp.keycodes[0x1D] = SAPP_KEYCODE_0;
+    _sapp.keycodes[0x12] = SAPP_KEYCODE_1;
+    _sapp.keycodes[0x13] = SAPP_KEYCODE_2;
+    _sapp.keycodes[0x14] = SAPP_KEYCODE_3;
+    _sapp.keycodes[0x15] = SAPP_KEYCODE_4;
+    _sapp.keycodes[0x17] = SAPP_KEYCODE_5;
+    _sapp.keycodes[0x16] = SAPP_KEYCODE_6;
+    _sapp.keycodes[0x1A] = SAPP_KEYCODE_7;
+    _sapp.keycodes[0x1C] = SAPP_KEYCODE_8;
+    _sapp.keycodes[0x19] = SAPP_KEYCODE_9;
+    _sapp.keycodes[0x00] = SAPP_KEYCODE_A;
+    _sapp.keycodes[0x0B] = SAPP_KEYCODE_B;
+    _sapp.keycodes[0x08] = SAPP_KEYCODE_C;
+    _sapp.keycodes[0x02] = SAPP_KEYCODE_D;
+    _sapp.keycodes[0x0E] = SAPP_KEYCODE_E;
+    _sapp.keycodes[0x03] = SAPP_KEYCODE_F;
+    _sapp.keycodes[0x05] = SAPP_KEYCODE_G;
+    _sapp.keycodes[0x04] = SAPP_KEYCODE_H;
+    _sapp.keycodes[0x22] = SAPP_KEYCODE_I;
+    _sapp.keycodes[0x26] = SAPP_KEYCODE_J;
+    _sapp.keycodes[0x28] = SAPP_KEYCODE_K;
+    _sapp.keycodes[0x25] = SAPP_KEYCODE_L;
+    _sapp.keycodes[0x2E] = SAPP_KEYCODE_M;
+    _sapp.keycodes[0x2D] = SAPP_KEYCODE_N;
+    _sapp.keycodes[0x1F] = SAPP_KEYCODE_O;
+    _sapp.keycodes[0x23] = SAPP_KEYCODE_P;
+    _sapp.keycodes[0x0C] = SAPP_KEYCODE_Q;
+    _sapp.keycodes[0x0F] = SAPP_KEYCODE_R;
+    _sapp.keycodes[0x01] = SAPP_KEYCODE_S;
+    _sapp.keycodes[0x11] = SAPP_KEYCODE_T;
+    _sapp.keycodes[0x20] = SAPP_KEYCODE_U;
+    _sapp.keycodes[0x09] = SAPP_KEYCODE_V;
+    _sapp.keycodes[0x0D] = SAPP_KEYCODE_W;
+    _sapp.keycodes[0x07] = SAPP_KEYCODE_X;
+    _sapp.keycodes[0x10] = SAPP_KEYCODE_Y;
+    _sapp.keycodes[0x06] = SAPP_KEYCODE_Z;
+    _sapp.keycodes[0x27] = SAPP_KEYCODE_APOSTROPHE;
+    _sapp.keycodes[0x2A] = SAPP_KEYCODE_BACKSLASH;
+    _sapp.keycodes[0x2B] = SAPP_KEYCODE_COMMA;
+    _sapp.keycodes[0x18] = SAPP_KEYCODE_EQUAL;
+    _sapp.keycodes[0x32] = SAPP_KEYCODE_GRAVE_ACCENT;
+    _sapp.keycodes[0x21] = SAPP_KEYCODE_LEFT_BRACKET;
+    _sapp.keycodes[0x1B] = SAPP_KEYCODE_MINUS;
+    _sapp.keycodes[0x2F] = SAPP_KEYCODE_PERIOD;
+    _sapp.keycodes[0x1E] = SAPP_KEYCODE_RIGHT_BRACKET;
+    _sapp.keycodes[0x29] = SAPP_KEYCODE_SEMICOLON;
+    _sapp.keycodes[0x2C] = SAPP_KEYCODE_SLASH;
+    _sapp.keycodes[0x0A] = SAPP_KEYCODE_WORLD_1;
+    _sapp.keycodes[0x33] = SAPP_KEYCODE_BACKSPACE;
+    _sapp.keycodes[0x39] = SAPP_KEYCODE_CAPS_LOCK;
+    _sapp.keycodes[0x75] = SAPP_KEYCODE_DELETE;
+    _sapp.keycodes[0x7D] = SAPP_KEYCODE_DOWN;
+    _sapp.keycodes[0x77] = SAPP_KEYCODE_END;
+    _sapp.keycodes[0x24] = SAPP_KEYCODE_ENTER;
+    _sapp.keycodes[0x35] = SAPP_KEYCODE_ESCAPE;
+    _sapp.keycodes[0x7A] = SAPP_KEYCODE_F1;
+    _sapp.keycodes[0x78] = SAPP_KEYCODE_F2;
+    _sapp.keycodes[0x63] = SAPP_KEYCODE_F3;
+    _sapp.keycodes[0x76] = SAPP_KEYCODE_F4;
+    _sapp.keycodes[0x60] = SAPP_KEYCODE_F5;
+    _sapp.keycodes[0x61] = SAPP_KEYCODE_F6;
+    _sapp.keycodes[0x62] = SAPP_KEYCODE_F7;
+    _sapp.keycodes[0x64] = SAPP_KEYCODE_F8;
+    _sapp.keycodes[0x65] = SAPP_KEYCODE_F9;
+    _sapp.keycodes[0x6D] = SAPP_KEYCODE_F10;
+    _sapp.keycodes[0x67] = SAPP_KEYCODE_F11;
+    _sapp.keycodes[0x6F] = SAPP_KEYCODE_F12;
+    _sapp.keycodes[0x69] = SAPP_KEYCODE_F13;
+    _sapp.keycodes[0x6B] = SAPP_KEYCODE_F14;
+    _sapp.keycodes[0x71] = SAPP_KEYCODE_F15;
+    _sapp.keycodes[0x6A] = SAPP_KEYCODE_F16;
+    _sapp.keycodes[0x40] = SAPP_KEYCODE_F17;
+    _sapp.keycodes[0x4F] = SAPP_KEYCODE_F18;
+    _sapp.keycodes[0x50] = SAPP_KEYCODE_F19;
+    _sapp.keycodes[0x5A] = SAPP_KEYCODE_F20;
+    _sapp.keycodes[0x73] = SAPP_KEYCODE_HOME;
+    _sapp.keycodes[0x72] = SAPP_KEYCODE_INSERT;
+    _sapp.keycodes[0x7B] = SAPP_KEYCODE_LEFT;
+    _sapp.keycodes[0x3A] = SAPP_KEYCODE_LEFT_ALT;
+    _sapp.keycodes[0x3B] = SAPP_KEYCODE_LEFT_CONTROL;
+    _sapp.keycodes[0x38] = SAPP_KEYCODE_LEFT_SHIFT;
+    _sapp.keycodes[0x37] = SAPP_KEYCODE_LEFT_SUPER;
+    _sapp.keycodes[0x6E] = SAPP_KEYCODE_MENU;
+    _sapp.keycodes[0x47] = SAPP_KEYCODE_NUM_LOCK;
+    _sapp.keycodes[0x79] = SAPP_KEYCODE_PAGE_DOWN;
+    _sapp.keycodes[0x74] = SAPP_KEYCODE_PAGE_UP;
+    _sapp.keycodes[0x7C] = SAPP_KEYCODE_RIGHT;
+    _sapp.keycodes[0x3D] = SAPP_KEYCODE_RIGHT_ALT;
+    _sapp.keycodes[0x3E] = SAPP_KEYCODE_RIGHT_CONTROL;
+    _sapp.keycodes[0x3C] = SAPP_KEYCODE_RIGHT_SHIFT;
+    _sapp.keycodes[0x36] = SAPP_KEYCODE_RIGHT_SUPER;
+    _sapp.keycodes[0x31] = SAPP_KEYCODE_SPACE;
+    _sapp.keycodes[0x30] = SAPP_KEYCODE_TAB;
+    _sapp.keycodes[0x7E] = SAPP_KEYCODE_UP;
+    _sapp.keycodes[0x52] = SAPP_KEYCODE_KP_0;
+    _sapp.keycodes[0x53] = SAPP_KEYCODE_KP_1;
+    _sapp.keycodes[0x54] = SAPP_KEYCODE_KP_2;
+    _sapp.keycodes[0x55] = SAPP_KEYCODE_KP_3;
+    _sapp.keycodes[0x56] = SAPP_KEYCODE_KP_4;
+    _sapp.keycodes[0x57] = SAPP_KEYCODE_KP_5;
+    _sapp.keycodes[0x58] = SAPP_KEYCODE_KP_6;
+    _sapp.keycodes[0x59] = SAPP_KEYCODE_KP_7;
+    _sapp.keycodes[0x5B] = SAPP_KEYCODE_KP_8;
+    _sapp.keycodes[0x5C] = SAPP_KEYCODE_KP_9;
+    _sapp.keycodes[0x45] = SAPP_KEYCODE_KP_ADD;
+    _sapp.keycodes[0x41] = SAPP_KEYCODE_KP_DECIMAL;
+    _sapp.keycodes[0x4B] = SAPP_KEYCODE_KP_DIVIDE;
+    _sapp.keycodes[0x4C] = SAPP_KEYCODE_KP_ENTER;
+    _sapp.keycodes[0x51] = SAPP_KEYCODE_KP_EQUAL;
+    _sapp.keycodes[0x43] = SAPP_KEYCODE_KP_MULTIPLY;
+    _sapp.keycodes[0x4E] = SAPP_KEYCODE_KP_SUBTRACT;
+}
+
+_SOKOL_PRIVATE void _sapp_macos_discard_state(void) {
+    // NOTE: unhook delegates before releasing them (not critical, just a defensive measure)
+    NSApp.delegate = nil;
+    _sapp.macos.window.delegate = nil;
+    // NOTE: it's safe to call [release] on a nil object
+    if (_sapp.macos.keyup_monitor != nil) {
+        [NSEvent removeMonitor:_sapp.macos.keyup_monitor];
+        // NOTE: removeMonitor also releases the object
+        _sapp.macos.keyup_monitor = nil;
+    }
+    _SAPP_OBJC_RELEASE(_sapp.macos.tracking_area);
+    _SAPP_OBJC_RELEASE(_sapp.macos.app_dlg);
+    _SAPP_OBJC_RELEASE(_sapp.macos.win_dlg);
+    _SAPP_OBJC_RELEASE(_sapp.macos.view);
+    #if defined(SOKOL_METAL)
+        _sapp_macos_mtl_discard_state();
+    #elif defined(SOKOL_GLCORE)
+        _sapp_macos_gl_discard_state();
+    #elif defined(SOKOL_WGPU)
+        _sapp_macos_wgpu_discard_state();
+    #endif
+    _SAPP_OBJC_RELEASE(_sapp.macos.window);
+}
+
+// undocumented methods for creating cursors (see GLFW 3.4 and imgui_impl_osx.mm)
+@interface NSCursor()
++ (id)_windowResizeNorthWestSouthEastCursor;
++ (id)_windowResizeNorthEastSouthWestCursor;
++ (id)_windowResizeNorthSouthCursor;
++ (id)_windowResizeEastWestCursor;
+@end
+
+_SOKOL_PRIVATE void _sapp_macos_init_cursors(void) {
+    for (size_t i = 0; i < _SAPP_MOUSECURSOR_NUM; i++) {
+        _sapp.macos.standard_cursors[i] = nil;
+        _sapp.macos.custom_cursors[i] = nil;
+    }
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_ARROW] = [NSCursor arrowCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_IBEAM] = [NSCursor IBeamCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_CROSSHAIR] = [NSCursor crosshairCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_POINTING_HAND] = [NSCursor pointingHandCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_EW] = [NSCursor respondsToSelector:@selector(_windowResizeEastWestCursor)] ? [NSCursor _windowResizeEastWestCursor] : [NSCursor resizeLeftRightCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_NS] = [NSCursor respondsToSelector:@selector(_windowResizeNorthSouthCursor)] ? [NSCursor _windowResizeNorthSouthCursor] : [NSCursor resizeUpDownCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_NWSE] = [NSCursor respondsToSelector:@selector(_windowResizeNorthWestSouthEastCursor)] ? [NSCursor _windowResizeNorthWestSouthEastCursor] : [NSCursor closedHandCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_NESW] = [NSCursor respondsToSelector:@selector(_windowResizeNorthEastSouthWestCursor)] ? [NSCursor _windowResizeNorthEastSouthWestCursor] : [NSCursor closedHandCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_RESIZE_ALL] = [NSCursor closedHandCursor];
+    _sapp.macos.standard_cursors[SAPP_MOUSECURSOR_NOT_ALLOWED] = [NSCursor operationNotAllowedCursor];
+}
+
+_SOKOL_PRIVATE void _sapp_macos_run(const sapp_desc* desc) {
+    _sapp_init_state(desc);
+    _sapp_macos_init_keytable();
+    [NSApplication sharedApplication];
+
+    // set the application dock icon as early as possible, otherwise
+    // the dummy icon will be visible for a short time
+    _sapp_set_icon(&_sapp.desc.icon);
+    _sapp.macos.app_dlg = [[_sapp_macos_app_delegate alloc] init];
+    NSApp.delegate = _sapp.macos.app_dlg;
+
+    // workaround for "no key-up sent while Cmd is pressed" taken from GLFW:
+    NSEvent* (^keyup_monitor)(NSEvent*) = ^NSEvent* (NSEvent* event) {
+        if ([event modifierFlags] & NSEventModifierFlagCommand) {
+            [[NSApp keyWindow] sendEvent:event];
+        }
+        return event;
+    };
+    _sapp.macos.keyup_monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyUp handler:keyup_monitor];
+
+    [NSApp run];
+    // NOTE: [NSApp run] never returns, instead cleanup code
+    // must be put into applicationWillTerminate
+}
+
+_SOKOL_PRIVATE uint32_t _sapp_macos_mods(NSEvent* ev) {
+    const NSEventModifierFlags f = (ev == nil) ? NSEvent.modifierFlags : ev.modifierFlags;
+    const NSUInteger b = NSEvent.pressedMouseButtons;
+    uint32_t m = 0;
+    if (f & NSEventModifierFlagShift) {
+        m |= SAPP_MODIFIER_SHIFT;
+    }
+    if (f & NSEventModifierFlagControl) {
+        m |= SAPP_MODIFIER_CTRL;
+    }
+    if (f & NSEventModifierFlagOption) {
+        m |= SAPP_MODIFIER_ALT;
+    }
+    if (f & NSEventModifierFlagCommand) {
+        m |= SAPP_MODIFIER_SUPER;
+    }
+    if (0 != (b & (1<<0))) {
+        m |= SAPP_MODIFIER_LMB;
+    }
+    if (0 != (b & (1<<1))) {
+        m |= SAPP_MODIFIER_RMB;
+    }
+    if (0 != (b & (1<<2))) {
+        m |= SAPP_MODIFIER_MMB;
+    }
+    return m;
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mouse_event(sapp_event_type type, sapp_mousebutton btn, uint32_t mod) {
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(type);
+        _sapp.event.mouse_button = btn;
+        _sapp.event.modifiers = mod;
+        _sapp_call_event(&_sapp.event);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_key_event(sapp_event_type type, sapp_keycode key, uint32_t chr, bool repeat, uint32_t mod) {
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(type);
+        _sapp.event.key_code = key;
+        _sapp.event.char_code = chr;
+        _sapp.event.key_repeat = repeat;
+        _sapp.event.modifiers = mod;
+        _sapp_call_event(&_sapp.event);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_app_event(sapp_event_type type) {
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(type);
+        _sapp_call_event(&_sapp.event);
+    }
+}
+
+// called in applicationDidFinishedLaunching when no window size was provided
+_SOKOL_PRIVATE void _sapp_macos_init_default_dimensions(void) {
+    if (_sapp.desc.high_dpi) {
+        _sapp.dpi_scale = NSScreen.mainScreen.backingScaleFactor;
+    } else {
+        _sapp.dpi_scale = 1.0f;
+    }
+    NSRect screen_rect = NSScreen.mainScreen.frame;
+    // use 4/5 of screen size as default size
+    const float default_widthf = (screen_rect.size.width * 4.0f) / 5.0f;
+    const float default_heightf = (screen_rect.size.height * 4.0f) / 5.0f;
+    if (_sapp.window_width == 0) {
+        _sapp.window_width = _sapp_roundf_gzero(default_widthf);
+    }
+    if (_sapp.window_height == 0) {
+        _sapp.window_height = _sapp_roundf_gzero(default_heightf);
+    }
+    _sapp.framebuffer_width = _sapp_roundf_gzero(default_widthf * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(default_heightf * _sapp.dpi_scale);
+}
+
+/* NOTE: unlike the iOS version of this function, the macOS version
+    can dynamically update the DPI scaling factor when a window is moved
+    between HighDPI / LowDPI screens.
+*/
+_SOKOL_PRIVATE void _sapp_macos_update_dimensions(void) {
+    if (_sapp.desc.high_dpi) {
+        _sapp.dpi_scale = [_sapp.macos.window screen].backingScaleFactor;
+    } else {
+        _sapp.dpi_scale = 1.0f;
+    }
+    // NOTE: needed because we set layerContentsPlacement to a non-scaling value in windowWillStartLiveResize.
+    _sapp.macos.view.layer.contentsScale = _sapp.dpi_scale;
+    const NSRect bounds = [_sapp.macos.view bounds];
+    _sapp.window_width = _sapp_roundf_gzero(bounds.size.width);
+    _sapp.window_height = _sapp_roundf_gzero(bounds.size.height);
+    #if defined(SOKOL_METAL)
+        bool dim_changed = _sapp_macos_mtl_update_framebuffer_dimensions(bounds);
+    #elif defined(SOKOL_GLCORE)
+        bool dim_changed = _sapp_macos_gl_update_framebuffer_dimensions(bounds);
+    #elif defined(SOKOL_WGPU)
+        bool dim_changed = _sapp_macos_wgpu_update_framebuffer_dimensions(bounds);
+    #endif
+    if (dim_changed && !_sapp.first_frame) {
+        _sapp_macos_app_event(SAPP_EVENTTYPE_RESIZED);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_toggle_fullscreen(void) {
+    /* NOTE: the _sapp.fullscreen flag is also notified by the
+       windowDidEnterFullscreen / windowDidExitFullscreen
+       event handlers
+    */
+    _sapp.fullscreen = !_sapp.fullscreen;
+    [_sapp.macos.window toggleFullScreen:nil];
+}
+
+_SOKOL_PRIVATE void _sapp_macos_set_clipboard_string(const char* str) {
+    @autoreleasepool {
+        NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
+        [pasteboard declareTypes:@[NSPasteboardTypeString] owner:nil];
+        [pasteboard setString:@(str) forType:NSPasteboardTypeString];
+    }
+}
+
+_SOKOL_PRIVATE const char* _sapp_macos_get_clipboard_string(void) {
+    SOKOL_ASSERT(_sapp.clipboard.buffer);
+    @autoreleasepool {
+        _sapp.clipboard.buffer[0] = 0;
+        NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
+        if (![[pasteboard types] containsObject:NSPasteboardTypeString]) {
+            return _sapp.clipboard.buffer;
+        }
+        NSString* str = [pasteboard stringForType:NSPasteboardTypeString];
+        if (!str) {
+            return _sapp.clipboard.buffer;
+        }
+        _sapp_strcpy([str UTF8String], _sapp.clipboard.buffer, (size_t)_sapp.clipboard.buf_size);
+    }
+    return _sapp.clipboard.buffer;
+}
+
+_SOKOL_PRIVATE void _sapp_macos_update_window_title(void) {
+    [_sapp.macos.window setTitle: [NSString stringWithUTF8String:_sapp.window_title]];
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mouse_update_from_nspoint(NSPoint mouse_pos, bool clear_dxdy) {
+    if (!_sapp.mouse.locked) {
+        float new_x = mouse_pos.x * _sapp.dpi_scale;
+        float new_y = _sapp.framebuffer_height - (mouse_pos.y * _sapp.dpi_scale) - 1;
+        if (clear_dxdy) {
+            _sapp.mouse.dx = 0.0f;
+            _sapp.mouse.dy = 0.0f;
+        } else if (_sapp.mouse.pos_valid) {
+            // don't update dx/dy in the very first update
+            _sapp.mouse.dx = new_x - _sapp.mouse.x;
+            _sapp.mouse.dy = new_y - _sapp.mouse.y;
+        }
+        _sapp.mouse.x = new_x;
+        _sapp.mouse.y = new_y;
+        _sapp.mouse.pos_valid = true;
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_mouse_update_from_nsevent(NSEvent* event, bool clear_dxdy) {
+    _sapp_macos_mouse_update_from_nspoint(event.locationInWindow, clear_dxdy);
+}
+
+_SOKOL_PRIVATE void _sapp_macos_show_mouse(bool visible) {
+    /* NOTE: this function is only called when the mouse visibility actually changes */
+    if (visible) {
+        CGDisplayShowCursor(kCGDirectMainDisplay);
+    } else {
+        CGDisplayHideCursor(kCGDirectMainDisplay);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_lock_mouse(bool lock) {
+    if (lock == _sapp.mouse.locked) {
+        return;
+    }
+    _sapp.mouse.dx = 0.0f;
+    _sapp.mouse.dy = 0.0f;
+    _sapp.mouse.locked = lock;
+    /*
+        NOTE that this code doesn't warp the mouse cursor to the window
+        center as everybody else does it. This lead to a spike in the
+        *second* mouse-moved event after the warp happened. The
+        mouse centering doesn't seem to be required (mouse-moved events
+        are reported correctly even when the cursor is at an edge of the screen).
+
+        NOTE also that the hide/show of the mouse cursor should properly
+        stack with calls to sapp_show_mouse()
+    */
+    if (_sapp.mouse.locked) {
+        CGAssociateMouseAndMouseCursorPosition(NO);
+        [NSCursor hide];
+    } else {
+        [NSCursor unhide];
+        CGAssociateMouseAndMouseCursorPosition(YES);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_macos_update_cursor(sapp_mouse_cursor cursor, bool shown) {
+    // show/hide cursor only if visibility status has changed (required because show/hide stacks)
+    if (shown != _sapp.mouse.shown) {
+        if (shown) {
+            [NSCursor unhide];
+        } else {
+            [NSCursor hide];
+        }
+    }
+
+    // update cursor
+    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
+    NSCursor* ns_cursor = 0;
+    if (_sapp.custom_cursor_bound[cursor]) {
+        SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor]);
+        ns_cursor = _sapp.macos.custom_cursors[cursor];
+    } else if (_sapp.macos.standard_cursors[cursor]) {
+        ns_cursor = _sapp.macos.standard_cursors[cursor];
+    } else {
+        ns_cursor = [NSCursor arrowCursor];
+    }
+    [ns_cursor set];
+}
+
+_SOKOL_PRIVATE bool _sapp_macos_make_custom_mouse_cursor(sapp_mouse_cursor cursor, const sapp_image_desc* desc) {
+    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
+    SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor] == nil);
+
+    // NOTE: see glfw for reference https://github.com/glfw/glfw/blob/ac10768495837eb98da27d01fe706073d6d251c2/src/cocoa_window.m#L1712
+    NSBitmapImageRep* rep = [[NSBitmapImageRep alloc]
+        initWithBitmapDataPlanes:NULL
+        pixelsWide:desc->width
+        pixelsHigh:desc->height
+        bitsPerSample:8
+        samplesPerPixel:4
+        hasAlpha:YES
+        isPlanar:NO
+        colorSpaceName:NSCalibratedRGBColorSpace
+        bitmapFormat:NSBitmapFormatAlphaNonpremultiplied
+        bytesPerRow:desc->width * 4
+        bitsPerPixel:32];
+    if (rep != nil) {
+        memcpy([rep bitmapData], desc->pixels.ptr, (size_t) (desc->width * desc->height * 4));
+
+        NSImage* native = [[NSImage alloc] initWithSize:NSMakeSize(desc->width, desc->height)];
+        SOKOL_ASSERT(native);
+        [native addRepresentation:rep];
+
+        _sapp.macos.custom_cursors[cursor] = [[NSCursor alloc]
+            initWithImage:native
+            hotSpot:NSMakePoint(desc->cursor_hotspot_x, desc->cursor_hotspot_y)];
+        SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor] != nil);
+
+        _SAPP_OBJC_RELEASE(native);
+        _SAPP_OBJC_RELEASE(rep);
+        return true;
+    }
+    return false;
+}
+
+_SOKOL_PRIVATE void _sapp_macos_destroy_custom_mouse_cursor(sapp_mouse_cursor cursor) {
+    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
+    SOKOL_ASSERT(_sapp.macos.custom_cursors[cursor] != nil);
+    _SAPP_OBJC_RELEASE(_sapp.macos.custom_cursors[cursor]);
+}
+
+_SOKOL_PRIVATE void _sapp_macos_set_icon(const sapp_icon_desc* icon_desc, int num_images) {
+    NSDockTile* dock_tile = NSApp.dockTile;
+    const int wanted_width = (int) dock_tile.size.width;
+    const int wanted_height = (int) dock_tile.size.height;
+    const int img_index = _sapp_image_bestmatch(icon_desc->images, num_images, wanted_width, wanted_height);
+    const sapp_image_desc* img_desc = &icon_desc->images[img_index];
+
+    CGColorSpaceRef cg_color_space = CGColorSpaceCreateDeviceRGB();
+    CFDataRef cf_data = CFDataCreate(kCFAllocatorDefault, (const UInt8*)img_desc->pixels.ptr, (CFIndex)img_desc->pixels.size);
+    CGDataProviderRef cg_data_provider = CGDataProviderCreateWithCFData(cf_data);
+    CGImageRef cg_img = CGImageCreate(
+        (size_t)img_desc->width,    // width
+        (size_t)img_desc->height,   // height
+        8,                          // bitsPerComponent
+        32,                         // bitsPerPixel
+        (size_t)img_desc->width * 4,// bytesPerRow
+        cg_color_space,             // space
+        kCGImageAlphaLast | kCGImageByteOrderDefault,  // bitmapInfo
+        cg_data_provider,           // provider
+        NULL,                       // decode
+        false,                      // shouldInterpolate
+        kCGRenderingIntentDefault);
+    CFRelease(cf_data);
+    CGDataProviderRelease(cg_data_provider);
+    CGColorSpaceRelease(cg_color_space);
+
+    NSImage* ns_image = [[NSImage alloc] initWithCGImage:cg_img size:dock_tile.size];
+    dock_tile.contentView = [NSImageView imageViewWithImage:ns_image];
+    [dock_tile display];
+    _SAPP_OBJC_RELEASE(ns_image);
+    CGImageRelease(cg_img);
+}
+
+// return unicode codepoint of a key event with shift applied
+// alt modifier or non-printable returns 0
+_SOKOL_PRIVATE uint32_t _sapp_macos_key_char(NSEvent* ev) {
+    const NSEventModifierFlags flags = ev.modifierFlags;
+    if (flags & NSEventModifierFlagOption) {
+        return 0;
+    }
+    NSString* chars = [ev charactersByApplyingModifiers:(flags & (NSEventModifierFlagShift | NSEventModifierFlagCapsLock))];
+    uint32_t chr = 0;
+    if (chars.length == 1) {
+        chr = [chars characterAtIndex:0];
+    } else if ((chars.length == 2) &&
+        CFStringIsSurrogateHighCharacter([chars characterAtIndex:0]) &&
+        CFStringIsSurrogateLowCharacter([chars characterAtIndex:1]))
+    {
+        chr = CFStringGetLongCharacterForSurrogatePair([chars characterAtIndex:0], [chars characterAtIndex:1]);
+    }
+    // filter ctrl chars, DEL, lone surrogates and function key codes (arrows, F-keys, ...)
+    if ((chr < 0x20) || (chr == 0x7F) || ((chr >= 0xD800) && (chr <= 0xDFFF)) || ((chr >= 0xF700) && (chr <= 0xF8FF))) {
+        chr = 0;
+    }
+    return chr;
+}
+
+_SOKOL_PRIVATE void _sapp_macos_frame(void) {
+    _sapp_timing_update(&_sapp.timing, 0.0);
+    #if defined(SOKOL_METAL)
+    _sapp_macos_mtl_timing_update();
+    #endif
+    #if defined(_SAPP_ANY_GL)
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
+    #endif
+    @autoreleasepool {
+        #if defined(SOKOL_WGPU)
+        _sapp_wgpu_frame();
+        #else
+        _sapp_frame();
+        #endif
+    }
+    #if defined(_SAPP_ANY_GL)
+    [[_sapp.macos.view openGLContext] flushBuffer];
+    #endif
+    if (_sapp.quit_requested || _sapp.quit_ordered) {
+        [_sapp.macos.window performClose:nil];
+    }
+}
+
+@implementation _sapp_macos_app_delegate
+- (void)applicationDidFinishLaunching:(NSNotification*)aNotification {
+    _SOKOL_UNUSED(aNotification);
+    // NOTE: keep activationPolicy in front of window creation (see https://github.com/floooh/sokol/issues/1500)
+    NSApp.activationPolicy = NSApplicationActivationPolicyRegular;
+    _sapp_macos_init_cursors();
+    if ((_sapp.window_width == 0) || (_sapp.window_height == 0)) {
+        _sapp_macos_init_default_dimensions();
+    }
+    const NSUInteger style =
+        NSWindowStyleMaskTitled |
+        NSWindowStyleMaskClosable |
+        NSWindowStyleMaskMiniaturizable |
+        NSWindowStyleMaskResizable;
+    NSRect window_rect = NSMakeRect(0, 0, _sapp.window_width, _sapp.window_height);
+    _sapp.macos.window = [[_sapp_macos_window alloc]
+        initWithContentRect:window_rect
+        styleMask:style
+        backing:NSBackingStoreBuffered
+        defer:NO];
+    _sapp.macos.window.releasedWhenClosed = NO; // this is necessary for proper cleanup in applicationWillTerminate
+    _sapp.macos.window.title = [NSString stringWithUTF8String:_sapp.window_title];
+    _sapp.macos.window.acceptsMouseMovedEvents = YES;
+    _sapp.macos.window.restorable = YES;
+    if (_sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE) {
+        _sapp.macos.window.opaque = NO;
+        _sapp.macos.window.backgroundColor = [NSColor clearColor];
+        _sapp.macos.window.hasShadow = NO;
+    }
+    _sapp.macos.win_dlg = [[_sapp_macos_window_delegate alloc] init];
+    _sapp.macos.window.delegate = _sapp.macos.win_dlg;
+    #if defined(SOKOL_METAL)
+        _sapp_macos_mtl_init();
+    #elif defined(SOKOL_GLCORE)
+        _sapp_macos_gl_init(window_rect);
+    #elif defined(SOKOL_WGPU)
+        _sapp_macos_wgpu_init();
+    #endif
+    _sapp.macos.window.contentView = _sapp.macos.view;
+    [_sapp.macos.window makeFirstResponder:_sapp.macos.view];
+    [_sapp.macos.window center];
+    _sapp.valid = true;
+    if (_sapp.fullscreen) {
+        /* ^^^ on GL, this already toggles a rendered frame, so set the valid flag before */
+        [_sapp.macos.window toggleFullScreen:self];
+    }
+    [NSApp activateIgnoringOtherApps:YES];
+    [_sapp.macos.window makeKeyAndOrderFront:nil];
+    _sapp_macos_update_dimensions();
+
+    // workaround for window not being focused during a long init callback
+    // for details see: https://github.com/floooh/sokol/pull/982
+    // also see: https://gitlab.gnome.org/GNOME/gtk/-/issues/2342
+    NSEvent *focusevent = [NSEvent otherEventWithType:NSEventTypeAppKitDefined
+        location:NSZeroPoint
+        modifierFlags:0x40
+        timestamp:0
+        windowNumber:0
+        context:nil
+        subtype:NSEventSubtypeApplicationActivated
+        data1:0
+        data2:0];
+    [NSApp postEvent:focusevent atStart:YES];
+}
+
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)sender {
+    _SOKOL_UNUSED(sender);
+    return YES;
+}
+
+- (void)applicationWillTerminate:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    _sapp_cleanup();
+    _sapp_macos_discard_state();
+    _sapp_discard_state();
+}
+@end
+
+@implementation _sapp_macos_window_delegate
+- (BOOL)windowShouldClose:(id)sender {
+    _SOKOL_UNUSED(sender);
+    // only give user-code a chance to intervene when sapp_quit() wasn't already called
+    if (!_sapp.quit_ordered) {
+        // if window should be closed and event handling is enabled, give user code
+        //  a chance to intervene via sapp_cancel_quit()
+        _sapp.quit_requested = true;
+        _sapp_macos_app_event(SAPP_EVENTTYPE_QUIT_REQUESTED);
+        /* user code hasn't intervened, quit the app */
+        if (_sapp.quit_requested) {
+            _sapp.quit_ordered = true;
+        }
+    }
+    if (_sapp.quit_ordered) {
+        return YES;
+    } else {
+        return NO;
+    }
+}
+
+- (void)windowWillStartLiveResize:(NSNotification *)notification {
+    #if defined(SOKOL_METAL) || defined(SOKOL_WGPU)
+        // Work around the MTKView/CAMetalLayer resizing glitch by "anchoring" the layer to the window corner opposite
+        // to the currently manipulated corner (or edge). This prevents the content stretching back and
+        // forth during resizing. This is a workaround for this issue: https://github.com/floooh/sokol/issues/700
+        // Can be removed if/when migrating to CAMetalLayer: https://github.com/floooh/sokol/issues/727
+        bool resizing_from_left = _sapp.mouse.x < _sapp.window_width/2;
+        bool resizing_from_top = _sapp.mouse.y < _sapp.window_height/2;
+        NSViewLayerContentsPlacement placement;
+        if (resizing_from_left) {
+            placement = resizing_from_top ? NSViewLayerContentsPlacementBottomRight : NSViewLayerContentsPlacementTopRight;
+        } else {
+            placement = resizing_from_top ? NSViewLayerContentsPlacementBottomLeft : NSViewLayerContentsPlacementTopLeft;
+        }
+        _sapp.macos.view.layerContentsPlacement = placement;
+    #endif
+}
+
+- (void)windowDidResize:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    _sapp_macos_update_dimensions();
+}
+
+- (void)windowDidChangeScreen:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    _sapp_macos_update_dimensions();
+}
+
+- (void)windowDidMiniaturize:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    #if defined(SOKOL_METAL)
+    _sapp_macos_mtl_transition_to_occluded();
+    #endif
+    _sapp_macos_app_event(SAPP_EVENTTYPE_ICONIFIED);
+}
+
+- (void)windowDidDeminiaturize:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    #if defined(SOKOL_METAL)
+    _sapp_macos_mtl_transition_to_visible();
+    #endif
+    _sapp_macos_app_event(SAPP_EVENTTYPE_RESTORED);
+}
+
+- (void)windowDidChangeOcclusionState:(NSNotification*)notification {
+    #if defined(SOKOL_METAL)
+    if (_sapp.macos.window.occlusionState & NSWindowOcclusionStateVisible) {
+        _sapp_macos_mtl_transition_to_visible();
+    } else {
+        _sapp_macos_mtl_transition_to_occluded();
+    }
+    #endif
+}
+
+- (void)windowDidBecomeKey:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    _sapp_macos_app_event(SAPP_EVENTTYPE_FOCUSED);
+}
+
+- (void)windowDidResignKey:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    _sapp_macos_app_event(SAPP_EVENTTYPE_UNFOCUSED);
+}
+
+- (void)windowDidEnterFullScreen:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    _sapp.fullscreen = true;
+}
+
+- (void)windowDidExitFullScreen:(NSNotification*)notification {
+    _SOKOL_UNUSED(notification);
+    _sapp.fullscreen = false;
+}
+@end
+
+@implementation _sapp_macos_window
+- (instancetype)initWithContentRect:(NSRect)contentRect
+                          styleMask:(NSWindowStyleMask)style
+                            backing:(NSBackingStoreType)backingStoreType
+                              defer:(BOOL)flag {
+    if (self = [super initWithContentRect:contentRect styleMask:style backing:backingStoreType defer:flag]) {
+        #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 101300
+            [self registerForDraggedTypes:[NSArray arrayWithObject:NSPasteboardTypeFileURL]];
+        #endif
+    }
+    return self;
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+    return NSDragOperationCopy;
+}
+
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
+    return NSDragOperationCopy;
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+    #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 101300
+    NSPasteboard *pboard = [sender draggingPasteboard];
+    if ([pboard.types containsObject:NSPasteboardTypeFileURL]) {
+        _sapp_clear_drop_buffer();
+        _sapp.drop.num_files = ((int)pboard.pasteboardItems.count > _sapp.drop.max_files) ? _sapp.drop.max_files : (int)pboard.pasteboardItems.count;
+        bool drop_failed = false;
+        for (int i = 0; i < _sapp.drop.num_files; i++) {
+            NSURL *fileUrl = [NSURL fileURLWithPath:[pboard.pasteboardItems[(NSUInteger)i] stringForType:NSPasteboardTypeFileURL]];
+            if (!_sapp_strcpy(fileUrl.standardizedURL.path.UTF8String, _sapp_dropped_file_path_ptr(i), (size_t)_sapp.drop.max_path_length)) {
+                _SAPP_ERROR(DROPPED_FILE_PATH_TOO_LONG);
+                drop_failed = true;
+                break;
+            }
+        }
+        if (!drop_failed) {
+            if (_sapp_events_enabled()) {
+                _sapp_macos_mouse_update_from_nspoint(sender.draggingLocation, true);
+                _sapp_init_event(SAPP_EVENTTYPE_FILES_DROPPED);
+                _sapp.event.modifiers = _sapp_macos_mods(nil);
+                _sapp_call_event(&_sapp.event);
+            }
+        } else {
+            _sapp_clear_drop_buffer();
+            _sapp.drop.num_files = 0;
+        }
+        return YES;
+    }
+    #endif
+    return NO;
+}
+@end
+
+@implementation _sapp_macos_view
+#if defined(SOKOL_GLCORE)
+- (void)timerFired:(id)sender {
+    _SOKOL_UNUSED(sender);
+    [self setNeedsDisplay:YES];
+}
+- (void)prepareOpenGL {
+    [super prepareOpenGL];
+    // NOTE: NSOpenGLContext swap interval is broken/ignored since macOS 13
+    GLint swap_interval = _sapp.desc.swap_interval;
+    if (_sapp.desc.disable_vsync) {
+        swap_interval = 0;
+    }
+    NSOpenGLContext* ctx = [_sapp.macos.view openGLContext];
+    [ctx setValues:&swap_interval forParameter:NSOpenGLContextParameterSwapInterval];
+    if (_sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE) {
+        GLint opacity = 0;
+        [ctx setValues:&opacity forParameter:NSOpenGLContextParameterSurfaceOpacity];
+    }
+    [ctx makeCurrentContext];
+}
+- (void)drawRect:(NSRect)rect {
+    _SOKOL_UNUSED(rect);
+    _sapp_macos_frame();
+}
+#elif defined(SOKOL_METAL)
+- (void)displayLinkFired:(id)sender {
+    _SOKOL_UNUSED(sender);
+    if (!_sapp_macos_mtl_is_obscured()) {
+        _sapp_macos_frame();
+    }
+}
+- (void)obscuredTimerFired:(NSTimer*)timer {
+    _SOKOL_UNUSED(timer);
+    if (_sapp_macos_mtl_is_obscured()) {
+        _sapp_macos_frame();
+    }
+}
+#elif defined(SOKOL_WGPU)
+- (void)displayLinkFired:(id)sender {
+    _SOKOL_UNUSED(sender);
+    _sapp_macos_frame();
+}
+#endif
+
+- (BOOL)isOpaque {
+    return _sapp.desc.composite_mode == SAPP_COMPOSITEMODE_OPAQUE;
+}
+- (BOOL)canBecomeKeyView {
+    return YES;
+}
+- (BOOL)acceptsFirstResponder {
+    return YES;
+}
+// clicking an inactive window also sends a mouse button event
+// (same behaviour as on Windows and Linux)
+- (BOOL)acceptsFirstMouse:(NSEvent*)event {
+    _SOKOL_UNUSED(event);
+    return YES;
+}
+- (void)updateTrackingAreas {
+    if (_sapp.macos.tracking_area != nil) {
+        [self removeTrackingArea:_sapp.macos.tracking_area];
+        _SAPP_OBJC_RELEASE(_sapp.macos.tracking_area);
+    }
+    const NSTrackingAreaOptions options = NSTrackingMouseEnteredAndExited |
+                                          NSTrackingActiveInKeyWindow |
+                                          NSTrackingEnabledDuringMouseDrag |
+                                          NSTrackingCursorUpdate |
+                                          NSTrackingInVisibleRect |
+                                          NSTrackingAssumeInside;
+    _sapp.macos.tracking_area = [[NSTrackingArea alloc] initWithRect:[self bounds] options:options owner:self userInfo:nil];
+    [self addTrackingArea:_sapp.macos.tracking_area];
+    [super updateTrackingAreas];
+}
+
+// helper function to make GL context active
+static void _sapp_gl_make_current(void) {
+    #if defined(SOKOL_GLCORE)
+    [[_sapp.macos.view openGLContext] makeCurrentContext];
+    #endif
+}
+
+- (void)mouseEntered:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, true);
+    /* don't send mouse enter/leave while dragging (so that it behaves the same as
+       on Windows while SetCapture is active
+    */
+    if (0 == _sapp.macos.mouse_buttons) {
+        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_ENTER, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
+    }
+}
+- (void)mouseExited:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, true);
+    if (0 == _sapp.macos.mouse_buttons) {
+        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_LEAVE, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
+    }
+}
+- (void)mouseDown:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_DOWN, SAPP_MOUSEBUTTON_LEFT, _sapp_macos_mods(event));
+    _sapp.macos.mouse_buttons |= (1<<SAPP_MOUSEBUTTON_LEFT);
+}
+- (void)mouseUp:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_UP, SAPP_MOUSEBUTTON_LEFT, _sapp_macos_mods(event));
+    _sapp.macos.mouse_buttons &= ~(1<<SAPP_MOUSEBUTTON_LEFT);
+}
+- (void)rightMouseDown:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_DOWN, SAPP_MOUSEBUTTON_RIGHT, _sapp_macos_mods(event));
+    _sapp.macos.mouse_buttons |= (1<<SAPP_MOUSEBUTTON_RIGHT);
+}
+- (void)rightMouseUp:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_UP, SAPP_MOUSEBUTTON_RIGHT, _sapp_macos_mods(event));
+    _sapp.macos.mouse_buttons &= ~(1<<SAPP_MOUSEBUTTON_RIGHT);
+}
+- (void)otherMouseDown:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    if (2 == event.buttonNumber) {
+        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_DOWN, SAPP_MOUSEBUTTON_MIDDLE, _sapp_macos_mods(event));
+        _sapp.macos.mouse_buttons |= (1<<SAPP_MOUSEBUTTON_MIDDLE);
+    }
+}
+- (void)otherMouseUp:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    if (2 == event.buttonNumber) {
+        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_UP, SAPP_MOUSEBUTTON_MIDDLE, _sapp_macos_mods(event));
+        _sapp.macos.mouse_buttons &= ~(1<<SAPP_MOUSEBUTTON_MIDDLE);
+    }
+}
+- (void)otherMouseDragged:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    if (2 == event.buttonNumber) {
+        if (_sapp.mouse.locked) {
+            _sapp.mouse.dx = [event deltaX];
+            _sapp.mouse.dy = [event deltaY];
+        }
+        _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
+    }
+}
+- (void)mouseMoved:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    if (_sapp.mouse.locked) {
+        _sapp.mouse.dx = [event deltaX];
+        _sapp.mouse.dy = [event deltaY];
+    }
+    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID , _sapp_macos_mods(event));
+}
+- (void)mouseDragged:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    if (_sapp.mouse.locked) {
+        _sapp.mouse.dx = [event deltaX];
+        _sapp.mouse.dy = [event deltaY];
+    }
+    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID , _sapp_macos_mods(event));
+}
+- (void)rightMouseDragged:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, false);
+    if (_sapp.mouse.locked) {
+        _sapp.mouse.dx = [event deltaX];
+        _sapp.mouse.dy = [event deltaY];
+    }
+    _sapp_macos_mouse_event(SAPP_EVENTTYPE_MOUSE_MOVE, SAPP_MOUSEBUTTON_INVALID, _sapp_macos_mods(event));
+}
+- (void)scrollWheel:(NSEvent*)event {
+    _sapp_gl_make_current();
+    _sapp_macos_mouse_update_from_nsevent(event, true);
+    if (_sapp_events_enabled()) {
+        float dx = (float) event.scrollingDeltaX;
+        float dy = (float) event.scrollingDeltaY;
+        if (event.hasPreciseScrollingDeltas) {
+            dx *= 0.1;
+            dy *= 0.1;
+        }
+        if ((_sapp_absf(dx) > 0.0f) || (_sapp_absf(dy) > 0.0f)) {
+            _sapp_init_event(SAPP_EVENTTYPE_MOUSE_SCROLL);
+            _sapp.event.modifiers = _sapp_macos_mods(event);
+            _sapp.event.scroll_x = dx;
+            _sapp.event.scroll_y = dy;
+            _sapp_call_event(&_sapp.event);
+        }
+    }
+}
+- (void)keyDown:(NSEvent*)event {
+    if (_sapp_events_enabled()) {
+        _sapp_gl_make_current();
+        const uint32_t mods = _sapp_macos_mods(event);
+        const sapp_keycode key_code = _sapp_translate_key(event.keyCode);
+        _sapp_macos_key_event(SAPP_EVENTTYPE_KEY_DOWN, key_code, _sapp_macos_key_char(event), event.isARepeat, mods);
+        const NSString* chars = event.characters;
+        const NSUInteger len = chars.length;
+        if (len > 0) {
+            _sapp_init_event(SAPP_EVENTTYPE_CHAR);
+            _sapp.event.modifiers = mods;
+            for (NSUInteger i = 0; i < len; i++) {
+                const unichar codepoint = [chars characterAtIndex:i];
+                if ((codepoint & 0xFF00) == 0xF700) {
+                    continue;
+                }
+                _sapp.event.char_code = codepoint;
+                _sapp.event.key_repeat = event.isARepeat;
+                _sapp_call_event(&_sapp.event);
+            }
+        }
+        /* if this is a Cmd+V (paste), also send a CLIPBOARD_PASTE event */
+        if (_sapp.clipboard.enabled && (mods == SAPP_MODIFIER_SUPER) && (key_code == SAPP_KEYCODE_V)) {
+            _sapp_init_event(SAPP_EVENTTYPE_CLIPBOARD_PASTED);
+            _sapp_call_event(&_sapp.event);
+        }
+    }
+}
+- (BOOL)performKeyEquivalent:(NSEvent*)event {
+    // fixes Ctrl-Tab keydown not triggering a keyDown event
+    //
+    // NOTE: it seems that Ctrl-F1 cannot be intercepted the same way, but since
+    // this enabled critical accessibility features that's probably a good thing.
+    switch (_sapp_translate_key(event.keyCode)) {
+        case SAPP_KEYCODE_TAB:
+            [_sapp.macos.view keyDown:event];
+            return YES;
+        default:
+            return NO;
+    }
+}
+- (void)keyUp:(NSEvent*)event {
+    if (_sapp_events_enabled()) {
+        _sapp_gl_make_current();
+        _sapp_macos_key_event(SAPP_EVENTTYPE_KEY_UP,
+            _sapp_translate_key(event.keyCode),
+            _sapp_macos_key_char(event),
+            event.isARepeat,
+            _sapp_macos_mods(event));
+    }
+}
+- (void)flagsChanged:(NSEvent*)event {
+    const uint32_t old_f = _sapp.macos.flags_changed_store;
+    const uint32_t new_f = (uint32_t)event.modifierFlags;
+    _sapp.macos.flags_changed_store = new_f;
+    sapp_keycode key_code = SAPP_KEYCODE_INVALID;
+    bool down = false;
+    if ((new_f ^ old_f) & NSEventModifierFlagShift) {
+        key_code = SAPP_KEYCODE_LEFT_SHIFT;
+        down = 0 != (new_f & NSEventModifierFlagShift);
+    }
+    if ((new_f ^ old_f) & NSEventModifierFlagControl) {
+        key_code = SAPP_KEYCODE_LEFT_CONTROL;
+        down = 0 != (new_f & NSEventModifierFlagControl);
+    }
+    if ((new_f ^ old_f) & NSEventModifierFlagOption) {
+        key_code = SAPP_KEYCODE_LEFT_ALT;
+        down = 0 != (new_f & NSEventModifierFlagOption);
+    }
+    if ((new_f ^ old_f) & NSEventModifierFlagCommand) {
+        key_code = SAPP_KEYCODE_LEFT_SUPER;
+        down = 0 != (new_f & NSEventModifierFlagCommand);
+    }
+    if (key_code != SAPP_KEYCODE_INVALID) {
+        _sapp_gl_make_current();
+        _sapp_macos_key_event(down ? SAPP_EVENTTYPE_KEY_DOWN : SAPP_EVENTTYPE_KEY_UP,
+            key_code,
+            0,      // char_code
+            false,  // repeat
+            _sapp_macos_mods(event));
+    }
+}
+- (void)cursorUpdate:(NSEvent *)event {
+    _sapp_macos_update_cursor(_sapp.mouse.current_cursor, _sapp.mouse.shown);
+}
+@end
+#endif // macOS
+
+//>>ios
+#if defined(_SAPP_IOS)
+_SOKOL_PRIVATE void _sapp_ios_discard_state(void) {
+    // NOTE: unhook delegates before releasing them (not critical, just a defensive measure)
+    _sapp.ios.textfield.delegate = nil;
+    // NOTE: it's safe to call [release] on a nil object
+    _SAPP_OBJC_RELEASE(_sapp.ios.textfield_dlg);
+    _SAPP_OBJC_RELEASE(_sapp.ios.textfield);
+    #if defined(SOKOL_METAL)
+        _sapp_ios_mtl_discard_state();
+    #else
+        _sapp_ios_gles3_discard_state();
+    #endif
+    _SAPP_OBJC_RELEASE(_sapp.ios.view);
+    _SAPP_OBJC_RELEASE(_sapp.ios.window);
+}
+
+_SOKOL_PRIVATE void _sapp_ios_run(const sapp_desc* desc) {
+    _sapp_init_state(desc);
+    static int argc = 1;
+    static char* argv[] = { (char*)"sokol_app" };
+    UIApplicationMain(argc, argv, nil, NSStringFromClass([_sapp_scene_delegate class]));
+}
+
+_SOKOL_PRIVATE void _sapp_ios_app_event(sapp_event_type type) {
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(type);
+        _sapp_call_event(&_sapp.event);
+    }
+}
+
+// tvOS requires that the menu button goes to home screen when app navigation reaches its root
+_SOKOL_PRIVATE bool _sapp_tvos_press_event(sapp_event_type type, NSSet<UIPress *>* presses) {
+    bool consume_event = false;
+    if (_sapp_events_enabled()) {
+        for (UIPress *press in presses) {
+            sapp_keycode key = SAPP_KEYCODE_INVALID;
+            switch (press.type) {
+                case UIPressTypeUpArrow:    key = SAPP_KEYCODE_UP; break;
+                case UIPressTypeDownArrow:  key = SAPP_KEYCODE_DOWN; break;
+                case UIPressTypeLeftArrow:  key = SAPP_KEYCODE_LEFT; break;
+                case UIPressTypeRightArrow: key = SAPP_KEYCODE_RIGHT; break;
+                case UIPressTypeSelect:     key = SAPP_KEYCODE_ENTER; break;
+                case UIPressTypeMenu:       key = SAPP_KEYCODE_MENU; break;
+                case UIPressTypePlayPause:  key = SAPP_KEYCODE_PAUSE; break;
+                default: break;
+            }
+            if (key != SAPP_KEYCODE_INVALID) {
+                _sapp_init_event(type);
+                _sapp.event.key_code = key;
+                _sapp.event.key_repeat = false;
+                _sapp.event.modifiers = 0;
+                consume_event |= _sapp_call_event(&_sapp.event);
+            }
+        }
+    }
+    return consume_event;
+}
+
+_SOKOL_PRIVATE void _sapp_ios_touch_event(sapp_event_type type, NSSet<UITouch *>* touches, UIEvent* event) {
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(type);
+        NSEnumerator* enumerator = event.allTouches.objectEnumerator;
+        UITouch* ios_touch;
+        while ((ios_touch = [enumerator nextObject])) {
+            if ((_sapp.event.num_touches + 1) < SAPP_MAX_TOUCHPOINTS) {
+                CGPoint ios_pos = [ios_touch locationInView:_sapp.ios.view];
+                sapp_touchpoint* cur_point = &_sapp.event.touches[_sapp.event.num_touches++];
+                cur_point->identifier = (uintptr_t) ios_touch;
+                cur_point->pos_x = ios_pos.x * _sapp.dpi_scale;
+                cur_point->pos_y = ios_pos.y * _sapp.dpi_scale;
+                cur_point->changed = [touches containsObject:ios_touch];
+            }
+        }
+        if (_sapp.event.num_touches > 0) {
+            _sapp_call_event(&_sapp.event);
+        }
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_ios_update_dimensions(void) {
+    CGRect screen_rect = _sapp.ios.window.windowScene.screen.bounds;
+    _sapp.window_width = _sapp_roundf_gzero(screen_rect.size.width);
+    _sapp.window_height = _sapp_roundf_gzero(screen_rect.size.height);
+    #if defined(SOKOL_METAL)
+        bool dim_changed = _sapp_ios_mtl_update_framebuffer_dimensions(screen_rect);
+    #else
+        bool dim_changed = _sapp_ios_gles3_update_framebuffer_dimensions(screen_rect);
+    #endif
+    if (dim_changed && !_sapp.first_frame) {
+        _sapp_ios_app_event(SAPP_EVENTTYPE_RESIZED);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_ios_frame(void) {
+    _sapp_timing_update(&_sapp.timing, 0.0);
+    #if defined(SOKOL_METAL)
+    _sapp_ios_mtl_timing_update();
+    #endif
+    #if defined(_SAPP_ANY_GL)
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
+    #endif
+    @autoreleasepool {
+        _sapp_ios_update_dimensions();
+        _sapp_frame();
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_ios_show_keyboard(bool shown) {
+    /* if not happened yet, create an invisible text field */
+    if (nil == _sapp.ios.textfield) {
+        _sapp.ios.textfield_dlg = [[_sapp_textfield_dlg alloc] init];
+        _sapp.ios.textfield = [[UITextField alloc] initWithFrame:CGRectMake(10, 10, 100, 50)];
+        _sapp.ios.textfield.keyboardType = UIKeyboardTypeDefault;
+        _sapp.ios.textfield.returnKeyType = UIReturnKeyDefault;
+        _sapp.ios.textfield.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        _sapp.ios.textfield.autocorrectionType = UITextAutocorrectionTypeNo;
+        _sapp.ios.textfield.spellCheckingType = UITextSpellCheckingTypeNo;
+        _sapp.ios.textfield.hidden = YES;
+        _sapp.ios.textfield.text = @"x";
+        _sapp.ios.textfield.delegate = _sapp.ios.textfield_dlg;
+        [_sapp.ios.view_ctrl.view addSubview:_sapp.ios.textfield];
+
+        #if !defined(_SAPP_TVOS)
+        [[NSNotificationCenter defaultCenter] addObserver:_sapp.ios.textfield_dlg
+            selector:@selector(keyboardWasShown:)
+            name:UIKeyboardDidShowNotification object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:_sapp.ios.textfield_dlg
+            selector:@selector(keyboardWillBeHidden:)
+            name:UIKeyboardWillHideNotification object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:_sapp.ios.textfield_dlg
+            selector:@selector(keyboardDidChangeFrame:)
+            name:UIKeyboardDidChangeFrameNotification object:nil];
+        #endif
+    }
+    if (shown) {
+        // setting the text field as first responder brings up the onscreen keyboard
+        [_sapp.ios.textfield becomeFirstResponder];
+    } else {
+        [_sapp.ios.textfield resignFirstResponder];
+    }
+}
+
+@implementation _sapp_scene_delegate
+- (UISceneConfiguration*) application:(UIApplication*)application
+    configurationForConnectingSceneSession:(UISceneSession*)connectingSceneSession
+    options:(UISceneConnectionOptions*)options
+{
+    UISceneConfiguration* config = [UISceneConfiguration configurationWithName:@"SokolSceneConfiguration" sessionRole:connectingSceneSession.role];
+    config.delegateClass = [_sapp_scene_delegate class];
+    return config;
+}
+
+- (void)scene:(UIScene*)scene willConnectToSession:(UISceneSession*)session options:(UISceneConnectionOptions*)connectionOptions {
+    UIWindowScene* windowScene = (UIWindowScene*)scene;
+    CGRect screen_rect = windowScene.screen.bounds;
+    _sapp.ios.window = [[UIWindow alloc] initWithWindowScene:windowScene];
+    _sapp.window_width = _sapp_roundf_gzero(screen_rect.size.width);
+    _sapp.window_height = _sapp_roundf_gzero(screen_rect.size.height);
+    if (_sapp.desc.high_dpi) {
+        _sapp.dpi_scale = (float) windowScene.screen.nativeScale;
+    } else {
+        _sapp.dpi_scale = 1.0f;
+    }
+    _sapp.framebuffer_width = _sapp_roundf_gzero(_sapp.window_width * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(_sapp.window_height * _sapp.dpi_scale);
+    #if defined(SOKOL_METAL)
+        _sapp_ios_mtl_init(windowScene);
+    #else
+        _sapp_ios_gles3_init(windowScene);
+    #endif
+    _sapp.valid = true;
+    [_sapp.ios.window makeKeyAndVisible];
+}
+
+- (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions {
+    return YES;
+}
+
+- (void)sceneWillResignActive:(UIScene*)scene {
+    if (!_sapp.ios.suspended) {
+        _sapp.ios.suspended = true;
+        #if defined(SOKOL_METAL)
+        if (nil != _sapp.mtl.display_link) {
+            _sapp.mtl.display_link.paused = YES;
+        }
+        #endif
+        _sapp_ios_app_event(SAPP_EVENTTYPE_SUSPENDED);
+    }
+}
+
+- (void)sceneDidBecomeActive:(UIScene*)scene {
+    if (_sapp.ios.suspended) {
+        _sapp.ios.suspended = false;
+        #if defined(SOKOL_METAL)
+        if (nil != _sapp.mtl.display_link) {
+            _sapp.mtl.display_link.paused = NO;
+        }
+        #endif
+        _sapp_ios_app_event(SAPP_EVENTTYPE_RESUMED);
+    }
+}
+
+/* NOTE: this method will rarely ever be called, iOS application
+    which are terminated by the user are usually killed via signal 9
+    by the operating system.
+*/
+- (void)applicationWillTerminate:(UIApplication *)application {
+    _SOKOL_UNUSED(application);
+    _sapp_cleanup();
+    _sapp_ios_discard_state();
+    _sapp_discard_state();
+}
+@end
+
+@implementation _sapp_textfield_dlg
+- (void)keyboardWasShown:(NSNotification*)notif {
+    _sapp.onscreen_keyboard_shown = true;
+    /* query the keyboard's size, and modify the content view's size */
+#if !defined(_SAPP_TVOS)
+    if (_sapp.desc.ios.keyboard_resizes_canvas) {
+        NSDictionary* info = notif.userInfo;
+        CGFloat kbd_h = [[info objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue].size.height;
+        CGRect view_frame = _sapp.ios.window.windowScene.screen.bounds;
+        view_frame.size.height -= kbd_h;
+        _sapp.ios.view.frame = view_frame;
+    }
+#endif
+}
+- (void)keyboardWillBeHidden:(NSNotification*)notif {
+    _sapp.onscreen_keyboard_shown = false;
+    if (_sapp.desc.ios.keyboard_resizes_canvas) {
+        _sapp.ios.view.frame = _sapp.ios.window.windowScene.screen.bounds;
+    }
+}
+- (void)keyboardDidChangeFrame:(NSNotification*)notif {
+    /* this is for the case when the screen rotation changes while the keyboard is open */
+#if !defined(_SAPP_TVOS)
+    if (_sapp.onscreen_keyboard_shown && _sapp.desc.ios.keyboard_resizes_canvas) {
+        NSDictionary* info = notif.userInfo;
+        CGFloat kbd_h = [[info objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue].size.height;
+        CGRect view_frame = _sapp.ios.window.windowScene.screen.bounds;
+        view_frame.size.height -= kbd_h;
+        _sapp.ios.view.frame = view_frame;
+    }
+#endif
+}
+- (BOOL)textField:(UITextField*)textField shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString*)string {
+    if (_sapp_events_enabled()) {
+        const NSUInteger len = string.length;
+        if (len > 0) {
+            for (NSUInteger i = 0; i < len; i++) {
+                unichar c = [string characterAtIndex:i];
+                if (c >= 32) {
+                    /* ignore surrogates for now */
+                    if ((c < 0xD800) || (c > 0xDFFF)) {
+                        _sapp_init_event(SAPP_EVENTTYPE_CHAR);
+                        _sapp.event.char_code = c;
+                        _sapp_call_event(&_sapp.event);
+                    }
+                }
+                if (c <= 32) {
+                    sapp_keycode k = SAPP_KEYCODE_INVALID;
+                    switch (c) {
+                        case 10: k = SAPP_KEYCODE_ENTER; break;
+                        case 32: k = SAPP_KEYCODE_SPACE; break;
+                        default: break;
+                    }
+                    if (k != SAPP_KEYCODE_INVALID) {
+                        _sapp_init_event(SAPP_EVENTTYPE_KEY_DOWN);
+                        _sapp.event.key_code = k;
+                        _sapp_call_event(&_sapp.event);
+                        _sapp_init_event(SAPP_EVENTTYPE_KEY_UP);
+                        _sapp.event.key_code = k;
+                        _sapp_call_event(&_sapp.event);
+                    }
+                }
+            }
+        } else {
+            // this was a backspace
+            _sapp_init_event(SAPP_EVENTTYPE_KEY_DOWN);
+            _sapp.event.key_code = SAPP_KEYCODE_BACKSPACE;
+            _sapp_call_event(&_sapp.event);
+            _sapp_init_event(SAPP_EVENTTYPE_KEY_UP);
+            _sapp.event.key_code = SAPP_KEYCODE_BACKSPACE;
+            _sapp_call_event(&_sapp.event);
+        }
+    }
+    return NO;
+}
+@end
+
+@implementation _sapp_ios_view
+#if defined(SOKOL_METAL)
+- (void)displayLinkFired:(id)sender {
+    _SOKOL_UNUSED(sender);
+    _sapp_ios_frame();
+}
+#else
+- (void)drawRect:(CGRect)rect {
+    _SOKOL_UNUSED(rect);
+    _sapp_ios_frame();
+}
+#endif
+
+- (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+    if (!_sapp_tvos_press_event(SAPP_EVENTTYPE_KEY_DOWN, presses)) {
+        [super pressesBegan:presses withEvent:event];
+    }
+}
+- (void)pressesChanged:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+}
+- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+    if (!_sapp_tvos_press_event(SAPP_EVENTTYPE_KEY_UP, presses)) {
+        [super pressesEnded:presses withEvent:event];
+    }
+}
+- (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+    if (!_sapp_tvos_press_event(SAPP_EVENTTYPE_KEY_UP, presses)) {
+        [super pressesCancelled:presses withEvent:event];
+    }
+}
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
+    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_BEGAN, touches, event);
+}
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
+    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_MOVED, touches, event);
+}
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
+    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_ENDED, touches, event);
+}
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent*)event {
+    _sapp_ios_touch_event(SAPP_EVENTTYPE_TOUCHES_CANCELLED, touches, event);
+}
+@end
+#endif // ios
+
+//>>webgl2
+//>>emscripten+gles3
+#if defined(_SAPP_EMSCRIPTEN) && defined(SOKOL_GLES3)
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_webgl_context_cb(int emsc_type, const void* reserved, void* user_data) {
+    _SOKOL_UNUSED(reserved);
+    _SOKOL_UNUSED(user_data);
+    sapp_event_type type;
+    switch (emsc_type) {
+        case EMSCRIPTEN_EVENT_WEBGLCONTEXTLOST:     type = SAPP_EVENTTYPE_SUSPENDED; break;
+        case EMSCRIPTEN_EVENT_WEBGLCONTEXTRESTORED: type = SAPP_EVENTTYPE_RESUMED; break;
+        default:                                    type = SAPP_EVENTTYPE_INVALID; break;
+    }
+    if (_sapp_events_enabled() && (SAPP_EVENTTYPE_INVALID != type)) {
+        _sapp_init_event(type);
+        _sapp_call_event(&_sapp.event);
+    }
+    return true;
+}
+
+_SOKOL_PRIVATE void _sapp_emsc_webgl_init(void) {
+    const sapp_pixel_format depth_fmt = _sapp.desc.depth_format;
+    const bool wants_alpha = _sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE;
+    const bool wants_premul_alpha = _sapp.desc.composite_mode == SAPP_COMPOSITEMODE_PREMULTIPLIED;
+    const bool wants_depth = depth_fmt != SAPP_PIXELFORMAT_NONE;
+    const bool wants_stencil = depth_fmt == SAPP_PIXELFORMAT_DEPTH_STENCIL;
+    EmscriptenWebGLContextAttributes attrs;
+    emscripten_webgl_init_context_attributes(&attrs);
+    attrs.alpha = wants_alpha;
+    attrs.depth = wants_depth;
+    attrs.stencil = wants_stencil;
+    attrs.antialias = _sapp.desc.sample_count > 1;
+    attrs.premultipliedAlpha = wants_premul_alpha;
+    attrs.preserveDrawingBuffer = _sapp.desc.html5.preserve_drawing_buffer;
+    attrs.enableExtensionsByDefault = true;
+    attrs.majorVersion = 2;
+    EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_create_context(_sapp.html5_canvas_selector, &attrs);
+    // FIXME: error message?
+    emscripten_webgl_make_context_current(ctx);
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
+}
+#endif
+
+//>>emscripten
+#if defined(_SAPP_EMSCRIPTEN)
+
+#if defined(EM_JS_DEPS)
+EM_JS_DEPS(sokol_app, "$withStackSave,$stringToUTF8OnStack,$findCanvasEventTarget")
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef void (*_sapp_html5_fetch_callback) (const sapp_html5_fetch_response*);
+
+EMSCRIPTEN_KEEPALIVE void _sapp_emsc_onpaste(const char* str) {
+    if (_sapp.clipboard.enabled) {
+        _sapp_strcpy(str, _sapp.clipboard.buffer, (size_t)_sapp.clipboard.buf_size);
+        if (_sapp_events_enabled()) {
+            _sapp_init_event(SAPP_EVENTTYPE_CLIPBOARD_PASTED);
+            _sapp_call_event(&_sapp.event);
+        }
+    }
+}
+
+/*  https://developer.mozilla.org/en-US/docs/Web/API/WindowEventHandlers/onbeforeunload */
+EMSCRIPTEN_KEEPALIVE int _sapp_html5_get_ask_leave_site(void) {
+    return _sapp.html5_ask_leave_site ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void _sapp_emsc_begin_drop(int num) {
+    if (!_sapp.drop.enabled) {
+        return;
+    }
+    if (num < 0) {
+        num = 0;
+    }
+    if (num > _sapp.drop.max_files) {
+        num = _sapp.drop.max_files;
+    }
+    _sapp.drop.num_files = num;
+    _sapp_clear_drop_buffer();
+}
+
+EMSCRIPTEN_KEEPALIVE void _sapp_emsc_drop(int i, const char* name) {
+    /* NOTE: name is only the filename part, not a path */
+    if (!_sapp.drop.enabled) {
+        return;
+    }
+    if (0 == name) {
+        return;
+    }
+    SOKOL_ASSERT(_sapp.drop.num_files <= _sapp.drop.max_files);
+    if ((i < 0) || (i >= _sapp.drop.num_files)) {
+        return;
+    }
+    if (!_sapp_strcpy(name, _sapp_dropped_file_path_ptr(i), (size_t)_sapp.drop.max_path_length)) {
+        _SAPP_ERROR(DROPPED_FILE_PATH_TOO_LONG);
+        _sapp.drop.num_files = 0;
+    }
+}
+
+EMSCRIPTEN_KEEPALIVE void _sapp_emsc_end_drop(int x, int y, int mods) {
+    if (!_sapp.drop.enabled) {
+        return;
+    }
+    if (0 == _sapp.drop.num_files) {
+        /* there was an error copying the filenames */
+        _sapp_clear_drop_buffer();
+        return;
+
+    }
+    if (_sapp_events_enabled()) {
+        _sapp.mouse.x = (float)x * _sapp.dpi_scale;
+        _sapp.mouse.y = (float)y * _sapp.dpi_scale;
+        _sapp.mouse.dx = 0.0f;
+        _sapp.mouse.dy = 0.0f;
+        _sapp_init_event(SAPP_EVENTTYPE_FILES_DROPPED);
+        // see sapp_js_add_dragndrop_listeners for mods constants
+        if (mods & 1) { _sapp.event.modifiers |= SAPP_MODIFIER_SHIFT; }
+        if (mods & 2) { _sapp.event.modifiers |= SAPP_MODIFIER_CTRL; }
+        if (mods & 4) { _sapp.event.modifiers |= SAPP_MODIFIER_ALT; }
+        if (mods & 8) { _sapp.event.modifiers |= SAPP_MODIFIER_SUPER; }
+        _sapp_call_event(&_sapp.event);
+    }
+}
+
+EMSCRIPTEN_KEEPALIVE void _sapp_emsc_invoke_fetch_cb(int index, int success, int error_code, _sapp_html5_fetch_callback callback, uint32_t fetched_size, void* buf_ptr, uint32_t buf_size, void* user_data) {
+    _SAPP_STRUCT(sapp_html5_fetch_response, response);
+    response.succeeded = (0 != success);
+    response.error_code = (sapp_html5_fetch_error) error_code;
+    response.file_index = index;
+    response.data.ptr = buf_ptr;
+    response.data.size = fetched_size;
+    response.buffer.ptr = buf_ptr;
+    response.buffer.size = buf_size;
+    response.user_data = user_data;
+    callback(&response);
+}
+
+// will be called after the request/exitFullscreen promise rejects
+// to restore the _sapp.fullscreen flag to the actual fullscreen state
+EMSCRIPTEN_KEEPALIVE void _sapp_emsc_set_fullscreen_flag(int f) {
+    _sapp.fullscreen = (bool)f;
+}
+
+#ifdef __cplusplus
+} /* extern "C" */
+#endif
+
+EM_JS(void, sapp_js_add_beforeunload_listener, (void), {
+    Module.sokol_beforeunload = (event) => {
+        if (__sapp_html5_get_ask_leave_site() != 0) {
+            event.preventDefault();
+            event.returnValue = ' ';
+        }
+    };
+    window.addEventListener('beforeunload', Module.sokol_beforeunload);
+})
+
+EM_JS(void, sapp_js_remove_beforeunload_listener, (void), {
+    window.removeEventListener('beforeunload', Module.sokol_beforeunload);
+})
+
+EM_JS(void, sapp_js_add_clipboard_listener, (void), {
+    Module.sokol_paste = (event) => {
+        const pasted_str = event.clipboardData.getData('text');
+        withStackSave(() => {
+            const cstr = stringToUTF8OnStack(pasted_str);
+            __sapp_emsc_onpaste(cstr);
+        });
+    };
+    window.addEventListener('paste', Module.sokol_paste);
+})
+
+EM_JS(void, sapp_js_remove_clipboard_listener, (void), {
+    window.removeEventListener('paste', Module.sokol_paste);
+})
+
+EM_JS(void, sapp_js_write_clipboard, (const char* c_str), {
+    // NOTE: wasm64 compatibility (see: https://github.com/floooh/sokol/pull/1590)
+    const str = UTF8ToString(Number(c_str));
+    const ta = document.createElement('textarea');
+    ta.setAttribute('autocomplete', 'off');
+    ta.setAttribute('autocorrect', 'off');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.setAttribute('spellcheck', 'false');
+    ta.style.left = -100 + 'px';
+    ta.style.top = -100 + 'px';
+    ta.style.height = 1;
+    ta.style.width = 1;
+    ta.value = str;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+})
+
+_SOKOL_PRIVATE void _sapp_emsc_set_clipboard_string(const char* str) {
+    sapp_js_write_clipboard(str);
+}
+
+EM_JS(void, sapp_js_add_dragndrop_listeners, (void), {
+    Module.sokol_drop_files = [];
+    Module.sokol_dragenter = (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+    };
+    Module.sokol_dragleave = (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+    };
+    Module.sokol_dragover = (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+    };
+    Module.sokol_drop = (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        const files = event.dataTransfer.files;
+        Module.sokol_dropped_files = files;
+        __sapp_emsc_begin_drop(files.length);
+        for (let i = 0; i < files.length; i++) {
+            withStackSave(() => {
+                const cstr = stringToUTF8OnStack(files[i].name);
+                __sapp_emsc_drop(i, cstr);
+            });
+        }
+        let mods = 0;
+        if (event.shiftKey) { mods |= 1; }
+        if (event.ctrlKey) { mods |= 2; }
+        if (event.altKey) { mods |= 4; }
+        if (event.metaKey) { mods |= 8; }
+        // FIXME? see computation of targetX/targetY in emscripten via getClientBoundingRect
+        __sapp_emsc_end_drop(event.clientX, event.clientY, mods);
+    };
+    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
+    const canvas = Module.sapp_emsc_target;
+    canvas.addEventListener('dragenter', Module.sokol_dragenter, false);
+    canvas.addEventListener('dragleave', Module.sokol_dragleave, false);
+    canvas.addEventListener('dragover',  Module.sokol_dragover, false);
+    canvas.addEventListener('drop',      Module.sokol_drop, false);
+})
+
+EM_JS(uint32_t, sapp_js_dropped_file_size, (int index), {
+    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
+    const files = Module.sokol_dropped_files;
+    if ((index < 0) || (index >= files.length)) {
+        return 0;
+    } else {
+        return files[index].size;
+    }
+})
+
+EM_JS(void, sapp_js_fetch_dropped_file, (int index, _sapp_html5_fetch_callback callback, void* buf_ptr, uint32_t buf_size, void* user_data), {
+    const reader = new FileReader();
+    reader.onload = (loadEvent) => {
+        const content = loadEvent.target.result;
+        if (content.byteLength > buf_size) {
+            // SAPP_HTML5_FETCH_ERROR_BUFFER_TOO_SMALL
+            __sapp_emsc_invoke_fetch_cb(index, 0, 1, callback, 0, buf_ptr, buf_size, user_data);
+        } else {
+            HEAPU8.set(new Uint8Array(content), buf_ptr);
+            __sapp_emsc_invoke_fetch_cb(index, 1, 0, callback, content.byteLength, buf_ptr, buf_size, user_data);
+        }
+    };
+    reader.onerror = () => {
+        // SAPP_HTML5_FETCH_ERROR_OTHER
+        __sapp_emsc_invoke_fetch_cb(index, 0, 2, callback, 0, buf_ptr, buf_size, user_data);
+    };
+    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
+    const files = Module.sokol_dropped_files;
+    reader.readAsArrayBuffer(files[index]);
+})
+
+EM_JS(void, sapp_js_remove_dragndrop_listeners, (void), {
+    \x2F\x2A\x2A @suppress {missingProperties} \x2A\x2F
+    const canvas = Module.sapp_emsc_target;
+    canvas.removeEventListener('dragenter', Module.sokol_dragenter);
+    canvas.removeEventListener('dragleave', Module.sokol_dragleave);
+    canvas.removeEventListener('dragover',  Module.sokol_dragover);
+    canvas.removeEventListener('drop',      Module.sokol_drop);
+})
+
+EM_JS(void, sapp_js_init, (const char* c_str_target_selector, const char* c_str_document_title), {
+    if (c_str_document_title !== 0) {
+        // NOTE: wasm64 compatibility (see: https://github.com/floooh/sokol/pull/1590)
+        document.title = UTF8ToString(Number(c_str_document_title));
+    }
+    // NOTE: wasm64 compatibility (see: https://github.com/floooh/sokol/pull/1590)
+    const target_selector_str = UTF8ToString(Number(c_str_target_selector));
+    if (Module['canvas'] !== undefined) {
+        if (typeof Module['canvas'] === 'object') {
+            specialHTMLTargets[target_selector_str] = Module['canvas'];
+        } else {
+            console.warn("sokol_app.h: Module['canvas'] is set but is not an object");
+        }
+    }
+    Module.sapp_emsc_target = findCanvasEventTarget(target_selector_str);
+    if (!Module.sapp_emsc_target) {
+        console.warn("sokol_app.h: can't find html5_canvas_selector ", target_selector_str);
+    }
+    if (!Module.sapp_emsc_target.requestPointerLock) {
+        console.warn("sokol_app.h: target doesn't support requestPointerLock: ", target_selector_str);
+    }
+})
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_pointerlockchange_cb(int emsc_type, const EmscriptenPointerlockChangeEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(emsc_type);
+    _SOKOL_UNUSED(user_data);
+    _sapp.mouse.locked = emsc_event->isActive;
+    return EM_TRUE;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_pointerlockerror_cb(int emsc_type, const void* reserved, void* user_data) {
+    _SOKOL_UNUSED(emsc_type);
+    _SOKOL_UNUSED(reserved);
+    _SOKOL_UNUSED(user_data);
+    _sapp.mouse.locked = false;
+    _sapp.emsc.mouse_lock_requested = false;
+    return true;
+}
+
+EM_JS(void, sapp_js_request_pointerlock, (void), {
+    if (Module.sapp_emsc_target) {
+        if (Module.sapp_emsc_target.requestPointerLock) {
+            Module.sapp_emsc_target.requestPointerLock();
+        }
+    }
+})
+
+EM_JS(void, sapp_js_exit_pointerlock, (void), {
+    if (document.exitPointerLock) {
+        document.exitPointerLock();
+    }
+})
+
+_SOKOL_PRIVATE void _sapp_emsc_lock_mouse(bool lock) {
+    if (lock) {
+        /* request mouse-lock during event handler invocation (see _sapp_emsc_update_mouse_lock_state) */
+        _sapp.emsc.mouse_lock_requested = true;
+    } else {
+        /* NOTE: the _sapp.mouse_locked state will be set in the pointerlockchange callback */
+        _sapp.emsc.mouse_lock_requested = false;
+        sapp_js_exit_pointerlock();
+    }
+}
+
+/* called from inside event handlers to check if mouse lock had been requested,
+   and if yes, actually enter mouse lock.
+*/
+_SOKOL_PRIVATE void _sapp_emsc_update_mouse_lock_state(void) {
+    if (_sapp.emsc.mouse_lock_requested) {
+        _sapp.emsc.mouse_lock_requested = false;
+        sapp_js_request_pointerlock();
+    }
+}
+
+// set mouse cursor type
+EM_JS(void, sapp_js_set_cursor, (int cursor_type, int shown, int use_custom_cursor_image), {
+    if (Module.sapp_emsc_target) {
+        let cursor;
+        if (shown === 0) {
+            cursor = "none";
+        } else if (use_custom_cursor_image != 0) {
+            cursor = Module.__sapp_custom_cursors[cursor_type].css_property;
+        } else switch (cursor_type) {
+            case 0: cursor = "auto"; break;         // SAPP_MOUSECURSOR_DEFAULT
+            case 1: cursor = "default"; break;      // SAPP_MOUSECURSOR_ARROW
+            case 2: cursor = "text"; break;         // SAPP_MOUSECURSOR_IBEAM
+            case 3: cursor = "crosshair"; break;    // SAPP_MOUSECURSOR_CROSSHAIR
+            case 4: cursor = "pointer"; break;      // SAPP_MOUSECURSOR_POINTING_HAND
+            case 5: cursor = "ew-resize"; break;    // SAPP_MOUSECURSOR_RESIZE_EW
+            case 6: cursor = "ns-resize"; break;    // SAPP_MOUSECURSOR_RESIZE_NS
+            case 7: cursor = "nwse-resize"; break;  // SAPP_MOUSECURSOR_RESIZE_NWSE
+            case 8: cursor = "nesw-resize"; break;  // SAPP_MOUSECURSOR_RESIZE_NESW
+            case 9: cursor = "all-scroll"; break;   // SAPP_MOUSECURSOR_RESIZE_ALL
+            case 10: cursor = "not-allowed"; break; // SAPP_MOUSECURSOR_NOT_ALLOWED
+            default: cursor = "auto"; break;
+        }
+        Module.sapp_emsc_target.style.cursor = cursor;
+    }
+})
+
+_SOKOL_PRIVATE void _sapp_emsc_update_cursor(sapp_mouse_cursor cursor, bool shown) {
+    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
+    bool custom_cursor = _sapp.custom_cursor_bound[cursor];
+    sapp_js_set_cursor((int)cursor, shown ? 1 : 0, custom_cursor ? 1 : 0);
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdollar-in-identifier-extension"
+EM_JS(void, sapp_js_make_custom_mouse_cursor, (int cursor_slot_idx, int width, int height, const void* pixels_ptr, int hotspot_x, int hotspot_y), {
+    // encode the cursor pixels into a BMP which then is encoded into an 'object url'
+    const bmp_hdr_size = 14;
+    const dib_hdr_size = 124; // common values are 56, I saw 124 for the rgba32-1.bmp file of the test suite included in firefox, and 108 from wikipedia example 2 (transparent)
+    const pixels_size = width * height * 4;
+    const bmp_size = bmp_hdr_size + dib_hdr_size + pixels_size;
+    const bmp = new Uint8Array(bmp_size);
+    let idx = 0;
+    const w8 = (val) => {
+        bmp[idx++] = val & 255;
+    };
+    const w16 = (val) => {
+        bmp[idx++] = val & 255;
+        bmp[idx++] = (val >> 8) & 255;
+    };
+    const w32 = (val) => {
+        bmp[idx++] = val & 255;
+        bmp[idx++] = (val >> 8) & 255;
+        bmp[idx++] = (val >> 16) & 255;
+        bmp[idx++] = (val >> 24) & 255;
+    };
+
+    // bmp file header
+    w8(66); // 'B'
+    w8(77); // 'M'
+    w32(bmp_size);
+    w32(0); // reserved
+    w32(bmp_hdr_size + dib_hdr_size); // offset to pixel data
+    assert(idx == bmp_hdr_size);
+
+    // DIB header
+    w32(dib_hdr_size); // header size
+    w32(width);
+    w32(height);
+    w16(1); // planes
+    w16(32); // bits per pixel
+    w32(3); // compression method. 3 = BI_BITFIELDS
+    w32(pixels_size); // image size
+    w32(2835); // pixel per metre horizontal
+    w32(2835); // pixel per metre vertical
+    w32(0); // colors number
+    w32(0); // important colors
+    w32(0x000000ff); // red channel bit mask (big endian)
+    w32(0x0000ff00); // green channel bit mask (big endian)
+    w32(0x00ff0000); // blue channel bit mask (big endian)
+    w32(0xff000000); // alpha channel bit mask (big endian)
+    w8(66); w8(71); w8(82); w8(115); // color space type: 'sRGB'
+    idx += 64; // color space stuff, unused for 'Win ' or 'sRGB'
+    assert(idx == bmp_hdr_size + dib_hdr_size);
+    const row_pitch = width * 4;
+    for (let y = 0; y < height; y++) {
+        const src_idx = pixels_ptr + y * row_pitch;
+        const dst_idx = idx + (height - y - 1) * row_pitch;
+        const row_data = HEAPU8.slice(src_idx, src_idx + row_pitch);
+        bmp.set(row_data, dst_idx);
+    }
+    const blob = new Blob([bmp.buffer], { type: 'image/bmp' });
+    const url = URL.createObjectURL(blob);
+
+    const cursor_slot = {
+        css_property: `url('${url}') ${hotspot_x} ${hotspot_y}, auto`,
+        blob_url: url // so we can release it later
+    };
+
+    // Store a reference to the js cursor object in a global table, indexed by its sapp_mouse_cursor
+    if (!Module.__sapp_custom_cursors) {
+        Module.__sapp_custom_cursors = Array().fill(null);
+    }
+    Module.__sapp_custom_cursors[cursor_slot_idx] = cursor_slot;
+})
+#pragma GCC diagnostic pop // dollar-in-identifier-extension
+
+EM_JS(void, sapp_js_destroy_custom_mouse_cursor, (int cursor_slot_idx), {
+    if (Module.__sapp_custom_cursors) {
+        const cursor = Module.__sapp_custom_cursors[cursor_slot_idx];
+        URL.revokeObjectURL(cursor.blob_url); // release the url, which should allow the blob to be garbage collected.
+        Module.__sapp_custom_cursors[cursor_slot_idx] = null; // clear this array entry
+    }
+})
+
+_SOKOL_PRIVATE bool _sapp_emsc_make_custom_mouse_cursor(sapp_mouse_cursor cursor, const sapp_image_desc* desc) {
+    sapp_js_make_custom_mouse_cursor((int)cursor, desc->width, desc->height, desc->pixels.ptr, desc->cursor_hotspot_x, desc->cursor_hotspot_y);
+    return true;
+}
+
+_SOKOL_PRIVATE void _sapp_emsc_destroy_custom_mouse_cursor(sapp_mouse_cursor cursor) {
+    sapp_js_destroy_custom_mouse_cursor((int) cursor);
+}
+
+// NOTE: this callback is needed to react to the user actively leaving fullscreen mode via Esc
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_fullscreenchange_cb(int emsc_type, const EmscriptenFullscreenChangeEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(emsc_type);
+    _SOKOL_UNUSED(user_data);
+    _sapp.fullscreen = emsc_event->isFullscreen;
+    return true;
+}
+
+EM_JS(void, sapp_js_toggle_fullscreen, (void), {
+    const canvas = Module.sapp_emsc_target;
+    if (canvas) {
+        // NOTE: Safari had the prefix until 2023, Firefox until 2018
+        const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement;
+        let p = undefined;
+        if (!fullscreenElement) {
+            if (canvas.requestFullscreen) {
+                p = canvas.requestFullscreen();
+            } else if (canvas.webkitRequestFullscreen) {
+                p = canvas.webkitRequestFullscreen();
+            } else if (canvas.mozRequestFullScreen) {
+                p = canvas.mozRequestFullScreen();
+            }
+            if (p) {
+                p.catch((err) => {
+                    console.warn('sapp_js_toggle_fullscreen(): failed to enter fullscreen mode with', err);
+                    __sapp_emsc_set_fullscreen_flag(0);
+                });
+            } else {
+                console.warn('sapp_js_toogle_fullscreen(): browser has no [webkit|moz]requestFullscreen function');
+                __sapp_emsc_set_fullscreen_flag(0);
+            }
+        } else {
+            if (document.exitFullscreen) {
+                p = document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                p = document.webkitExitFullscreen();
+            } else if (document.mozCancelFullScreen) {
+                p = document.mozCancelFullScreen();
+            }
+            if (p) {
+                p.catch((err) => {
+                    console.warn('sapp_js_toggle_fullscreen(): failed to exit fullscreen mode with', err);
+                    __sapp_emsc_set_fullscreen_flag(1);
+                });
+            } else {
+                console.warn('sapp_js_toggle_fullscreen(): browser has no [wekbit|moz]exitFullscreen');
+                // NOTE: don't need to explicitly set the fullscreen flag here
+            }
+        }
+    }
+})
+
+_SOKOL_PRIVATE void _sapp_emsc_toggle_fullscreen(void) {
+    // toggle the fullscreen flag preliminary, this may be undone
+    // when requesting/exiting fullscreen mode actually fails
+    _sapp.fullscreen = !_sapp.fullscreen;
+    sapp_js_toggle_fullscreen();
+}
+
+/* JS helper functions to update browser tab favicon */
+EM_JS(void, sapp_js_clear_favicon, (void), {
+    const link = document.getElementById('sokol-app-favicon');
+    if (link) {
+        document.head.removeChild(link);
+    }
+})
+
+EM_JS(void, sapp_js_set_favicon, (int w, int h, const uint8_t* pixels), {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const img_data = ctx.createImageData(w, h);
+    img_data.data.set(HEAPU8.subarray(pixels, pixels + w*h*4));
+    ctx.putImageData(img_data, 0, 0);
+    const new_link = document.createElement('link');
+    new_link.id = 'sokol-app-favicon';
+    new_link.rel = 'shortcut icon';
+    new_link.href = canvas.toDataURL();
+    document.head.appendChild(new_link);
+})
+
+_SOKOL_PRIVATE void _sapp_emsc_set_icon(const sapp_icon_desc* icon_desc, int num_images) {
+    SOKOL_ASSERT((num_images > 0) && (num_images <= SAPP_MAX_ICONIMAGES));
+    sapp_js_clear_favicon();
+    // find the best matching image candidate for 16x16 pixels
+    int img_index = _sapp_image_bestmatch(icon_desc->images, num_images, 16, 16);
+    const sapp_image_desc* img_desc = &icon_desc->images[img_index];
+    sapp_js_set_favicon(img_desc->width, img_desc->height, (const uint8_t*) img_desc->pixels.ptr);
+}
+
+_SOKOL_PRIVATE uint32_t _sapp_emsc_mouse_button_mods(uint16_t buttons) {
+    uint32_t m = 0;
+    if (0 != (buttons & (1<<0))) { m |= SAPP_MODIFIER_LMB; }
+    if (0 != (buttons & (1<<1))) { m |= SAPP_MODIFIER_RMB; } // not a bug
+    if (0 != (buttons & (1<<2))) { m |= SAPP_MODIFIER_MMB; } // not a bug
+    return m;
+}
+
+_SOKOL_PRIVATE uint32_t _sapp_emsc_mouse_event_mods(const EmscriptenMouseEvent* ev) {
+    uint32_t m = 0;
+    if (ev->ctrlKey)    { m |= SAPP_MODIFIER_CTRL; }
+    if (ev->shiftKey)   { m |= SAPP_MODIFIER_SHIFT; }
+    if (ev->altKey)     { m |= SAPP_MODIFIER_ALT; }
+    if (ev->metaKey)    { m |= SAPP_MODIFIER_SUPER; }
+    m |= _sapp_emsc_mouse_button_mods(_sapp.emsc.mouse_buttons);
+    return m;
+}
+
+_SOKOL_PRIVATE uint32_t _sapp_emsc_key_event_mods(const EmscriptenKeyboardEvent* ev) {
+    uint32_t m = 0;
+    if (ev->ctrlKey)    { m |= SAPP_MODIFIER_CTRL; }
+    if (ev->shiftKey)   { m |= SAPP_MODIFIER_SHIFT; }
+    if (ev->altKey)     { m |= SAPP_MODIFIER_ALT; }
+    if (ev->metaKey)    { m |= SAPP_MODIFIER_SUPER; }
+    m |= _sapp_emsc_mouse_button_mods(_sapp.emsc.mouse_buttons);
+    return m;
+}
+
+_SOKOL_PRIVATE uint32_t _sapp_emsc_touch_event_mods(const EmscriptenTouchEvent* ev) {
+    uint32_t m = 0;
+    if (ev->ctrlKey)    { m |= SAPP_MODIFIER_CTRL; }
+    if (ev->shiftKey)   { m |= SAPP_MODIFIER_SHIFT; }
+    if (ev->altKey)     { m |= SAPP_MODIFIER_ALT; }
+    if (ev->metaKey)    { m |= SAPP_MODIFIER_SUPER; }
+    m |= _sapp_emsc_mouse_button_mods(_sapp.emsc.mouse_buttons);
+    return m;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_size_changed(int event_type, const EmscriptenUiEvent* ui_event, void* user_data) {
+    _SOKOL_UNUSED(event_type);
+    _SOKOL_UNUSED(user_data);
+    double w, h;
+    emscripten_get_element_css_size(_sapp.html5_canvas_selector, &w, &h);
+    /* The above method might report zero when toggling HTML5 fullscreen,
+       in that case use the window's inner width reported by the
+       emscripten event. This works ok when toggling *into* fullscreen
+       but doesn't properly restore the previous canvas size when switching
+       back from fullscreen.
+
+       In general, due to the HTML5's fullscreen API's flaky nature it is
+       recommended to use 'soft fullscreen' (stretching the WebGL canvas
+       over the browser windows client rect) with a CSS definition like this:
+
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            margin: 0px;
+            border: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            display: block;
+    */
+    if (w < 1.0) {
+        w = ui_event->windowInnerWidth;
+    } else {
+        _sapp.window_width = _sapp_roundf_gzero(w);
+    }
+    if (h < 1.0) {
+        h = ui_event->windowInnerHeight;
+    } else {
+        _sapp.window_height = _sapp_roundf_gzero(h);
+    }
+    if (_sapp.desc.high_dpi) {
+        _sapp.dpi_scale = emscripten_get_device_pixel_ratio();
+    }
+    _sapp.framebuffer_width = _sapp_roundf_gzero(w * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(h * _sapp.dpi_scale);
+    emscripten_set_canvas_element_size(_sapp.html5_canvas_selector, _sapp.framebuffer_width, _sapp.framebuffer_height);
+    #if defined(SOKOL_WGPU)
+        // on WebGPU: recreate size-dependent rendering surfaces
+        _sapp_wgpu_swapchain_size_changed();
+    #endif
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(SAPP_EVENTTYPE_RESIZED);
+        _sapp_call_event(&_sapp.event);
+    }
+    return true;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_mouse_cb(int emsc_type, const EmscriptenMouseEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(user_data);
+    bool consume_event = !_sapp.desc.html5.bubble_mouse_events;
+    _sapp.emsc.mouse_buttons = emsc_event->buttons;
+    if (_sapp.mouse.locked) {
+        _sapp.mouse.dx = (float) emsc_event->movementX;
+        _sapp.mouse.dy = (float) emsc_event->movementY;
+    } else {
+        float new_x = emsc_event->targetX * _sapp.dpi_scale;
+        float new_y = emsc_event->targetY * _sapp.dpi_scale;
+        if (_sapp.mouse.pos_valid) {
+            _sapp.mouse.dx = new_x - _sapp.mouse.x;
+            _sapp.mouse.dy = new_y - _sapp.mouse.y;
+        }
+        _sapp.mouse.x = new_x;
+        _sapp.mouse.y = new_y;
+        _sapp.mouse.pos_valid = true;
+    }
+    if (_sapp_events_enabled() && (emsc_event->button >= 0) && (emsc_event->button < SAPP_MAX_MOUSEBUTTONS)) {
+        sapp_event_type type;
+        bool is_button_event = false;
+        bool clear_dxdy = false;
+        switch (emsc_type) {
+            case EMSCRIPTEN_EVENT_MOUSEDOWN:
+                type = SAPP_EVENTTYPE_MOUSE_DOWN;
+                is_button_event = true;
+                break;
+            case EMSCRIPTEN_EVENT_MOUSEUP:
+                type = SAPP_EVENTTYPE_MOUSE_UP;
+                is_button_event = true;
+                break;
+            case EMSCRIPTEN_EVENT_MOUSEMOVE:
+                type = SAPP_EVENTTYPE_MOUSE_MOVE;
+                break;
+            case EMSCRIPTEN_EVENT_MOUSEENTER:
+                type = SAPP_EVENTTYPE_MOUSE_ENTER;
+                clear_dxdy = true;
+                break;
+            case EMSCRIPTEN_EVENT_MOUSELEAVE:
+                type = SAPP_EVENTTYPE_MOUSE_LEAVE;
+                clear_dxdy = true;
+                break;
+            default:
+                type = SAPP_EVENTTYPE_INVALID;
+                break;
+        }
+        if (clear_dxdy) {
+            _sapp.mouse.dx = 0.0f;
+            _sapp.mouse.dy = 0.0f;
+        }
+        if (type != SAPP_EVENTTYPE_INVALID) {
+            _sapp_init_event(type);
+            _sapp.event.modifiers = _sapp_emsc_mouse_event_mods(emsc_event);
+            if (is_button_event) {
+                switch (emsc_event->button) {
+                    case 0: _sapp.event.mouse_button = SAPP_MOUSEBUTTON_LEFT; break;
+                    case 1: _sapp.event.mouse_button = SAPP_MOUSEBUTTON_MIDDLE; break;
+                    case 2: _sapp.event.mouse_button = SAPP_MOUSEBUTTON_RIGHT; break;
+                    default: _sapp.event.mouse_button = (sapp_mousebutton)emsc_event->button; break;
+                }
+            } else {
+                _sapp.event.mouse_button = SAPP_MOUSEBUTTON_INVALID;
+            }
+            consume_event |= _sapp_call_event(&_sapp.event);
+        }
+        // mouse lock can only be activated in mouse button events (not in move, enter or leave)
+        if (is_button_event) {
+            _sapp_emsc_update_mouse_lock_state();
+        }
+    }
+    return consume_event;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_wheel_cb(int emsc_type, const EmscriptenWheelEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(emsc_type);
+    _SOKOL_UNUSED(user_data);
+    bool consume_event = !_sapp.desc.html5.bubble_wheel_events;
+    _sapp.emsc.mouse_buttons = emsc_event->mouse.buttons;
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(SAPP_EVENTTYPE_MOUSE_SCROLL);
+        _sapp.event.modifiers = _sapp_emsc_mouse_event_mods(&emsc_event->mouse);
+        /* see https://github.com/floooh/sokol/issues/339 */
+        float scale;
+        switch (emsc_event->deltaMode) {
+            case DOM_DELTA_PIXEL: scale = -0.01f; break;
+            case DOM_DELTA_LINE:  scale = -1.33f; break;
+            case DOM_DELTA_PAGE:  scale = -10.0f; break; // FIXME: this is a guess
+            default:              scale = -0.1f; break;  // shouldn't happen
+        }
+        _sapp.event.scroll_x = scale * (float)emsc_event->deltaX;
+        _sapp.event.scroll_y = scale * (float)emsc_event->deltaY;
+        consume_event |= _sapp_call_event(&_sapp.event);
+    }
+    _sapp_emsc_update_mouse_lock_state();
+    return consume_event;
+}
+
+static struct {
+    const char* str;
+    sapp_keycode code;
+} _sapp_emsc_keymap[] = {
+    { "Backspace",      SAPP_KEYCODE_BACKSPACE },
+    { "Tab",            SAPP_KEYCODE_TAB },
+    { "Enter",          SAPP_KEYCODE_ENTER },
+    { "ShiftLeft",      SAPP_KEYCODE_LEFT_SHIFT },
+    { "ShiftRight",     SAPP_KEYCODE_RIGHT_SHIFT },
+    { "ControlLeft",    SAPP_KEYCODE_LEFT_CONTROL },
+    { "ControlRight",   SAPP_KEYCODE_RIGHT_CONTROL },
+    { "AltLeft",        SAPP_KEYCODE_LEFT_ALT },
+    { "AltRight",       SAPP_KEYCODE_RIGHT_ALT },
+    { "Pause",          SAPP_KEYCODE_PAUSE },
+    { "CapsLock",       SAPP_KEYCODE_CAPS_LOCK },
+    { "Escape",         SAPP_KEYCODE_ESCAPE },
+    { "Space",          SAPP_KEYCODE_SPACE },
+    { "PageUp",         SAPP_KEYCODE_PAGE_UP },
+    { "PageDown",       SAPP_KEYCODE_PAGE_DOWN },
+    { "End",            SAPP_KEYCODE_END },
+    { "Home",           SAPP_KEYCODE_HOME },
+    { "ArrowLeft",      SAPP_KEYCODE_LEFT },
+    { "ArrowUp",        SAPP_KEYCODE_UP },
+    { "ArrowRight",     SAPP_KEYCODE_RIGHT },
+    { "ArrowDown",      SAPP_KEYCODE_DOWN },
+    { "PrintScreen",    SAPP_KEYCODE_PRINT_SCREEN },
+    { "Insert",         SAPP_KEYCODE_INSERT },
+    { "Delete",         SAPP_KEYCODE_DELETE },
+    { "Digit0",         SAPP_KEYCODE_0 },
+    { "Digit1",         SAPP_KEYCODE_1 },
+    { "Digit2",         SAPP_KEYCODE_2 },
+    { "Digit3",         SAPP_KEYCODE_3 },
+    { "Digit4",         SAPP_KEYCODE_4 },
+    { "Digit5",         SAPP_KEYCODE_5 },
+    { "Digit6",         SAPP_KEYCODE_6 },
+    { "Digit7",         SAPP_KEYCODE_7 },
+    { "Digit8",         SAPP_KEYCODE_8 },
+    { "Digit9",         SAPP_KEYCODE_9 },
+    { "KeyA",           SAPP_KEYCODE_A },
+    { "KeyB",           SAPP_KEYCODE_B },
+    { "KeyC",           SAPP_KEYCODE_C },
+    { "KeyD",           SAPP_KEYCODE_D },
+    { "KeyE",           SAPP_KEYCODE_E },
+    { "KeyF",           SAPP_KEYCODE_F },
+    { "KeyG",           SAPP_KEYCODE_G },
+    { "KeyH",           SAPP_KEYCODE_H },
+    { "KeyI",           SAPP_KEYCODE_I },
+    { "KeyJ",           SAPP_KEYCODE_J },
+    { "KeyK",           SAPP_KEYCODE_K },
+    { "KeyL",           SAPP_KEYCODE_L },
+    { "KeyM",           SAPP_KEYCODE_M },
+    { "KeyN",           SAPP_KEYCODE_N },
+    { "KeyO",           SAPP_KEYCODE_O },
+    { "KeyP",           SAPP_KEYCODE_P },
+    { "KeyQ",           SAPP_KEYCODE_Q },
+    { "KeyR",           SAPP_KEYCODE_R },
+    { "KeyS",           SAPP_KEYCODE_S },
+    { "KeyT",           SAPP_KEYCODE_T },
+    { "KeyU",           SAPP_KEYCODE_U },
+    { "KeyV",           SAPP_KEYCODE_V },
+    { "KeyW",           SAPP_KEYCODE_W },
+    { "KeyX",           SAPP_KEYCODE_X },
+    { "KeyY",           SAPP_KEYCODE_Y },
+    { "KeyZ",           SAPP_KEYCODE_Z },
+    { "MetaLeft",       SAPP_KEYCODE_LEFT_SUPER },
+    { "MetaRight",      SAPP_KEYCODE_RIGHT_SUPER },
+    { "Numpad0",        SAPP_KEYCODE_KP_0 },
+    { "Numpad1",        SAPP_KEYCODE_KP_1 },
+    { "Numpad2",        SAPP_KEYCODE_KP_2 },
+    { "Numpad3",        SAPP_KEYCODE_KP_3 },
+    { "Numpad4",        SAPP_KEYCODE_KP_4 },
+    { "Numpad5",        SAPP_KEYCODE_KP_5 },
+    { "Numpad6",        SAPP_KEYCODE_KP_6 },
+    { "Numpad7",        SAPP_KEYCODE_KP_7 },
+    { "Numpad8",        SAPP_KEYCODE_KP_8 },
+    { "Numpad9",        SAPP_KEYCODE_KP_9 },
+    { "NumpadMultiply", SAPP_KEYCODE_KP_MULTIPLY },
+    { "NumpadAdd",      SAPP_KEYCODE_KP_ADD },
+    { "NumpadSubtract", SAPP_KEYCODE_KP_SUBTRACT },
+    { "NumpadDecimal",  SAPP_KEYCODE_KP_DECIMAL },
+    { "NumpadDivide",   SAPP_KEYCODE_KP_DIVIDE },
+    { "F1",             SAPP_KEYCODE_F1 },
+    { "F2",             SAPP_KEYCODE_F2 },
+    { "F3",             SAPP_KEYCODE_F3 },
+    { "F4",             SAPP_KEYCODE_F4 },
+    { "F5",             SAPP_KEYCODE_F5 },
+    { "F6",             SAPP_KEYCODE_F6 },
+    { "F7",             SAPP_KEYCODE_F7 },
+    { "F8",             SAPP_KEYCODE_F8 },
+    { "F9",             SAPP_KEYCODE_F9 },
+    { "F10",            SAPP_KEYCODE_F10 },
+    { "F11",            SAPP_KEYCODE_F11 },
+    { "F12",            SAPP_KEYCODE_F12 },
+    { "NumLock",        SAPP_KEYCODE_NUM_LOCK },
+    { "ScrollLock",     SAPP_KEYCODE_SCROLL_LOCK },
+    { "Semicolon",      SAPP_KEYCODE_SEMICOLON },
+    { "Equal",          SAPP_KEYCODE_EQUAL },
+    { "Comma",          SAPP_KEYCODE_COMMA },
+    { "Minus",          SAPP_KEYCODE_MINUS },
+    { "Period",         SAPP_KEYCODE_PERIOD },
+    { "Slash",          SAPP_KEYCODE_SLASH },
+    { "Backquote",      SAPP_KEYCODE_GRAVE_ACCENT },
+    { "BracketLeft",    SAPP_KEYCODE_LEFT_BRACKET },
+    { "Backslash",      SAPP_KEYCODE_BACKSLASH },
+    { "BracketRight",   SAPP_KEYCODE_RIGHT_BRACKET },
+    { "Quote",          SAPP_KEYCODE_APOSTROPHE },
+    { "IntlBackslash",  SAPP_KEYCODE_WORLD_1 },
+    { 0, SAPP_KEYCODE_INVALID },
+};
+
+_SOKOL_PRIVATE sapp_keycode _sapp_emsc_translate_key(const char* str) {
+    int i = 0;
+    const char* keystr;
+    while (( keystr = _sapp_emsc_keymap[i].str )) {
+        if (0 == strcmp(str, keystr)) {
+            return _sapp_emsc_keymap[i].code;
+        }
+        i += 1;
+    }
+    return SAPP_KEYCODE_INVALID;
+}
+
+// returns the unicode code point of KeyboardEvent.key (with shift and caps-lock
+// applied by browser), 0 if alt is pressed or if the key string is not
+// exactly one printable character
+_SOKOL_PRIVATE uint32_t _sapp_emsc_key_char(const EmscriptenKeyboardEvent* ev) {
+    SOKOL_ASSERT(ev);
+    if (ev->altKey) {
+        return 0;
+    }
+    // NOTE: ev->key is a zero-terminated UTF-8 string in a fixed-size array
+    // of 32 bytes, get the string length, but don't look at more than 5 bytes
+    const uint8_t* s = (const uint8_t*)ev->key;
+    int len = 0;
+    while ((len < 5) && (s[len] != 0)) {
+        len += 1;
+    }
+    if (len == 0) {
+        return 0;
+    }
+    uint32_t chr = 0;
+    int num_bytes = 0;
+    if (s[0] < 0x80) {
+        chr = s[0];
+        num_bytes = 1;
+    } else if ((s[0] & 0xE0) == 0xC0) {
+        chr = (uint32_t)(s[0] & 0x1F);
+        num_bytes = 2;
+    } else if ((s[0] & 0xF0) == 0xE0) {
+        chr = (uint32_t)(s[0] & 0x0F);
+        num_bytes = 3;
+    } else if ((s[0] & 0xF8) == 0xF0) {
+        chr = (uint32_t)(s[0] & 0x07);
+        num_bytes = 4;
+    } else {
+        return 0;
+    }
+    // more than one code point, or a truncated sequence?
+    if (len != num_bytes) {
+        return 0;
+    }
+    for (int i = 1; i < num_bytes; i++) {
+        if ((s[i] & 0xC0) != 0x80) {
+            return 0;
+        }
+        chr = (chr << 6) | (uint32_t)(s[i] & 0x3F);
+    }
+    // filter ctrl chars and DEL
+    if ((chr < 0x20) || (chr == 0x7F)) {
+        return 0;
+    }
+    return chr;
+}
+
+// returns true if the key code is a 'character key', this is used to decide
+// if a key event needs to bubble up to create a char event
+_SOKOL_PRIVATE bool _sapp_emsc_is_char_key(sapp_keycode key_code) {
+    return key_code < SAPP_KEYCODE_ESCAPE;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_key_cb(int emsc_type, const EmscriptenKeyboardEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(user_data);
+    bool consume_event = false;
+    if (_sapp_events_enabled()) {
+        sapp_event_type type;
+        switch (emsc_type) {
+            case EMSCRIPTEN_EVENT_KEYDOWN:
+                type = SAPP_EVENTTYPE_KEY_DOWN;
+                break;
+            case EMSCRIPTEN_EVENT_KEYUP:
+                type = SAPP_EVENTTYPE_KEY_UP;
+                break;
+            case EMSCRIPTEN_EVENT_KEYPRESS:
+                type = SAPP_EVENTTYPE_CHAR;
+                break;
+            default:
+                type = SAPP_EVENTTYPE_INVALID;
+                break;
+        }
+        if (type != SAPP_EVENTTYPE_INVALID) {
+            bool send_keyup_followup = false;
+            _sapp_init_event(type);
+            _sapp.event.key_repeat = emsc_event->repeat;
+            _sapp.event.modifiers = _sapp_emsc_key_event_mods(emsc_event);
+            if (type == SAPP_EVENTTYPE_CHAR) {
+                // NOTE: charCode doesn't appear to be supported on Android Chrome
+                _sapp.event.char_code = emsc_event->charCode;
+                consume_event |= !_sapp.desc.html5.bubble_char_events;
+            } else {
+                if (0 != emsc_event->code[0]) {
+                    // This code path is for desktop browsers which send untranslated 'physical' key code strings
+                    // (which is what we actually want for key events)
+                    _sapp.event.key_code = _sapp_emsc_translate_key(emsc_event->code);
+                } else {
+                    // This code path is for mobile browsers which only send localized key code
+                    // strings. Note that the translation will only work for a small subset
+                    // of localization-agnostic keys (like Enter, arrow keys, etc...), but
+                    // regular alpha-numeric keys will all result in an SAPP_KEYCODE_INVALID)
+                    _sapp.event.key_code = _sapp_emsc_translate_key(emsc_event->key);
+                }
+                _sapp.event.char_code = _sapp_emsc_key_char(emsc_event);
+
+                // Special hack for macOS: if the Super key is pressed, macOS doesn't
+                //  send keyUp events. As a workaround, to prevent keys from
+                //  "sticking", we'll send a keyup event following a keydown
+                //  when the SUPER key is pressed
+                if ((type == SAPP_EVENTTYPE_KEY_DOWN) &&
+                    (_sapp.event.key_code != SAPP_KEYCODE_LEFT_SUPER) &&
+                    (_sapp.event.key_code != SAPP_KEYCODE_RIGHT_SUPER) &&
+                    (_sapp.event.modifiers & SAPP_MODIFIER_SUPER))
+                {
+                    send_keyup_followup = true;
+                }
+
+                // 'character key events' will always need to bubble up, otherwise the browser
+                // wouldn't be able to generate character events.
+                if (!_sapp_emsc_is_char_key(_sapp.event.key_code)) {
+                    consume_event |= !_sapp.desc.html5.bubble_key_events;
+                }
+            }
+            consume_event |= _sapp_call_event(&_sapp.event);
+            if (send_keyup_followup) {
+                _sapp.event.type = SAPP_EVENTTYPE_KEY_UP;
+                consume_event |= _sapp_call_event(&_sapp.event);
+            }
+        }
+    }
+    _sapp_emsc_update_mouse_lock_state();
+    return consume_event;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_touch_cb(int emsc_type, const EmscriptenTouchEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(user_data);
+    bool consume_event = !_sapp.desc.html5.bubble_touch_events;
+    if (_sapp_events_enabled()) {
+        sapp_event_type type;
+        switch (emsc_type) {
+            case EMSCRIPTEN_EVENT_TOUCHSTART:
+                type = SAPP_EVENTTYPE_TOUCHES_BEGAN;
+                break;
+            case EMSCRIPTEN_EVENT_TOUCHMOVE:
+                type = SAPP_EVENTTYPE_TOUCHES_MOVED;
+                break;
+            case EMSCRIPTEN_EVENT_TOUCHEND:
+                type = SAPP_EVENTTYPE_TOUCHES_ENDED;
+                break;
+            case EMSCRIPTEN_EVENT_TOUCHCANCEL:
+                type = SAPP_EVENTTYPE_TOUCHES_CANCELLED;
+                break;
+            default:
+                type = SAPP_EVENTTYPE_INVALID;
+                break;
+        }
+        if (type != SAPP_EVENTTYPE_INVALID) {
+            _sapp_init_event(type);
+            _sapp.event.modifiers = _sapp_emsc_touch_event_mods(emsc_event);
+            _sapp.event.num_touches = emsc_event->numTouches;
+            if (_sapp.event.num_touches > SAPP_MAX_TOUCHPOINTS) {
+                _sapp.event.num_touches = SAPP_MAX_TOUCHPOINTS;
+            }
+            for (int i = 0; i < _sapp.event.num_touches; i++) {
+                const EmscriptenTouchPoint* src = &emsc_event->touches[i];
+                sapp_touchpoint* dst = &_sapp.event.touches[i];
+                dst->identifier = (uintptr_t)src->identifier;
+                dst->pos_x = src->targetX * _sapp.dpi_scale;
+                dst->pos_y = src->targetY * _sapp.dpi_scale;
+                dst->changed = src->isChanged;
+            }
+            consume_event |= _sapp_call_event(&_sapp.event);
+        }
+    }
+    return consume_event;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_focus_cb(int emsc_type, const EmscriptenFocusEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(emsc_type);
+    _SOKOL_UNUSED(emsc_event);
+    _SOKOL_UNUSED(user_data);
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(SAPP_EVENTTYPE_FOCUSED);
+        _sapp_call_event(&_sapp.event);
+    }
+    return true;
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_blur_cb(int emsc_type, const EmscriptenFocusEvent* emsc_event, void* user_data) {
+    _SOKOL_UNUSED(emsc_type);
+    _SOKOL_UNUSED(emsc_event);
+    _SOKOL_UNUSED(user_data);
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(SAPP_EVENTTYPE_UNFOCUSED);
+        _sapp_call_event(&_sapp.event);
+    }
+    return true;
+}
+
+_SOKOL_PRIVATE void _sapp_emsc_register_eventhandlers(void) {
+    // NOTE: HTML canvas doesn't receive input focus, this is why key event handlers are added
+    // to the window object (this could be worked around by adding a "tab index" to the
+    // canvas)
+    emscripten_set_mousedown_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
+    emscripten_set_mouseup_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
+    emscripten_set_mousemove_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
+    emscripten_set_mouseenter_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
+    emscripten_set_mouseleave_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_mouse_cb);
+    emscripten_set_wheel_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_wheel_cb);
+    emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_key_cb);
+    emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_key_cb);
+    emscripten_set_keypress_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_key_cb);
+    emscripten_set_touchstart_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
+    emscripten_set_touchmove_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
+    emscripten_set_touchend_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
+    emscripten_set_touchcancel_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_touch_cb);
+    emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, _sapp_emsc_pointerlockchange_cb);
+    emscripten_set_pointerlockerror_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, _sapp_emsc_pointerlockerror_cb);
+    emscripten_set_focus_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_focus_cb);
+    emscripten_set_blur_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, _sapp_emsc_blur_cb);
+    emscripten_set_fullscreenchange_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_fullscreenchange_cb);
+    sapp_js_add_beforeunload_listener();
+    if (_sapp.clipboard.enabled) {
+        sapp_js_add_clipboard_listener();
+    }
+    if (_sapp.drop.enabled) {
+        sapp_js_add_dragndrop_listeners();
+    }
+    #if defined(SOKOL_GLES3)
+        emscripten_set_webglcontextlost_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_webgl_context_cb);
+        emscripten_set_webglcontextrestored_callback(_sapp.html5_canvas_selector, 0, true, _sapp_emsc_webgl_context_cb);
+    #endif
+}
+
+_SOKOL_PRIVATE void _sapp_emsc_unregister_eventhandlers(void) {
+    emscripten_set_mousedown_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_mouseup_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_mousemove_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_mouseenter_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_mouseleave_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_wheel_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
+    emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
+    emscripten_set_keypress_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
+    emscripten_set_touchstart_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_touchmove_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_touchend_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_touchcancel_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, 0);
+    emscripten_set_pointerlockerror_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, 0, true, 0);
+    emscripten_set_focus_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
+    emscripten_set_blur_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
+    emscripten_set_fullscreenchange_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    if (!_sapp.desc.html5.canvas_resize) {
+        emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, true, 0);
+    }
+    sapp_js_remove_beforeunload_listener();
+    if (_sapp.clipboard.enabled) {
+        sapp_js_remove_clipboard_listener();
+    }
+    if (_sapp.drop.enabled) {
+        sapp_js_remove_dragndrop_listeners();
+    }
+    #if defined(SOKOL_GLES3)
+        emscripten_set_webglcontextlost_callback(_sapp.html5_canvas_selector, 0, true, 0);
+        emscripten_set_webglcontextrestored_callback(_sapp.html5_canvas_selector, 0, true, 0);
+    #endif
+}
+
+_SOKOL_PRIVATE EM_BOOL _sapp_emsc_frame_animation_loop(double time, void* userData) {
+    _SOKOL_UNUSED(userData);
+    _sapp_timing_update(&_sapp.timing, time / 1000.0);
+
+    #if defined(SOKOL_WGPU)
+        _sapp_wgpu_frame();
+    #else
+        _sapp_frame();
+    #endif
+
+    // quit-handling
+    if (_sapp.quit_requested) {
+        _sapp_init_event(SAPP_EVENTTYPE_QUIT_REQUESTED);
+        _sapp_call_event(&_sapp.event);
+        if (_sapp.quit_requested) {
+            _sapp.quit_ordered = true;
+        }
+    }
+    if (_sapp.quit_ordered) {
+        _sapp_cleanup();
+        _sapp_emsc_unregister_eventhandlers();
+        #if defined(SOKOL_WGPU)
+            _sapp_wgpu_discard();
+        #endif
+        _sapp_discard_state();
+        return EM_FALSE;
+    }
+    return EM_TRUE;
+}
+
+_SOKOL_PRIVATE void _sapp_emsc_frame_main_loop(void) {
+    const double time = emscripten_performance_now();
+    if (!_sapp_emsc_frame_animation_loop(time, 0)) {
+        emscripten_cancel_main_loop();
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_emsc_run(const sapp_desc* desc) {
+    _sapp_init_state(desc);
+    _sapp.fullscreen = false; // override user provided fullscreen state: can't start in fullscreen on the web!
+    const char* document_title = desc->html5.update_document_title ? _sapp.window_title : 0;
+    sapp_js_init(_sapp.html5_canvas_selector, document_title);
+    double w, h;
+    if (_sapp.desc.html5.canvas_resize) {
+        w = (double) _sapp_def(_sapp.desc.width, _SAPP_FALLBACK_DEFAULT_WINDOW_WIDTH);
+        h = (double) _sapp_def(_sapp.desc.height, _SAPP_FALLBACK_DEFAULT_WINDOW_HEIGHT);
+    } else {
+        emscripten_get_element_css_size(_sapp.html5_canvas_selector, &w, &h);
+        emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, 0, false, _sapp_emsc_size_changed);
+    }
+    if (_sapp.desc.high_dpi) {
+        _sapp.dpi_scale = emscripten_get_device_pixel_ratio();
+    }
+    _sapp.window_width = _sapp_roundf_gzero(w);
+    _sapp.window_height = _sapp_roundf_gzero(h);
+    _sapp.framebuffer_width = _sapp_roundf_gzero(w * _sapp.dpi_scale);
+    _sapp.framebuffer_height = _sapp_roundf_gzero(h * _sapp.dpi_scale);
+    emscripten_set_canvas_element_size(_sapp.html5_canvas_selector, _sapp.framebuffer_width, _sapp.framebuffer_height);
+    #if defined(SOKOL_GLES3)
+        _sapp_emsc_webgl_init();
+    #elif defined(SOKOL_WGPU)
+        _sapp_wgpu_init();
+    #endif
+    _sapp.valid = true;
+    _sapp_emsc_register_eventhandlers();
+    _sapp_set_icon(&desc->icon);
+
+    // start the frame loop
+    if (_sapp.desc.html5.use_emsc_set_main_loop) {
+        emscripten_set_main_loop(_sapp_emsc_frame_main_loop, 0, _sapp.desc.html5.emsc_set_main_loop_simulate_infinite_loop);
+    } else {
+        emscripten_request_animation_frame_loop(_sapp_emsc_frame_animation_loop, 0);
+    }
+    // NOT A BUG: do not call _sapp_discard_state() here, instead this is
+    // called in _sapp_emsc_frame() when the application is ordered to quit
+}
+#endif /* _SAPP_EMSCRIPTEN */
+
+//>>windows
+#if defined(_SAPP_WIN32)
+_SOKOL_PRIVATE bool _sapp_win32_utf8_to_wide(const char* src, wchar_t* dst, int dst_num_bytes) {
+    SOKOL_ASSERT(src && dst && (dst_num_bytes > 1));
+    _sapp_clear(dst, (size_t)dst_num_bytes);
+    const int dst_chars = dst_num_bytes / (int)sizeof(wchar_t);
+    const int dst_needed = MultiByteToWideChar(CP_UTF8, 0, src, -1, 0, 0);
+    if ((dst_needed > 0) && (dst_needed < dst_chars)) {
+        MultiByteToWideChar(CP_UTF8, 0, src, -1, dst, dst_chars);
+        return true;
+    } else {
+        // input string doesn't fit into destination buffer
+        return false;
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_win32_app_event(sapp_event_type type) {
+    if (_sapp_events_enabled()) {
+        _sapp_init_event(type);
+        _sapp_call_event(&_sapp.event);
+    }
+}
+
+_SOKOL_PRIVATE void _sapp_win32_init_keytable(void) {
+    /* same as GLFW */
+    _sapp.keycodes[0x00B] = SAPP_KEYCODE_0;
+    _sapp.keycodes[0x002] = SAPP_KEYCODE_1;
+    _sapp.keycodes[0x003] = SAPP_KEYCODE_2;
+    _sapp.keycodes[0x004] = SAPP_KEYCODE_3;
+    _sapp.keycodes[0x005] = SAPP_KEYCODE_4;
+    _sapp.keycodes[0x006] = SAPP_KEYCODE_5;
+    _sapp.keycodes[0x007] = SAPP_KEYCODE_6;
+    _sapp.keycodes[0x008] = SAPP_KEYCODE_7;
+    _sapp.keycodes[0x009] = SAPP_KEYCODE_8;
+    _sapp.keycodes[0x00A] = SAPP_KEYCODE_9;
+    _sapp.keycodes[0x01E] = SAPP_KEYCODE_A;
+    _sapp.keycodes[0x030] = SAPP_KEYCODE_B;
+    _sapp.keycodes[0x02E] = SAPP_KEYCODE_C;
+    _sapp.keycodes[0x020] = SAPP_KEYCODE_D;
+    _sapp.keycodes[0x012] = SAPP_KEYCODE_E;
+    _sapp.keycodes[0x021] = SAPP_KEYCODE_F;
+    _sapp.keycodes[0x022] = SAPP_KEYCODE_G;
+    _sapp.keycodes[0x023] = SAPP_KEYCODE_H;
+    _sapp.keycodes[0x017] = SAPP_KEYCODE_I;
+    _sapp.keycodes[0x024] = SAPP_KEYCODE_J;
+    _sapp.keycodes[0x025] = SAPP_KEYCODE_K;
+    _sapp.keycodes[0x026] = SAPP_KEYCODE_L;
+    _sapp.keycodes[0x032] = SAPP_KEYCODE_M;
+    _sapp.keycodes[0x031] = SAPP_KEYCODE_N;
+    _sapp.keycodes[0x018] = SAPP_KEYCODE_O;
+    _sapp.keycodes[0x019] = SAPP_KEYCODE_P;
+    _sapp.keycodes[0x010] = SAPP_KEYCODE_Q;
+    _sapp.keycodes[0x013] = SAPP_KEYCODE_R;
+    _sapp.keycodes[0x01F] = SAPP_KEYCODE_S;
+    _sapp.keycodes[0x014] = SAPP_KEYCODE_T;
+    _sapp.keycodes[0x016] = SAPP_KEYCODE_U;
+    _sapp.keycodes[0x02F] = SAPP_KEYCODE_V;
+    _sapp.keycodes[0x011] = SAPP_KEYCODE_W;
+    _sapp.keycodes[0x02D] = SAPP_KEYCODE_X;
+    _sapp.keycodes[0x015] = SAPP_KEYCODE_Y;
+    _sapp.keycodes[0x02C] = SAPP_KEYCODE_Z;
+    _sapp.keycodes[0x028] = SAPP_KEYCODE_APOSTROPHE;
+    _sapp.keycodes[0x02B] = SAPP_KEYCODE_BACKSLASH;
+    _sapp.keycodes[0x033] = SAPP_KEYCODE_COMMA;
+    _sapp.keycodes[0x00D] = SAPP_KEYCODE_EQUAL;
+    _sapp.keycodes[0x029] = SAPP_KEYCODE_GRAVE_ACCENT;
+    _sapp.keycodes[0x01A] = SAPP_KEYCODE_LEFT_BRACKET;
+    _sapp.keycodes[0x00C] = SAPP_KEYCODE_MINUS;
+    _sapp.keycodes[0x034] = SAPP_KEYCODE_PERIOD;
+    _sapp.keycodes[0x01B] = SAPP_KEYCODE_RIGHT_BRACKET;
+    _sapp.keycodes[0x027] = SAPP_KEYCODE_SEMICOLON;
+    _sapp.keycodes[0x035] = SAPP_KEYCODE_SLASH;
+    _sapp.keycodes[0x056] = SAPP_KEYCODE_WORLD_1;
+    _sapp.keycodes[0x00E] = SAPP_KEYCODE_BACKSPACE;
+    _sapp.keycodes[0x153] = SAPP_KEYCODE_DELETE;
+    _sapp.keycodes[0x14F] = SAPP_KEYCODE_END;
+    _sapp.keycodes[0x01C] = SAPP_KEYCODE_ENTER;
+    _sapp.keycodes[0x001] = SAPP_KEYCODE_ESCAPE;
+    _sapp.keycodes[0x147] = SAPP_KEYCODE_HOME;
+    _sapp.keycodes[0x152] = SAPP_KEYCODE_INSERT;
+    _sapp.keycodes[0x15D] = SAPP_KEYCODE_MENU;
+    _sapp.keycodes[0x151] = SAPP_KEYCODE_PAGE_DOWN;
+    _sapp.keycodes[0x149] = SAPP_KEYCODE_PAGE_UP;
+    _sapp.keycodes[0x045] = SAPP_KEYCODE_PAUSE;
+    _sapp.keycodes[0x146] = SAPP_KEYCODE_PAUSE;
+    _sapp.keycodes[0x039] = SAPP_KEYCODE_SPACE;
+    _sapp.keycodes[0x00F] = SAPP_KEYCODE_TAB;
+    _sapp.keycodes[0x03A] = SAPP_KEYCODE_CAPS_LOCK;
+    _sapp.keycodes[0x145] = SAPP_KEYCODE_NUM_LOCK;
+    _sapp.keycodes[0x046] = SAPP_KEYCODE_SCROLL_LOCK;
+    _sapp.keycodes[0x03B] = SAPP_KEYCODE_F1;
+    _sapp.keycodes[0x03C] = SAPP_KEYCODE_F2;
+    _sapp.keycodes[0x03D] = SAPP_KEYCODE_F3;
+    _sapp.keycodes[0x03E] = SAPP_KEYCODE_F4;
+    _sapp.keycodes[0x03F] = SAPP_KEYCODE_F5;
+    _sapp.keycodes[0x040] = SAPP_KEYCODE_F6;
+    _sapp.keycodes[0x041] = SAPP_KEYCODE_F7;
+    _sapp.keycodes[0x042] = SAPP_KEYCODE_F8;
+    _sapp.keycodes[0x043] = SAPP_KEYCODE_F9;
+    _sapp.keycodes[0x044] = SAPP_KEYCODE_F10;
+    _sapp.keycodes[0x057] = SAPP_KEYCODE_F11;
+    _sapp.keycodes[0x058] = SAPP_KEYCODE_F12;
+    _sapp.keycodes[0x064] = SAPP_KEYCODE_F13;
+    _sapp.keycodes[0x065] = SAPP_KEYCODE_F14;
+    _sapp.keycodes[0x066] = SAPP_KEYCODE_F15;
+    _sapp.keycodes[0x067] = SAPP_KEYCODE_F16;
+    _sapp.keycodes[0x068] = SAPP_KEYCODE_F17;
+    _sapp.keycodes[0x069] = SAPP_KEYCODE_F18;
+    _sapp.keycodes[0x06A] = SAPP_KEYCODE_F19;
+    _sapp.keycodes[0x06B] = SAPP_KEYCODE_F20;
+    _sapp.keycodes[0x06C] = SAPP_KEYCODE_F21;
+    _sapp.keycodes[0x06D] = SAPP_KEYCODE_F22;
+    _sapp.keycodes[0x06E] = SAPP_KEYCODE_F23;
+    _sapp.keycodes[0x076] = SAPP_KEYCODE_F24;
+    _sapp.keycodes[0x038] = SAPP_KEYCODE_LEFT_ALT;
+    _sapp.keycodes[0x01D] = SAPP_KEYCODE_LEFT_CONTROL;
+    _sapp.keycodes[0x02A] = SAPP_KEYCODE_LEFT_SHIFT;
+    _sapp.keycodes[0x15B] = SAPP_KEYCODE_LEFT_SUPER;
+    _sapp.keycodes[0x137] = SAPP_KEYCODE_PRINT_SCREEN;
+    _sapp.keycodes[0x138] = SAPP_KEYCODE_RIGHT_ALT;
+    _sapp.keycodes[0x11D] = SAPP_KEYCODE_RIGHT_CONTROL;
+    _sapp.keycodes[0x036] = SAPP_KEYCODE_RIGHT_SHIFT;
+    _sapp.keycodes[0x136] = SAPP_KEYCODE_RIGHT_SHIFT;
+    _sapp.keycodes[0x15C] = SAPP_KEYCODE_RIGHT_SUPER;
+    _sapp.keycodes[0x150] = SAPP_KEYCODE_DOWN;
+    _sapp.keycodes[0x14B] = SAPP_KEYCODE_LEFT;
+    _sapp.keycodes[0x14D] = SAPP_KEYCODE_RIGHT;
+    _sapp.keycodes[0x148] = SAPP_KEYCODE_UP;
+    _sapp.keycodes[0x052] = SAPP_KEYCODE_KP_0;
+    _sapp.keycodes[0x04F] = SAPP_KEYCODE_KP_1;
+    _sapp.keycodes[0x050] = SAPP_KEYCODE_KP_2;
+    _sapp.keycodes[0x051] = SAPP_KEYCODE_KP_3;
+    _sapp.keycodes[0x04B] = SAPP_KEYCODE_KP_4;
+    _sapp.keycodes[0x04C] = SAPP_KEYCODE_KP_5;
+    _sapp.keycodes[0x04D] = SAPP_KEYCODE_KP_6;
+    _sapp.keycodes[0x047] = SAPP_KEYCODE_KP_7;
+    _sapp.keycodes[0x048] = SAPP_KEYCODE_KP_8;
+    _sapp.keycodes[0x049] = SAPP_KEYCODE_KP_9;
+    _sapp.keycodes[0x04E] = SAPP_KEYCODE_KP_ADD;
+    _sapp.keycodes[0x053] = SAPP_KEYCODE_KP_DECIMAL;
+    _sapp.keycodes[0x135] = SAPP_KEYCODE_KP_DIVIDE;
+    _sapp.keycodes[0x11C] = SAPP_KEYCODE_KP_ENTER;
+    _sapp.keycodes[0x037] = SAPP_KEYCODE_KP_MULTIPLY;
+    _sapp.keycodes[0x04A] = SAPP_KEYCODE_KP_SUBTRACT;
+}
 
 _SOKOL_PRIVATE bool _sapp_win32_wide_to_utf8(const wchar_t* src, char* dst, int dst_num_bytes) {
     SOKOL_ASSERT(src && dst && (dst_num_bytes > 1));
@@ -9699,6 +10085,19 @@ _SOKOL_PRIVATE bool _sapp_win32_cursor_in_content_area(void) {
     return PtInRect(&area, pos) == TRUE;
 }
 
+_SOKOL_PRIVATE HCURSOR _sapp_win32_cursor_handle(sapp_mouse_cursor cursor, bool shown) {
+    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
+    if (!shown) {
+        return NULL;
+    }
+    if (_sapp.custom_cursor_bound[cursor]) {
+        SOKOL_ASSERT(_sapp.win32.custom_cursors[cursor]);
+        return _sapp.win32.custom_cursors[cursor];
+    }
+    SOKOL_ASSERT(_sapp.win32.standard_cursors[cursor]);
+    return _sapp.win32.standard_cursors[cursor];
+}
+
 _SOKOL_PRIVATE void _sapp_win32_update_cursor(sapp_mouse_cursor cursor, bool shown, bool skip_area_test) {
     SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
 
@@ -9708,18 +10107,7 @@ _SOKOL_PRIVATE void _sapp_win32_update_cursor(sapp_mouse_cursor cursor, bool sho
             return;
         }
     }
-    HCURSOR cursor_handle = NULL;
-    if (shown) {
-        if (_sapp.custom_cursor_bound[cursor]) {
-            SOKOL_ASSERT(_sapp.win32.custom_cursors[cursor]);
-            cursor_handle = _sapp.win32.custom_cursors[cursor];
-            SOKOL_ASSERT(0 != cursor_handle);
-        } else {
-            cursor_handle = _sapp.win32.standard_cursors[cursor];
-            SOKOL_ASSERT(0 != cursor_handle);
-        }
-    }
-    SetCursor(cursor_handle);
+    SetCursor(_sapp_win32_cursor_handle(cursor, shown));
 }
 
 _SOKOL_PRIVATE void _sapp_win32_capture_mouse(uint8_t btn_mask) {
@@ -9944,11 +10332,43 @@ _SOKOL_PRIVATE void _sapp_win32_scroll_event(float x, float y) {
     }
 }
 
-_SOKOL_PRIVATE void _sapp_win32_key_event(sapp_event_type type, int vk, bool repeat) {
-    if (_sapp_events_enabled() && (vk < SAPP_MAX_KEYCODES)) {
+// returns localized unicode code point of key event with shift and caps lock
+// applied, return 0 on: Alt/AltGr modifier, result wouldn't be exactly one code point
+// or when windows version is <Win10
+_SOKOL_PRIVATE uint32_t _sapp_win32_key_to_unicode(UINT vk, int scan_code, uint32_t mods) {
+    if (!_sapp.win32.is_win10_or_greater || (mods & SAPP_MODIFIER_ALT)) {
+        return 0;
+    }
+    // fake keyboard state with only Shift and Caps Lock
+    _sapp.win32.key_state[VK_SHIFT] = (mods & SAPP_MODIFIER_SHIFT) ? 0x80 : 0x00;
+    _sapp.win32.key_state[VK_CAPITAL] = (GetKeyState(VK_CAPITAL) & 1) ? 0x01 : 0x00;
+
+    WCHAR chars[4] = {0};
+    // NOTE: flags 0x04 means "don't change keyboard state"
+    const int num_chars = ToUnicodeEx(vk, (UINT)scan_code, _sapp.win32.key_state, chars, 4, 0x4, GetKeyboardLayout(0));
+    uint32_t chr = 0;
+    if ((num_chars == 1) || (num_chars < 0)) {
+        // NOTE: num_chars < 0 means 'dead key', in that case chars[0] is the accent character (e.g. '^')
+        chr = chars[0];
+    } else if ((num_chars == 2) &&
+        (chars[0] >= 0xD800) && (chars[0] <= 0xDBFF) &&
+        (chars[1] >= 0xDC00) && (chars[1] <= 0xDFFF))
+    {
+        chr = 0x10000 + (((uint32_t)chars[0] - 0xD800) << 10) + ((uint32_t)chars[1] - 0xDC00);
+    }
+    // filter ctrl chars, DEL and unpaired surrogates
+    if ((chr < 0x20) || (chr == 0x7F) || ((chr >= 0xD800) && (chr <= 0xDFFF))) {
+        chr = 0;
+    }
+    return chr;
+}
+
+_SOKOL_PRIVATE void _sapp_win32_key_event(sapp_event_type type, UINT vk, int scan_code, bool repeat) {
+    if (_sapp_events_enabled() && (scan_code < SAPP_MAX_KEYCODES)) {
         _sapp_init_event(type);
         _sapp.event.modifiers = _sapp_win32_mods();
-        _sapp.event.key_code = _sapp.keycodes[vk];
+        _sapp.event.key_code = _sapp.keycodes[scan_code];
+        _sapp.event.char_code = _sapp_win32_key_to_unicode(vk, scan_code, _sapp.event.modifiers);
         _sapp.event.key_repeat = repeat;
         _sapp_call_event(&_sapp.event);
         /* check if a CLIPBOARD_PASTED event must be sent too */
@@ -9965,10 +10385,10 @@ _SOKOL_PRIVATE void _sapp_win32_key_event(sapp_event_type type, int vk, bool rep
 
 _SOKOL_PRIVATE void _sapp_win32_char_event(uint32_t c, bool repeat) {
     if (_sapp_events_enabled() && (c >= 32)) {
-        if (c >= 0xD800 && c <= 0xDBFF) {
+        if ((c >= 0xD800) && (c <= 0xDBFF)) {
             _sapp.win32.surrogate = (WCHAR)c - 0xD800;
         } else {
-            if (c > 0xDC00 && c <= 0xDFFF) {
+            if ((c >= 0xDC00) && (c <= 0xDFFF)) {
                 c = (uint32_t)(_sapp.win32.surrogate) << 10 | (c - 0xDC00);
                 c += 0x10000;
                 _sapp.win32.surrogate = 0;
@@ -10241,11 +10661,11 @@ _SOKOL_PRIVATE LRESULT CALLBACK _sapp_win32_wndproc(HWND hWnd, UINT uMsg, WPARAM
                 break;
             case WM_KEYDOWN:
             case WM_SYSKEYDOWN:
-                _sapp_win32_key_event(SAPP_EVENTTYPE_KEY_DOWN, (int)(HIWORD(lParam)&0x1FF), !!(lParam&0x40000000));
+                _sapp_win32_key_event(SAPP_EVENTTYPE_KEY_DOWN, (UINT)wParam, (int)(HIWORD(lParam)&0x1FF), !!(lParam&0x40000000));
                 break;
             case WM_KEYUP:
             case WM_SYSKEYUP:
-                _sapp_win32_key_event(SAPP_EVENTTYPE_KEY_UP, (int)(HIWORD(lParam)&0x1FF), false);
+                _sapp_win32_key_event(SAPP_EVENTTYPE_KEY_UP, (UINT)wParam, (int)(HIWORD(lParam)&0x1FF), false);
                 break;
             case WM_ENTERSIZEMOVE:
                 SetTimer(_sapp.win32.hwnd, 1, USER_TIMER_MINIMUM, NULL);
@@ -10654,7 +11074,7 @@ _SOKOL_PRIVATE void _sapp_win32_run(const sapp_desc* desc) {
     _sapp_win32_init_dpi();
     _sapp_win32_init_cursors();
     _sapp_win32_create_window();
-    sapp_set_icon(&desc->icon);
+    _sapp_set_icon(&desc->icon);
     #if defined(SOKOL_D3D11)
         _sapp_d3d11_create_device_and_swapchain();
         _sapp_d3d11_create_default_render_target();
@@ -10703,7 +11123,7 @@ _SOKOL_PRIVATE void _sapp_win32_run(const sapp_desc* desc) {
         // update mouse-lock state
         _sapp_win32_update_mouse_lock();
     }
-    _sapp_call_cleanup();
+    _sapp_cleanup();
 
     #if defined(SOKOL_D3D11)
         _sapp_d3d11_destroy_default_render_target();
@@ -10766,56 +11186,28 @@ _SOKOL_PRIVATE void _sapp_win32_destroy_custom_mouse_cursor(sapp_mouse_cursor cu
     HCURSOR win32_cursor = _sapp.win32.custom_cursors[cursor];
     SOKOL_ASSERT(win32_cursor);
     _sapp.win32.custom_cursors[cursor] = 0;
-    // NOTE: DestroyIcon() may return zero (failure) if the cursor is currently in
-    // use. Normally that shouldn't happen since when attempting to unbind the
-    // current cursor it will be hidden first, but since there might be other edge
-    // cases we just log a warning but don't fail hard
+    // NOTE: a cursor which is still selected via SetCursor() can't be destroyed,
+    // this can happen independently from the current mouse position (e.g. with
+    // mouse capture active, or when SetCursor() had been skipped because the
+    // mouse was outside the client area)
+    if (GetCursor() == win32_cursor) {
+        SetCursor(_sapp_win32_cursor_handle(_sapp.mouse.current_cursor, _sapp.mouse.shown));
+    }
     BOOL res = DestroyIcon(win32_cursor);
     if (!res) {
         _SAPP_WARN(WIN32_DESTROYICON_FOR_CURSOR_FAILED);
     }
 }
-
-#if !defined(SOKOL_NO_ENTRY)
-#if defined(SOKOL_WIN32_FORCE_MAIN)
-int main(int argc, char* argv[]) {
-    sapp_desc desc = sokol_main(argc, argv);
-    _sapp_win32_run(&desc);
-    return 0;
-}
-#endif /* SOKOL_WIN32_FORCE_MAIN */
-#if defined(SOKOL_WIN32_FORCE_WINMAIN) || !defined(SOKOL_WIN32_FORCE_MAIN)
-int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nCmdShow) {
-    _SOKOL_UNUSED(hInstance);
-    _SOKOL_UNUSED(hPrevInstance);
-    _SOKOL_UNUSED(lpCmdLine);
-    _SOKOL_UNUSED(nCmdShow);
-    int argc_utf8 = 0;
-    char** argv_utf8 = _sapp_win32_command_line_to_utf8_argv(GetCommandLineW(), &argc_utf8);
-    sapp_desc desc = sokol_main(argc_utf8, argv_utf8);
-    _sapp_win32_run(&desc);
-    _sapp_free(argv_utf8);
-    return 0;
-}
-#endif /* SOKOL_WIN32_FORCE_WINMAIN */
-#endif /* SOKOL_NO_ENTRY */
-
 #ifdef _MSC_VER
     #pragma warning(pop)
 #endif
 
-#endif /* _SAPP_WIN32 */
+#endif // windows
 
-//  █████  ███    ██ ██████  ██████   ██████  ██ ██████
-// ██   ██ ████   ██ ██   ██ ██   ██ ██    ██ ██ ██   ██
-// ███████ ██ ██  ██ ██   ██ ██████  ██    ██ ██ ██   ██
-// ██   ██ ██  ██ ██ ██   ██ ██   ██ ██    ██ ██ ██   ██
-// ██   ██ ██   ████ ██████  ██   ██  ██████  ██ ██████
-//
-// >>android
+//>>android
 #if defined(_SAPP_ANDROID)
 
-/* android loop thread */
+// android loop thread
 _SOKOL_PRIVATE bool _sapp_android_init_egl(void) {
     SOKOL_ASSERT(_sapp.android.display == EGL_NO_DISPLAY);
     SOKOL_ASSERT(_sapp.android.context == EGL_NO_CONTEXT);
@@ -10961,6 +11353,25 @@ _SOKOL_PRIVATE bool _sapp_android_app_event(sapp_event_type type) {
     return event_consumed;
 }
 
+_SOKOL_PRIVATE float _sapp_android_query_density_scale(void) {
+    float scale = 1.0f;
+    AConfiguration* config = AConfiguration_new();
+    if (config) {
+        SOKOL_ASSERT(_sapp.android.activity);
+        SOKOL_ASSERT(_sapp.android.activity->assetManager);
+        AConfiguration_fromAssetManager(config, _sapp.android.activity->assetManager);
+        const int32_t density = AConfiguration_getDensity(config);
+        AConfiguration_delete(config);
+        if ((density != ACONFIGURATION_DENSITY_DEFAULT) &&
+            (density != ACONFIGURATION_DENSITY_ANY) &&
+            (density != ACONFIGURATION_DENSITY_NONE))
+        {
+            scale = (float)density / (float)ACONFIGURATION_DENSITY_MEDIUM;
+        }
+    }
+    return scale;
+}
+
 _SOKOL_PRIVATE void _sapp_android_update_dimensions(ANativeWindow* window, bool force_update) {
     SOKOL_ASSERT(_sapp.android.display != EGL_NO_DISPLAY);
     SOKOL_ASSERT(_sapp.android.context != EGL_NO_CONTEXT);
@@ -10974,9 +11385,10 @@ _SOKOL_PRIVATE void _sapp_android_update_dimensions(ANativeWindow* window, bool 
     _sapp.window_width = win_w;
     _sapp.window_height = win_h;
     if (win_changed || force_update) {
-        if (!_sapp.desc.high_dpi) {
-            const int32_t buf_w = win_w / 2;
-            const int32_t buf_h = win_h / 2;
+        _sapp.android.density_scale = _sapp_android_query_density_scale();
+        if (!_sapp.desc.high_dpi && (_sapp.android.density_scale > 1.0f)) {
+            const int32_t buf_w = _sapp_roundf_gzero((float)win_w / _sapp.android.density_scale);
+            const int32_t buf_h = _sapp_roundf_gzero((float)win_h / _sapp.android.density_scale);
             EGLint format;
             EGLBoolean egl_result = eglGetConfigAttrib(_sapp.android.display, _sapp.android.config, EGL_NATIVE_VISUAL_ID, &format);
             SOKOL_ASSERT(egl_result == EGL_TRUE); _SOKOL_UNUSED(egl_result);
@@ -10990,7 +11402,7 @@ _SOKOL_PRIVATE void _sapp_android_update_dimensions(ANativeWindow* window, bool 
         }
     }
 
-    /* query surface size */
+    // query surface size
     EGLint fb_w, fb_h;
     EGLBoolean egl_result_w = eglQuerySurface(_sapp.android.display, _sapp.android.surface, EGL_WIDTH, &fb_w);
     EGLBoolean egl_result_h = eglQuerySurface(_sapp.android.display, _sapp.android.surface, EGL_HEIGHT, &fb_h);
@@ -10999,7 +11411,7 @@ _SOKOL_PRIVATE void _sapp_android_update_dimensions(ANativeWindow* window, bool 
     const bool fb_changed = (fb_w != _sapp.framebuffer_width) || (fb_h != _sapp.framebuffer_height);
     _sapp.framebuffer_width = fb_w;
     _sapp.framebuffer_height = fb_h;
-    _sapp.dpi_scale = (float)_sapp.framebuffer_width / (float)_sapp.window_width;
+    _sapp.dpi_scale = _sapp.desc.high_dpi ? _sapp.android.density_scale : 1.0f;
     if (win_changed || fb_changed || force_update) {
         if (!_sapp.first_frame) {
             _sapp_android_app_event(SAPP_EVENTTYPE_RESIZED);
@@ -11010,9 +11422,7 @@ _SOKOL_PRIVATE void _sapp_android_update_dimensions(ANativeWindow* window, bool 
 _SOKOL_PRIVATE void _sapp_android_cleanup(void) {
     if (_sapp.android.surface != EGL_NO_SURFACE) {
         /* egl context is bound, cleanup gracefully */
-        if (_sapp.init_called && !_sapp.cleanup_called) {
-            _sapp_call_cleanup();
-        }
+        _sapp_cleanup();
     }
     /* always try to cleanup by destroying egl context */
     _sapp_android_cleanup_egl();
@@ -11555,18 +11965,12 @@ void ANativeActivity_onCreate(ANativeActivity* activity, void* saved_state, size
     /* NOT A BUG: do NOT call sapp_discard_state() */
 }
 
-#endif /* _SAPP_ANDROID */
+#endif // _SAPP_ANDROID
 
-// ██      ██ ███    ██ ██    ██ ██   ██
-// ██      ██ ████   ██ ██    ██  ██ ██
-// ██      ██ ██ ██  ██ ██    ██   ███
-// ██      ██ ██  ██ ██ ██    ██  ██ ██
-// ███████ ██ ██   ████  ██████  ██   ██
-//
-// >>linux
+//>>linux
 #if defined(_SAPP_LINUX)
 
-/* see GLFW's xkb_unicode.c */
+// see GLFW's xkb_unicode.c
 static const struct _sapp_x11_codepair {
   uint16_t keysym;
   uint16_t ucs;
@@ -12836,292 +13240,6 @@ _SOKOL_PRIVATE void _sapp_x11_query_system_dpi(void) {
     }
 }
 
-#if defined(_SAPP_GLX)
-
-_SOKOL_PRIVATE bool _sapp_glx_has_ext(const char* ext, const char* extensions) {
-    SOKOL_ASSERT(ext);
-    const char* start = extensions;
-    while (true) {
-        const char* where = strstr(start, ext);
-        if (!where) {
-            return false;
-        }
-        const char* terminator = where + strlen(ext);
-        if ((where == start) || (*(where - 1) == ' ')) {
-            if (*terminator == ' ' || *terminator == '\0') {
-                break;
-            }
-        }
-        start = terminator;
-    }
-    return true;
-}
-
-_SOKOL_PRIVATE bool _sapp_glx_extsupported(const char* ext, const char* extensions) {
-    if (extensions) {
-        return _sapp_glx_has_ext(ext, extensions);
-    } else {
-        return false;
-    }
-}
-
-_SOKOL_PRIVATE void* _sapp_glx_getprocaddr(const char* procname)
-{
-    if (_sapp.glx.GetProcAddress) {
-        return (void*) _sapp.glx.GetProcAddress(procname);
-    } else if (_sapp.glx.GetProcAddressARB) {
-        return (void*) _sapp.glx.GetProcAddressARB(procname);
-    } else {
-        return dlsym(_sapp.glx.libgl, procname);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_glx_init(void) {
-    const char* sonames[] = { "libGL.so.1", "libGL.so", 0 };
-    for (int i = 0; sonames[i]; i++) {
-        _sapp.glx.libgl = dlopen(sonames[i], RTLD_LAZY|RTLD_GLOBAL);
-        if (_sapp.glx.libgl) {
-            break;
-        }
-    }
-    if (!_sapp.glx.libgl) {
-        _SAPP_PANIC(LINUX_GLX_LOAD_LIBGL_FAILED);
-    }
-    _sapp.glx.GetFBConfigs          = (PFNGLXGETFBCONFIGSPROC)          dlsym(_sapp.glx.libgl, "glXGetFBConfigs");
-    _sapp.glx.GetFBConfigAttrib     = (PFNGLXGETFBCONFIGATTRIBPROC)     dlsym(_sapp.glx.libgl, "glXGetFBConfigAttrib");
-    _sapp.glx.GetClientString       = (PFNGLXGETCLIENTSTRINGPROC)       dlsym(_sapp.glx.libgl, "glXGetClientString");
-    _sapp.glx.QueryExtension        = (PFNGLXQUERYEXTENSIONPROC)        dlsym(_sapp.glx.libgl, "glXQueryExtension");
-    _sapp.glx.QueryVersion          = (PFNGLXQUERYVERSIONPROC)          dlsym(_sapp.glx.libgl, "glXQueryVersion");
-    _sapp.glx.DestroyContext        = (PFNGLXDESTROYCONTEXTPROC)        dlsym(_sapp.glx.libgl, "glXDestroyContext");
-    _sapp.glx.MakeCurrent           = (PFNGLXMAKECURRENTPROC)           dlsym(_sapp.glx.libgl, "glXMakeCurrent");
-    _sapp.glx.SwapBuffers           = (PFNGLXSWAPBUFFERSPROC)           dlsym(_sapp.glx.libgl, "glXSwapBuffers");
-    _sapp.glx.QueryExtensionsString = (PFNGLXQUERYEXTENSIONSSTRINGPROC) dlsym(_sapp.glx.libgl, "glXQueryExtensionsString");
-    _sapp.glx.CreateWindow          = (PFNGLXCREATEWINDOWPROC)          dlsym(_sapp.glx.libgl, "glXCreateWindow");
-    _sapp.glx.DestroyWindow         = (PFNGLXDESTROYWINDOWPROC)         dlsym(_sapp.glx.libgl, "glXDestroyWindow");
-    _sapp.glx.GetProcAddress        = (PFNGLXGETPROCADDRESSPROC)        dlsym(_sapp.glx.libgl, "glXGetProcAddress");
-    _sapp.glx.GetProcAddressARB     = (PFNGLXGETPROCADDRESSPROC)        dlsym(_sapp.glx.libgl, "glXGetProcAddressARB");
-    _sapp.glx.GetVisualFromFBConfig = (PFNGLXGETVISUALFROMFBCONFIGPROC) dlsym(_sapp.glx.libgl, "glXGetVisualFromFBConfig");
-    if (!_sapp.glx.GetFBConfigs ||
-        !_sapp.glx.GetFBConfigAttrib ||
-        !_sapp.glx.GetClientString ||
-        !_sapp.glx.QueryExtension ||
-        !_sapp.glx.QueryVersion ||
-        !_sapp.glx.DestroyContext ||
-        !_sapp.glx.MakeCurrent ||
-        !_sapp.glx.SwapBuffers ||
-        !_sapp.glx.QueryExtensionsString ||
-        !_sapp.glx.CreateWindow ||
-        !_sapp.glx.DestroyWindow ||
-        !_sapp.glx.GetProcAddress ||
-        !_sapp.glx.GetProcAddressARB ||
-        !_sapp.glx.GetVisualFromFBConfig)
-    {
-        _SAPP_PANIC(LINUX_GLX_LOAD_ENTRY_POINTS_FAILED);
-    }
-
-    if (!_sapp.glx.QueryExtension(_sapp.x11.display, &_sapp.glx.error_base, &_sapp.glx.event_base)) {
-        _SAPP_PANIC(LINUX_GLX_EXTENSION_NOT_FOUND);
-    }
-    if (!_sapp.glx.QueryVersion(_sapp.x11.display, &_sapp.glx.major, &_sapp.glx.minor)) {
-        _SAPP_PANIC(LINUX_GLX_QUERY_VERSION_FAILED);
-    }
-    if (_sapp.glx.major == 1 && _sapp.glx.minor < 3) {
-        _SAPP_PANIC(LINUX_GLX_VERSION_TOO_LOW);
-    }
-    const char* exts = _sapp.glx.QueryExtensionsString(_sapp.x11.display, _sapp.x11.screen);
-    if (_sapp_glx_extsupported("GLX_EXT_swap_control", exts)) {
-        _sapp.glx.SwapIntervalEXT = (PFNGLXSWAPINTERVALEXTPROC) _sapp_glx_getprocaddr("glXSwapIntervalEXT");
-        _sapp.glx.EXT_swap_control = 0 != _sapp.glx.SwapIntervalEXT;
-    }
-    if (_sapp_glx_extsupported("GLX_MESA_swap_control", exts)) {
-        _sapp.glx.SwapIntervalMESA = (PFNGLXSWAPINTERVALMESAPROC) _sapp_glx_getprocaddr("glXSwapIntervalMESA");
-        _sapp.glx.MESA_swap_control = 0 != _sapp.glx.SwapIntervalMESA;
-    }
-    _sapp.glx.ARB_multisample = _sapp_glx_extsupported("GLX_ARB_multisample", exts);
-    _sapp.glx.ARB_framebuffer_srgb = _sapp_glx_extsupported("GLX_ARB_framebuffer_sRGB", exts);
-    if (!_sapp.glx.ARB_framebuffer_srgb) {
-        // also check EXT just to be sure (for instance the NVIDIA Windows GL driver only supports EXT_framebuffer_sRGB)
-        _sapp.glx.ARB_framebuffer_srgb = _sapp_glx_extsupported("GLX_EXT_framebuffer_sRGB", exts);
-    }
-    if (_sapp_glx_extsupported("GLX_ARB_create_context", exts)) {
-        _sapp.glx.CreateContextAttribsARB = (PFNGLXCREATECONTEXTATTRIBSARBPROC) _sapp_glx_getprocaddr("glXCreateContextAttribsARB");
-        _sapp.glx.ARB_create_context = 0 != _sapp.glx.CreateContextAttribsARB;
-    }
-    _sapp.glx.ARB_create_context_profile = _sapp_glx_extsupported("GLX_ARB_create_context_profile", exts);
-}
-
-_SOKOL_PRIVATE int _sapp_glx_attrib(GLXFBConfig fbconfig, int attrib) {
-    int value;
-    _sapp.glx.GetFBConfigAttrib(_sapp.x11.display, fbconfig, attrib, &value);
-    return value;
-}
-
-_SOKOL_PRIVATE GLXFBConfig _sapp_glx_choosefbconfig(void) {
-    GLXFBConfig* native_configs;
-    _sapp_gl_fbconfig* usable_configs;
-    const _sapp_gl_fbconfig* closest;
-    int i, native_count, usable_count;
-    const char* vendor;
-    bool trust_window_bit = true;
-
-    /* HACK: This is a (hopefully temporary) workaround for Chromium
-           (VirtualBox GL) not setting the window bit on any GLXFBConfigs
-    */
-    vendor = _sapp.glx.GetClientString(_sapp.x11.display, GLX_VENDOR);
-    if (vendor && strcmp(vendor, "Chromium") == 0) {
-        trust_window_bit = false;
-    }
-
-    native_configs = _sapp.glx.GetFBConfigs(_sapp.x11.display, _sapp.x11.screen, &native_count);
-    if (!native_configs || !native_count) {
-        _SAPP_PANIC(LINUX_GLX_NO_GLXFBCONFIGS);
-    }
-
-    usable_configs = (_sapp_gl_fbconfig*) _sapp_malloc_clear((size_t)native_count * sizeof(_sapp_gl_fbconfig));
-    usable_count = 0;
-    for (i = 0;  i < native_count;  i++) {
-        const GLXFBConfig n = native_configs[i];
-        _sapp_gl_fbconfig* u = usable_configs + usable_count;
-        _sapp_gl_init_fbconfig(u);
-
-        /* Only consider RGBA GLXFBConfigs */
-        if (0 == (_sapp_glx_attrib(n, GLX_RENDER_TYPE) & GLX_RGBA_BIT)) {
-            continue;
-        }
-        /* Only consider window GLXFBConfigs */
-        if (0 == (_sapp_glx_attrib(n, GLX_DRAWABLE_TYPE) & GLX_WINDOW_BIT)) {
-            if (trust_window_bit) {
-                continue;
-            }
-        }
-        u->red_bits = _sapp_glx_attrib(n, GLX_RED_SIZE);
-        u->green_bits = _sapp_glx_attrib(n, GLX_GREEN_SIZE);
-        u->blue_bits = _sapp_glx_attrib(n, GLX_BLUE_SIZE);
-        u->alpha_bits = _sapp_glx_attrib(n, GLX_ALPHA_SIZE);
-        u->depth_bits = _sapp_glx_attrib(n, GLX_DEPTH_SIZE);
-        u->stencil_bits = _sapp_glx_attrib(n, GLX_STENCIL_SIZE);
-        if (_sapp.glx.ARB_multisample) {
-            u->samples = _sapp_glx_attrib(n, GLX_SAMPLES);
-        }
-        u->doublebuffer = (bool)_sapp_glx_attrib(n, GLX_DOUBLEBUFFER);
-        if (_sapp.glx.ARB_framebuffer_srgb) {
-            u->srgb_capable = (bool)_sapp_glx_attrib(n, GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB);
-        }
-        u->handle = (uintptr_t) n;
-        usable_count++;
-    }
-
-    bool wants_depth = _sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE;
-    bool wants_stencil = _sapp.desc.depth_format == SAPP_PIXELFORMAT_DEPTH_STENCIL;
-    bool wants_msaa = (_sapp.desc.sample_count > 1) && _sapp.glx.ARB_multisample;
-    bool wants_srgb = _sapp.desc.srgb && _sapp.glx.ARB_framebuffer_srgb;
-
-    _sapp_gl_fbconfig desired;
-    _sapp_gl_init_fbconfig(&desired);
-    desired.red_bits = 8;
-    desired.green_bits = 8;
-    desired.blue_bits = 8;
-    desired.alpha_bits = 8;
-    if (wants_depth) {
-        desired.depth_bits = 24;
-    } else {
-        desired.depth_bits = 0;
-    }
-    if (wants_stencil) {
-        desired.stencil_bits = 8;
-    } else {
-        desired.stencil_bits = 0;
-    }
-    desired.doublebuffer = true;
-    if (wants_msaa) {
-        desired.samples = _sapp.desc.sample_count;
-    } else {
-        desired.samples = 0;
-    }
-    desired.srgb_capable = wants_srgb;
-
-    closest = _sapp_gl_choose_fbconfig(&desired, usable_configs, usable_count);
-    GLXFBConfig result = 0;
-    if (closest) {
-        result = (GLXFBConfig) closest->handle;
-    }
-    XFree(native_configs);
-    _sapp_free(usable_configs);
-    return result;
-}
-
-_SOKOL_PRIVATE void _sapp_glx_choose_visual(Visual** visual, int* depth) {
-    GLXFBConfig native = _sapp_glx_choosefbconfig();
-    if (0 == native) {
-        _SAPP_PANIC(LINUX_GLX_NO_SUITABLE_GLXFBCONFIG);
-    }
-    XVisualInfo* result = _sapp.glx.GetVisualFromFBConfig(_sapp.x11.display, native);
-    if (!result) {
-        _SAPP_PANIC(LINUX_GLX_GET_VISUAL_FROM_FBCONFIG_FAILED);
-    }
-    *visual = result->visual;
-    *depth = result->depth;
-    XFree(result);
-}
-
-_SOKOL_PRIVATE void _sapp_glx_make_current(void) {
-    _sapp.glx.MakeCurrent(_sapp.x11.display, _sapp.glx.window, _sapp.glx.ctx);
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
-}
-
-_SOKOL_PRIVATE void _sapp_glx_create_context(void) {
-    GLXFBConfig native = _sapp_glx_choosefbconfig();
-    if (0 == native){
-        _SAPP_PANIC(LINUX_GLX_NO_SUITABLE_GLXFBCONFIG);
-    }
-    if (!(_sapp.glx.ARB_create_context && _sapp.glx.ARB_create_context_profile)) {
-        _SAPP_PANIC(LINUX_GLX_REQUIRED_EXTENSIONS_MISSING);
-    }
-    _sapp_x11_grab_error_handler();
-    const int attribs[] = {
-        GLX_CONTEXT_MAJOR_VERSION_ARB, _sapp.desc.gl.major_version,
-        GLX_CONTEXT_MINOR_VERSION_ARB, _sapp.desc.gl.minor_version,
-        GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
-        GLX_CONTEXT_FLAGS_ARB, GLX_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB,
-        0, 0
-    };
-    _sapp.glx.ctx = _sapp.glx.CreateContextAttribsARB(_sapp.x11.display, native, NULL, True, attribs);
-    if (!_sapp.glx.ctx) {
-        _SAPP_PANIC(LINUX_GLX_CREATE_CONTEXT_FAILED);
-    }
-    _sapp_x11_release_error_handler();
-    _sapp.glx.window = _sapp.glx.CreateWindow(_sapp.x11.display, native, _sapp.x11.window, NULL);
-    if (!_sapp.glx.window) {
-        _SAPP_PANIC(LINUX_GLX_CREATE_WINDOW_FAILED);
-    }
-    _sapp_glx_make_current();
-}
-
-_SOKOL_PRIVATE void _sapp_glx_destroy_context(void) {
-    if (_sapp.glx.window) {
-        _sapp.glx.DestroyWindow(_sapp.x11.display, _sapp.glx.window);
-        _sapp.glx.window = 0;
-    }
-    if (_sapp.glx.ctx) {
-        _sapp.glx.DestroyContext(_sapp.x11.display, _sapp.glx.ctx);
-        _sapp.glx.ctx = 0;
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_glx_swap_buffers(void) {
-    _sapp.glx.SwapBuffers(_sapp.x11.display, _sapp.glx.window);
-}
-
-_SOKOL_PRIVATE void _sapp_glx_swapinterval(int interval) {
-    if (_sapp.glx.EXT_swap_control) {
-        _sapp.glx.SwapIntervalEXT(_sapp.x11.display, _sapp.glx.window, interval);
-    } else if (_sapp.glx.MESA_swap_control) {
-        _sapp.glx.SwapIntervalMESA(interval);
-    }
-}
-
-#endif // _SAPP_GLX
-
 _SOKOL_PRIVATE void _sapp_x11_send_event(Atom type, int a, int b, int c, int d, int e) {
     _SAPP_STRUCT(XEvent, event);
     event.type = ClientMessage;
@@ -13191,7 +13309,7 @@ _SOKOL_PRIVATE void _sapp_x11_update_dimensions_from_window_size(void) {
 }
 
 _SOKOL_PRIVATE void _sapp_x11_set_fullscreen(bool enable) {
-    /* NOTE: this function must be called after XMapWindow (which happens in _sapp_x11_show_window()) */
+    // NOTE: this function must be called after XMapWindow (which happens in _sapp_x11_show_window())
     if (_sapp.x11.NET_WM_STATE && _sapp.x11.NET_WM_STATE_FULLSCREEN) {
         if (enable) {
             const int _NET_WM_STATE_ADD = 1;
@@ -13373,7 +13491,7 @@ _SOKOL_PRIVATE const char* _sapp_x11_get_clipboard_string(void) {
                         &itemCount,
                         &bytesAfter,
                         (unsigned char**) &data);
-    if (ret != Success || data == NULL) {
+    if ((ret != Success) || (data == NULL)) {
         if (data != NULL) {
             XFree(data);
         }
@@ -13751,10 +13869,11 @@ _SOKOL_PRIVATE void _sapp_x11_scroll_event(float x, float y, uint32_t mods) {
     }
 }
 
-_SOKOL_PRIVATE void _sapp_x11_key_event(sapp_event_type type, sapp_keycode key, bool repeat, uint32_t mods) {
+_SOKOL_PRIVATE void _sapp_x11_key_event(sapp_event_type type, sapp_keycode key, uint32_t char_code, bool repeat, uint32_t mods) {
     if (_sapp_events_enabled()) {
         _sapp_init_event(type);
         _sapp.event.key_code = key;
+        _sapp.event.char_code = char_code;
         _sapp.event.key_repeat = repeat;
         _sapp.event.modifiers = mods;
         _sapp_call_event(&_sapp.event);
@@ -13793,19 +13912,19 @@ _SOKOL_PRIVATE int32_t _sapp_x11_keysym_to_unicode(KeySym keysym) {
     int max = sizeof(_sapp_x11_keysymtab) / sizeof(struct _sapp_x11_codepair) - 1;
     int mid;
 
-    /* First check for Latin-1 characters (1:1 mapping) */
+    // First check for Latin-1 characters (1:1 mapping)
     if ((keysym >= 0x0020 && keysym <= 0x007e) ||
         (keysym >= 0x00a0 && keysym <= 0x00ff))
     {
         return keysym;
     }
 
-    /* Also check for directly encoded 24-bit UCS characters */
+    // Also check for directly encoded 24-bit UCS characters
     if ((keysym & 0xff000000) == 0x01000000) {
         return keysym & 0x00ffffff;
     }
 
-    /* Binary search in table */
+    // Binary search in table
     while (max >= min) {
         mid = (min + max) / 2;
         if (_sapp_x11_keysymtab[mid].keysym < keysym) {
@@ -13817,8 +13936,39 @@ _SOKOL_PRIVATE int32_t _sapp_x11_keysym_to_unicode(KeySym keysym) {
         }
     }
 
-    /* No matching Unicode value found */
+    // No matching Unicode value found
     return -1;
+}
+
+// returns the localized unicode codepoint of a key event with Shift, Caps Lock
+// and NumLock applied, returns 0 with Alt/AltGr modifier, or if the key doesn't
+// produce a printable character
+_SOKOL_PRIVATE uint32_t _sapp_x11_keyevent_to_unicode(const XKeyEvent* ev) {
+    // NOTE: Mod1Mask is Alt and Mod5Mask is AltGr in standard XKB setups
+    if (ev->state & (Mod1Mask | Mod5Mask)) {
+        return 0;
+    }
+
+    // NOTE: only use Shift, CapsLock, NumLock (Mod2Mask in standard XKB setups)
+    // and the keyboard layout group (bits 13 and 14), ignore Ctrl
+    const uint32_t mods = ev->state & (ShiftMask|LockMask|Mod2Mask|(1<<13)|(1<<14));
+    uint32_t mods_ret = 0;
+    KeySym keysym = NoSymbol;
+    if (!XkbLookupKeySym(_sapp.x11.display, (KeyCode)ev->keycode, mods, &mods_ret, &keysym)) {
+        return 0;
+    }
+
+    // NOTE: ignore keypad keys with NumLock off (XK_KP_Home..XK_KP_Delete),
+    // _sapp_x11_keysym_to_unicode would map some of them to digits
+    if ((keysym >= XK_KP_Home) && (keysym <= XK_KP_Delete)) {
+        return 0;
+    }
+    const int32_t chr = _sapp_x11_keysym_to_unicode(keysym);
+    // filter ctrl chars, DEL, surrogates and keysyms without unicode mapping (-1)
+    if ((chr < 0x20) || (chr == 0x7F) || ((chr >= 0xD800) && (chr <= 0xDFFF)) || (chr > 0x10FFFF)) {
+        return 0;
+    }
+    return (uint32_t)chr;
 }
 
 _SOKOL_PRIVATE bool _sapp_x11_keypress_repeat(int keycode) {
@@ -13855,7 +14005,7 @@ _SOKOL_PRIVATE bool _sapp_x11_parse_dropped_files_list(const char* src) {
     while (0 != (src_chr = *src++)) {
         src_count++;
         char dst_chr = 0;
-        /* check leading 'file://' */
+        // check leading 'file://'
         if (src_count <= 7) {
             if (((src_count == 1) && (src_chr != 'f')) ||
                 ((src_count == 2) && (src_chr != 'i')) ||
@@ -13957,7 +14107,8 @@ _SOKOL_PRIVATE void _sapp_x11_on_keypress(XEvent* event) {
     // X11 doesn't set modifier bit on key down, so emulate that
     mods |= _sapp_x11_key_modifier_bit(key);
     if (key != SAPP_KEYCODE_INVALID) {
-        _sapp_x11_key_event(SAPP_EVENTTYPE_KEY_DOWN, key, repeat, mods);
+        const uint32_t char_code = _sapp_x11_keyevent_to_unicode(&event->xkey);
+        _sapp_x11_key_event(SAPP_EVENTTYPE_KEY_DOWN, key, char_code, repeat, mods);
     }
     KeySym keysym;
     XLookupString(&event->xkey, NULL, 0, &keysym, NULL);
@@ -13975,7 +14126,8 @@ _SOKOL_PRIVATE void _sapp_x11_on_keyrelease(XEvent* event) {
         uint32_t mods = _sapp_x11_mods(event->xkey.state);
         // X11 doesn't clear modifier bit on key up, so emulate that
         mods &= ~_sapp_x11_key_modifier_bit(key);
-        _sapp_x11_key_event(SAPP_EVENTTYPE_KEY_UP, key, false, mods);
+        const uint32_t char_code = _sapp_x11_keyevent_to_unicode(&event->xkey);
+        _sapp_x11_key_event(SAPP_EVENTTYPE_KEY_UP, key, char_code, false, mods);
     }
 }
 
@@ -14264,161 +14416,6 @@ _SOKOL_PRIVATE void _sapp_x11_process_event(XEvent* event) {
     }
 }
 
-#if defined(_SAPP_EGL)
-
-_SOKOL_PRIVATE void _sapp_egl_init(void) {
-    #if defined(SOKOL_GLCORE)
-        if (!eglBindAPI(EGL_OPENGL_API)) {
-            _SAPP_PANIC(LINUX_EGL_BIND_OPENGL_API_FAILED);
-        }
-    #else
-        if (!eglBindAPI(EGL_OPENGL_ES_API)) {
-            _SAPP_PANIC(LINUX_EGL_BIND_OPENGL_ES_API_FAILED);
-        }
-    #endif
-
-    _sapp.egl.display = eglGetDisplay((EGLNativeDisplayType)_sapp.x11.display);
-    if (EGL_NO_DISPLAY == _sapp.egl.display) {
-        _SAPP_PANIC(LINUX_EGL_GET_DISPLAY_FAILED);
-    }
-
-    EGLint major, minor;
-    if (!eglInitialize(_sapp.egl.display, &major, &minor)) {
-        _SAPP_PANIC(LINUX_EGL_INITIALIZE_FAILED);
-    }
-
-    // FIXME: composite mode is not fully supported yet
-    bool wants_alpha = _sapp.desc.composite_mode != SAPP_COMPOSITEMODE_OPAQUE;
-    bool wants_msaa = _sapp.desc.sample_count > 1;
-    bool wants_depth = _sapp.desc.depth_format != SAPP_PIXELFORMAT_NONE;
-    bool wants_stencil = _sapp.desc.depth_format == SAPP_PIXELFORMAT_DEPTH_STENCIL;
-    bool wants_srgb = _sapp.desc.srgb;
-
-    EGLint sample_buffers = wants_msaa ? 1 : 0;
-    EGLint sample_count = wants_msaa ? _sapp.desc.sample_count : 0;
-    EGLint alpha_size = wants_alpha ? 8 : 0;
-    EGLint depth_size = wants_depth ? 24 : 0;
-    EGLint stencil_size = wants_stencil ? 8 : 0;
-    const EGLint config_attrs[] = {
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-        #if defined(SOKOL_GLCORE)
-            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
-        #elif defined(SOKOL_GLES3)
-            EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-        #endif
-        EGL_RED_SIZE, 8,
-        EGL_GREEN_SIZE, 8,
-        EGL_BLUE_SIZE, 8,
-        EGL_ALPHA_SIZE, alpha_size,
-        EGL_DEPTH_SIZE, depth_size,
-        EGL_STENCIL_SIZE, stencil_size,
-        EGL_SAMPLE_BUFFERS, sample_buffers,
-        EGL_SAMPLES, sample_count,
-        EGL_NONE,
-    };
-
-    EGLConfig egl_configs[32];
-    EGLint config_count;
-    if (!eglChooseConfig(_sapp.egl.display, config_attrs, egl_configs, 32, &config_count) || config_count == 0) {
-        _SAPP_PANIC(LINUX_EGL_NO_CONFIGS);
-    }
-
-    EGLConfig config = egl_configs[0];
-    for (int i = 0; i < config_count; ++i) {
-        EGLConfig c = egl_configs[i];
-        EGLint r, g, b, a, d, s, n;
-        if (eglGetConfigAttrib(_sapp.egl.display, c, EGL_RED_SIZE, &r) &&
-            eglGetConfigAttrib(_sapp.egl.display, c, EGL_GREEN_SIZE, &g) &&
-            eglGetConfigAttrib(_sapp.egl.display, c, EGL_BLUE_SIZE, &b) &&
-            eglGetConfigAttrib(_sapp.egl.display, c, EGL_ALPHA_SIZE, &a) &&
-            eglGetConfigAttrib(_sapp.egl.display, c, EGL_DEPTH_SIZE, &d) &&
-            eglGetConfigAttrib(_sapp.egl.display, c, EGL_STENCIL_SIZE, &s) &&
-            eglGetConfigAttrib(_sapp.egl.display, c, EGL_SAMPLES, &n) &&
-            (r == 8) && (g == 8) && (b == 8) &&
-            (a == alpha_size) &&
-            (d == depth_size) &&
-            (s == stencil_size) &&
-            (n == sample_count))
-        {
-            config = c;
-            break;
-        }
-    }
-
-    EGLint visual_id;
-    if (!eglGetConfigAttrib(_sapp.egl.display, config, EGL_NATIVE_VISUAL_ID, &visual_id)) {
-        _SAPP_PANIC(LINUX_EGL_NO_NATIVE_VISUAL);
-    }
-
-    _SAPP_STRUCT(XVisualInfo, visual_info_template);
-    visual_info_template.visualid = (VisualID)visual_id;
-
-    int num_visuals;
-    XVisualInfo* visual_info = XGetVisualInfo(_sapp.x11.display, VisualIDMask, &visual_info_template, &num_visuals);
-    if (!visual_info) {
-        _SAPP_PANIC(LINUX_EGL_GET_VISUAL_INFO_FAILED);
-    }
-
-    _sapp_x11_create_window(visual_info->visual, visual_info->depth);
-    XFree(visual_info);
-
-    EGLint srgb_surface_attribs[] = {
-        EGL_GL_COLORSPACE, EGL_GL_COLORSPACE_SRGB,
-        EGL_NONE,
-    };
-    const EGLint* surf_attrs = wants_srgb ? srgb_surface_attribs : 0;
-    _sapp.egl.surface = eglCreateWindowSurface(_sapp.egl.display, config, (EGLNativeWindowType)_sapp.x11.window, surf_attrs);
-    if (EGL_NO_SURFACE == _sapp.egl.surface) {
-        _SAPP_PANIC(LINUX_EGL_CREATE_WINDOW_SURFACE_FAILED);
-    }
-
-    EGLint ctx_attrs[] = {
-        EGL_CONTEXT_MAJOR_VERSION, _sapp.desc.gl.major_version,
-        EGL_CONTEXT_MINOR_VERSION, _sapp.desc.gl.minor_version,
-        #if defined(SOKOL_GLCORE)
-            EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
-        #endif
-        EGL_NONE,
-    };
-
-    _sapp.egl.context = eglCreateContext(_sapp.egl.display, config, EGL_NO_CONTEXT, ctx_attrs);
-    if (EGL_NO_CONTEXT == _sapp.egl.context) {
-        _SAPP_PANIC(LINUX_EGL_CREATE_CONTEXT_FAILED);
-    }
-
-    if (!eglMakeCurrent(_sapp.egl.display, _sapp.egl.surface, _sapp.egl.surface, _sapp.egl.context)) {
-        _SAPP_PANIC(LINUX_EGL_MAKE_CURRENT_FAILED);
-    }
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint*)&_sapp.gl.framebuffer);
-
-    if (_sapp.desc.disable_vsync) {
-        eglSwapInterval(_sapp.egl.display, 0);
-    } else {
-        eglSwapInterval(_sapp.egl.display, _sapp.desc.swap_interval);
-    }
-}
-
-_SOKOL_PRIVATE void _sapp_egl_destroy(void) {
-    if (_sapp.egl.display != EGL_NO_DISPLAY) {
-        eglMakeCurrent(_sapp.egl.display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-
-        if (_sapp.egl.context != EGL_NO_CONTEXT) {
-            eglDestroyContext(_sapp.egl.display, _sapp.egl.context);
-            _sapp.egl.context = EGL_NO_CONTEXT;
-        }
-
-        if (_sapp.egl.surface != EGL_NO_SURFACE) {
-            eglDestroySurface(_sapp.egl.display, _sapp.egl.surface);
-            _sapp.egl.surface = EGL_NO_SURFACE;
-        }
-
-        eglTerminate(_sapp.egl.display);
-        _sapp.egl.display = EGL_NO_DISPLAY;
-    }
-}
-
-#endif // _SAPP_EGL
-
 _SOKOL_PRIVATE void _sapp_linux_frame(void) {
     _sapp_x11_update_dimensions_from_window_size();
     #if defined(SOKOL_WGPU)
@@ -14463,19 +14460,9 @@ _SOKOL_PRIVATE void _sapp_linux_run(const sapp_desc* desc) {
     XkbSetDetectableAutoRepeat(_sapp.x11.display, true, NULL);
     _sapp_x11_init_keytable();
     #if defined(_SAPP_GLX)
-        _sapp_glx_init();
-        Visual* visual = 0;
-        int depth = 0;
-        _sapp_glx_choose_visual(&visual, &depth);
-        _sapp_x11_create_window(visual, depth);
-        _sapp_glx_create_context();
-        if (_sapp.desc.disable_vsync) {
-            _sapp_glx_swapinterval(0);
-        } else {
-            _sapp_glx_swapinterval(_sapp.desc.swap_interval);
-        }
+        _sapp_glx_init(_sapp_x11_create_window);
     #elif defined(_SAPP_EGL)
-        _sapp_egl_init();
+        _sapp_egl_init(_sapp_x11_create_window);
     #elif defined(SOKOL_WGPU)
         _sapp_x11_create_window(0, 0);
         _sapp_wgpu_init();
@@ -14483,13 +14470,12 @@ _SOKOL_PRIVATE void _sapp_linux_run(const sapp_desc* desc) {
         _sapp_x11_create_window(0, 0);
         _sapp_vk_init();
     #endif
-    sapp_set_icon(&desc->icon);
+    _sapp_set_icon(&desc->icon);
     _sapp.valid = true;
     _sapp_x11_show_window();
     if (_sapp.fullscreen) {
         _sapp_x11_set_fullscreen(true);
     }
-
     XFlush(_sapp.x11.display);
     while (!_sapp.quit_ordered) {
         _sapp_timing_update(&_sapp.timing, 0.0);
@@ -14512,7 +14498,7 @@ _SOKOL_PRIVATE void _sapp_linux_run(const sapp_desc* desc) {
             }
         }
     }
-    _sapp_call_cleanup();
+    _sapp_cleanup();
     #if defined(_SAPP_GLX)
         _sapp_glx_destroy_context();
     #elif defined(_SAPP_EGL)
@@ -14527,25 +14513,11 @@ _SOKOL_PRIVATE void _sapp_linux_run(const sapp_desc* desc) {
     XCloseDisplay(_sapp.x11.display);
     _sapp_discard_state();
 }
-
-#if !defined(SOKOL_NO_ENTRY)
-int main(int argc, char* argv[]) {
-    sapp_desc desc = sokol_main(argc, argv);
-    _sapp_linux_run(&desc);
-    return 0;
-}
-#endif /* SOKOL_NO_ENTRY */
 #endif /* _SAPP_LINUX */
 
-// ██████  ██    ██ ██████  ██      ██  ██████
-// ██   ██ ██    ██ ██   ██ ██      ██ ██
-// ██████  ██    ██ ██████  ██      ██ ██
-// ██      ██    ██ ██   ██ ██      ██ ██
-// ██       ██████  ██████  ███████ ██  ██████
-//
-// >>public
-#if defined(SOKOL_NO_ENTRY)
-SOKOL_API_IMPL void sapp_run(const sapp_desc* desc) {
+//>>private
+#if !defined(_SAPP_ANDROID)
+_SOKOL_PRIVATE void _sapp_run(const sapp_desc* desc) {
     SOKOL_ASSERT(desc);
     #if defined(_SAPP_MACOS)
         _sapp_macos_run(desc);
@@ -14561,38 +14533,9 @@ SOKOL_API_IMPL void sapp_run(const sapp_desc* desc) {
     #error "sapp_run() not supported on this platform"
     #endif
 }
-
-/* this is just a stub so the linker doesn't complain */
-sapp_desc sokol_main(int argc, char* argv[]) {
-    _SOKOL_UNUSED(argc);
-    _SOKOL_UNUSED(argv);
-    _SAPP_STRUCT(sapp_desc, desc);
-    return desc;
-}
-#else
-/* likewise, in normal mode, sapp_run() is just an empty stub */
-SOKOL_API_IMPL void sapp_run(const sapp_desc* desc) {
-    _SOKOL_UNUSED(desc);
-}
 #endif
 
-SOKOL_API_IMPL bool sapp_isvalid(void) {
-    return _sapp.valid;
-}
-
-SOKOL_API_IMPL void* sapp_userdata(void) {
-    return _sapp.desc.user_data;
-}
-
-SOKOL_API_IMPL sapp_desc sapp_query_desc(void) {
-    return _sapp.desc;
-}
-
-SOKOL_API_IMPL uint64_t sapp_frame_count(void) {
-    return _sapp.frame_count;
-}
-
-SOKOL_API_IMPL double sapp_frame_duration(void) {
+_SOKOL_PRIVATE double _sapp_frame_duration(void) {
     // when vsync is disabled, always return unfiltered frame duration,
     // this is because frame pacing on some platforms is entirely
     // unpredictable with vsync disabled
@@ -14609,27 +14552,15 @@ SOKOL_API_IMPL double sapp_frame_duration(void) {
     }
 }
 
-SOKOL_API_IMPL double sapp_frame_duration_unfiltered(void) {
-    return _sapp.timing.dt;
-}
-
-SOKOL_API_IMPL int sapp_width(void) {
+_SOKOL_PRIVATE int _sapp_width(void) {
     return (_sapp.framebuffer_width > 0) ? _sapp.framebuffer_width : 1;
 }
 
-SOKOL_API_IMPL float sapp_widthf(void) {
-    return (float)sapp_width();
-}
-
-SOKOL_API_IMPL int sapp_height(void) {
+_SOKOL_PRIVATE int _sapp_height(void) {
     return (_sapp.framebuffer_height > 0) ? _sapp.framebuffer_height : 1;
 }
 
-SOKOL_API_IMPL float sapp_heightf(void) {
-    return (float)sapp_height();
-}
-
-SOKOL_API_IMPL sapp_pixel_format sapp_color_format(void) {
+_SOKOL_PRIVATE sapp_pixel_format _sapp_color_format(void) {
     #if defined(SOKOL_WGPU)
         switch (_sapp.wgpu.swapchain_view_format) {
             case WGPUTextureFormat_RGBA8Unorm:
@@ -14698,45 +14629,15 @@ SOKOL_API_IMPL sapp_pixel_format sapp_color_format(void) {
     #endif
 }
 
-SOKOL_API_IMPL sapp_pixel_format sapp_depth_format(void) {
+_SOKOL_PRIVATE sapp_pixel_format _sapp_depth_format(void) {
     return _sapp.desc.depth_format;
 }
 
-SOKOL_API_IMPL int sapp_sample_count(void) {
+_SOKOL_PRIVATE int _sapp_sample_count(void) {
     return _sapp.desc.sample_count;
 }
 
-SOKOL_API_IMPL bool sapp_high_dpi(void) {
-    return _sapp.desc.high_dpi && (_sapp.dpi_scale >= 1.5f);
-}
-
-SOKOL_API_IMPL float sapp_dpi_scale(void) {
-    return _sapp.dpi_scale;
-}
-
-SOKOL_API_IMPL const void* sapp_egl_get_display(void) {
-    SOKOL_ASSERT(_sapp.valid);
-    #if defined(_SAPP_ANDROID)
-        return _sapp.android.display;
-    #elif defined(_SAPP_LINUX) && defined(_SAPP_EGL)
-        return _sapp.egl.display;
-    #else
-        return 0;
-    #endif
-}
-
-SOKOL_API_IMPL const void* sapp_egl_get_context(void) {
-    SOKOL_ASSERT(_sapp.valid);
-    #if defined(_SAPP_ANDROID)
-        return _sapp.android.context;
-    #elif defined(_SAPP_LINUX) && defined(_SAPP_EGL)
-        return _sapp.egl.context;
-    #else
-        return 0;
-    #endif
-}
-
-SOKOL_API_IMPL void sapp_show_keyboard(bool show) {
+_SOKOL_PRIVATE void _sapp_show_keyboard(bool show) {
     #if defined(_SAPP_IOS)
     _sapp_ios_show_keyboard(show);
     #elif defined(_SAPP_ANDROID)
@@ -14746,15 +14647,7 @@ SOKOL_API_IMPL void sapp_show_keyboard(bool show) {
     #endif
 }
 
-SOKOL_API_IMPL bool sapp_keyboard_shown(void) {
-    return _sapp.onscreen_keyboard_shown;
-}
-
-SOKOL_API_IMPL bool sapp_is_fullscreen(void) {
-    return _sapp.fullscreen;
-}
-
-SOKOL_API_IMPL void sapp_toggle_fullscreen(void) {
+_SOKOL_PRIVATE void _sapp_toggle_fullscreen(void) {
     #if defined(_SAPP_MACOS)
     _sapp_macos_toggle_fullscreen();
     #elif defined(_SAPP_WIN32)
@@ -14767,6 +14660,7 @@ SOKOL_API_IMPL void sapp_toggle_fullscreen(void) {
 }
 
 _SOKOL_PRIVATE void _sapp_update_cursor(sapp_mouse_cursor cursor, bool shown) {
+    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
     #if defined(_SAPP_MACOS)
     _sapp_macos_update_cursor(cursor, shown);
     #elif defined(_SAPP_WIN32)
@@ -14780,18 +14674,7 @@ _SOKOL_PRIVATE void _sapp_update_cursor(sapp_mouse_cursor cursor, bool shown) {
     _sapp.mouse.shown = shown;
 }
 
-/* NOTE that sapp_show_mouse() does not "stack" like the Win32 or macOS API functions! */
-SOKOL_API_IMPL void sapp_show_mouse(bool show) {
-    if (_sapp.mouse.shown != show) {
-        _sapp_update_cursor(_sapp.mouse.current_cursor, show);
-    }
-}
-
-SOKOL_API_IMPL bool sapp_mouse_shown(void) {
-    return _sapp.mouse.shown;
-}
-
-SOKOL_API_IMPL void sapp_lock_mouse(bool lock) {
+_SOKOL_PRIVATE void _sapp_lock_mouse(bool lock) {
     #if defined(_SAPP_MACOS)
     _sapp_macos_lock_mouse(lock);
     #elif defined(_SAPP_EMSCRIPTEN)
@@ -14805,23 +14688,50 @@ SOKOL_API_IMPL void sapp_lock_mouse(bool lock) {
     #endif
 }
 
-SOKOL_API_IMPL bool sapp_mouse_locked(void) {
-    return _sapp.mouse.locked;
+_SOKOL_PRIVATE void _sapp_show_mouse(bool show) {
+    if (_sapp.mouse.shown != show) {
+        _sapp_update_cursor(_sapp.mouse.current_cursor, show);
+    }
 }
 
-SOKOL_API_IMPL void sapp_set_mouse_cursor(sapp_mouse_cursor cursor) {
+_SOKOL_PRIVATE void _sapp_set_mouse_cursor(sapp_mouse_cursor cursor) {
     SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
     if (_sapp.mouse.current_cursor != cursor) {
         _sapp_update_cursor(cursor, _sapp.mouse.shown);
     }
 }
 
-SOKOL_API_IMPL sapp_mouse_cursor sapp_get_mouse_cursor(void) {
-    return _sapp.mouse.current_cursor;
+_SOKOL_PRIVATE void _sapp_unbind_mouse_cursor_image(sapp_mouse_cursor cursor) {
+    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
+    if (_sapp.custom_cursor_bound[(int)cursor]) {
+        // if this is the active cursor, first restore it to its default image,
+        // this must be done before attempting to destroy any cursor image
+        // resources which at least on win32 would fail if the cursor is still in use
+        _sapp.custom_cursor_bound[(int)cursor] = false;
+        if (_sapp.mouse.current_cursor == cursor) {
+            _sapp_update_cursor(cursor, _sapp.mouse.shown);
+        }
+        #if defined(_SAPP_MACOS)
+        _sapp_macos_destroy_custom_mouse_cursor(cursor);
+        #elif defined(_SAPP_EMSCRIPTEN)
+        _sapp_emsc_destroy_custom_mouse_cursor(cursor);
+        #elif defined(_SAPP_WIN32)
+        _sapp_win32_destroy_custom_mouse_cursor(cursor);
+        #elif defined(_SAPP_LINUX)
+        _sapp_x11_destroy_custom_mouse_cursor(cursor);
+        #endif
+    }
 }
 
-SOKOL_API_IMPL sapp_mouse_cursor sapp_bind_mouse_cursor_image(sapp_mouse_cursor cursor, const sapp_image_desc* desc) {
+_SOKOL_PRIVATE void _sapp_unbind_mouse_cursor_images(void) {
+    for (int i = 0; i < _SAPP_MOUSECURSOR_NUM; i++) {
+        _sapp_unbind_mouse_cursor_image((sapp_mouse_cursor)i);
+    }
+}
+
+_SOKOL_PRIVATE sapp_mouse_cursor _sapp_bind_mouse_cursor_image(sapp_mouse_cursor cursor, const sapp_image_desc* desc) {
     SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
+    SOKOL_ASSERT(desc);
     // NOTE: It seems that for some reason, the hotspot doesn't work if it is one less
     //       than the dimension of the cursor image (or more), on windows. So for a cursor
     //       that is 32 by 32 px, a hotspot of x = 30 works, but not x = 31.
@@ -14830,7 +14740,7 @@ SOKOL_API_IMPL sapp_mouse_cursor sapp_bind_mouse_cursor_image(sapp_mouse_cursor 
     SOKOL_ASSERT(desc->cursor_hotspot_x < desc->width - 1 && desc->cursor_hotspot_y < desc->height - 1);
     SOKOL_ASSERT(desc->width * desc->height * 4 == (int) desc->pixels.size);
 
-    sapp_unbind_mouse_cursor_image(cursor);
+    _sapp_unbind_mouse_cursor_image(cursor);
 
     bool res = false;
     #if defined(_SAPP_MACOS)
@@ -14853,50 +14763,11 @@ SOKOL_API_IMPL sapp_mouse_cursor sapp_bind_mouse_cursor_image(sapp_mouse_cursor 
     return cursor; // returning the passed-in cursor puerly for convenience, in case you want to asign the value to a variable.
 }
 
-SOKOL_API_IMPL void sapp_unbind_mouse_cursor_image(sapp_mouse_cursor cursor) {
-    SOKOL_ASSERT((cursor >= 0) && (cursor < _SAPP_MOUSECURSOR_NUM));
-    if (_sapp.custom_cursor_bound[(int)cursor]) {
-        // if this is the active cursor, first restore it to its default image,
-        // this must be done before attempting to destroy any cursor image
-        // resources which at least on win32 would fail if the cursor is still in use
-        _sapp.custom_cursor_bound[(int)cursor] = false;
-        if (_sapp.mouse.current_cursor == cursor) {
-            _sapp_update_cursor(cursor, _sapp.mouse.shown);
-        }
-        #if defined(_SAPP_MACOS)
-        _sapp_macos_destroy_custom_mouse_cursor(cursor);
-        #elif defined(_SAPP_EMSCRIPTEN)
-        _sapp_emsc_destroy_custom_mouse_cursor(cursor);
-        #elif defined(_SAPP_WIN32)
-        _sapp_win32_destroy_custom_mouse_cursor(cursor);
-        #elif defined(_SAPP_LINUX)
-        _sapp_x11_destroy_custom_mouse_cursor(cursor);
-        #endif
-    }
-}
-
-SOKOL_API_IMPL void sapp_request_quit(void) {
-    _sapp.quit_requested = true;
-}
-
-SOKOL_API_IMPL void sapp_cancel_quit(void) {
-    _sapp.quit_requested = false;
-}
-
-SOKOL_API_IMPL void sapp_quit(void) {
-    _sapp.quit_ordered = true;
-}
-
-SOKOL_API_IMPL void sapp_consume_event(void) {
-    _sapp.event_consumed = true;
-}
-
-/* NOTE: on HTML5, sapp_set_clipboard_string() must be called from within event handler! */
-SOKOL_API_IMPL void sapp_set_clipboard_string(const char* str) {
+_SOKOL_PRIVATE void _sapp_set_clipboard_string(const char* str) {
+    SOKOL_ASSERT(str);
     if (!_sapp.clipboard.enabled) {
         return;
     }
-    SOKOL_ASSERT(str);
     #if defined(_SAPP_MACOS)
         _sapp_macos_set_clipboard_string(str);
     #elif defined(_SAPP_EMSCRIPTEN)
@@ -14911,7 +14782,7 @@ SOKOL_API_IMPL void sapp_set_clipboard_string(const char* str) {
     _sapp_strcpy(str, _sapp.clipboard.buffer, (size_t)_sapp.clipboard.buf_size);
 }
 
-SOKOL_API_IMPL const char* sapp_get_clipboard_string(void) {
+_SOKOL_PRIVATE const char* _sapp_get_clipboard_string(void) {
     if (!_sapp.clipboard.enabled) {
         return "";
     }
@@ -14929,7 +14800,7 @@ SOKOL_API_IMPL const char* sapp_get_clipboard_string(void) {
     #endif
 }
 
-SOKOL_API_IMPL void sapp_set_window_title(const char* title) {
+_SOKOL_PRIVATE void _sapp_set_window_title(const char* title) {
     SOKOL_ASSERT(title);
     _sapp_strcpy(title, _sapp.window_title, sizeof(_sapp.window_title));
     #if defined(_SAPP_MACOS)
@@ -14941,7 +14812,7 @@ SOKOL_API_IMPL void sapp_set_window_title(const char* title) {
     #endif
 }
 
-SOKOL_API_IMPL void sapp_set_icon(const sapp_icon_desc* desc) {
+_SOKOL_PRIVATE void _sapp_set_icon(const sapp_icon_desc* desc) {
     SOKOL_ASSERT(desc);
     if (desc->sokol_default) {
         if (0 == _sapp.default_icon_pixels) {
@@ -14969,14 +14840,15 @@ SOKOL_API_IMPL void sapp_set_icon(const sapp_icon_desc* desc) {
     #endif
 }
 
-SOKOL_API_IMPL int sapp_get_num_dropped_files(void) {
+_SOKOL_PRIVATE int _sapp_get_num_dropped_files(void) {
     if (!_sapp.drop.enabled) {
         return 0;
     }
     return _sapp.drop.num_files;
 }
 
-SOKOL_API_IMPL const char* sapp_get_dropped_file_path(int index) {
+
+_SOKOL_PRIVATE const char* _sapp_get_dropped_file_path(int index) {
     SOKOL_ASSERT((index >= 0) && (index < _sapp.drop.num_files));
     if (!_sapp.drop.enabled) {
         return "";
@@ -14988,7 +14860,7 @@ SOKOL_API_IMPL const char* sapp_get_dropped_file_path(int index) {
     return (const char*) _sapp_dropped_file_path_ptr(index);
 }
 
-SOKOL_API_IMPL uint32_t sapp_html5_get_dropped_file_size(int index) {
+_SOKOL_PRIVATE uint32_t _sapp_html5_get_dropped_file_size(int index) {
     SOKOL_ASSERT((index >= 0) && (index < _sapp.drop.num_files));
     #if defined(_SAPP_EMSCRIPTEN)
         if (!_sapp.drop.enabled) {
@@ -15001,7 +14873,7 @@ SOKOL_API_IMPL uint32_t sapp_html5_get_dropped_file_size(int index) {
     #endif
 }
 
-SOKOL_API_IMPL void sapp_html5_fetch_dropped_file(const sapp_html5_fetch_request* request) {
+_SOKOL_PRIVATE void _sapp_html5_fetch_dropped_file(const sapp_html5_fetch_request* request) {
     SOKOL_ASSERT(_sapp.drop.enabled);
     SOKOL_ASSERT(request);
     SOKOL_ASSERT(request->callback);
@@ -15012,8 +14884,7 @@ SOKOL_API_IMPL void sapp_html5_fetch_dropped_file(const sapp_html5_fetch_request
         sapp_html5_fetch_error error_code = SAPP_HTML5_FETCH_ERROR_NO_ERROR;
         if ((index < 0) || (index >= _sapp.drop.num_files)) {
             error_code = SAPP_HTML5_FETCH_ERROR_OTHER;
-        }
-        if (sapp_html5_get_dropped_file_size(index) > request->buffer.size) {
+        } else if (_sapp_html5_get_dropped_file_size(index) > request->buffer.size) {
             error_code = SAPP_HTML5_FETCH_ERROR_BUFFER_TOO_SMALL;
         }
         if (SAPP_HTML5_FETCH_ERROR_NO_ERROR != error_code) {
@@ -15037,12 +14908,11 @@ SOKOL_API_IMPL void sapp_html5_fetch_dropped_file(const sapp_html5_fetch_request
     #endif
 }
 
-SOKOL_API_IMPL sapp_environment sapp_get_environment(void) {
-    SOKOL_ASSERT(_sapp.valid);
+_SOKOL_PRIVATE sapp_environment _sapp_get_environment(void) {
     _SAPP_STRUCT(sapp_environment, res);
-    res.defaults.color_format = sapp_color_format();
-    res.defaults.depth_format = sapp_depth_format();
-    res.defaults.sample_count = sapp_sample_count();
+    res.defaults.color_format = _sapp_color_format();
+    res.defaults.depth_format = _sapp_depth_format();
+    res.defaults.sample_count = _sapp_sample_count();
     #if defined(SOKOL_METAL)
         res.metal.device = (__bridge const void*) _sapp.mtl.device;
     #endif
@@ -15063,8 +14933,7 @@ SOKOL_API_IMPL sapp_environment sapp_get_environment(void) {
     return res;
 }
 
-SOKOL_API_IMPL sapp_swapchain sapp_acquire_swapchain(void) {
-    SOKOL_ASSERT(_sapp.valid);
+_SOKOL_PRIVATE sapp_swapchain _sapp_acquire_swapchain(void) {
     _SAPP_STRUCT(sapp_swapchain, res);
     #if defined(SOKOL_METAL)
         #if defined(_SAPP_MACOS)
@@ -15130,15 +14999,15 @@ SOKOL_API_IMPL sapp_swapchain sapp_acquire_swapchain(void) {
     #if defined(_SAPP_ANY_GL)
         res.gl.framebuffer = _sapp.gl.framebuffer;
     #endif
-    res.width = sapp_width();
-    res.height = sapp_height();
-    res.color_format = sapp_color_format();
-    res.depth_format = sapp_depth_format();
-    res.sample_count = sapp_sample_count();
+    res.width = _sapp_width();
+    res.height = _sapp_height();
+    res.color_format = _sapp_color_format();
+    res.depth_format = _sapp_depth_format();
+    res.sample_count = _sapp_sample_count();
     return res;
 }
 
-SOKOL_API_IMPL const void* sapp_macos_get_window(void) {
+_SOKOL_PRIVATE const void* _sapp_macos_get_window(void) {
     #if defined(_SAPP_MACOS)
         const void* obj = (__bridge const void*) _sapp.macos.window;
         SOKOL_ASSERT(obj);
@@ -15148,7 +15017,7 @@ SOKOL_API_IMPL const void* sapp_macos_get_window(void) {
     #endif
 }
 
-SOKOL_API_IMPL const void* sapp_ios_get_window(void) {
+_SOKOL_PRIVATE const void* _sapp_ios_get_window(void) {
     #if defined(_SAPP_IOS)
         const void* obj = (__bridge const void*) _sapp.ios.window;
         SOKOL_ASSERT(obj);
@@ -15158,17 +15027,15 @@ SOKOL_API_IMPL const void* sapp_ios_get_window(void) {
     #endif
 }
 
-SOKOL_API_IMPL const void* sapp_d3d11_get_swap_chain(void) {
-    SOKOL_ASSERT(_sapp.valid);
-#if defined(SOKOL_D3D11)
-    return _sapp.dxgi.swapchain;
-#else
-    return 0;
-#endif
+_SOKOL_PRIVATE const void* _sapp_d3d11_get_swap_chain(void) {
+    #if defined(SOKOL_D3D11)
+        return _sapp.dxgi.swapchain;
+    #else
+        return 0;
+    #endif
 }
 
-SOKOL_API_IMPL const void* sapp_win32_get_hwnd(void) {
-    SOKOL_ASSERT(_sapp.valid);
+_SOKOL_PRIVATE const void* _sapp_win32_get_hwnd(void) {
     #if defined(_SAPP_WIN32)
         return _sapp.win32.hwnd;
     #else
@@ -15176,8 +15043,7 @@ SOKOL_API_IMPL const void* sapp_win32_get_hwnd(void) {
     #endif
 }
 
-SOKOL_API_IMPL int sapp_gl_get_major_version(void) {
-    SOKOL_ASSERT(_sapp.valid);
+_SOKOL_PRIVATE int _sapp_gl_get_major_version(void) {
     #if defined(_SAPP_ANY_GL)
         return _sapp.desc.gl.major_version;
     #else
@@ -15185,8 +15051,7 @@ SOKOL_API_IMPL int sapp_gl_get_major_version(void) {
     #endif
 }
 
-SOKOL_API_IMPL int sapp_gl_get_minor_version(void) {
-    SOKOL_ASSERT(_sapp.valid);
+_SOKOL_PRIVATE int _sapp_gl_get_minor_version(void) {
     #if defined(_SAPP_ANY_GL)
         return _sapp.desc.gl.minor_version;
     #else
@@ -15194,7 +15059,7 @@ SOKOL_API_IMPL int sapp_gl_get_minor_version(void) {
     #endif
 }
 
-SOKOL_API_IMPL bool sapp_gl_is_gles(void) {
+_SOKOL_PRIVATE bool _sapp_gl_is_gles(void) {
     #if defined(SOKOL_GLES3)
         return true;
     #else
@@ -15202,7 +15067,7 @@ SOKOL_API_IMPL bool sapp_gl_is_gles(void) {
     #endif
 }
 
-SOKOL_API_IMPL const void* sapp_x11_get_window(void) {
+_SOKOL_PRIVATE const void* _sapp_x11_get_window(void) {
     #if defined(_SAPP_LINUX)
         return (void*)_sapp.x11.window;
     #else
@@ -15210,7 +15075,7 @@ SOKOL_API_IMPL const void* sapp_x11_get_window(void) {
     #endif
 }
 
-SOKOL_API_IMPL const void* sapp_x11_get_display(void) {
+_SOKOL_PRIVATE const void* _sapp_x11_get_display(void) {
     #if defined(_SAPP_LINUX)
         return (void*)_sapp.x11.display;
     #else
@@ -15218,9 +15083,27 @@ SOKOL_API_IMPL const void* sapp_x11_get_display(void) {
     #endif
 }
 
-SOKOL_API_IMPL const void* sapp_android_get_native_activity(void) {
-    // NOTE: _sapp.valid is not asserted here because sapp_android_get_native_activity()
-    // needs to be callable from within sokol_main() (see: https://github.com/floooh/sokol/issues/708)
+_SOKOL_PRIVATE const void* _sapp_egl_get_display(void) {
+    #if defined(_SAPP_ANDROID)
+        return _sapp.android.display;
+    #elif defined(_SAPP_LINUX) && defined(_SAPP_EGL)
+        return _sapp.egl.display;
+    #else
+        return 0;
+    #endif
+}
+
+_SOKOL_PRIVATE const void* _sapp_egl_get_context(void) {
+    #if defined(_SAPP_ANDROID)
+        return _sapp.android.context;
+    #elif defined(_SAPP_LINUX) && defined(_SAPP_EGL)
+        return _sapp.egl.context;
+    #else
+        return 0;
+    #endif
+}
+
+_SOKOL_PRIVATE const void* _sapp_android_get_native_activity(void) {
     #if defined(_SAPP_ANDROID)
         return (void*)_sapp.android.activity;
     #else
@@ -15228,7 +15111,7 @@ SOKOL_API_IMPL const void* sapp_android_get_native_activity(void) {
     #endif
 }
 
-SOKOL_API_IMPL const void* sapp_android_get_native_window(void) {
+_SOKOL_PRIVATE const void* _sapp_android_get_native_window(void) {
     #if defined(_SAPP_ANDROID)
         return (void*)_sapp.android.current.window;
     #else
@@ -15236,8 +15119,437 @@ SOKOL_API_IMPL const void* sapp_android_get_native_window(void) {
     #endif
 }
 
+_SOKOL_PRIVATE sapp_desc _sapp_desc_defaults(const sapp_desc* desc) {
+    SOKOL_ASSERT(desc);
+    SOKOL_ASSERT((desc->allocator.alloc_fn && desc->allocator.free_fn) || (!desc->allocator.alloc_fn && !desc->allocator.free_fn));
+    sapp_desc res = *desc;
+    res.depth_format = _sapp_def(res.depth_format, SAPP_PIXELFORMAT_DEPTH);
+    res.composite_mode = _sapp_def(res.composite_mode, SAPP_COMPOSITEMODE_OPAQUE);
+    res.sample_count = _sapp_def(res.sample_count, 1);
+    res.swap_interval = _sapp_def(res.swap_interval, 1);
+    if (0 == res.gl.major_version) {
+        #if defined(SOKOL_GLCORE)
+            res.gl.major_version = 4;
+            #if defined(_SAPP_APPLE)
+                res.gl.minor_version = 1;
+            #else
+                res.gl.minor_version = 3;
+            #endif
+        #elif defined(SOKOL_GLES3)
+            res.gl.major_version = 3;
+            #if defined(_SAPP_ANDROID) || defined(_SAPP_LINUX)
+                res.gl.minor_version = 1;
+            #else
+                res.gl.minor_version = 0;
+            #endif
+        #endif
+    }
+    res.html5.canvas_selector = _sapp_def(res.html5.canvas_selector, "#canvas");
+    res.clipboard_size = _sapp_def(res.clipboard_size, 8192);
+    res.max_dropped_files = _sapp_def(res.max_dropped_files, 1);
+    res.max_dropped_file_path_length = _sapp_def(res.max_dropped_file_path_length, 2048);
+    res.window_title = _sapp_def(res.window_title, "sokol");
+    return res;
+}
+
+_SOKOL_PRIVATE void _sapp_init_state(const sapp_desc* desc) {
+    SOKOL_ASSERT(desc);
+    SOKOL_ASSERT(desc->width >= 0);
+    SOKOL_ASSERT(desc->height >= 0);
+    SOKOL_ASSERT(desc->sample_count >= 0);
+    SOKOL_ASSERT(desc->swap_interval >= 0);
+    SOKOL_ASSERT(desc->clipboard_size >= 0);
+    SOKOL_ASSERT(desc->max_dropped_files >= 0);
+    SOKOL_ASSERT(desc->max_dropped_file_path_length >= 0);
+    _SAPP_CLEAR_ARC_STRUCT(_sapp_t, _sapp);
+    _sapp.desc = _sapp_desc_defaults(desc);
+    _sapp_assert_desc(&_sapp.desc);
+    _sapp.first_frame = true;
+    // NOTE: _sapp.desc.width/height may be 0! Platform backends need to deal with this
+    _sapp.window_width = _sapp.desc.width;
+    _sapp.window_height = _sapp.desc.height;
+    _sapp.framebuffer_width = _sapp.window_width;
+    _sapp.framebuffer_height = _sapp.window_height;
+    _sapp_strcpy(_sapp.desc.html5.canvas_selector, _sapp.html5_canvas_selector, sizeof(_sapp.html5_canvas_selector));
+    _sapp.desc.html5.canvas_selector = _sapp.html5_canvas_selector;
+    _sapp.html5_ask_leave_site = _sapp.desc.html5.ask_leave_site;
+    _sapp.clipboard.enabled = _sapp.desc.enable_clipboard;
+    if (_sapp.clipboard.enabled) {
+        _sapp.clipboard.buf_size = _sapp.desc.clipboard_size;
+        _sapp.clipboard.buffer = (char*) _sapp_malloc_clear((size_t)_sapp.clipboard.buf_size);
+    }
+    _sapp.drop.enabled = _sapp.desc.enable_dragndrop;
+    if (_sapp.drop.enabled) {
+        _sapp.drop.max_files = _sapp.desc.max_dropped_files;
+        _sapp.drop.max_path_length = _sapp.desc.max_dropped_file_path_length;
+        _sapp.drop.buf_size = _sapp.drop.max_files * _sapp.drop.max_path_length;
+        _sapp.drop.buffer = (char*) _sapp_malloc_clear((size_t)_sapp.drop.buf_size);
+    }
+    _sapp_strcpy(_sapp.desc.window_title, _sapp.window_title, sizeof(_sapp.window_title));
+    _sapp.desc.window_title = _sapp.window_title;
+    _sapp.dpi_scale = 1.0f;
+    _sapp.fullscreen = _sapp.desc.fullscreen;
+    _sapp.mouse.shown = true;
+    _sapp_timing_init(&_sapp.timing);
+}
+
+_SOKOL_PRIVATE void _sapp_discard_state(void) {
+    if (_sapp.clipboard.enabled) {
+        SOKOL_ASSERT(_sapp.clipboard.buffer);
+        _sapp_free((void*)_sapp.clipboard.buffer);
+    }
+    if (_sapp.drop.enabled) {
+        SOKOL_ASSERT(_sapp.drop.buffer);
+        _sapp_free((void*)_sapp.drop.buffer);
+    }
+    if (_sapp.default_icon_pixels) {
+        _sapp_free((void*)_sapp.default_icon_pixels);
+    }
+    _SAPP_CLEAR_ARC_STRUCT(_sapp_t, _sapp);
+}
+
+_SOKOL_PRIVATE void _sapp_cleanup(void) {
+    _sapp_call_cleanup();
+    _sapp_unbind_mouse_cursor_images();
+}
+
+//>>public
+#if defined(SOKOL_NO_ENTRY)
+SOKOL_API_IMPL void sapp_run(const sapp_desc* desc) {
+    SOKOL_ASSERT(desc);
+    _sapp_run(desc);
+}
+
+/* this is just a stub so the linker doesn't complain */
+sapp_desc sokol_main(int argc, char* argv[]) {
+    _SOKOL_UNUSED(argc);
+    _SOKOL_UNUSED(argv);
+    _SAPP_STRUCT(sapp_desc, desc);
+    return desc;
+}
+#else
+/* likewise, in normal mode, sapp_run() is just an empty stub */
+SOKOL_API_IMPL void sapp_run(const sapp_desc* desc) {
+    _SOKOL_UNUSED(desc);
+}
+#endif
+
+SOKOL_API_IMPL bool sapp_isvalid(void) {
+    return _sapp.valid;
+}
+
+SOKOL_API_IMPL void* sapp_userdata(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.desc.user_data;
+}
+
+SOKOL_API_IMPL sapp_desc sapp_query_desc(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.desc;
+}
+
+SOKOL_API_IMPL uint64_t sapp_frame_count(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.frame_count;
+}
+
+SOKOL_API_IMPL double sapp_frame_duration(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_frame_duration();
+}
+
+SOKOL_API_IMPL double sapp_frame_duration_unfiltered(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.timing.dt;
+}
+
+SOKOL_API_IMPL int sapp_width(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_width();
+}
+
+SOKOL_API_IMPL float sapp_widthf(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return (float)_sapp_width();
+}
+
+SOKOL_API_IMPL int sapp_height(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_height();
+}
+
+SOKOL_API_IMPL float sapp_heightf(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return (float)_sapp_height();
+}
+
+SOKOL_API_IMPL sapp_pixel_format sapp_color_format(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_color_format();
+}
+
+SOKOL_API_IMPL sapp_pixel_format sapp_depth_format(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_depth_format();
+}
+
+SOKOL_API_IMPL int sapp_sample_count(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_sample_count();
+}
+
+SOKOL_API_IMPL bool sapp_high_dpi(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.desc.high_dpi && (_sapp.dpi_scale >= 1.5f);
+}
+
+SOKOL_API_IMPL float sapp_dpi_scale(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.dpi_scale;
+}
+
+SOKOL_API_IMPL void sapp_show_keyboard(bool show) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_show_keyboard(show);
+}
+
+SOKOL_API_IMPL bool sapp_keyboard_shown(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.onscreen_keyboard_shown;
+}
+
+SOKOL_API_IMPL bool sapp_is_fullscreen(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.fullscreen;
+}
+
+SOKOL_API_IMPL void sapp_toggle_fullscreen(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_toggle_fullscreen();
+}
+
+/* NOTE that sapp_show_mouse() does not "stack" like the Win32 or macOS API functions! */
+SOKOL_API_IMPL void sapp_show_mouse(bool show) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_show_mouse(show);
+}
+
+SOKOL_API_IMPL bool sapp_mouse_shown(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.mouse.shown;
+}
+
+SOKOL_API_IMPL void sapp_lock_mouse(bool lock) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_lock_mouse(lock);
+}
+
+SOKOL_API_IMPL bool sapp_mouse_locked(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.mouse.locked;
+}
+
+SOKOL_API_IMPL void sapp_set_mouse_cursor(sapp_mouse_cursor cursor) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_set_mouse_cursor(cursor);
+}
+
+SOKOL_API_IMPL sapp_mouse_cursor sapp_get_mouse_cursor(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp.mouse.current_cursor;
+}
+
+SOKOL_API_IMPL sapp_mouse_cursor sapp_bind_mouse_cursor_image(sapp_mouse_cursor cursor, const sapp_image_desc* desc) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_bind_mouse_cursor_image(cursor, desc);
+}
+
+SOKOL_API_IMPL void sapp_unbind_mouse_cursor_image(sapp_mouse_cursor cursor) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_unbind_mouse_cursor_image(cursor);
+}
+
+SOKOL_API_IMPL void sapp_request_quit(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp.quit_requested = true;
+}
+
+SOKOL_API_IMPL void sapp_cancel_quit(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp.quit_requested = false;
+}
+
+SOKOL_API_IMPL void sapp_quit(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp.quit_ordered = true;
+}
+
+SOKOL_API_IMPL void sapp_consume_event(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp.event_consumed = true;
+}
+
+/* NOTE: on HTML5, sapp_set_clipboard_string() must be called from within event handler! */
+SOKOL_API_IMPL void sapp_set_clipboard_string(const char* str) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_set_clipboard_string(str);
+}
+
+SOKOL_API_IMPL const char* sapp_get_clipboard_string(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_get_clipboard_string();
+}
+
+SOKOL_API_IMPL void sapp_set_window_title(const char* title) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_set_window_title(title);
+}
+
+SOKOL_API_IMPL void sapp_set_icon(const sapp_icon_desc* desc) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_set_icon(desc);
+}
+
+SOKOL_API_IMPL int sapp_get_num_dropped_files(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_get_num_dropped_files();
+}
+
+SOKOL_API_IMPL const char* sapp_get_dropped_file_path(int index) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_get_dropped_file_path(index);
+}
+
+SOKOL_API_IMPL uint32_t sapp_html5_get_dropped_file_size(int index) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_html5_get_dropped_file_size(index);
+}
+
+SOKOL_API_IMPL void sapp_html5_fetch_dropped_file(const sapp_html5_fetch_request* request) {
+    SOKOL_ASSERT(_sapp.valid);
+    _sapp_html5_fetch_dropped_file(request);
+}
+
+SOKOL_API_IMPL sapp_environment sapp_get_environment(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_get_environment();
+}
+
+SOKOL_API_IMPL sapp_swapchain sapp_acquire_swapchain(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_acquire_swapchain();
+}
+
+SOKOL_API_IMPL const void* sapp_macos_get_window(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_macos_get_window();
+}
+
+SOKOL_API_IMPL const void* sapp_ios_get_window(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_ios_get_window();
+}
+
+SOKOL_API_IMPL const void* sapp_d3d11_get_swap_chain(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_d3d11_get_swap_chain();
+}
+
+SOKOL_API_IMPL const void* sapp_win32_get_hwnd(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_win32_get_hwnd();
+}
+
+SOKOL_API_IMPL int sapp_gl_get_major_version(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_gl_get_major_version();
+}
+
+SOKOL_API_IMPL int sapp_gl_get_minor_version(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_gl_get_minor_version();
+}
+
+SOKOL_API_IMPL bool sapp_gl_is_gles(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_gl_is_gles();
+}
+
+SOKOL_API_IMPL const void* sapp_x11_get_window(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_x11_get_window();
+}
+
+SOKOL_API_IMPL const void* sapp_x11_get_display(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_x11_get_display();
+}
+
+SOKOL_API_IMPL const void* sapp_egl_get_display(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_egl_get_display();
+}
+
+SOKOL_API_IMPL const void* sapp_egl_get_context(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_egl_get_context();
+}
+
+SOKOL_API_IMPL const void* sapp_android_get_native_activity(void) {
+    // NOTE: _sapp.valid is not asserted here because sapp_android_get_native_activity()
+    // needs to be callable from within sokol_main() (see: https://github.com/floooh/sokol/issues/708)
+    return _sapp_android_get_native_activity();
+}
+
+SOKOL_API_IMPL const void* sapp_android_get_native_window(void) {
+    SOKOL_ASSERT(_sapp.valid);
+    return _sapp_android_get_native_window();
+}
+
 SOKOL_API_IMPL void sapp_html5_ask_leave_site(bool ask) {
+    SOKOL_ASSERT(_sapp.valid);
     _sapp.html5_ask_leave_site = ask;
 }
 
-#endif /* SOKOL_APP_IMPL */
+//>>entry
+#if !defined(SOKOL_NO_ENTRY) && !defined(_SAPP_ANDROID)
+_SOKOL_PRIVATE int _sapp_main(int argc, char* argv[]) {
+    sapp_desc desc = sokol_main(argc, argv);
+    _sapp_run(&desc);
+    return 0;
+}
+
+#if defined(_SAPP_WIN32)
+// NOTE: both entry points use GetCommandLineW() for UTF-8 args
+_SOKOL_PRIVATE int _sapp_win32_main(void) {
+    int argc_utf8 = 0;
+    char** argv_utf8 = _sapp_win32_command_line_to_utf8_argv(GetCommandLineW(), &argc_utf8);
+    int res = _sapp_main(argc_utf8, argv_utf8);
+    _sapp_free(argv_utf8);
+    return res;
+}
+
+#if defined(SOKOL_WIN32_FORCE_MAIN)
+int main(int argc, char* argv[]) {
+    _SOKOL_UNUSED(argc);
+    _SOKOL_UNUSED(argv);
+    return _sapp_win32_main();
+}
+#endif
+#if defined(SOKOL_WIN32_FORCE_WINMAIN) || !defined(SOKOL_WIN32_FORCE_MAIN)
+int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nCmdShow) {
+    _SOKOL_UNUSED(hInstance);
+    _SOKOL_UNUSED(hPrevInstance);
+    _SOKOL_UNUSED(lpCmdLine);
+    _SOKOL_UNUSED(nCmdShow);
+    return _sapp_win32_main();
+}
+#endif
+#else // _SAPP_WIN32
+int main(int argc, char* argv[]) {
+    return _sapp_main(argc, argv);
+}
+#endif // !_SAPP_WIN32
+#endif // !SOKOL_NO_ENTRY && !_SAPP_ANDROID
+
+#endif // SOKOL_APP_IMPL

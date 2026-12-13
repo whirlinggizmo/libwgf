@@ -7,13 +7,6 @@
 
     Project URL: https://github.com/floooh/sokol
 
-    Altered source: this is the Whirling Gizmo fork's version
-    (https://github.com/whirlinggizmo/sokol), not the original. Changed from
-    floooh/sokol: a release build on emscripten does not call
-    glCheckFramebufferStatus when a pass begins. In WebGL the call waits for
-    the GPU process, which stalls each frame with an offscreen pass.
-    The fork's git history has each change.
-
     Example code: https://github.com/floooh/sokol-samples
 
     Do this:
@@ -671,7 +664,7 @@
     A typical sg_pass_action object which clears the color attachment to black
     might look like this:
 
-        const sg_pass_action = {
+        const sg_pass_action pass_action = {
             .colors[0] = {
                 .load_action = SG_LOADACTION_CLEAR,
                 .clear_value = { 0.0f, 0.0f, 0.0f, 1.0f }
@@ -688,7 +681,7 @@
                 .store_action = SG_STOREACTION_STORE,
                 .clear_value = { 0.0f, 0.0f, 0.0f, 1.0f }
             },
-            .depth = = {
+            .depth = {
                 .load_action = SG_LOADACTION_CLEAR,
                 .store_action = SG_STOREACTION_DONTCARE,
                 .clear_value = 1.0f,
@@ -702,9 +695,6 @@
 
     With the sg_pass object and sg_pass_action struct in place everything
     is ready now for the actual render pass:
-
-    Using such this prepared sg_pass_action in a swapchain pass looks like
-    this:
 
         sg_begin_pass(&(sg_pass){
             .action = pass_action,
@@ -2727,6 +2717,8 @@ typedef enum sg_pixel_format {
 
     SG_PIXELFORMAT_DEPTH,
     SG_PIXELFORMAT_DEPTH_STENCIL,
+    SG_PIXELFORMAT_DEPTH16,
+    SG_PIXELFORMAT_DEPTH32F,
 
     // NOTE: don't put any new compressed format in front of here
     SG_PIXELFORMAT_BC1_RGBA,
@@ -3378,7 +3370,7 @@ typedef enum sg_color_mask {
     This is used in the sg_pass_action structure.
 
     The default load action for all pass attachments is SG_LOADACTION_CLEAR,
-    with the values rgba = { 0.5f, 0.5f, 0.5f, 1.0f }, depth=1.0f and stencil=0.
+    with the values rgba = { 0.0f, 0.0f, 0.0f, 1.0f }, depth=1.0f and stencil=0.
 
     If you want to override the default behaviour, it is important to not
     only set the clear color, but the 'action' field as well (as long as this
@@ -3419,11 +3411,28 @@ typedef enum sg_store_action {
     - for clear operations: the clear value (color, depth, or stencil values)
     - at the end of the pass: whether the rendering result should be
       stored back into the render attachment or discarded
+
+    Clear values for integer pixel formats (SG_PIXELFORMAT_*UI and *SI):
+
+    For color attachments with an unsigned or signed integer pixel format,
+    the float clear value is converted to an integer value (for instance
+    1.0f clears to 1, not to the bit pattern of 1.0f). The clear value
+    components must be whole numbers in the value range of the pixel format,
+    otherwise the validation layer reports an error:
+
+        - 8-bit formats:    0..255 (UI), -128..127 (SI)
+        - 16-bit formats:   0..65535 (UI), -32768..32767 (SI)
+        - 32-bit formats:   0..(1<<24) (UI), -(1<<24)..(1<<24) (SI)
+
+    The value range of 32-bit formats is limited to -(1<<24)..(1<<24), because a
+    float can represent all integer values only up to this limit. For
+    instance you cannot clear a 32-bit integer attachment to 0xFFFFFFFF
+    (this is a D3D API limitation).
 */
 typedef struct sg_color_attachment_action {
     sg_load_action load_action;         // default: SG_LOADACTION_CLEAR
     sg_store_action store_action;       // default: SG_STOREACTION_STORE
-    sg_color clear_value;               // default: { 0.5f, 0.5f, 0.5f, 1.0f }
+    sg_color clear_value;               // default: { 0.0f, 0.0f, 0.0f, 1.0f }
 } sg_color_attachment_action;
 
 typedef struct sg_depth_attachment_action {
@@ -3624,7 +3633,7 @@ typedef struct sg_attachments {
         });
 
     You can also omit the .action object to get default pass action behaviour
-    (clear to color=grey, depth=1 and stencil=0).
+    (clear to color=black, depth=1 and stencil=0).
 
     For a compute pass, just set the sg_pass.compute boolean to true:
 
@@ -5789,6 +5798,8 @@ typedef struct sg_stats {
     _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_SIZES, "sg_begin_pass: all color attachments must have the same width and height") \
     _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_SAMPLECOUNT, "sg_begin_pass: when resolve attachments are provided, the color attachment sample count must be > 1") \
     _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_SAMPLECOUNTS_EQUAL, "sg_begin_pass: all color attachments must have the same sample count") \
+    _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_INT_CLEARVALUE_RANGE, "sg_begin_pass: clear value for integer color attachment out of range (or NaN/INF), 32-bit formats are limited to +/-(1<<24)") \
+    _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_INT_CLEARVALUE_FRACTION, "sg_begin_pass: clear value for integer color attachment must be a whole number") \
     _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_RESOLVEATTACHMENTVIEW_NO_COLORATTACHMENTVIEW, "sg_begin_pass: a resolve attachment view must have an associated color attachment view at the same index") \
     _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_RESOLVEATTACHMENTVIEW_ALIVE, "sg_begin_pass: resolve attachment view no longer alive") \
     _SG_LOGITEM_XMACRO(VALIDATE_BEGINPASS_RESOLVEATTACHMENTVIEW_VALID, "sg_begin_pass: resolve attachment view not in valid state (SG_RESOURCESTATE_VALID)") \
@@ -6726,13 +6737,13 @@ inline void sg_copy_image_to_image(const sg_copy_image_to_image_desc& desc) { re
 
 // default clear values
 #ifndef SG_DEFAULT_CLEAR_RED
-#define SG_DEFAULT_CLEAR_RED (0.5f)
+#define SG_DEFAULT_CLEAR_RED (0.0f)
 #endif
 #ifndef SG_DEFAULT_CLEAR_GREEN
-#define SG_DEFAULT_CLEAR_GREEN (0.5f)
+#define SG_DEFAULT_CLEAR_GREEN (0.0f)
 #endif
 #ifndef SG_DEFAULT_CLEAR_BLUE
-#define SG_DEFAULT_CLEAR_BLUE (0.5f)
+#define SG_DEFAULT_CLEAR_BLUE (0.0f)
 #endif
 #ifndef SG_DEFAULT_CLEAR_ALPHA
 #define SG_DEFAULT_CLEAR_ALPHA (1.0f)
@@ -7221,6 +7232,7 @@ inline void sg_copy_image_to_image(const sg_copy_image_to_image_desc& desc) { re
         #define GL_PIXEL_UNPACK_BUFFER 0x88EC
         #define GL_DRAW_INDIRECT_BUFFER 0x8F3F
         #define GL_DISPATCH_INDIRECT_BUFFER 0x90EE
+        #define GL_DEPTH_COMPONENT16 0x81A5
     #endif
 
     #ifndef GL_UNSIGNED_INT_2_10_10_10_REV
@@ -9995,7 +10007,10 @@ _SOKOL_PRIVATE bool _sg_is_valid_storage_image_format(sg_pixel_format fmt) {
 }
 
 _SOKOL_PRIVATE bool _sg_is_depth_or_depth_stencil_format(sg_pixel_format fmt) {
-    return (SG_PIXELFORMAT_DEPTH == fmt) || (SG_PIXELFORMAT_DEPTH_STENCIL == fmt);
+    return (SG_PIXELFORMAT_DEPTH == fmt)
+        || (SG_PIXELFORMAT_DEPTH_STENCIL == fmt)
+        || (SG_PIXELFORMAT_DEPTH16 == fmt)
+        || (SG_PIXELFORMAT_DEPTH32F == fmt);
 }
 
 _SOKOL_PRIVATE bool _sg_is_depth_stencil_format(sg_pixel_format fmt) {
@@ -10009,6 +10024,121 @@ _SOKOL_PRIVATE bool _sg_is_srgb_format(sg_pixel_format fmt) {
             return true;
         default:
             return false;
+    }
+}
+
+// float to uint32_t and int32_t helpers, truncate towards zero, clamp to range, NaN => 0
+_SOKOL_PRIVATE uint32_t _sg_float_to_uint32(float f) {
+    if (f >= 4294967296.0f) {
+        return 0xFFFFFFFF;
+    } else if (f > 0.0f) {
+        return (uint32_t)f;
+    } else {
+        return 0;
+    }
+}
+
+_SOKOL_PRIVATE int32_t _sg_float_to_int32(float f) {
+    if (f >= 2147483648.0f) {
+        return 0x7FFFFFFF;
+    } else if (f > -2147483648.0f) {
+        return (int32_t)f;
+    } else if (f <= -2147483648.0f) {
+        return (-0x7FFFFFFF - 1);
+    } else {
+        // NaN
+        return 0;
+    }
+}
+
+_SOKOL_PRIVATE void _sg_color_to_uint4(const sg_color* c, uint32_t out[4]) {
+    SOKOL_ASSERT(c && out);
+    out[0] = _sg_float_to_uint32(c->r);
+    out[1] = _sg_float_to_uint32(c->g);
+    out[2] = _sg_float_to_uint32(c->b);
+    out[3] = _sg_float_to_uint32(c->a);
+}
+
+_SOKOL_PRIVATE void _sg_color_to_sint4(const sg_color* c, int32_t out[4]) {
+    SOKOL_ASSERT(c && out);
+    out[0] = _sg_float_to_int32(c->r);
+    out[1] = _sg_float_to_int32(c->g);
+    out[2] = _sg_float_to_int32(c->b);
+    out[3] = _sg_float_to_int32(c->a);
+}
+
+_SOKOL_PRIVATE bool _sg_is_uint_pixel_format(sg_pixel_format fmt) {
+    switch (fmt) {
+        case SG_PIXELFORMAT_R8UI:
+        case SG_PIXELFORMAT_R16UI:
+        case SG_PIXELFORMAT_RG8UI:
+        case SG_PIXELFORMAT_R32UI:
+        case SG_PIXELFORMAT_RG16UI:
+        case SG_PIXELFORMAT_RGBA8UI:
+        case SG_PIXELFORMAT_RG32UI:
+        case SG_PIXELFORMAT_RGBA16UI:
+        case SG_PIXELFORMAT_RGBA32UI:
+            return true;
+        default:
+            return false;
+    }
+}
+
+_SOKOL_PRIVATE bool _sg_is_sint_pixel_format(sg_pixel_format fmt) {
+    switch (fmt) {
+        case SG_PIXELFORMAT_R8SI:
+        case SG_PIXELFORMAT_R16SI:
+        case SG_PIXELFORMAT_RG8SI:
+        case SG_PIXELFORMAT_R32SI:
+        case SG_PIXELFORMAT_RG16SI:
+        case SG_PIXELFORMAT_RGBA8SI:
+        case SG_PIXELFORMAT_RG32SI:
+        case SG_PIXELFORMAT_RGBA16SI:
+        case SG_PIXELFORMAT_RGBA32SI:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// value range for clear values of integer pixel formats, 32-bit formats are limited to +/- (1<<24)
+_SOKOL_PRIVATE void _sg_int_pixel_format_clear_range(sg_pixel_format fmt, float* out_min, float* out_max) {
+    SOKOL_ASSERT(out_min && out_max);
+    switch (fmt) {
+        case SG_PIXELFORMAT_R8UI:
+        case SG_PIXELFORMAT_RG8UI:
+        case SG_PIXELFORMAT_RGBA8UI:
+            *out_min = 0.0f; *out_max = 255.0f;
+            break;
+        case SG_PIXELFORMAT_R8SI:
+        case SG_PIXELFORMAT_RG8SI:
+        case SG_PIXELFORMAT_RGBA8SI:
+            *out_min = -128.0f; *out_max = 127.0f;
+            break;
+        case SG_PIXELFORMAT_R16UI:
+        case SG_PIXELFORMAT_RG16UI:
+        case SG_PIXELFORMAT_RGBA16UI:
+            *out_min = 0.0f; *out_max = 65535.0f;
+            break;
+        case SG_PIXELFORMAT_R16SI:
+        case SG_PIXELFORMAT_RG16SI:
+        case SG_PIXELFORMAT_RGBA16SI:
+            *out_min = -32768.0f; *out_max = 32767.0f;
+            break;
+        case SG_PIXELFORMAT_R32UI:
+        case SG_PIXELFORMAT_RG32UI:
+        case SG_PIXELFORMAT_RGBA32UI:
+            *out_min = 0.0f; *out_max = 16777216.0f;
+            break;
+        case SG_PIXELFORMAT_R32SI:
+        case SG_PIXELFORMAT_RG32SI:
+        case SG_PIXELFORMAT_RGBA32SI:
+            *out_min = -16777216.0f; *out_max = 16777216.0f;
+            break;
+        default:
+            SOKOL_UNREACHABLE;
+            *out_min = 0.0f; *out_max = 0.0f;
+            break;
     }
 }
 
@@ -10062,8 +10192,12 @@ _SOKOL_PRIVATE int _sg_pixelformat_bytesize(sg_pixel_format fmt) {
         case SG_PIXELFORMAT_RGBA32F:
             return 16;
         case SG_PIXELFORMAT_DEPTH:
-        case SG_PIXELFORMAT_DEPTH_STENCIL:
+        case SG_PIXELFORMAT_DEPTH32F:
             return 4;
+        case SG_PIXELFORMAT_DEPTH16:
+            return 2;
+        case SG_PIXELFORMAT_DEPTH_STENCIL:
+            return 8;
         default:
             SOKOL_UNREACHABLE;
             return 0;
@@ -10284,6 +10418,8 @@ _SOKOL_PRIVATE void _sg_dummy_setup_backend(const sg_desc* desc) {
     }
     _sg.formats[SG_PIXELFORMAT_DEPTH].depth = true;
     _sg.formats[SG_PIXELFORMAT_DEPTH_STENCIL].depth = true;
+    _sg.formats[SG_PIXELFORMAT_DEPTH16].depth = true;
+    _sg.formats[SG_PIXELFORMAT_DEPTH32F].depth = true;
     _sg.limits.max_image_size_2d = 1024;
     _sg.limits.max_image_size_cube = 1024;
     _sg.limits.max_image_size_3d = 1024;
@@ -11041,7 +11177,10 @@ _SOKOL_PRIVATE GLenum _sg_gl_teximage_type(sg_pixel_format fmt) {
         case SG_PIXELFORMAT_RGB9E5:
             return GL_UNSIGNED_INT_5_9_9_9_REV;
         case SG_PIXELFORMAT_DEPTH:
+        case SG_PIXELFORMAT_DEPTH32F:
             return GL_FLOAT;
+        case SG_PIXELFORMAT_DEPTH16:
+            return GL_UNSIGNED_SHORT;
         case SG_PIXELFORMAT_DEPTH_STENCIL:
             return GL_FLOAT_32_UNSIGNED_INT_24_8_REV;
         default:
@@ -11099,6 +11238,8 @@ _SOKOL_PRIVATE GLenum _sg_gl_teximage_format(sg_pixel_format fmt) {
         case SG_PIXELFORMAT_RGB9E5:
             return GL_RGB;
         case SG_PIXELFORMAT_DEPTH:
+        case SG_PIXELFORMAT_DEPTH16:
+        case SG_PIXELFORMAT_DEPTH32F:
             return GL_DEPTH_COMPONENT;
         case SG_PIXELFORMAT_DEPTH_STENCIL:
             return GL_DEPTH_STENCIL;
@@ -11202,6 +11343,8 @@ _SOKOL_PRIVATE GLenum _sg_gl_teximage_internal_format(sg_pixel_format fmt) {
         case SG_PIXELFORMAT_RGBA32SI:   return GL_RGBA32I;
         case SG_PIXELFORMAT_RGBA32F:    return GL_RGBA32F;
         case SG_PIXELFORMAT_DEPTH:      return GL_DEPTH_COMPONENT32F;
+        case SG_PIXELFORMAT_DEPTH32F:           return GL_DEPTH_COMPONENT32F;
+        case SG_PIXELFORMAT_DEPTH16:            return GL_DEPTH_COMPONENT16;
         case SG_PIXELFORMAT_DEPTH_STENCIL:      return GL_DEPTH32F_STENCIL8;
         case SG_PIXELFORMAT_BC1_RGBA:           return GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
         case SG_PIXELFORMAT_BC2_RGBA:           return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
@@ -11289,6 +11432,8 @@ _SOKOL_PRIVATE void _sg_gl_init_pixelformats(bool has_bgra) {
     _sg_pixelformat_srm(&_sg.formats[SG_PIXELFORMAT_RGBA32SI]);
     _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH]);
     _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH_STENCIL]);
+    _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH16]);
+    _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH32F]);
 }
 
 // FIXME: OES_half_float_blend
@@ -12939,13 +13084,6 @@ _SOKOL_PRIVATE GLenum _sg_gl_depth_stencil_attachment_type(const _sg_image_t* ds
 }
 
 _SOKOL_PRIVATE bool _sg_gl_check_framebuffer_status(GLenum target) {
-    #if defined(__EMSCRIPTEN__) && defined(NDEBUG)
-    // fork: in WebGL, checkFramebufferStatus waits for all commands in the GPU
-    // process (about 12 ms each frame with a shadow map pass). The attachments
-    // are validated when they are made, so a release build does not ask again.
-    _SOKOL_UNUSED(target);
-    return true;
-    #endif
     const GLenum fb_status = glCheckFramebufferStatus(target);
     if (fb_status != GL_FRAMEBUFFER_COMPLETE) {
         switch (fb_status) {
@@ -13013,12 +13151,14 @@ _SOKOL_PRIVATE sg_resource_state _sg_gl_create_view(_sg_view_t* view, const sg_v
         glBindFramebuffer(GL_FRAMEBUFFER, view->gl.msaa_resolve_frame_buffer);
         _sg_gl_fb_attach_texture(view, GL_COLOR_ATTACHMENT0);
         if (!_sg_gl_check_framebuffer_status(GL_FRAMEBUFFER)) {
+            // restore original framebuffer binding before early return
+            glBindFramebuffer(GL_FRAMEBUFFER, gl_orig_fb);
             return SG_RESOURCESTATE_FAILED;
         }
         // setup color attachments for the framebuffer
         static const GLenum gl_draw_buf = GL_COLOR_ATTACHMENT0;
         glDrawBuffers(1, &gl_draw_buf);
-        // bind original framebuffer
+        // restore original framebuffer binding
         glBindFramebuffer(GL_FRAMEBUFFER, gl_orig_fb);
     }
     _SG_GL_CHECK_ERROR();
@@ -13202,10 +13342,9 @@ _SOKOL_PRIVATE void _sg_gl_begin_pass(const sg_pass* pass, const _sg_attachments
             glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, 0);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
         }
-        if (!_sg_gl_check_framebuffer_status(GL_FRAMEBUFFER)) {
-            _sg.cur_pass.valid = false;
-            return;
-        }
+        // NOTE: in old versions there was a framebuffer completeness
+        // check with early return here. This turned out to cause spurious
+        // frame spikes on WebGL (see: https://github.com/floooh/sokol/issues/1661)
         GLenum gl_draw_bufs[SG_MAX_COLOR_ATTACHMENTS];
         SOKOL_ASSERT(_sg.limits.max_color_attachments <= SG_MAX_COLOR_ATTACHMENTS);
         for (int i = 0; i < _sg.limits.max_color_attachments; i++) {
@@ -13294,7 +13433,24 @@ _SOKOL_PRIVATE void _sg_gl_begin_pass(const sg_pass* pass, const _sg_attachments
     }
     for (int i = 0; i < num_color_atts; i++) {
         if (action->colors[i].load_action == SG_LOADACTION_CLEAR) {
-            glClearBufferfv(GL_COLOR, i, &action->colors[i].clear_value.r);
+            if (is_swapchain_pass) {
+                glClearBufferfv(GL_COLOR, i, &action->colors[i].clear_value.r);
+            } else {
+                const _sg_image_t* img = _sg_image_ref_ptr(&atts->color_views[i]->cmn.img.ref);
+                const sg_pixel_format fmt = img->cmn.pixel_format;
+                const sg_color* c = &action->colors[i].clear_value;
+                if (_sg_is_uint_pixel_format(fmt)) {
+                    uint32_t val[4];
+                    _sg_color_to_uint4(c, val);
+                    glClearBufferuiv(GL_COLOR, i, val);
+                } else if (_sg_is_sint_pixel_format(fmt)) {
+                    int32_t val[4];
+                    _sg_color_to_sint4(c, val);
+                    glClearBufferiv(GL_COLOR, i, val);
+                } else {
+                    glClearBufferfv(GL_COLOR, i, &c->r);
+                }
+            }
         }
     }
     if (is_swapchain_pass || atts->ds_view) {
@@ -14191,9 +14347,6 @@ _SOKOL_PRIVATE void _sg_gl_copy_image_to_image(_sg_image_t* src_img, _sg_image_t
     for (int i = 0; i < desc->size.num_slices; i++) {
         _sg_gl_fb_attach_image_slice(GL_READ_FRAMEBUFFER, gl_att_type, src_img, src_mip, src_slice + i);
         _sg_gl_fb_attach_image_slice(GL_DRAW_FRAMEBUFFER, gl_att_type, dst_img, dst_mip, dst_slice + i);
-        if (!_sg_gl_check_framebuffer_status(GL_READ_FRAMEBUFFER) || !_sg_gl_check_framebuffer_status(GL_DRAW_FRAMEBUFFER)) {
-            break;
-        }
         glBlitFramebuffer(src_x0, src_y0, src_x1, src_y1, dst_x0, dst_y0, dst_x1, dst_y1, gl_mask, GL_NEAREST);
     }
     // detach, otherwise some drivers fail on a later color- vs depth-attachment switch
@@ -14849,6 +15002,8 @@ _SOKOL_PRIVATE DXGI_FORMAT _sg_d3d11_base_pixel_format(sg_pixel_format fmt) {
         case SG_PIXELFORMAT_RGBA32F:        return DXGI_FORMAT_R32G32B32A32_FLOAT;
         case SG_PIXELFORMAT_DEPTH:          return DXGI_FORMAT_R32_TYPELESS;
         case SG_PIXELFORMAT_DEPTH_STENCIL:  return DXGI_FORMAT_R32G8X24_TYPELESS;
+        case SG_PIXELFORMAT_DEPTH16:        return DXGI_FORMAT_R16_TYPELESS;
+        case SG_PIXELFORMAT_DEPTH32F:       return DXGI_FORMAT_R32_TYPELESS;
         case SG_PIXELFORMAT_BC1_RGBA:       return DXGI_FORMAT_BC1_UNORM;
         case SG_PIXELFORMAT_BC2_RGBA:       return DXGI_FORMAT_BC2_UNORM;
         case SG_PIXELFORMAT_BC3_RGBA:       return DXGI_FORMAT_BC3_UNORM;
@@ -14876,8 +15031,10 @@ _SOKOL_PRIVATE DXGI_FORMAT _sg_d3d11_texture_pixel_format(sg_pixel_format fmt) {
 }
 
 _SOKOL_PRIVATE DXGI_FORMAT _sg_d3d11_srv_pixel_format(sg_pixel_format fmt) {
-    if (fmt == SG_PIXELFORMAT_DEPTH) {
+    if ((fmt == SG_PIXELFORMAT_DEPTH) || (fmt == SG_PIXELFORMAT_DEPTH32F)) {
         return DXGI_FORMAT_R32_FLOAT;
+    } else if (fmt == SG_PIXELFORMAT_DEPTH16) {
+        return DXGI_FORMAT_R16_UNORM;
     } else if (fmt == SG_PIXELFORMAT_DEPTH_STENCIL) {
         return DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS;
     } else {
@@ -14886,8 +15043,10 @@ _SOKOL_PRIVATE DXGI_FORMAT _sg_d3d11_srv_pixel_format(sg_pixel_format fmt) {
 }
 
 _SOKOL_PRIVATE DXGI_FORMAT _sg_d3d11_dsv_pixel_format(sg_pixel_format fmt) {
-    if (fmt == SG_PIXELFORMAT_DEPTH) {
+    if ((fmt == SG_PIXELFORMAT_DEPTH) || (fmt == SG_PIXELFORMAT_DEPTH32F)) {
         return DXGI_FORMAT_D32_FLOAT;
+    } else if (fmt == SG_PIXELFORMAT_DEPTH16) {
+        return DXGI_FORMAT_D16_UNORM;
     } else if (fmt == SG_PIXELFORMAT_DEPTH_STENCIL) {
         return DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
     } else {
@@ -14896,8 +15055,10 @@ _SOKOL_PRIVATE DXGI_FORMAT _sg_d3d11_dsv_pixel_format(sg_pixel_format fmt) {
 }
 
 _SOKOL_PRIVATE DXGI_FORMAT _sg_d3d11_rtv_uav_pixel_format(sg_pixel_format fmt) {
-    if (fmt == SG_PIXELFORMAT_DEPTH) {
+    if ((fmt == SG_PIXELFORMAT_DEPTH) || (fmt == SG_PIXELFORMAT_DEPTH32F)) {
         return DXGI_FORMAT_R32_FLOAT;
+    } else if (fmt == SG_PIXELFORMAT_DEPTH16) {
+        return DXGI_FORMAT_R16_UNORM;
     } else if (fmt == SG_PIXELFORMAT_DEPTH_STENCIL) {
         return DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS;
     } else {
@@ -16184,7 +16345,7 @@ _SOKOL_PRIVATE void _sg_d3d11_begin_pass(const sg_pass* pass, const _sg_attachme
     const sg_pass_action* action = &pass->action;
     for (size_t i = 0; i < (size_t)num_rtvs; i++) {
         if (action->colors[i].load_action == SG_LOADACTION_CLEAR) {
-            _sg_d3d11_ClearRenderTargetView(_sg.d3d11.ctx, rtvs[i], (float*)&action->colors[i].clear_value);
+            _sg_d3d11_ClearRenderTargetView(_sg.d3d11.ctx, rtvs[i], (const float*)&action->colors[i].clear_value);
             _sg_stats_inc(d3d11.pass.num_clear_render_target_view);
         }
     }
@@ -17026,6 +17187,8 @@ _SOKOL_PRIVATE MTLPixelFormat _sg_mtl_pixel_format(sg_pixel_format fmt) {
         case SG_PIXELFORMAT_RGBA32F:                return MTLPixelFormatRGBA32Float;
         case SG_PIXELFORMAT_DEPTH:                  return MTLPixelFormatDepth32Float;
         case SG_PIXELFORMAT_DEPTH_STENCIL:          return MTLPixelFormatDepth32Float_Stencil8;
+        case SG_PIXELFORMAT_DEPTH16:                return MTLPixelFormatDepth16Unorm; // NOTE: technically only supported since iOS 13
+        case SG_PIXELFORMAT_DEPTH32F:               return MTLPixelFormatDepth32Float;
         #if defined(_SG_TARGET_MACOS)
         case SG_PIXELFORMAT_BC1_RGBA:               return MTLPixelFormatBC1_RGBA;
         case SG_PIXELFORMAT_BC2_RGBA:               return MTLPixelFormatBC2_RGBA;
@@ -17512,6 +17675,10 @@ _SOKOL_PRIVATE void _sg_mtl_init_caps(void) {
     #endif
     _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH]);
     _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH_STENCIL]);
+    _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH32F]);
+    if (@available(macOS 10.12, iOS 13.0, *)) {
+        _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH16]);
+    }
     #if defined(_SG_TARGET_MACOS)
         _sg_pixelformat_sf(&_sg.formats[SG_PIXELFORMAT_BC1_RGBA]);
         _sg_pixelformat_sf(&_sg.formats[SG_PIXELFORMAT_BC2_RGBA]);
@@ -17582,6 +17749,40 @@ _SOKOL_PRIVATE void _sg_mtl_init_caps(void) {
 }
 
 //-- main Metal backend state and functions ------------------------------------
+_SOKOL_PRIVATE void _sg_mtl_acquire_cmd_buffer(void) {
+    if (nil == _sg.mtl.cmd_buffer) {
+        // block until the oldest frame in flight has finished
+        dispatch_semaphore_wait(_sg.mtl.sem, DISPATCH_TIME_FOREVER);
+        if (_sg.desc.metal.use_command_buffer_with_retained_references) {
+            _sg.mtl.cmd_buffer = [_sg.mtl.cmd_queue commandBuffer];
+        } else {
+            _sg.mtl.cmd_buffer = [_sg.mtl.cmd_queue commandBufferWithUnretainedReferences];
+        }
+        [_sg.mtl.cmd_buffer enqueue];
+        [_sg.mtl.cmd_buffer addCompletedHandler:^(id<MTLCommandBuffer> cmd_buf) {
+            // NOTE: this code is called on a different thread!
+            _SOKOL_UNUSED(cmd_buf);
+            dispatch_semaphore_signal(_sg.mtl.sem);
+        }];
+    }
+}
+
+_SOKOL_PRIVATE void _sg_mtl_acquire_blit_cmd_encoder(void) {
+    SOKOL_ASSERT(nil != _sg.mtl.cmd_buffer);
+    if (nil == _sg.mtl.blit_cmd_encoder) {
+        _sg.mtl.blit_cmd_encoder = [_sg.mtl.cmd_buffer blitCommandEncoder];
+    }
+    SOKOL_ASSERT(nil != _sg.mtl.blit_cmd_encoder);
+}
+
+_SOKOL_PRIVATE void _sg_mtl_finish_blit_cmd_encoder(void) {
+    // NOTE: command encoders are auto-releasing
+    if (nil != _sg.mtl.blit_cmd_encoder) {
+        [_sg.mtl.blit_cmd_encoder endEncoding];
+        _sg.mtl.blit_cmd_encoder = nil;
+    }
+}
+
 _SOKOL_PRIVATE void _sg_mtl_setup_backend(const sg_desc* desc) {
     // assume already zero-initialized
     SOKOL_ASSERT(desc);
@@ -17629,6 +17830,12 @@ _SOKOL_PRIVATE void _sg_mtl_setup_backend(const sg_desc* desc) {
 
 _SOKOL_PRIVATE void _sg_mtl_discard_backend(void) {
     SOKOL_ASSERT(_sg.mtl.valid);
+    // commit a potentially pending command buffer
+    _sg_mtl_finish_blit_cmd_encoder();
+    if (_sg.mtl.cmd_buffer) {
+        [_sg.mtl.cmd_buffer commit];
+        _sg.mtl.cmd_buffer = nil;
+    }
     // wait for the last frame to finish
     for (int i = 0; i < SG_NUM_INFLIGHT_FRAMES; i++) {
         dispatch_semaphore_wait(_sg.mtl.sem, DISPATCH_TIME_FOREVER);
@@ -17648,7 +17855,6 @@ _SOKOL_PRIVATE void _sg_mtl_discard_backend(void) {
         _SG_OBJC_RELEASE(_sg.mtl.uniform_buffers[i]);
     }
     // NOTE: MTLCommandBuffer and command encoders are auto-released
-    _sg.mtl.cmd_buffer = nil;
     _sg.mtl.render_cmd_encoder = nil;
     _sg.mtl.compute_cmd_encoder = nil;
     _sg.mtl.blit_cmd_encoder = nil;
@@ -18584,40 +18790,6 @@ _SOKOL_PRIVATE void _sg_mtl_begin_render_pass(const sg_pass* pass, const _sg_att
     #endif
 }
 
-_SOKOL_PRIVATE void _sg_mtl_acquire_cmd_buffer(void) {
-    if (nil == _sg.mtl.cmd_buffer) {
-        // block until the oldest frame in flight has finished
-        dispatch_semaphore_wait(_sg.mtl.sem, DISPATCH_TIME_FOREVER);
-        if (_sg.desc.metal.use_command_buffer_with_retained_references) {
-            _sg.mtl.cmd_buffer = [_sg.mtl.cmd_queue commandBuffer];
-        } else {
-            _sg.mtl.cmd_buffer = [_sg.mtl.cmd_queue commandBufferWithUnretainedReferences];
-        }
-        [_sg.mtl.cmd_buffer enqueue];
-        [_sg.mtl.cmd_buffer addCompletedHandler:^(id<MTLCommandBuffer> cmd_buf) {
-            // NOTE: this code is called on a different thread!
-            _SOKOL_UNUSED(cmd_buf);
-            dispatch_semaphore_signal(_sg.mtl.sem);
-        }];
-    }
-}
-
-_SOKOL_PRIVATE void _sg_mtl_acquire_blit_cmd_encoder(void) {
-    SOKOL_ASSERT(nil != _sg.mtl.cmd_buffer);
-    if (nil == _sg.mtl.blit_cmd_encoder) {
-        _sg.mtl.blit_cmd_encoder = [_sg.mtl.cmd_buffer blitCommandEncoder];
-    }
-    SOKOL_ASSERT(nil != _sg.mtl.blit_cmd_encoder);
-}
-
-_SOKOL_PRIVATE void _sg_mtl_finish_blit_cmd_encoder(void) {
-    // NOTE: command encoders are auto-releasing
-    if (nil != _sg.mtl.blit_cmd_encoder) {
-        [_sg.mtl.blit_cmd_encoder endEncoding];
-        _sg.mtl.blit_cmd_encoder = nil;
-    }
-}
-
 _SOKOL_PRIVATE void _sg_mtl_begin_pass(const sg_pass* pass, const _sg_attachments_ptrs_t* atts) {
     SOKOL_ASSERT(pass && atts);
     SOKOL_ASSERT(_sg.mtl.cmd_queue);
@@ -18670,12 +18842,14 @@ _SOKOL_PRIVATE void _sg_mtl_commit(void) {
     SOKOL_ASSERT(nil == _sg.mtl.render_cmd_encoder);
     SOKOL_ASSERT(nil == _sg.mtl.compute_cmd_encoder);
 
+    // empty frames must still be frame-synced
+    _sg_mtl_acquire_cmd_buffer();
+    SOKOL_ASSERT(_sg.mtl.cmd_buffer);
+
     _sg_mtl_finish_blit_cmd_encoder();
 
     // commit the frame's command buffer
-    if (_sg.mtl.cmd_buffer) {
-        [_sg.mtl.cmd_buffer commit];
-    }
+    [_sg.mtl.cmd_buffer commit];
 
     // garbage-collect resources pending for release
     _sg_mtl_garbage_collect(_sg.frame_index);
@@ -19179,6 +19353,8 @@ _SOKOL_PRIVATE void _sg_mtl_write_buffer_transient(_sg_buffer_t* buf, const sg_w
     SOKOL_ASSERT(buf && desc);
     SOKOL_ASSERT(SG_RESOURCESTATE_VALID == buf->slot.state);
     SOKOL_ASSERT(buf->cmn.usage.write_transient);
+    // prevent overwriting in-flight data
+    _sg_mtl_acquire_cmd_buffer();
     // reset write range trackers when called for the first time in a frame
     // (NOTE: can be removed when removing Intel Mac compatibility)
     if (first_time_in_frame) {
@@ -19201,6 +19377,8 @@ _SOKOL_PRIVATE void _sg_mtl_write_image_transient(_sg_image_t* img, const sg_wri
     SOKOL_ASSERT(SG_RESOURCESTATE_VALID == img->slot.state);
     SOKOL_ASSERT(img->cmn.usage.write_transient);
     _SOKOL_UNUSED(first_time_in_frame);
+    // prevent overwriting in-flight data
+    _sg_mtl_acquire_cmd_buffer();
     __unsafe_unretained id<MTLTexture> mtl_tex = _sg_mtl_id(img->mtl.tex[img->cmn.active_slot]);
     _sg_mtl_write_miplevel_data(img, mtl_tex,
         (const uint8_t*)desc->src.data.ptr,
@@ -19657,6 +19835,8 @@ _SOKOL_PRIVATE WGPUTextureFormat _sg_wgpu_textureformat(sg_pixel_format p) {
         case SG_PIXELFORMAT_RGBA32F:        return WGPUTextureFormat_RGBA32Float;
         case SG_PIXELFORMAT_DEPTH:          return WGPUTextureFormat_Depth32Float;
         case SG_PIXELFORMAT_DEPTH_STENCIL:  return WGPUTextureFormat_Depth32FloatStencil8;
+        case SG_PIXELFORMAT_DEPTH16:        return WGPUTextureFormat_Depth16Unorm;
+        case SG_PIXELFORMAT_DEPTH32F:       return WGPUTextureFormat_Depth32Float;
         case SG_PIXELFORMAT_BC1_RGBA:       return WGPUTextureFormat_BC1RGBAUnorm;
         case SG_PIXELFORMAT_BC2_RGBA:       return WGPUTextureFormat_BC2RGBAUnorm;
         case SG_PIXELFORMAT_BC3_RGBA:       return WGPUTextureFormat_BC3RGBAUnorm;
@@ -19884,6 +20064,8 @@ _SOKOL_PRIVATE void _sg_wgpu_init_caps(void) {
 
     _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH]);
     _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH_STENCIL]);
+    _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH16]);
+    _sg_pixelformat_srmd(&_sg.formats[SG_PIXELFORMAT_DEPTH32F]);
 
     _sg_pixelformat_sf(&_sg.formats[SG_PIXELFORMAT_RGB9E5]);
 
@@ -23441,6 +23623,8 @@ _SOKOL_PRIVATE VkFormat _sg_vk_format(sg_pixel_format fmt) {
         case SG_PIXELFORMAT_RGBA32F:        return VK_FORMAT_R32G32B32A32_SFLOAT;
         case SG_PIXELFORMAT_DEPTH:          return VK_FORMAT_D32_SFLOAT;
         case SG_PIXELFORMAT_DEPTH_STENCIL:  return VK_FORMAT_D32_SFLOAT_S8_UINT;
+        case SG_PIXELFORMAT_DEPTH16:        return VK_FORMAT_D16_UNORM;
+        case SG_PIXELFORMAT_DEPTH32F:       return VK_FORMAT_D32_SFLOAT;
         case SG_PIXELFORMAT_BC1_RGBA:       return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
         case SG_PIXELFORMAT_BC2_RGBA:       return VK_FORMAT_BC2_UNORM_BLOCK;
         case SG_PIXELFORMAT_BC3_RGBA:       return VK_FORMAT_BC3_UNORM_BLOCK;
@@ -24768,7 +24952,7 @@ _SOKOL_PRIVATE void _sg_vk_apply_scissor_rect(int x, int y, int w, int h, bool o
     vkCmdSetScissor(_sg.vk.frame.cmd_buf, 0, 1, &rect);
 }
 
-_SOKOL_PRIVATE void _sg_vk_init_color_attachment_info(VkRenderingAttachmentInfo* info, const sg_color_attachment_action* action, VkImageView color_view, VkImageView resolve_view) {
+_SOKOL_PRIVATE void _sg_vk_init_color_attachment_info(VkRenderingAttachmentInfo* info, const sg_color_attachment_action* action, sg_pixel_format fmt, VkImageView color_view, VkImageView resolve_view) {
     info->sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     info->imageView = color_view;
     info->imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -24783,10 +24967,16 @@ _SOKOL_PRIVATE void _sg_vk_init_color_attachment_info(VkRenderingAttachmentInfo*
     }
     info->loadOp = _sg_vk_load_op(action->load_action);
     info->storeOp = _sg_vk_store_op(action->store_action);
-    info->clearValue.color.float32[0] = action->clear_value.r;
-    info->clearValue.color.float32[1] = action->clear_value.g;
-    info->clearValue.color.float32[2] = action->clear_value.b;
-    info->clearValue.color.float32[3] = action->clear_value.a;
+    if (_sg_is_uint_pixel_format(fmt)) {
+        _sg_color_to_uint4(&action->clear_value, info->clearValue.color.uint32);
+    } else if (_sg_is_sint_pixel_format(fmt)) {
+        _sg_color_to_sint4(&action->clear_value, info->clearValue.color.int32);
+    } else {
+        info->clearValue.color.float32[0] = action->clear_value.r;
+        info->clearValue.color.float32[1] = action->clear_value.g;
+        info->clearValue.color.float32[2] = action->clear_value.b;
+        info->clearValue.color.float32[3] = action->clear_value.a;
+    }
 }
 
 _SOKOL_PRIVATE void _sg_vk_init_depth_attachment_info(VkRenderingAttachmentInfo* info, const sg_depth_attachment_action* action, VkImageView ds_view) {
@@ -24848,7 +25038,11 @@ _SOKOL_PRIVATE void _sg_vk_begin_render_pass(VkCommandBuffer cmd_buf, const sg_p
         }
         VkImageView vk_color_view = (VkImageView)_sg.vk.swapchain.render_view;
         VkImageView vk_resolve_view = (VkImageView)_sg.vk.swapchain.resolve_view;
-        _sg_vk_init_color_attachment_info(&color_att_infos[0], &action->colors[0], vk_color_view, vk_resolve_view);
+        _sg_vk_init_color_attachment_info(&color_att_infos[0],
+            &action->colors[0],
+            pass->swapchain.color_format,
+            vk_color_view,
+            vk_resolve_view);
         render_info.colorAttachmentCount = 1;
         render_info.pColorAttachments = color_att_infos;
         if (_sg.vk.swapchain.depth_stencil_view) {
@@ -24872,7 +25066,12 @@ _SOKOL_PRIVATE void _sg_vk_begin_render_pass(VkCommandBuffer cmd_buf, const sg_p
             if (resolve_view) {
                 vk_resolve_view = resolve_view->vk.img_view;
             }
-            _sg_vk_init_color_attachment_info(&color_att_infos[i], &action->colors[i], vk_color_view, vk_resolve_view);
+            const _sg_image_t* color_img = _sg_image_ref_ptr(&color_view->cmn.img.ref);
+            _sg_vk_init_color_attachment_info(&color_att_infos[i],
+                &action->colors[i],
+                color_img->cmn.pixel_format,
+                vk_color_view,
+                vk_resolve_view);
         }
         if (atts->num_color_views > 0) {
             render_info.colorAttachmentCount = (uint32_t)atts->num_color_views;
@@ -26925,6 +27124,24 @@ _SOKOL_PRIVATE bool _sg_validate_begin_pass(const sg_pass* pass) {
                                     _SG_VALIDATE(color_width == _sg_image_view_dim(view).width, VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_SIZES);
                                     _SG_VALIDATE(color_height == _sg_image_view_dim(view).height, VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_SIZES);
                                     _SG_VALIDATE(color_sample_count == img->cmn.sample_count, VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_SAMPLECOUNTS_EQUAL);
+                                }
+                                // integer color attachments: clear values must be whole numbers and in range
+                                const sg_pixel_format fmt = img->cmn.pixel_format;
+                                const bool is_int_fmt = _sg_is_uint_pixel_format(fmt) || _sg_is_sint_pixel_format(fmt);
+                                const sg_color_attachment_action* color_action = &pass->action.colors[att_index];
+                                if ((color_action->load_action == SG_LOADACTION_CLEAR) && is_int_fmt) {
+                                    float min_val, max_val;
+                                    _sg_int_pixel_format_clear_range(fmt, &min_val, &max_val);
+                                    const float* vals = &color_action->clear_value.r;
+                                    for (int i = 0; i < 4; i++) {
+                                        const float f = vals[i];
+                                        // NOTE: false for NaN
+                                        const bool in_range = (f >= min_val) && (f <= max_val);
+                                        _SG_VALIDATE(in_range, VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_INT_CLEARVALUE_RANGE);
+                                        if (in_range) {
+                                            _SG_VALIDATE((float)(int32_t)f == f, VALIDATE_BEGINPASS_COLORATTACHMENTVIEW_INT_CLEARVALUE_FRACTION);
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -1,8 +1,8 @@
 # Vendored sokol headers, from the Whirling Gizmo fork of floooh/sokol: upstream
 # plus the fixes Whirling Gizmo projects need. Only the files in this directory are
 # vendored; update them all together, as deps/README.md says.
-sokol-fork https://github.com/whirlinggizmo/sokol.git 59b5c0b215ff4f2ee36b089d73e4159200852f91 2026-11-22
-sokol-upstream https://github.com/floooh/sokol.git 09558a10085705e664eed01bdaf0a6cdadd960dd
+sokol-fork https://github.com/whirlinggizmo/sokol.git 11b517965bc8a21f677344084ada7a40d50194ef 2026-12-12
+sokol-upstream https://github.com/floooh/sokol.git ca779ed47b446d9837f8c98e06944760576fc9cb
 # Shaders in src/shaders/*.glsl.h are generated with sokol-shdc from
 # https://github.com/floooh/sokol-tools-bin, at this commit:
 sokol-tools-bin b893e838089db3d36ae1090655ccf0b25d788c87

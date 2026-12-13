@@ -3557,3 +3557,13 @@ helix-raylib's virtual gamepad decides as a finger lands: its buttons first, the
 - **A stick's finger is the stick's alone.** The touch calls don't list it, so a touch region and the documents' touches don't see it; it isn't the mouse, so the first finger besides it drives the mouse; and it isn't part of a gesture.
 - **Not done:** a touch region pressed by a finger sliding onto it (Godot's `passby_press`), until a game asks.
 - **Tests:** `wgf_platform_action_test`'s `stick_over_buttons` (a stick over the whole screen, a button in its corner, a stand-in UI widget).
+
+## sokol at upstream's 2026-12-12 (Rob's, 2026-12-12)
+
+sokol from the Whirling Gizmo fork at 11b5179, upstream (ca779ed, 91 commits after 09558a1) merged in. The merge was clean.
+
+- **The fork's framebuffer skip dropped.** Upstream no longer checks a framebuffer's status as each pass begins (floooh/sokol#1669, fixing #1661), only as a resolve view is made, so the fork's skip in release web builds (44688c75's 12 ms WebGL stall) had nothing left to skip; `sokol_gfx.h` is upstream's again. The fork keeps two changes: `sgl_draw_layer_range` in `sokol_gl.h`, and the web audio's `onaudioprocess` cleared at shutdown in `sokol_audio.h`.
+- **Native Android sized as the web is.** sokol_app's DPI scale on Android was the framebuffer's width over the window's, which was 1, so a native Android application's logical pixels were the screen's. It is now the display's density over 160 dpi (floooh/sokol#1666), as a browser's devicePixelRatio is on the same phone. On the Moto G Power (density 280, a scale of 1.75), ui-menu's panel is 248 logical pixels wide, as on the desktop, where it was 248 of the screen's before. A game's sizes on native Android now match its web build's there.
+- **Also taken:** key down and up events carry their character (#1671), explicit DEPTH16 and DEPTH32F formats (#1667), integer render targets cleared correctly (#1672), Metal and macOS lifetime fixes, and sokol_app's restructuring. libwgf's reads of sokol's private state (the Android window, EGL, the event, the GL objects after a lost context) and sokol_utils' compiled unchanged.
+- **sokol-shdc stays at b893e83:** every shader made with it is current. sokol-tools-bin has two later builds (2026-11-23 and 11-24), not taken.
+- **Checked:** this machine's full tier (every preset and sanitizer, mingw, Android's tests on the phone, the smoke runs, desktop, desktop-mingw, web, features, the JS binding, cli, games, shaders) but the actor benchmark, which fails as it did before (cbb9839c); ui-menu natively on the phone. MSVC is CI's.
