@@ -55,14 +55,16 @@ Every variant is staged into the one tree, `dist/`, laid out as a release of lib
 dist/                       ($WGF_HOME)
   bin/<os>-<cpu>/          the tools for a machine (linux-x64, windows-x64, macos-arm64):
                            wgf-pack-shader, and the sokol-shdc it runs; wgf-echo, the test
-                           server, with its test certificate and the MsQuic it runs with
+                           server, with the listener's shared library it is made on, its test
+                           certificate, and the MsQuic it runs with
   include/                 the public headers, the same for every variant
   lib/<platform>/<variant>/  the archive (libwgf.a; MSVC's wgf.lib); a web variant's full host
                            beside it (wgf-host.js and .wasm, every call exported); a native
                            variant's MsQuic (libmsquic.so, msquic.dll), which an application
                            that makes a WebTransport session is shipped with; a desktop
-                           variant's network listener as a library of its own
-                           (libwgf-net-listener.so, wgf-net-listener.dll), for a server's FFI
+                           variant's network listener as a library of its own, shared
+                           (libwgf-net-listener.so, wgf-net-listener.dll) for a server's FFI
+                           and static (libwgf-net-listener.a; wgf-net-listener-static.lib)
   js/                      the JS binding (wgf.js), its typed layer (wgf-typed.js), their
                            declarations (wgf.d.ts, wgf-typed.d.ts)
   shaders/wgf.glsl         what a custom shader is written against
@@ -138,7 +140,7 @@ python3 tools/setup_shdc.py            # the pinned sokol-shdc, downloaded once 
 
 ## The test server
 
-`wgf-echo` (`libwgf/net/echo/`), a native variant's tool staged in `bin/<os>-<cpu>/`, is the server libwgf's network checks run against, and a binding's or a game's own, made on the network listener (`wgf_net.h`): a WebSocket on a TCP port and WebTransport on the UDP port of the same number, each echoing what it receives (its source states each step: the text or datagram "close" ends it with a code and reason). Staged beside it are the test certificate (`wgf-echo-cert.pem`, `wgf-echo-key.pem`, whose key is public: for tests alone) and the MsQuic it runs with: Linux's, and on Windows Microsoft's OpenSSL build, which reads a PEM certificate where the Schannel one an application ships doesn't (`tools/msquic.py`).
+`wgf-echo` (`libwgf/net/echo/`), a native variant's tool staged in `bin/<os>-<cpu>/`, is the server libwgf's network checks run against, and a binding's or a game's own, made on the network listener's shared library (`wgf_net.h`), as a server in another language is: a WebSocket on a TCP port and WebTransport on the UDP port of the same number, each echoing what it receives (its source states each step: the text or datagram "close" ends it with a code and reason). Staged beside it are the test certificate (`wgf-echo-cert.pem`, `wgf-echo-key.pem`, whose key is public: for tests alone) and the MsQuic it runs with: Linux's, and on Windows Microsoft's OpenSSL build, which reads a PEM certificate where the Schannel one an application ships doesn't (`tools/msquic.py`).
 
 Its certificate is `--cert` and `--key`, else the files the environment's `WGF_ECHO_CERT` and `WGF_ECHO_KEY` name (one from mkcert, say, which the machine's browsers trust), else the test certificate. It prints its addresses and the certificate's SHA-256, which a client pins it by (`wgf_webtransport_create`, a browser's `serverCertificateHashes`); with a certificate a browser trusts, a client doesn't pin it. Both listen on every address, so a phone or another machine reaches it. Its WebSocket is `ws://`, or with `--wss` `wss://` on the certificate: a browser accepts `wss://` only from a certificate it trusts (it can't pin one, as WebTransport's is). In a browser, a page from `http://localhost` (a phone's, through `adb reverse`) reaches both; a page from elsewhere requires a secure page for WebTransport, and `wss://` with a certificate it trusts.
 

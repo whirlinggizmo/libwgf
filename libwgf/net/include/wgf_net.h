@@ -43,9 +43,10 @@ extern "C" {
  * - Native systems alone (Linux, Windows): on the web and Android, create returns 0, logged with
  *   why. Every call is made from one thread.
  *
- * It is in libwgf, and in a library of its own, for a server that doesn't run libwgf's frame:
- * libwgf-net-listener.so, wgf-net-listener.dll (beside libwgf.a in the staged tree), which another
- * language loads through its FFI. The listener needs nothing more; net's clients there
+ * It is in libwgf, and in a library of its own, for a server that doesn't run libwgf's frame (beside
+ * libwgf.a in the staged tree): shared, libwgf-net-listener.so or wgf-net-listener.dll, which another
+ * language loads through its FFI; and static, libwgf-net-listener.a (wgf-net-listener-static.lib with
+ * MSVC), which a C server links. The listener needs nothing more; net's clients there
  * (wgf_websocket, wgf_webtransport) advance in libwgf's frame alone, so a server uses the listener. */
 
 /* The port a create picks: a free one, which get_port then reads. */

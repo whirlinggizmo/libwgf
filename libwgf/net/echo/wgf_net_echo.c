@@ -20,8 +20,15 @@
  * message "close" ends a WebSocket with 4000 and "bye", the datagram "close" a WebTransport session
  * with 7 and "bye".
  *
- * Built as its own program, and into the native WebTransport test (wgf_net_webtransport_test.c) with
- * WGF_NET_ECHO_LIBRARY: its WebTransport half on a thread of its own (wgf_net_echo.h). */
+ * It calls the public calls alone, as a server in another language does: it is linked with the
+ * listener's shared library (libwgf-net-listener.so, wgf-net-listener.dll) and its threads and clock
+ * are the system's own, below. Built as its own program, and into the native WebTransport test
+ * (wgf_net_webtransport_test.c) with WGF_NET_ECHO_LIBRARY: its WebTransport half on a thread of its
+ * own (wgf_net_echo.h). */
+
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L /* nanosleep, readlink */
+#endif
 
 #include "wgf_net_echo.h"
 
@@ -29,10 +36,114 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "wgf_core_format_priv.h"
-#include "wgf_core_os_priv.h"
-#include "wgf_core_thread_priv.h"
 #include "wgf_net.h"
+
+/* ---- the system's threads, a lock, a clock, and the program's folder ---------------------- */
+
+#if defined(_WIN32)
+#include <windows.h>
+typedef HANDLE echo_thread_t;
+typedef CRITICAL_SECTION echo_mutex_t;
+typedef CONDITION_VARIABLE echo_cond_t;
+typedef struct echo_start_t {
+    void (*fn)(void *);
+    void *argument;
+} echo_start_t;
+static DWORD WINAPI echo_trampoline(LPVOID start)
+{
+    echo_start_t run = *(echo_start_t *)start;
+    free(start);
+    run.fn(run.argument);
+    return 0;
+}
+static bool thread_start(echo_thread_t *thread, void (*fn)(void *), void *argument)
+{
+    echo_start_t *start = (echo_start_t *)malloc(sizeof(echo_start_t));
+    if (start == NULL) return false;
+    start->fn = fn;
+    start->argument = argument;
+    *thread = CreateThread(NULL, 0, echo_trampoline, start, 0, NULL);
+    if (*thread == NULL) free(start);
+    return *thread != NULL;
+}
+static void thread_join(echo_thread_t *thread)
+{
+    WaitForSingleObject(*thread, INFINITE);
+    CloseHandle(*thread);
+}
+static void mutex_init(echo_mutex_t *mutex) { InitializeCriticalSection(mutex); }
+static void mutex_lock(echo_mutex_t *mutex) { EnterCriticalSection(mutex); }
+static void mutex_unlock(echo_mutex_t *mutex) { LeaveCriticalSection(mutex); }
+static void cond_init(echo_cond_t *cond) { InitializeConditionVariable(cond); }
+static void cond_wait(echo_cond_t *cond, echo_mutex_t *mutex) { SleepConditionVariableCS(cond, mutex, INFINITE); }
+static void cond_broadcast(echo_cond_t *cond) { WakeAllConditionVariable(cond); }
+static void nap(void) { Sleep(2); }
+#if !defined(WGF_NET_ECHO_LIBRARY) /* the program's alone: its test certificate beside it */
+static bool program_dir(char *out, size_t size)
+{
+    char *slash;
+    const DWORD length = GetModuleFileNameA(NULL, out, (DWORD)size);
+    if (length == 0 || length >= size) return false;
+    for (slash = out + length; slash > out && *slash != '\\' && *slash != '/'; slash--) {
+    }
+    *slash = '\0';
+    return true;
+}
+#endif
+#else
+#include <pthread.h>
+#include <time.h>
+#include <unistd.h>
+typedef pthread_t echo_thread_t;
+typedef pthread_mutex_t echo_mutex_t;
+typedef pthread_cond_t echo_cond_t;
+typedef struct echo_start_t {
+    void (*fn)(void *);
+    void *argument;
+} echo_start_t;
+static void *echo_trampoline(void *start)
+{
+    echo_start_t run = *(echo_start_t *)start;
+    free(start);
+    run.fn(run.argument);
+    return NULL;
+}
+static bool thread_start(echo_thread_t *thread, void (*fn)(void *), void *argument)
+{
+    echo_start_t *start = (echo_start_t *)malloc(sizeof(echo_start_t));
+    if (start == NULL) return false;
+    start->fn = fn;
+    start->argument = argument;
+    if (pthread_create(thread, NULL, echo_trampoline, start) == 0) return true;
+    free(start);
+    return false;
+}
+static void thread_join(echo_thread_t *thread) { pthread_join(*thread, NULL); }
+static void mutex_init(echo_mutex_t *mutex) { pthread_mutex_init(mutex, NULL); }
+static void mutex_lock(echo_mutex_t *mutex) { pthread_mutex_lock(mutex); }
+static void mutex_unlock(echo_mutex_t *mutex) { pthread_mutex_unlock(mutex); }
+static void cond_init(echo_cond_t *cond) { pthread_cond_init(cond, NULL); }
+static void cond_wait(echo_cond_t *cond, echo_mutex_t *mutex) { pthread_cond_wait(cond, mutex); }
+static void cond_broadcast(echo_cond_t *cond) { pthread_cond_broadcast(cond); }
+static void nap(void)
+{
+    const struct timespec two_ms = {0, 2000000};
+    nanosleep(&two_ms, NULL);
+}
+#if !defined(WGF_NET_ECHO_LIBRARY) /* the program's alone: its test certificate beside it */
+static bool program_dir(char *out, size_t size)
+{
+    char *slash;
+    const ssize_t length = readlink("/proc/self/exe", out, size - 1);
+    if (length <= 0) return false;
+    out[length] = '\0';
+    slash = strrchr(out, '/');
+    if (slash == NULL) return false;
+    *slash = '\0';
+    return true;
+}
+#endif
+#endif
 
 #if defined(WGF_NET_ECHO_WEBTRANSPORT)
 #include "cert.h" /* libwtf's: the certificate's hash, which it prints */
@@ -78,9 +189,9 @@ static void echo(wgf_net_listener_t listener, int *ended)
 /* ---- its WebTransport half on a thread of its own, for a test's process ---------------- */
 
 static struct {
-    wgf_core_priv_thread_t thread;
-    wgf_core_priv_mutex_t lock; /* over ended, stopping, started */
-    wgf_core_priv_cond_t ready;
+    echo_thread_t thread;
+    echo_mutex_t lock; /* over ended, stopping, started */
+    echo_cond_t ready;
     int port;
     const char *certificate, *key;
     int ended;
@@ -93,20 +204,20 @@ static void wt_run(void *argument)
     int ended = 0;
     (void)argument;
     listener = wgf_net_listener_create_webtransport(wt.port, wt.certificate, wt.key);
-    wgf_core_priv_mutex_lock(&wt.lock);
+    mutex_lock(&wt.lock);
     wt.made = listener != 0;
     wt.started = true;
-    wgf_core_priv_cond_broadcast(&wt.ready);
-    wgf_core_priv_mutex_unlock(&wt.lock);
+    cond_broadcast(&wt.ready);
+    mutex_unlock(&wt.lock);
     for (;;) {
         bool stopping;
         echo(listener, &ended);
-        wgf_core_priv_mutex_lock(&wt.lock);
+        mutex_lock(&wt.lock);
         wt.ended = ended;
         stopping = wt.stopping || listener == 0;
-        wgf_core_priv_mutex_unlock(&wt.lock);
+        mutex_unlock(&wt.lock);
         if (stopping) break;
-        wgf_core_priv_os_sleep(0.002);
+        nap();
     }
     if (listener != 0) wgf_net_listener_destroy(listener);
 }
@@ -115,34 +226,34 @@ bool wgf_net_echo_wt_start(int port, const char *certificate_path, const char *k
 {
     bool made;
     memset(&wt, 0, sizeof(wt));
-    wgf_core_priv_mutex_init(&wt.lock);
-    wgf_core_priv_cond_init(&wt.ready);
+    mutex_init(&wt.lock);
+    cond_init(&wt.ready);
     wt.port = port;
     wt.certificate = certificate_path;
     wt.key = key_path;
-    if (!wgf_core_priv_thread_create(&wt.thread, wt_run, NULL)) return false;
-    wgf_core_priv_mutex_lock(&wt.lock);
-    while (!wt.started) wgf_core_priv_cond_wait(&wt.ready, &wt.lock);
+    if (!thread_start(&wt.thread, wt_run, NULL)) return false;
+    mutex_lock(&wt.lock);
+    while (!wt.started) cond_wait(&wt.ready, &wt.lock);
     made = wt.made;
-    wgf_core_priv_mutex_unlock(&wt.lock);
-    if (!made) wgf_core_priv_thread_join(&wt.thread);
+    mutex_unlock(&wt.lock);
+    if (!made) thread_join(&wt.thread);
     return made;
 }
 
 void wgf_net_echo_wt_stop(void)
 {
-    wgf_core_priv_mutex_lock(&wt.lock);
+    mutex_lock(&wt.lock);
     wt.stopping = true;
-    wgf_core_priv_mutex_unlock(&wt.lock);
-    wgf_core_priv_thread_join(&wt.thread);
+    mutex_unlock(&wt.lock);
+    thread_join(&wt.thread);
 }
 
 int wgf_net_echo_wt_disconnects(void)
 {
     int now;
-    wgf_core_priv_mutex_lock(&wt.lock);
+    mutex_lock(&wt.lock);
     now = wt.ended;
-    wgf_core_priv_mutex_unlock(&wt.lock);
+    mutex_unlock(&wt.lock);
     return now;
 }
 
@@ -165,14 +276,14 @@ static bool find_certificate(char *certificate, char *key, size_t size)
     char dir[1024];
     const char *cert_path = getenv("WGF_ECHO_CERT"), *key_path = getenv("WGF_ECHO_KEY");
     if (cert_path != NULL && cert_path[0] != '\0' && key_path != NULL && key_path[0] != '\0') {
-        wgf_core_priv_format(certificate, size, "%s", cert_path);
-        wgf_core_priv_format(key, size, "%s", key_path);
+        snprintf(certificate, size, "%s", cert_path);
+        snprintf(key, size, "%s", key_path);
         if (readable(certificate) && readable(key)) return true;
         fprintf(stderr, "wgf-echo: WGF_ECHO_CERT or WGF_ECHO_KEY names a file that can't be read\n");
     }
-    if (!wgf_core_priv_os_executable_dir(dir, sizeof(dir))) return false;
-    wgf_core_priv_format(certificate, size, "%s/wgf-echo-cert.pem", dir);
-    wgf_core_priv_format(key, size, "%s/wgf-echo-key.pem", dir);
+    if (!program_dir(dir, sizeof(dir))) return false;
+    snprintf(certificate, size, "%s/wgf-echo-cert.pem", dir);
+    snprintf(key, size, "%s/wgf-echo-key.pem", dir);
     return readable(certificate) && readable(key);
 }
 
@@ -195,7 +306,7 @@ static void print_certificate(const char *path)
 }
 
 static struct {
-    wgf_core_priv_mutex_t lock;
+    echo_mutex_t lock;
     bool ended;
 } input;
 
@@ -205,9 +316,9 @@ static void watch_input(void *argument)
     (void)argument;
     while (getchar() != EOF) {
     }
-    wgf_core_priv_mutex_lock(&input.lock);
+    mutex_lock(&input.lock);
     input.ended = true;
-    wgf_core_priv_mutex_unlock(&input.lock);
+    mutex_unlock(&input.lock);
 }
 
 int main(int argc, char **argv)
@@ -215,7 +326,7 @@ int main(int argc, char **argv)
     char found_certificate[1200], found_key[1200];
     const char *certificate = NULL, *key = NULL;
     wgf_net_listener_t websocket, webtransport = 0;
-    wgf_core_priv_thread_t watcher;
+    echo_thread_t watcher;
     int port = 0, i;
     bool until_stdin = false, wss = false;
     for (i = 1; i < argc; i++) {
@@ -245,17 +356,17 @@ int main(int argc, char **argv)
         printf("wgf-echo: %s://127.0.0.1:%d/ none\n", wss && certificate != NULL ? "wss" : "ws", port);
     }
     fflush(stdout);
-    wgf_core_priv_mutex_init(&input.lock);
-    if (until_stdin && !wgf_core_priv_thread_create(&watcher, watch_input, NULL)) return 1;
+    mutex_init(&input.lock);
+    if (until_stdin && !thread_start(&watcher, watch_input, NULL)) return 1;
     for (;;) { /* until it is stopped, or its standard input ends */
         bool ended;
         echo(websocket, NULL);
         echo(webtransport, NULL);
-        wgf_core_priv_mutex_lock(&input.lock);
+        mutex_lock(&input.lock);
         ended = input.ended;
-        wgf_core_priv_mutex_unlock(&input.lock);
+        mutex_unlock(&input.lock);
         if (ended) break;
-        wgf_core_priv_os_sleep(0.002);
+        nap();
     }
     wgf_net_listener_destroy(webtransport);
     wgf_net_listener_destroy(websocket);
