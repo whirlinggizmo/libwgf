@@ -6,3 +6,12 @@
 # then a body's. The two orders can only meet between a step on one thread and a query on
 # another, and libwgf steps and queries its world from one thread.
 deadlock:JPH::BroadPhaseQuadTree
+
+# libwtf (deps/libwtf), WebTransport natively: a stream's state read without its lock (sending,
+# closing) while MsQuic's thread writes it under the lock as the stream starts or ends. libwtf's
+# own, reached through its public calls (wtf_stream_send_copy, wtf_stream_close); to report there.
+race:wtf_stream_validate_send_params
+race:wtf_stream_close
+# MsQuic (libmsquic, loaded at run time and not built for ThreadSanitizer): its workers' events
+# against its sockets' teardown, inside the library.
+race:libmsquic.so
