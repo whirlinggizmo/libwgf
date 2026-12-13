@@ -6,10 +6,9 @@
  *
  * The WebSocket listens on ADDRESS (default 127.0.0.1; 0.0.0.0 for every address, as a phone or
  * another machine requires), WebTransport on every address. Its certificate, WebTransport's: --cert
- * and --key; else $CERTS_DIR/<host name>/cert.pem and privkey.pem, the host name $HOSTNAME's or the
- * system's and CERTS_DIR ~/keys by default (a certificate a browser trusts, from mkcert, say: then a
- * client doesn't pin it); else the test certificate beside it (wgf-echo-cert.pem and -key.pem,
- * which a client pins by its hash). It prints a line, "wgf-echo: ws://ADDRESS:N/
+ * and --key; else the files $WGF_ECHO_CERT and $WGF_ECHO_KEY name (a certificate a browser trusts,
+ * from mkcert, say: then a client doesn't pin it); else the test certificate beside it
+ * (wgf-echo-cert.pem and -key.pem, which a client pins by its hash). It prints a line, "wgf-echo: ws://ADDRESS:N/
  * https://ADDRESS:N/" (the second "none" without a certificate, MsQuic, or libwtf), then
  * "wgf-echo: certificate PATH, SHA-256 HASH" where it has one, and serves until it is stopped
  * (Ctrl-C), or with --stdin until its standard input ends, as a check that starts it requires.
@@ -22,10 +21,6 @@
  *
  * Built as its own program for the browser's checks (tools/check_features.py), and into the
  * native WebTransport test (wgf_net_webtransport_test.c), with WGF_NET_ECHO_LIBRARY. */
-
-#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
-#define _POSIX_C_SOURCE 200112L /* gethostname */
-#endif
 
 #include "wgf_net_echo.h"
 
@@ -342,27 +337,17 @@ static bool readable(const char *path)
     return true;
 }
 
-/* The certificate and key WebTransport serves with, where none is named: $CERTS_DIR/<host name>/'s
- * (cert.pem, privkey.pem), else the test certificate beside the program. False without either. */
+/* The certificate and key WebTransport serves with, where none is named: $WGF_ECHO_CERT's and
+ * $WGF_ECHO_KEY's, else the test certificate beside the program. False without either. */
 static bool find_certificate(char *certificate, char *key, size_t size)
 {
-    char dir[1024], host[256];
-    const char *certs = getenv("CERTS_DIR"), *name = getenv("HOSTNAME"), *home = getenv("HOME");
-#if defined(_WIN32)
-    if (home == NULL) home = getenv("USERPROFILE");
-#endif
-    if (name == NULL || name[0] == '\0') {
-        if (gethostname(host, (int)sizeof(host)) != 0) host[0] = '\0';
-        host[sizeof(host) - 1] = '\0';
-        name = host;
-    }
-    if (certs != NULL && certs[0] != '\0') wgf_core_priv_format(dir, sizeof(dir), "%s", certs);
-    else if (home != NULL) wgf_core_priv_format(dir, sizeof(dir), "%s/keys", home);
-    else dir[0] = '\0';
-    if (dir[0] != '\0' && name[0] != '\0') {
-        wgf_core_priv_format(certificate, size, "%s/%s/cert.pem", dir, name);
-        wgf_core_priv_format(key, size, "%s/%s/privkey.pem", dir, name);
+    char dir[1024];
+    const char *cert_path = getenv("WGF_ECHO_CERT"), *key_path = getenv("WGF_ECHO_KEY");
+    if (cert_path != NULL && cert_path[0] != '\0' && key_path != NULL && key_path[0] != '\0') {
+        wgf_core_priv_format(certificate, size, "%s", cert_path);
+        wgf_core_priv_format(key, size, "%s", key_path);
         if (readable(certificate) && readable(key)) return true;
+        fprintf(stderr, "wgf-echo: WGF_ECHO_CERT or WGF_ECHO_KEY names a file that can't be read\n");
     }
     if (!wgf_core_priv_os_executable_dir(dir, sizeof(dir))) return false;
     wgf_core_priv_format(certificate, size, "%s/wgf-echo-cert.pem", dir);
