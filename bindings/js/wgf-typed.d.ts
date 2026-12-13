@@ -5604,7 +5604,8 @@ export declare class TextureRead extends Handle {
     /**
      * Saves a DONE read's pixels as a PNG file at `path`.
      *
-     * With Render.readScreen, this takes a screenshot.
+     * With Render.readScreen, this takes a screenshot: the read is requested in one frame,
+     * and saved here in a later one, once it is DONE.
      *
      * - The path works as for Fs.write: the file is the application's own, in its data
      *   directory, with its directories created, and a read by the same path finds it. On the
@@ -14099,7 +14100,10 @@ export declare const Render: {
      * - The read (Texture) is DONE then, holding the window's framebuffer at its pixels'
      *   size (Render.getWidth times the DPI scale), with the top row first.
      * - In a headless build, the read FAILED.
-     * - With TextureRead.save, this takes a screenshot.
+     * - With TextureRead.save, this takes a screenshot, in two steps:
+     *   1. Call this in a frame.
+     *   2. In a later frame, once the read is DONE (TextureRead.getStatus), save it with
+     *      TextureRead.save.
      *
      * Returns null if there isn't room for another read (logged).
      */

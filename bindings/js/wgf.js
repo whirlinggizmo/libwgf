@@ -7518,7 +7518,8 @@ export function wgf_texture_read_get_data_size(read) {
 /**
  * Saves a DONE read's pixels as a PNG file at `path`.
  *
- * With wgf_render_read_screen, this takes a screenshot.
+ * With wgf_render_read_screen, this takes a screenshot: the read is requested in one frame,
+ * and saved here in a later one, once it is DONE.
  *
  * - The path works as for wgf_fs_write: the file is the application's own, in its data
  *   directory, with its directories created, and a read by the same path finds it. On the
@@ -14819,7 +14820,10 @@ export function wgf_render_end_target() {
  * - The read (wgf_texture.h) is DONE then, holding the window's framebuffer at its pixels'
  *   size (wgf_render_get_width times the DPI scale), with the top row first.
  * - In a headless build, the read FAILED.
- * - With wgf_texture_read_save, this takes a screenshot.
+ * - With wgf_texture_read_save, this takes a screenshot, in two steps:
+ *   1. Call this in a frame.
+ *   2. In a later frame, once the read is DONE (wgf_texture_read_get_status), save it with
+ *      wgf_texture_read_save.
  *
  * Returns 0 if there isn't room for another read (logged).
  */
