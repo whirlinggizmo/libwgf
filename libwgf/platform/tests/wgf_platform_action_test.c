@@ -5,6 +5,9 @@
 #include "wgf_action.h"
 #include "wgf_platform_gamepad_priv.h"
 #include "wgf_platform_input_priv.h"
+#include "wgf_platform_priv.h"
+#include "wgf_mouse.h"
+#include "wgf_touch.h"
 
 /* Input actions, headless, with keys and touches as the window's events and a test pad:
  * binding and its refusals, a key, a pair of keys as an axis, a pad axis either side and
@@ -36,17 +39,23 @@ static void key(sapp_event_type type, sapp_keycode code)
     wgf_platform_priv_input_handle_event(&event, 1.0f);
 }
 
-static void finger(sapp_event_type type, float x, float y)
+/* Finger `which` (the window system's id) touching down, moving, or lifting. */
+static void finger_n(int which, sapp_event_type type, float x, float y)
 {
     sapp_event event;
     memset(&event, 0, sizeof(event));
     event.type = type;
     event.num_touches = 1;
-    event.touches[0].identifier = 7;
+    event.touches[0].identifier = (uintptr_t)which;
     event.touches[0].pos_x = x;
     event.touches[0].pos_y = y;
     event.touches[0].changed = true;
     wgf_platform_priv_input_handle_event(&event, 1.0f);
+}
+
+static void finger(sapp_event_type type, float x, float y)
+{
+    finger_n(7, type, x, y);
 }
 
 /* A frame ended (a tick ran in it), as the loop ends one, and the pads read for the next. */
@@ -256,6 +265,56 @@ static void stick_rebound(void)
     expect(!wgf_action_is_down("s4x") && wgf_action_get_binding_count("s4x") == 0, "the refused one left unbound");
 }
 
+/* A UI's widget, for the stick: a box at the top left. */
+static bool ui_box(float x, float y)
+{
+    return x < 100.0f && y < 100.0f;
+}
+
+/* A stick over the whole screen with a button and a UI's widget on it (Wardens' pause and
+ * switch, which took two sticks around them): a finger landing on either is theirs, not the
+ * stick's; the stick's finger isn't listed, isn't the mouse, and doesn't press the button it
+ * slides over. */
+static void stick_over_buttons(void)
+{
+    const char *rebound[] = {"s1x", "s1y", "s2x", "s2y", "s3x", "s3y"};
+    int i;
+    for (i = 0; i < 6; i++) wgf_action_clear(rebound[i]); /* stick_rebound's, for a place */
+    expect(wgf_action_bind_touch_stick("all_x", "all_y", 0, 0, 800, 600, 50) &&
+               wgf_action_bind_touch("pause", 700, 0, 100, 100),
+           "a stick over everything, a button in its corner");
+    wgf_platform_priv_input_set_ui_hit(0, ui_box);
+    finger_n(1, SAPP_EVENTTYPE_TOUCHES_BEGAN, 750, 50);
+    expect(wgf_action_is_pressed("pause") && !wgf_action_is_stick_held("all_x"), "on the button: the button's");
+    finger_n(1, SAPP_EVENTTYPE_TOUCHES_ENDED, 750, 50);
+    next_frame();
+    finger_n(1, SAPP_EVENTTYPE_TOUCHES_BEGAN, 50, 50);
+    expect(!wgf_action_is_stick_held("all_x") && wgf_touch_get_count() == 1 &&
+               wgf_mouse_is_down(WGF_MOUSE_BUTTON_LEFT),
+           "on the UI's widget: free, listed, the mouse");
+    finger_n(1, SAPP_EVENTTYPE_TOUCHES_ENDED, 50, 50);
+    next_frame();
+    next_frame();
+    finger_n(2, SAPP_EVENTTYPE_TOUCHES_BEGAN, 400, 400);
+    expect(wgf_action_is_stick_held("all_x") && wgf_touch_get_count() == 0 &&
+               !wgf_mouse_is_down(WGF_MOUSE_BUTTON_LEFT),
+           "elsewhere: the stick's, not listed, not the mouse");
+    finger_n(2, SAPP_EVENTTYPE_TOUCHES_MOVED, 750, 50);
+    expect(!wgf_action_is_down("pause") && fabsf(wgf_action_get_axis("all_x") - 0.707f) < 1e-2f,
+           "slid over the button: pulled, the button not pressed");
+    finger_n(3, SAPP_EVENTTYPE_TOUCHES_BEGAN, 200, 200);
+    expect(wgf_touch_get_count() == 1 && wgf_mouse_is_down(WGF_MOUSE_BUTTON_LEFT),
+           "a second finger while the stick is held: the mouse, as a first would be");
+    finger_n(3, SAPP_EVENTTYPE_TOUCHES_ENDED, 200, 200);
+    finger_n(2, SAPP_EVENTTYPE_TOUCHES_ENDED, 750, 50);
+    next_frame();
+    expect(!wgf_action_is_stick_held("all_x"), "lifted: gone");
+    wgf_platform_priv_input_set_ui_hit(0, NULL);
+    wgf_action_clear("all_x");
+    wgf_action_clear("all_y");
+    wgf_action_clear("pause");
+}
+
 static void listing(void)
 {
     expect(wgf_action_get_binding_count("steer") == 2 &&
@@ -290,5 +349,6 @@ int main(void)
     stick();
     listing();
     stick_rebound();
+    stick_over_buttons();
     return failures == 0 ? 0 : 1;
 }

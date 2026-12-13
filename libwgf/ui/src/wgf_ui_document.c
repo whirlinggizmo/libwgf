@@ -398,6 +398,13 @@ WGF_CORE_PRIV_ON_LINK(register_document_listers)
 
 /* ---- the part ----------------------------------------------------------------------- */
 
+/* Whether last frame's documents have an element at a point (logical pixels): a finger
+ * landing there is theirs, not an on-screen stick's (the input layer's UI hit). */
+static bool hit(float x, float y)
+{
+    return doc.captured && wgf_ui_priv_rml_hit(x - doc.origin_x, y - doc.origin_y);
+}
+
 static void let_go(void)
 {
     if (doc.captured) {
@@ -698,6 +705,7 @@ static void stop(void)
     }
     free(doc.faces);
     free(doc.clipboard);
+    wgf_platform_priv_input_set_ui_hit(1, NULL);
     memset(&doc, 0, sizeof(doc));
 }
 
@@ -1552,6 +1560,7 @@ bool wgf_ui_draw_documents(void)
     wgf_input_set_pointer_captured(pointer);
     wgf_input_set_keyboard_captured(keyboard);
     doc.captured = true;
+    wgf_platform_priv_input_set_ui_hit(1, hit);
     doc.drawn = true;
     return true;
 }

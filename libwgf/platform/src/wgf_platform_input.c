@@ -49,6 +49,7 @@ typedef struct finger_t {
     double began;   /* when, for its gestures: a tap, a hold, a swipe */
     float start_x, start_y, travel; /* where it began, and the farthest it went from there */
     bool alone;     /* another finger didn't come down while it was */
+    bool held;      /* an on-screen stick's since it landed: not listed, the mouse, or a gesture */
 } finger_t;
 
 static struct {
@@ -270,10 +271,11 @@ static int free_finger(void)
     return -1;
 }
 
+/* The fingers down that a stick doesn't hold. */
 static int fingers_down(void)
 {
     int count = 0, i;
-    for (i = 0; i < MAX_FINGERS; i++) count += input.fingers[i].down ? 1 : 0;
+    for (i = 0; i < MAX_FINGERS; i++) count += input.fingers[i].down && !input.fingers[i].held ? 1 : 0;
     return count;
 }
 
@@ -284,7 +286,7 @@ static bool gesture_pair(int *a, int *b)
     *a = *b = -1;
     for (i = 0; i < MAX_FINGERS; i++) {
         const finger_t *finger = &input.fingers[i];
-        if (!finger->down) continue;
+        if (!finger->down || finger->held) continue;
         if (*a < 0 || finger->order < input.fingers[*a].order) {
             *b = *a;
             *a = i;
@@ -388,6 +390,32 @@ static void gesture_ended(const finger_t *finger)
 
 static void handle_touch(const sapp_event *event);
 
+static bool (*landed)(int id, float x, float y);
+static bool (*ui_hits[2])(float x, float y);
+
+void wgf_platform_priv_input_set_landing_hook(bool (*hook)(int id, float x, float y))
+{
+    landed = hook;
+}
+
+void wgf_platform_priv_input_set_ui_hit(int which, bool (*hit)(float x, float y))
+{
+    if (which >= 0 && which < 2) ui_hits[which] = hit;
+}
+
+bool wgf_platform_priv_input_ui_hit(float x, float y)
+{
+    return (ui_hits[0] != NULL && ui_hits[0](x, y)) || (ui_hits[1] != NULL && ui_hits[1](x, y));
+}
+
+bool wgf_platform_priv_touch_get_held(int id, wgf_vec2_t *at)
+{
+    if (id < 0 || id >= MAX_FINGERS || !input.fingers[id].down || !input.fingers[id].held) return false;
+    at->x = input.fingers[id].x;
+    at->y = input.fingers[id].y;
+    return true;
+}
+
 /* The left button as a finger (wgf_touch_set_from_mouse): pressed, it touches down where the
  * pointer is, follows it, and lifts with the button. Its id among the window system's: */
 #define MOUSE_FINGER_ID ((uintptr_t)-1)
@@ -457,8 +485,9 @@ static void handle_touch(const sapp_event *event)
             input.fingers[slot].start_x = x;
             input.fingers[slot].start_y = y;
             input.fingers[slot].travel = 0.0f;
-            input.fingers[slot].alone = fingers_down() == 1;
-            {
+            input.fingers[slot].held = landed != NULL && landed(slot, x, y);
+            input.fingers[slot].alone = !input.fingers[slot].held && fingers_down() == 1;
+            if (!input.fingers[slot].held) {
                 int other;
                 for (other = 0; other < MAX_FINGERS; other++) {
                     if (other != slot && input.fingers[other].down) input.fingers[other].alone = false;
@@ -484,7 +513,7 @@ static void handle_touch(const sapp_event *event)
             if (finger->alone && event->type == SAPP_EVENTTYPE_TOUCHES_ENDED) gesture_ended(finger);
             input.frame.touch_released[slot] = input.tick.touch_released[slot] = true;
         }
-        if (input.mouse_emulated) touch_pointer(type, touch->identifier, finger);
+        if (input.mouse_emulated && !finger->held) touch_pointer(type, touch->identifier, finger);
     }
     if (fingers_down() == 0) input.touch_cancelled = false;
 
@@ -698,6 +727,7 @@ static int list_fingers(int out[MAX_FINGERS])
     int count = 0, i;
     for (i = 0; i < MAX_FINGERS; i++) {
         int j;
+        if (input.fingers[i].held) continue;
         if (!input.fingers[i].down && !edges->touch_pressed[i] && !edges->touch_released[i]) continue;
         j = count++;
         while (j > 0 && input.fingers[out[j - 1]].order > input.fingers[i].order) {
@@ -713,7 +743,7 @@ static int list_fingers(int out[MAX_FINGERS])
 static bool listed(int id)
 {
     const edges_t *edges = current();
-    return id >= 0 && id < MAX_FINGERS &&
+    return id >= 0 && id < MAX_FINGERS && !input.fingers[id].held &&
            (input.fingers[id].down || edges->touch_pressed[id] || edges->touch_released[id]);
 }
 

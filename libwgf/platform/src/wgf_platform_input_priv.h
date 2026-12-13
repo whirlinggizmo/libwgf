@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "sokol_app.h"
+#include "wgf_vec2.h"
 
 /* Input from the window's events. Held state (keys and buttons down, where the
  * pointer is) is shared; edges (pressed, released, movement, scrolling, typing)
@@ -39,6 +40,15 @@ void wgf_platform_priv_input_release_all(void);
  * (wgf_platform_action.c) store each action's state there, set by the first binding, so an
  * application with no actions doesn't link any of them. */
 void wgf_platform_priv_input_set_edges_hook(void (*ended)(wgf_platform_priv_input_context_t context));
+
+/* Called as a finger lands, with its id and where (logical pixels), before anything reads it:
+ * true when an on-screen stick (wgf_platform_action.c) holds it from then on. A held finger
+ * isn't listed by the touch calls, isn't the mouse, and isn't part of a gesture. Set by the
+ * first stick bound. */
+void wgf_platform_priv_input_set_landing_hook(bool (*hook)(int id, float x, float y));
+/* A held finger's position, the stick's own read: false once it lifts, or for a finger not
+ * held. */
+bool wgf_platform_priv_touch_get_held(int id, wgf_vec2_t *at);
 
 /* The optional input parts the loop drives, each through hooks its first call sets, so an
  * application that never reads a pad or requests tilt doesn't link either (wgf_platform_gamepad.c,

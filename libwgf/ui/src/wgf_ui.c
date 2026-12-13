@@ -711,6 +711,7 @@ static void stop(void)
         free(ui.views[i].lengths);
     }
     free(ui.views);
+    wgf_platform_priv_input_set_ui_hit(0, NULL);
     memset(&ui, 0, sizeof(ui));
     style_set = false;
 }
@@ -3469,6 +3470,28 @@ static void navigate(void)
     ui.here.scroll.reveal_next = true;
 }
 
+/* Whether last frame's screen UI drew a box, panel, or widget at a point (logical pixels):
+ * a finger landing there is the UI's, not an on-screen stick's (the input layer's UI hit). */
+static bool hit(float x, float y)
+{
+    int i;
+    if (!ui.captured) return false;
+    x -= ui.origin_x;
+    y -= ui.origin_y;
+    for (i = 0; i < ui.solid_count; i++) {
+        Clay_ElementId id;
+        Clay_ElementData data;
+        memset(&id, 0, sizeof(id));
+        id.id = ui.solids[i];
+        data = Clay_GetElementData(id);
+        if (data.found && x >= data.boundingBox.x && y >= data.boundingBox.y &&
+            x < data.boundingBox.x + data.boundingBox.width && y < data.boundingBox.y + data.boundingBox.height) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void capture(void)
 {
     bool pointer = ((ui.here.pressed[0] != '\0' || ui.here.scroll.held != 0) && ui.pointer_down) || ui.hovering;
@@ -3483,6 +3506,7 @@ static void capture(void)
     wgf_input_set_pointer_captured(pointer);
     wgf_input_set_keyboard_captured(ui.here.focus[0] != '\0');
     ui.captured = true;
+    wgf_platform_priv_input_set_ui_hit(0, hit);
 }
 
 /* ---- drawing ------------------------------------------------------------------------ */

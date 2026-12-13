@@ -293,4 +293,10 @@ void wgf_platform_priv_headless_set_gpu_lost(bool lost);
  * natively nothing. wgrender's wgri_platform_mark. */
 void wgf_platform_priv_mark(const char *name);
 
+/* Whether a UI drawn last frame has a widget at a point (logical pixels), so a finger landing
+ * there is the UI's, not a stick's: libwgf's UI (`which` 0) and its documents (1), each set
+ * by its first frame. */
+void wgf_platform_priv_input_set_ui_hit(int which, bool (*hit)(float x, float y));
+bool wgf_platform_priv_input_ui_hit(float x, float y);
+
 #endif

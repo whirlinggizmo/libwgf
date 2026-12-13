@@ -22,7 +22,8 @@ extern "C" {
  *   }
  *
  * At most 8 fingers are read at once, and more are ignored. Positions are in logical pixels,
- * as the mouse's are. */
+ * as the mouse's are. A finger holding an on-screen stick (wgf_action_bind_touch_stick) isn't
+ * listed, isn't the mouse, and isn't part of a gesture. */
 
 /* Returns the number of fingers down, plus those lifted since the previous tick or frame. */
 WGF_API int wgf_touch_get_count(void);
@@ -50,7 +51,8 @@ WGF_API wgf_vec2_t wgf_touch_get_delta(int id);
  *
  * The finger moves the pointer and holds the left button. A second finger cancels that press:
  * the pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse
- * then stays up until every finger has lifted. */
+ * then stays up until every finger has lifted. A finger holding an on-screen stick doesn't
+ * count: the first finger besides it drives the mouse. */
 WGF_API void wgf_touch_set_mouse_emulated(bool emulated);
 WGF_API bool wgf_touch_is_mouse_emulated(void);
 /* Sets or gets whether the mouse's left button acts as a finger, so touch controls can be tried

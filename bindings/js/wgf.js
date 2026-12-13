@@ -4034,6 +4034,12 @@ export function wgf_action_bind_touch(action, x, y, width, height) {
  * circle. That is how a pad's left stick bound to them reads. The stick ends when the finger
  * lifts.
  *
+ * What is on top of the stick keeps its fingers, so a stick may cover the whole screen:
+ * - A finger landing in a touch region (wgf_action_bind_touch), or on a widget of a UI drawn
+ *   the frame before, isn't the stick's.
+ * - The stick's finger is the stick's alone. The touch calls don't list it, it doesn't move
+ *   the mouse, and it doesn't press a touch region it slides over.
+ *
  * - At most 4 sticks are bound at once.
  * - A stick whose actions are cleared (wgf_action_clear) is gone.
  * - Bound again, as a game does as the screen changes, it is the same stick. A finger
@@ -4560,7 +4566,8 @@ export function wgf_touch_get_delta(id, into) {
  *
  * The finger moves the pointer and holds the left button. A second finger cancels that press:
  * the pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse
- * then stays up until every finger has lifted.
+ * then stays up until every finger has lifted. A finger holding an on-screen stick doesn't
+ * count: the first finger besides it drives the mouse.
  */
 export function wgf_touch_set_mouse_emulated(emulated) {
     host["_wgf_touch_set_mouse_emulated"]((emulated ? 1 : 0));

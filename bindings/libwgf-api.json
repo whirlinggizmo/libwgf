@@ -494,7 +494,7 @@
   },
   {
    "path": "libwgf/platform/include/wgf_touch.h",
-   "overview": "Fingers on a touch screen, read inside a tick or a frame.\n\nA read reports what changed since the previous tick, or the previous frame. List the fingers\nby index, then read each by its id, which stays the same while the finger is down:\n\n  for (i = 0; i < wgf_touch_get_count(); i++) {\n      id = wgf_touch_get_id(i);\n      if (wgf_touch_get_state(id) == WGF_INPUT_STATE_PRESSED) ...\n  }\n\nAt most 8 fingers are read at once, and more are ignored. Positions are in logical pixels,\nas the mouse's are.\n\nTwo-finger gestures: how the first two fingers down panned, pinched, and twisted since the\nprevious tick, or the previous frame.\n\nUse them for zooming, panning, and turning a view by touch.",
+   "overview": "Fingers on a touch screen, read inside a tick or a frame.\n\nA read reports what changed since the previous tick, or the previous frame. List the fingers\nby index, then read each by its id, which stays the same while the finger is down:\n\n  for (i = 0; i < wgf_touch_get_count(); i++) {\n      id = wgf_touch_get_id(i);\n      if (wgf_touch_get_state(id) == WGF_INPUT_STATE_PRESSED) ...\n  }\n\nAt most 8 fingers are read at once, and more are ignored. Positions are in logical pixels,\nas the mouse's are. A finger holding an on-screen stick (wgf_action_bind_touch_stick) isn't\nlisted, isn't the mouse, and isn't part of a gesture.\n\nTwo-finger gestures: how the first two fingers down panned, pinched, and twisted since the\nprevious tick, or the previous frame.\n\nUse them for zooming, panning, and turning a view by touch.",
    "order": [
     "wgf_touch_get_count",
     "wgf_touch_get_id",
@@ -9024,7 +9024,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/platform/include/wgf_action.h",
-   "doc": "Binds an on-screen stick to `action_x` (across) and `action_y` (up).\n\nA finger landing in the region (logical pixels) creates a stick where it landed. Its pull, up\nto `radius` away, is read as `action_x` and `action_y`, each -1 to 1 and clamped to the\ncircle. That is how a pad's left stick bound to them reads. The stick ends when the finger\nlifts.\n\n- At most 4 sticks are bound at once.\n- A stick whose actions are cleared (wgf_action_clear) is gone.\n- Bound again, as a game does as the screen changes, it is the same stick. A finger\n  holding it keeps holding it.\n\nReturns false for two actions alike, a region with no area, a radius not above 0, or a\nfifth stick. It is also refused for the reasons the other bindings are.\n\nFor drawing the stick, the getters accept its across action:\n- is_stick_held: whether a finger holds it.\n- get_stick_origin: where the finger landed.\n- get_stick_knob: where its knob is.\nPositions are in logical pixels, and 0, 0 while a finger doesn't hold it."
+   "doc": "Binds an on-screen stick to `action_x` (across) and `action_y` (up).\n\nA finger landing in the region (logical pixels) creates a stick where it landed. Its pull, up\nto `radius` away, is read as `action_x` and `action_y`, each -1 to 1 and clamped to the\ncircle. That is how a pad's left stick bound to them reads. The stick ends when the finger\nlifts.\n\nWhat is on top of the stick keeps its fingers, so a stick may cover the whole screen:\n- A finger landing in a touch region (wgf_action_bind_touch), or on a widget of a UI drawn\n  the frame before, isn't the stick's.\n- The stick's finger is the stick's alone. The touch calls don't list it, it doesn't move\n  the mouse, and it doesn't press a touch region it slides over.\n\n- At most 4 sticks are bound at once.\n- A stick whose actions are cleared (wgf_action_clear) is gone.\n- Bound again, as a game does as the screen changes, it is the same stick. A finger\n  holding it keeps holding it.\n\nReturns false for two actions alike, a region with no area, a radius not above 0, or a\nfifth stick. It is also refused for the reasons the other bindings are.\n\nFor drawing the stick, the getters accept its across action:\n- is_stick_held: whether a finger holds it.\n- get_stick_origin: where the finger landed.\n- get_stick_knob: where its knob is.\nPositions are in logical pixels, and 0, 0 while a finger doesn't hold it."
   },
   {
    "name": "wgf_action_is_stick_held",
@@ -9793,7 +9793,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/platform/include/wgf_touch.h",
-   "doc": "Sets or gets whether the first finger also drives the mouse, so mouse code works by touch\n(default: on).\n\nThe finger moves the pointer and holds the left button. A second finger cancels that press:\nthe pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse\nthen stays up until every finger has lifted."
+   "doc": "Sets or gets whether the first finger also drives the mouse, so mouse code works by touch\n(default: on).\n\nThe finger moves the pointer and holds the left button. A second finger cancels that press:\nthe pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse\nthen stays up until every finger has lifted. A finger holding an on-screen stick doesn't\ncount: the first finger besides it drives the mouse."
   },
   {
    "name": "wgf_touch_is_mouse_emulated",

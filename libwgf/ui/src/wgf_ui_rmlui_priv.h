@@ -42,6 +42,9 @@ void wgf_ui_priv_rml_unload(int document);
 bool wgf_ui_priv_rml_reload(int document, const char *rml, int size, const char *path);
 void wgf_ui_priv_rml_set_visible(int document, bool visible);
 bool wgf_ui_priv_rml_is_visible(int document);
+/* Whether a visible document has an element at a point, in the context's coordinates: what
+ * captures the pointer there (wgf_ui_priv_rml_frame). */
+bool wgf_ui_priv_rml_hit(float x, float y);
 
 /* The element of `document` with `id`, as the C side's handle (made the first time,
  * wgf_ui_priv_doc_element_made), or 0. */

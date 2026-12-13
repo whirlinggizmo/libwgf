@@ -10619,6 +10619,12 @@ export declare const Action: {
      * circle. That is how a pad's left stick bound to them reads. The stick ends when the finger
      * lifts.
      *
+     * What is on top of the stick keeps its fingers, so a stick may cover the whole screen:
+     * - A finger landing in a touch region (Action.bindTouch), or on a widget of a UI drawn
+     *   the frame before, isn't the stick's.
+     * - The stick's finger is the stick's alone. The touch calls don't list it, it doesn't move
+     *   the mouse, and it doesn't press a touch region it slides over.
+     *
      * - At most 4 sticks are bound at once.
      * - A stick whose actions are cleared (Action.clear) is gone.
      * - Bound again, as a game does as the screen changes, it is the same stick. A finger
@@ -14745,7 +14751,8 @@ export declare const Time: {
  *   }
  *
  * At most 8 fingers are read at once, and more are ignored. Positions are in logical pixels,
- * as the mouse's are.
+ * as the mouse's are. A finger holding an on-screen stick (Action.bindTouchStick) isn't
+ * listed, isn't the mouse, and isn't part of a gesture.
  *
  * Two-finger gestures: how the first two fingers down panned, pinched, and twisted since the
  * previous tick, or the previous frame.
@@ -14791,7 +14798,8 @@ export declare const Touch: {
      *
      * The finger moves the pointer and holds the left button. A second finger cancels that press:
      * the pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse
-     * then stays up until every finger has lifted.
+     * then stays up until every finger has lifted. A finger holding an on-screen stick doesn't
+     * count: the first finger besides it drives the mouse.
      */
     readonly setMouseEmulated: (emulated: boolean) => void;
     /**

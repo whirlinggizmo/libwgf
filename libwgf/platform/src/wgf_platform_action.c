@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "wgf_platform_input_priv.h"
+#include "wgf_platform_priv.h"
 #include "wgf_touch.h"
 #include "wgf_core_format_priv.h"
 
@@ -88,6 +89,11 @@ static float pad_axis(const binding_t *b)
     return (best < 0.0f ? -best : best) < b->threshold ? 0.0f : best;
 }
 
+static bool in_rect(const float rect[4], float x, float y)
+{
+    return x >= rect[0] && y >= rect[1] && x < rect[0] + rect[2] && y < rect[1] + rect[3];
+}
+
 static bool touched(const binding_t *b)
 {
     int i;
@@ -95,46 +101,55 @@ static bool touched(const binding_t *b)
         const int id = wgf_touch_get_id(i);
         const wgf_input_state_t state = wgf_touch_get_state(id);
         const wgf_vec2_t at = wgf_touch_get_position(id);
-        if ((state == WGF_INPUT_STATE_PRESSED || state == WGF_INPUT_STATE_DOWN) && at.x >= b->rect[0] &&
-            at.y >= b->rect[1] && at.x < b->rect[0] + b->rect[2] && at.y < b->rect[1] + b->rect[3]) {
+        if ((state == WGF_INPUT_STATE_PRESSED || state == WGF_INPUT_STATE_DOWN) && in_rect(b->rect, at.x, at.y)) {
             return true;
         }
     }
     return false;
 }
 
-/* The stick as its finger has it now: a finger lifted lets it go; a finger landing in its
- * region, not another stick's, takes it; its pull read as -1 to 1 each way. */
+/* The stick as its finger has it now: a finger lifted lets it go (landed takes one). */
 static stick_t *stick_now(int index)
 {
     stick_t *s = &sticks.sticks[index];
-    int i;
+    wgf_vec2_t at;
     if (s->finger >= 0) {
-        const wgf_input_state_t state = wgf_touch_get_state(s->finger);
-        if (state == WGF_INPUT_STATE_PRESSED || state == WGF_INPUT_STATE_DOWN) {
-            const wgf_vec2_t at = wgf_touch_get_position(s->finger);
+        if (wgf_platform_priv_touch_get_held(s->finger, &at)) {
             s->at[0] = at.x, s->at[1] = at.y;
-            return s;
+        } else {
+            s->finger = -1;
         }
-        s->finger = -1;
-    }
-    for (i = 0; i < wgf_touch_get_count(); i++) {
-        const int id = wgf_touch_get_id(i);
-        const wgf_vec2_t at = wgf_touch_get_position(id);
-        int k;
-        bool taken = false;
-        if (wgf_touch_get_state(id) != WGF_INPUT_STATE_PRESSED) continue;
-        for (k = 0; k < sticks.count; k++) taken = taken || sticks.sticks[k].finger == id;
-        if (taken || at.x < s->rect[0] || at.y < s->rect[1] || at.x >= s->rect[0] + s->rect[2] ||
-            at.y >= s->rect[1] + s->rect[3]) {
-            continue;
-        }
-        s->finger = id;
-        s->origin[0] = s->at[0] = at.x;
-        s->origin[1] = s->at[1] = at.y;
-        break;
     }
     return s;
+}
+
+static bool stick_bound(int index);
+
+/* A finger landing (the input layer's landing hook, set by the first stick): an on-screen
+ * button's region (wgf_action_bind_touch) or a UI's widget under it leaves it free; else the
+ * first bound stick not held whose region it is in holds it. */
+static bool landed(int id, float x, float y)
+{
+    int i, k;
+    for (i = 0; i < sticks.count; i++) {
+        if (sticks.sticks[i].finger == id) sticks.sticks[i].finger = -1; /* its last finger's id, lifted */
+    }
+    for (i = 0; i < table.count; i++) {
+        for (k = 0; k < table.actions[i].binding_count; k++) {
+            const binding_t *b = &table.actions[i].bindings[k];
+            if (b->kind == TOUCH && in_rect(b->rect, x, y)) return false;
+        }
+    }
+    if (wgf_platform_priv_input_ui_hit(x, y)) return false;
+    for (i = 0; i < sticks.count; i++) {
+        stick_t *s = &sticks.sticks[i];
+        if (!stick_bound(i) || stick_now(i)->finger >= 0 || !in_rect(s->rect, x, y)) continue;
+        s->finger = id;
+        s->origin[0] = s->at[0] = x;
+        s->origin[1] = s->at[1] = y;
+        return true;
+    }
+    return false;
 }
 
 /* A stick's pull each way, -1 to 1, held within its circle; y up as a pad's is (the
@@ -427,6 +442,7 @@ bool wgf_action_bind_touch_stick(const char *action_x, const char *action_y, flo
     s = &sticks.sticks[slot];
     s->rect[0] = x, s->rect[1] = y, s->rect[2] = width, s->rect[3] = height;
     s->radius = radius;
+    wgf_platform_priv_input_set_landing_hook(landed);
     memset(s->action_x, 0, sizeof(s->action_x));
     strncpy(s->action_x, action_x, ACTION_NAME_MAX - 1);
     bx->kind = by->kind = STICK;

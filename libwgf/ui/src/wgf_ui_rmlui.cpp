@@ -1159,6 +1159,15 @@ bool wgf_ui_priv_rml_element_box(int slot, float *x, float *y, float *width, flo
     return true;
 }
 
+bool wgf_ui_priv_rml_hit(float x, float y)
+{
+    if (state == nullptr) return false;
+    Rml::Element *at = state->context->GetElementAtPoint(Rml::Vector2f(x, y));
+    if (at == nullptr || at == state->context->GetRootElement()) return false;
+    Rml::ElementDocument *owner = at->GetOwnerDocument();
+    return owner != nullptr && at != owner && owner->IsVisible();
+}
+
 void wgf_ui_priv_rml_frame(const wgf_ui_priv_rml_input_t *input, bool *pointer, bool *keyboard)
 {
     *pointer = *keyboard = false;
