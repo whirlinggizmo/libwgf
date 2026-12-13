@@ -3997,8 +3997,7 @@ export declare function wgf_websocket_create(url: string | null): wgf_websocket_
 export declare function wgf_websocket_destroy(websocket: wgf_websocket_t | 0): boolean;
 
 /**
- * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
- * handle that isn't one.
+ * Returns the WebSocket's status as of this frame's start: NONE for a handle that isn't one.
  */
 export declare function wgf_websocket_get_status(websocket: wgf_websocket_t | 0): wgf_websocket_status_t;
 
@@ -4085,7 +4084,7 @@ export declare function wgf_webtransport_create(url: string | null, certificate_
 export declare function wgf_webtransport_destroy(session: wgf_webtransport_t | 0): boolean;
 
 /**
- * Closes the session and destroys it. Returns false for a handle that isn't one.
+ * Returns the session's status as of this frame's start: NONE for a handle that isn't one.
  */
 export declare function wgf_webtransport_get_status(session: wgf_webtransport_t | 0): wgf_webtransport_status_t;
 

@@ -5511,8 +5511,7 @@ export function wgf_websocket_destroy(websocket) {
 
 // wgf: call wgf_websocket_get_status
 /**
- * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
- * handle that isn't one.
+ * Returns the WebSocket's status as of this frame's start: NONE for a handle that isn't one.
  */
 export function wgf_websocket_get_status(websocket) {
     const value = host["_wgf_websocket_get_status"](websocket);
@@ -5656,7 +5655,7 @@ export function wgf_webtransport_destroy(session) {
 
 // wgf: call wgf_webtransport_get_status
 /**
- * Closes the session and destroys it. Returns false for a handle that isn't one.
+ * Returns the session's status as of this frame's start: NONE for a handle that isn't one.
  */
 export function wgf_webtransport_get_status(session) {
     const value = host["_wgf_webtransport_get_status"](session);

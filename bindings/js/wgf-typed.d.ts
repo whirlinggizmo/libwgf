@@ -6859,8 +6859,7 @@ export declare class Websocket extends Handle {
      */
     destroy(): boolean;
     /**
-     * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
-     * handle that isn't one.
+     * Returns the WebSocket's status as of this frame's start: NONE for a handle that isn't one.
      */
     getStatus(): WebsocketStatus;
     /**
@@ -6971,7 +6970,7 @@ export declare class Webtransport extends Handle {
      */
     destroy(): boolean;
     /**
-     * Closes the session and destroys it. Returns false for a handle that isn't one.
+     * Returns the session's status as of this frame's start: NONE for a handle that isn't one.
      */
     getStatus(): WebtransportStatus;
     /**

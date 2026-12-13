@@ -62,6 +62,7 @@ WGF_API wgf_webtransport_t wgf_webtransport_create(const char *url, const char *
 /* Closes the session and destroys it. Returns false for a handle that isn't one. */
 WGF_API bool wgf_webtransport_destroy(wgf_webtransport_t session);
 
+/* Returns the session's status as of this frame's start: NONE for a handle that isn't one. */
 WGF_API wgf_webtransport_status_t wgf_webtransport_get_status(wgf_webtransport_t session);
 /* Returns why a CLOSED session closed: the code the other end closed it with (0 unless it gave
  * one). -1 is a session that couldn't be made, or was lost. Returns 0 until it is CLOSED. */

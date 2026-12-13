@@ -45,6 +45,7 @@ WGF_API wgf_websocket_t wgf_websocket_create(const char *url);
  * handle that isn't one. */
 WGF_API bool wgf_websocket_destroy(wgf_websocket_t websocket);
 
+/* Returns the WebSocket's status as of this frame's start: NONE for a handle that isn't one. */
 WGF_API wgf_websocket_status_t wgf_websocket_get_status(wgf_websocket_t websocket);
 /* Returns why a CLOSED one closed: the code its server gave, such as 1000 (done) or 1001 (going
  * away). 1006 is a connection that couldn't be made, or was lost. Returns 0 until it is CLOSED. */

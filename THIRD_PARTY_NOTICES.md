@@ -9,8 +9,8 @@ that their notice go with copies, the Apache License that its text go with them,
 font, which the library embeds as its default. It credits everything libwgf vendors, whether
 an application uses it or not, so an application never has to work out which parts it has.
 libwgf's tools place it there: `wgf export` copies it into a JS game's export
-(`libwgf-THIRD_PARTY_NOTICES.md`), and `wgf_app` (`cmake/wgf_app.cmake`) beside a C
-application at each build. The zlib licenses don't require anything of an application, and the
+(`libwgf-THIRD_PARTY_NOTICES.md`), and `wgf_app` beside a C application at each build
+(`cmake/wgf_ship.cmake`; docs/BINDINGS.md, "Shipping an application", states what an application ships). The zlib licenses don't require anything of an application, and the
 public-domain code doesn't require anything at all; they are listed for credit, and because
 their notices must stay in the sources. libwgf's staged tree, and a release of it, has this
 file at its top, beside libwgf's LICENSE.

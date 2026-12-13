@@ -11083,7 +11083,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/net/include/wgf_websocket.h",
-   "doc": ""
+   "doc": "Returns the WebSocket's status as of this frame's start: NONE for a handle that isn't one."
   },
   {
    "name": "wgf_websocket_get_close_code",
@@ -11363,7 +11363,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/net/include/wgf_webtransport.h",
-   "doc": ""
+   "doc": "Returns the session's status as of this frame's start: NONE for a handle that isn't one."
   },
   {
    "name": "wgf_webtransport_get_close_code",

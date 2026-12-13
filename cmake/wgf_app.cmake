@@ -9,10 +9,9 @@
 #
 # - ASSETS: the application's files, copied beside it at each build (natively <build>/assets, on the
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
-# - The vendored code's notices (THIRD_PARTY_NOTICES.md), which an application ships, are copied
-#   beside it at each build as libwgf-THIRD_PARTY_NOTICES.md.
-# - On the desktop an application that makes a WebTransport session has MsQuic copied beside it at
-#   each build (wgf_msquic.cmake), and on Android packed into its APK (wgf_apk.cmake).
+# - What an application ships with it is placed beside it at each build (wgf_ship.cmake): the
+#   vendored code's notices, as libwgf-THIRD_PARTY_NOTICES.md, and on the desktop MsQuic, for one
+#   that makes a WebTransport session. On Android MsQuic is packed into its APK (wgf_apk.cmake).
 # - On the web (emcmake) the application is <build>/<name>/<name>.js and .wasm, beside its page:
 #   the app's web/index.html, written once from libwgf's (web/page.html) when it doesn't have one, and
 #   the app's own from then on.
@@ -163,25 +162,11 @@ function(wgf_app name)
     else()
         set(beside "$<TARGET_FILE_DIR:${name}>")
     endif()
-    # the vendored code's notices, which an application ships (THIRD_PARTY_NOTICES.md explains why),
-    # copied beside it at each build, as wgf export copies them into a JS game's
-    add_custom_target(${name}_notices ALL
-                      COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${wgf_home}/THIRD_PARTY_NOTICES.md"
-                              "${beside}/libwgf-THIRD_PARTY_NOTICES.md"
-                      VERBATIM)
-    add_dependencies(${name}_notices ${name})
-    if(NOT EMSCRIPTEN AND NOT ANDROID)
-        if(WIN32)
-            set(msquic "${wgf_lib}/msquic.dll")
-        else()
-            set(msquic "${wgf_lib}/libmsquic.so")
-        endif()
-        add_custom_command(TARGET ${name} POST_BUILD
-                           COMMAND "${CMAKE_COMMAND}" "-DWGF_MSQUIC_APP=$<TARGET_FILE:${name}>"
-                                   "-DWGF_MSQUIC_LIBRARY=${msquic}"
-                                   -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/wgf_msquic.cmake"
-                           VERBATIM)
-    endif()
+    # what it ships with it, beside it (wgf_ship.cmake, docs/BINDINGS.md's "Shipping an application")
+    add_custom_command(TARGET ${name} POST_BUILD
+                       COMMAND "${CMAKE_COMMAND}" "-DWGF_SHIP_APP=$<TARGET_FILE:${name}>" "-DWGF_SHIP_LIB=${wgf_lib}"
+                               -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/wgf_ship.cmake"
+                       VERBATIM)
     if(arg_ASSETS)
         get_filename_component(assets "${arg_ASSETS}" ABSOLUTE)
         add_custom_target(${name}_assets ALL

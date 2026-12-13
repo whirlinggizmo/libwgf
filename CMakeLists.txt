@@ -161,7 +161,7 @@ install(FILES LICENSE THIRD_PARTY_NOTICES.md VERSION bindings/libwgf-api.json DE
 install(FILES examples/c/wgf_page.html DESTINATION web RENAME page.html)
 # the CMake a C application on libwgf builds with (wgf_app, wgf_link_libwgf), and Android's toolchain
 # and APK packer
-install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake cmake/wgf_apk.cmake cmake/wgf_msquic.cmake cmake/emscripten-version.txt
+install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake cmake/wgf_apk.cmake cmake/wgf_ship.cmake cmake/emscripten-version.txt
               cmake/android.cmake cmake/android-ndk-version.txt DESTINATION cmake)
 # the trim step for an application compiled to JS from another language (tools/trim_host.py), with
 # the two modules it imports: what libwgf's own export does, from the staged tree alone; and the APK

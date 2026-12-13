@@ -3,7 +3,7 @@
  * MsQuic isn't linked. libwtf calls MsQuicOpenVersion and MsQuicClose, MsQuic's only exports,
  * and they are defined here: the first open loads the library (libmsquic.so.2 or libmsquic.so on
  * Linux and Android, msquic.dll on Windows), from beside the executable first, where an
- * application ships it (cmake/wgf_msquic.cmake), else the system's search path, and forwards to
+ * application ships it (cmake/wgf_ship.cmake), else the system's search path, and forwards to
  * it. Its function table is everything else. Without the library an
  * open fails, and a WebTransport is CLOSED with the reason. Opens and closes come from the main
  * thread (a WebTransport's create and destroy). */

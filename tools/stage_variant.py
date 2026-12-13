@@ -21,7 +21,7 @@ the JS binding in js/ runs on. An application's export trims its own. An Android
 stages, in its lib/android-arm64/<variant>/, the pinned MsQuic (libmsquic.so) an APK is packed
 with, copied from the per-user cache (tools/setup_msquic.py places it there; never fetched here); a
 native variant, likewise, its system's (libmsquic.so, msquic.dll), which wgf_app copies beside an
-application that makes a WebTransport session (cmake/wgf_msquic.cmake). docs/ is written here,
+application that makes a WebTransport session (cmake/wgf_ship.cmake). docs/ is written here,
 not installed by CMake: the guides to libwgf's file formats (tools/llms.py's formats: scene files
 and autopilot files, each cut whole from docs/BUILDING.md), for a game in any language and a
 binding outside libwgf. Standard library only.

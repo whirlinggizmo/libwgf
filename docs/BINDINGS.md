@@ -77,6 +77,15 @@ An application compiled to JS from another language runs on the web host through
 - **No callback otherwise: polled events.** What C reports (a behavior added to an actor, its actor's triggers, its end) an application receives in bulk each tick and frame (`wgf_world_pop_events`). The runtime dispatches them to the behaviors registered by their name (`Behavior.register`), from the first behavior an application registers (`bindings/js/src/behavior.js`), so an application without one can still receive the events itself.
 - **Version stamps.** The binding stores the version and a digest of the headers it was generated from (`BUILT_VERSION` in `wgf.js`). The run checks the host's version first and refuses another major or minor (a patch apart is compatible), since a page's host, binding, and application are cached apart and a returning visit can pair an old one with a new one.
 
+## Shipping an application
+
+What an application built with libwgf ships with it, in any language. The rule is what, and where libwgf looks for it; how it is put there is the binding's own, in its own tools.
+
+- **libwgf's notices** (`$WGF_HOME/THIRD_PARTY_NOTICES.md`) go with every application: the licenses of the code libwgf vendors require it (that file says which and why). Beside the application as `libwgf-THIRD_PARTY_NOTICES.md` is how libwgf's tools ship it; a game may place it with its own credits instead.
+- **MsQuic** goes with a native application that names it, as one that makes a WebTransport session does: its file contains the text `libmsquic.so` or `msquic.dll` (`wgf_net_quic.c` loads it by that name). Each native variant stages the one to ship (`$WGF_HOME/lib/<platform>/<variant>/libmsquic.so` on Linux and Android, `msquic.dll` on Windows; `tools/msquic.py` states where it is from). libwgf looks for it beside the executable first, then on the system's search path, which a player's machine doesn't have it on: on the desktop it is placed beside the executable, and on Android in the APK's `lib/arm64-v8a/`. An application that doesn't name it is shipped without it.
+
+libwgf's default way, which `wgf_app` uses and a binding's build may call after each link, is `$WGF_HOME/cmake/wgf_ship.cmake` (`cmake -DWGF_SHIP_APP=<the application> -DWGF_SHIP_LIB=<the variant's lib folder> -P ...`); on Android, `$WGF_HOME/cmake/wgf_apk.cmake`, or its front end `$WGF_HOME/tools/pack_apk.py`, packs an APK by the same rule. What an application ships may grow; a change to it is stated here, and the bindings' sessions are told, as an API change is.
+
 ## Checks
 
 `tools/check_js_binding.py` runs them all, each step skipped, and reported, where this machine can't:
