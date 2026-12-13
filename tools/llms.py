@@ -83,7 +83,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
     ('UI: menus, HUD, health bars, skinned widgets', ['ui', 'document']),
     ('Scenes, levels, and prefabs: a game\'s structure, in files', ['stage', 'scene', 'scene_file']),
     ('Loading, files, saves, and downloads', ['resource', 'asset', 'texture', 'fs', 'text_buffer']),
-    ('The network: web services, online play', ['http', 'websocket']),
+    ('The network: web services, online play', ['http', 'websocket', 'webtransport']),
     ('Testing and debugging without watching', ['probe', 'replay', 'debug']),
     ('Math and random numbers', ['vec2', 'vec3', 'vec4', 'mat4', 'quat', 'scalar', 'trig', 'rng'])]
 

@@ -43,6 +43,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build xvfb libgl1-mesa-dri ccache
           python3 tools/setup_system_packages.py install
+          # MsQuic, which WebTransport loads at run time, from Microsoft's repository for this Ubuntu: without
+          # it the WebTransport tests skip
+          curl -sSfL -o packages-microsoft-prod.deb https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
+          sudo dpkg -i packages-microsoft-prod.deb && rm packages-microsoft-prod.deb
+          sudo apt-get update && sudo apt-get install -y libmsquic
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ccache

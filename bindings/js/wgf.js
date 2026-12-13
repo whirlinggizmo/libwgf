@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "a3d3d89f5c14f356" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "5e2af4e69ae32198" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -926,6 +926,11 @@ export const WGF_WEBSOCKET_STATUS_NONE = 0;
 export const WGF_WEBSOCKET_STATUS_CONNECTING = 1;
 export const WGF_WEBSOCKET_STATUS_OPEN = 2;
 export const WGF_WEBSOCKET_STATUS_CLOSED = 3;
+
+export const WGF_WEBTRANSPORT_STATUS_NONE = 0;
+export const WGF_WEBTRANSPORT_STATUS_CONNECTING = 1;
+export const WGF_WEBTRANSPORT_STATUS_OPEN = 2;
+export const WGF_WEBTRANSPORT_STATUS_CLOSED = 3;
 
 /**
  * Assets: where a resource's file comes from.
@@ -5615,6 +5620,165 @@ export function wgf_websocket_get_data(websocket) {
  */
 export function wgf_websocket_get_data_size(websocket) {
     const value = host["_wgf_websocket_get_data_size"](websocket);
+    return value;
+}
+
+// wgf: call wgf_webtransport_create
+/**
+ * Creates a session, CONNECTING to the server at `url`, an https URL.
+ *
+ * `certificate_hash` pins the server's certificate: the SHA-256 of its DER, as 64 hexadecimal
+ * digits (colons between bytes are allowed). The certificate is then accepted without a
+ * certificate authority, as a browser's serverCertificateHashes accepts it: for a server of
+ * one's own, such as in development. A browser accepts only an ECDSA P-256 certificate valid for
+ * at most 14 days this way. With NULL the certificate is verified as a site's is.
+ *
+ * A server that doesn't answer within 10 seconds is given up: the session is CLOSED with -1.
+ *
+ * Returns 0 (logged) if `url` isn't an https URL, if `certificate_hash` isn't a SHA-256 in
+ * hexadecimal, or if there isn't room for another session.
+ */
+export function wgf_webtransport_create(url, certificate_hash) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_webtransport_create"](cstr(url), cstr(certificate_hash));
+    host["stackRestore"](mark);
+    return value >>> 0;
+}
+
+// wgf: call wgf_webtransport_destroy
+/**
+ * Closes the session and destroys it. Returns false for a handle that isn't one.
+ */
+export function wgf_webtransport_destroy(session) {
+    const value = host["_wgf_webtransport_destroy"](session);
+    return value !== 0;
+}
+
+// wgf: call wgf_webtransport_get_status
+/**
+ * Closes the session and destroys it. Returns false for a handle that isn't one.
+ */
+export function wgf_webtransport_get_status(session) {
+    const value = host["_wgf_webtransport_get_status"](session);
+    return value;
+}
+
+// wgf: call wgf_webtransport_get_close_code
+/**
+ * Returns why a CLOSED session closed: the code the other end closed it with (0 unless it gave
+ * one). -1 is a session that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+ */
+export function wgf_webtransport_get_close_code(session) {
+    const value = host["_wgf_webtransport_get_close_code"](session);
+    return value;
+}
+
+// wgf: call wgf_webtransport_get_close_reason
+/**
+ * Returns the reason with that code: the other end's, or the system's for -1. It may be "".
+ */
+export function wgf_webtransport_get_close_reason(session) {
+    const value = host["_wgf_webtransport_get_close_reason"](session);
+    return str(value);
+}
+
+// wgf: call wgf_webtransport_send_datagram
+/**
+ * Sends a datagram. It is copied before the call returns, and may be lost.
+ *
+ * Returns false if the session isn't OPEN, if `data` is NULL with a size, or if `size` is past
+ * get_max_datagram_size.
+ */
+export function wgf_webtransport_send_datagram(session, data) {
+    const dataPointer = bytesIn(data, 0);
+    const value = host["_wgf_webtransport_send_datagram"](session, dataPointer, lengthOf(data));
+    return value !== 0;
+}
+
+// wgf: call wgf_webtransport_get_max_datagram_size
+/**
+ * Returns the largest datagram the session sends, in bytes, which the network's path sets
+ * (usually about 1,200). Returns 0 until it is OPEN.
+ */
+export function wgf_webtransport_get_max_datagram_size(session) {
+    const value = host["_wgf_webtransport_get_max_datagram_size"](session);
+    return value;
+}
+
+// wgf: call wgf_webtransport_send_message
+/**
+ * Sends a message: reliable, and in order with the others. It is copied before the call returns.
+ *
+ * Returns false if the session isn't OPEN, if `data` is NULL with a size, or if `size` is past
+ * 16 MB.
+ */
+export function wgf_webtransport_send_message(session, data) {
+    const dataPointer = bytesIn(data, 0);
+    const value = host["_wgf_webtransport_send_message"](session, dataPointer, lengthOf(data));
+    return value !== 0;
+}
+
+// wgf: call wgf_webtransport_get_datagram_count
+/**
+ * Returns how many datagrams, or messages, wait to be popped. They wait past the session's
+ * close.
+ */
+export function wgf_webtransport_get_datagram_count(session) {
+    const value = host["_wgf_webtransport_get_datagram_count"](session);
+    return value;
+}
+
+// wgf: call wgf_webtransport_get_message_count
+/**
+ * Returns how many datagrams, or messages, wait to be popped. They wait past the session's
+ * close.
+ */
+export function wgf_webtransport_get_message_count(session) {
+    const value = host["_wgf_webtransport_get_message_count"](session);
+    return value;
+}
+
+// wgf: call wgf_webtransport_pop_datagram
+/**
+ * Pops the next datagram, or message, which get_data and get_data_size then read, until the next
+ * pop of either or the session's destroy.
+ *
+ * Returns false when there isn't one: the getters then read none.
+ */
+export function wgf_webtransport_pop_datagram(session) {
+    const value = host["_wgf_webtransport_pop_datagram"](session);
+    return value !== 0;
+}
+
+// wgf: call wgf_webtransport_pop_message
+/**
+ * Pops the next datagram, or message, which get_data and get_data_size then read, until the next
+ * pop of either or the session's destroy.
+ *
+ * See wgf_webtransport_pop_datagram for the rest.
+ */
+export function wgf_webtransport_pop_message(session) {
+    const value = host["_wgf_webtransport_pop_message"](session);
+    return value !== 0;
+}
+
+// wgf: call wgf_webtransport_get_data
+/**
+ * Returns the datagram or message popped, and its size. Its bytes end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for none. A message past 16 MB closes the session.
+ */
+export function wgf_webtransport_get_data(session) {
+    const value = host["_wgf_webtransport_get_data"](session);
+    return bytesOut(value, host["_wgf_webtransport_get_data_size"](session));
+}
+
+// wgf: call wgf_webtransport_get_data_size
+/**
+ * Returns the datagram or message popped, and its size. Its bytes end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for none. A message past 16 MB closes the session.
+ */
+export function wgf_webtransport_get_data_size(session) {
+    const value = host["_wgf_webtransport_get_data_size"](session);
     return value;
 }
 

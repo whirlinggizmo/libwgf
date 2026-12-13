@@ -128,6 +128,8 @@ export type wgf_rng_t = number & { readonly [kind]: "wgf_rng_t" };
 export type wgf_http_task_t = number & { readonly [kind]: "wgf_http_task_t" };
 /** A handle of kind wgf_websocket_t; 0 is none. */
 export type wgf_websocket_t = number & { readonly [kind]: "wgf_websocket_t" };
+/** A handle of kind wgf_webtransport_t; 0 is none. */
+export type wgf_webtransport_t = number & { readonly [kind]: "wgf_webtransport_t" };
 /** A handle of kind wgf_asset_task_t; 0 is none. */
 export type wgf_asset_task_t = number & { readonly [kind]: "wgf_asset_task_t" };
 /** A handle of kind wgf_text_buffer_t; 0 is none. */
@@ -607,6 +609,12 @@ export declare const WGF_WEBSOCKET_STATUS_CONNECTING: 1;
 export declare const WGF_WEBSOCKET_STATUS_OPEN: 2;
 export declare const WGF_WEBSOCKET_STATUS_CLOSED: 3;
 export type wgf_websocket_status_t = typeof WGF_WEBSOCKET_STATUS_NONE | typeof WGF_WEBSOCKET_STATUS_CONNECTING | typeof WGF_WEBSOCKET_STATUS_OPEN | typeof WGF_WEBSOCKET_STATUS_CLOSED;
+
+export declare const WGF_WEBTRANSPORT_STATUS_NONE: 0;
+export declare const WGF_WEBTRANSPORT_STATUS_CONNECTING: 1;
+export declare const WGF_WEBTRANSPORT_STATUS_OPEN: 2;
+export declare const WGF_WEBTRANSPORT_STATUS_CLOSED: 3;
+export type wgf_webtransport_status_t = typeof WGF_WEBTRANSPORT_STATUS_NONE | typeof WGF_WEBTRANSPORT_STATUS_CONNECTING | typeof WGF_WEBTRANSPORT_STATUS_OPEN | typeof WGF_WEBTRANSPORT_STATUS_CLOSED;
 
 /**
  * Assets: where a resource's file comes from.
@@ -4054,6 +4062,105 @@ export declare function wgf_websocket_get_data(websocket: wgf_websocket_t | 0): 
  * 16 MB closes the WebSocket.
  */
 export declare function wgf_websocket_get_data_size(websocket: wgf_websocket_t | 0): number;
+
+/**
+ * Creates a session, CONNECTING to the server at `url`, an https URL.
+ *
+ * `certificate_hash` pins the server's certificate: the SHA-256 of its DER, as 64 hexadecimal
+ * digits (colons between bytes are allowed). The certificate is then accepted without a
+ * certificate authority, as a browser's serverCertificateHashes accepts it: for a server of
+ * one's own, such as in development. A browser accepts only an ECDSA P-256 certificate valid for
+ * at most 14 days this way. With NULL the certificate is verified as a site's is.
+ *
+ * A server that doesn't answer within 10 seconds is given up: the session is CLOSED with -1.
+ *
+ * Returns 0 (logged) if `url` isn't an https URL, if `certificate_hash` isn't a SHA-256 in
+ * hexadecimal, or if there isn't room for another session.
+ */
+export declare function wgf_webtransport_create(url: string | null, certificate_hash: string | null): wgf_webtransport_t;
+
+/**
+ * Closes the session and destroys it. Returns false for a handle that isn't one.
+ */
+export declare function wgf_webtransport_destroy(session: wgf_webtransport_t | 0): boolean;
+
+/**
+ * Closes the session and destroys it. Returns false for a handle that isn't one.
+ */
+export declare function wgf_webtransport_get_status(session: wgf_webtransport_t | 0): wgf_webtransport_status_t;
+
+/**
+ * Returns why a CLOSED session closed: the code the other end closed it with (0 unless it gave
+ * one). -1 is a session that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+ */
+export declare function wgf_webtransport_get_close_code(session: wgf_webtransport_t | 0): number;
+
+/**
+ * Returns the reason with that code: the other end's, or the system's for -1. It may be "".
+ */
+export declare function wgf_webtransport_get_close_reason(session: wgf_webtransport_t | 0): string;
+
+/**
+ * Sends a datagram. It is copied before the call returns, and may be lost.
+ *
+ * Returns false if the session isn't OPEN, if `data` is NULL with a size, or if `size` is past
+ * get_max_datagram_size.
+ */
+export declare function wgf_webtransport_send_datagram(session: wgf_webtransport_t | 0, data: Uint8Array | ArrayBuffer | null): boolean;
+
+/**
+ * Returns the largest datagram the session sends, in bytes, which the network's path sets
+ * (usually about 1,200). Returns 0 until it is OPEN.
+ */
+export declare function wgf_webtransport_get_max_datagram_size(session: wgf_webtransport_t | 0): number;
+
+/**
+ * Sends a message: reliable, and in order with the others. It is copied before the call returns.
+ *
+ * Returns false if the session isn't OPEN, if `data` is NULL with a size, or if `size` is past
+ * 16 MB.
+ */
+export declare function wgf_webtransport_send_message(session: wgf_webtransport_t | 0, data: Uint8Array | ArrayBuffer | null): boolean;
+
+/**
+ * Returns how many datagrams, or messages, wait to be popped. They wait past the session's
+ * close.
+ */
+export declare function wgf_webtransport_get_datagram_count(session: wgf_webtransport_t | 0): number;
+
+/**
+ * Returns how many datagrams, or messages, wait to be popped. They wait past the session's
+ * close.
+ */
+export declare function wgf_webtransport_get_message_count(session: wgf_webtransport_t | 0): number;
+
+/**
+ * Pops the next datagram, or message, which get_data and get_data_size then read, until the next
+ * pop of either or the session's destroy.
+ *
+ * Returns false when there isn't one: the getters then read none.
+ */
+export declare function wgf_webtransport_pop_datagram(session: wgf_webtransport_t | 0): boolean;
+
+/**
+ * Pops the next datagram, or message, which get_data and get_data_size then read, until the next
+ * pop of either or the session's destroy.
+ *
+ * See wgf_webtransport_pop_datagram for the rest.
+ */
+export declare function wgf_webtransport_pop_message(session: wgf_webtransport_t | 0): boolean;
+
+/**
+ * Returns the datagram or message popped, and its size. Its bytes end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for none. A message past 16 MB closes the session.
+ */
+export declare function wgf_webtransport_get_data(session: wgf_webtransport_t | 0): Uint8Array;
+
+/**
+ * Returns the datagram or message popped, and its size. Its bytes end in a NUL, so a text message
+ * reads as text. Returns NULL and 0 for none. A message past 16 MB closes the session.
+ */
+export declare function wgf_webtransport_get_data_size(session: wgf_webtransport_t | 0): number;
 
 /**
  * Sets the asset host that relative paths resolve against.

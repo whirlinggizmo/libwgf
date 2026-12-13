@@ -1705,6 +1705,39 @@ export class Websocket extends Handle {
     getDataSize() { return raw.wgf_websocket_get_data_size(this.handle); }
 }
 handleKinds.set("net.websocket", Websocket);
+// wgf: class Webtransport extends Handle
+export class Webtransport extends Handle {
+    static from(handle) { return wrap(handle >>> 0, Webtransport); }
+    // wgf: member static create call calls wgf_webtransport_create uses Webtransport
+    static create(url, certificate_hash) { return wrap(raw.wgf_webtransport_create(url, certificate_hash), Webtransport); }
+    // wgf: member destroy call calls wgf_webtransport_destroy
+    destroy() { const result = raw.wgf_webtransport_destroy(this.handle); forget(this.handle); return result; }
+    // wgf: member getStatus call calls wgf_webtransport_get_status
+    getStatus() { return raw.wgf_webtransport_get_status(this.handle); }
+    // wgf: member getCloseCode call calls wgf_webtransport_get_close_code
+    getCloseCode() { return raw.wgf_webtransport_get_close_code(this.handle); }
+    // wgf: member getCloseReason call calls wgf_webtransport_get_close_reason
+    getCloseReason() { return raw.wgf_webtransport_get_close_reason(this.handle); }
+    // wgf: member sendDatagram call calls wgf_webtransport_send_datagram
+    sendDatagram(data) { return raw.wgf_webtransport_send_datagram(this.handle, data); }
+    // wgf: member getMaxDatagramSize call calls wgf_webtransport_get_max_datagram_size
+    getMaxDatagramSize() { return raw.wgf_webtransport_get_max_datagram_size(this.handle); }
+    // wgf: member sendMessage call calls wgf_webtransport_send_message
+    sendMessage(data) { return raw.wgf_webtransport_send_message(this.handle, data); }
+    // wgf: member getDatagramCount call calls wgf_webtransport_get_datagram_count
+    getDatagramCount() { return raw.wgf_webtransport_get_datagram_count(this.handle); }
+    // wgf: member getMessageCount call calls wgf_webtransport_get_message_count
+    getMessageCount() { return raw.wgf_webtransport_get_message_count(this.handle); }
+    // wgf: member popDatagram call calls wgf_webtransport_pop_datagram
+    popDatagram() { return raw.wgf_webtransport_pop_datagram(this.handle); }
+    // wgf: member popMessage call calls wgf_webtransport_pop_message
+    popMessage() { return raw.wgf_webtransport_pop_message(this.handle); }
+    // wgf: member getData call calls wgf_webtransport_get_data
+    getData() { return raw.wgf_webtransport_get_data(this.handle); }
+    // wgf: member getDataSize call calls wgf_webtransport_get_data_size
+    getDataSize() { return raw.wgf_webtransport_get_data_size(this.handle); }
+}
+handleKinds.set("net.webtransport", Webtransport);
 // wgf: class Camera2d extends Actor
 export class Camera2d extends Actor {
     // wgf: member static create call calls wgf_camera2d_create wgf_actor_get_kind uses Actor
@@ -4114,6 +4147,8 @@ export const UiWidget = Object.freeze({ PANEL: 0, BUTTON: 1, TOGGLE: 2, CHECKBOX
 export const VehicleDrive = Object.freeze({ FRONT: 0, REAR: 1, ALL: 2 });
 // wgf: enum WebsocketStatus
 export const WebsocketStatus = Object.freeze({ NONE: 0, CONNECTING: 1, OPEN: 2, CLOSED: 3 });
+// wgf: enum WebtransportStatus
+export const WebtransportStatus = Object.freeze({ NONE: 0, CONNECTING: 1, OPEN: 2, CLOSED: 3 });
 // wgf: enum WindowFlag
 export const WindowFlag = Object.freeze({ NONE: 0, TRANSPARENT: 1, MSAA: 2, VSYNC_OFF: 4, LOW_DPI: 8 });
 // wgf: enum WindowOrientation

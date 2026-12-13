@@ -14,13 +14,22 @@ API, every component in a scene file among it, its host wrapped so every call in
   trimmed     under node as `node`, its typed layer and raw binding trimmed to what its
               modules name, as a release export trims them: a member or a call the trimming
               lost fails it
+Where this machine's debug-headless build has the echo server (libwgf/net/tests/wgf_net_echo.c),
+each step starts it: its WebSocket under node and in the browser, its WebTransport in the browser,
+with a certificate openssl makes for 10 days (a browser pins one by its hash only so). Without it,
+or without openssl or MsQuic, the step notes what it didn't test.
 A step that can't run here prints `check_features: SKIPPING <step> (<why>)`, and the last
 line repeats every skip. Exits 0 when every step that ran passed. Standard library only.
 """
 import argparse
+import base64
+import hashlib
+import json
+import os
 import shutil
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
@@ -89,6 +98,44 @@ def trim_site(site):
     (site / f'{jsbinding.TYPED}.js').write_text(jsbinding.trim_typed(typed, used), encoding='utf-8')
 
 
+def echo_server(work, webtransport):
+    """The echo server started (libwgf/net/tests/wgf_net_echo.c, this machine's debug-headless build's), with
+    a certificate of 10 days where `webtransport` and openssl is here: (its process, its addresses: ws, and wt
+    and hash where its WebTransport started), or (None, why)."""
+    name = 'wgf_net_echo.exe' if os.name == 'nt' else 'wgf_net_echo'
+    program = variants.work(variants.native('debug-headless')) / 'libwgf' / 'net' / name
+    if not program.exists():
+        return None, f'no echo server: {program} isn\'t built'
+    command, hash_hex = [str(program)], None
+    if webtransport and shutil.which('openssl'):
+        work.mkdir(parents=True, exist_ok=True)
+        cert, key = work / 'echo_cert.pem', work / 'echo_key.pem'
+        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
+                        '-nodes', '-keyout', str(key), '-out', str(cert), '-days', '10', '-subj', '/CN=localhost'],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pem = cert.read_text(encoding='ascii')
+        der = base64.b64decode(''.join(line for line in pem.splitlines() if line and not line.startswith('-----')))
+        hash_hex = hashlib.sha256(der).hexdigest()
+        command += ['--cert', str(cert), '--key', str(key)]
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    line = process.stdout.readline().split()
+    if len(line) != 3 or line[0] != 'wgf_net_echo:':
+        process.kill()
+        return None, 'the echo server didn\'t start'
+    addresses = {'ws': line[1]}
+    if line[2] != 'none' and hash_hex:
+        addresses.update({'wt': line[2], 'hash': hash_hex})
+    return process, addresses
+
+
+def echo_note(addresses):
+    """What a step's run of the echo server tests, as a line of its own."""
+    if isinstance(addresses, str):
+        print(f'check_features: NOTE {addresses}', flush=True)
+    elif 'wt' not in addresses:
+        print('check_features: NOTE the echo server without WebTransport (no MsQuic, openssl, or libwtf)', flush=True)
+
+
 def step(name, browser_option):
     """The JS feature test, under node (whole or trimmed) or in a browser."""
     try:
@@ -103,9 +150,17 @@ def step(name, browser_option):
         site = js_site(work_dir(name), variant)
         if name == 'trimmed':
             trim_site(site)
-        done = subprocess.run([node, str(site / 'node.js'), str(site / 'wgf-host.js'), str(ASSETS)], cwd=site,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
-                              timeout=300)
+        process, addresses = echo_server(work_dir(name + '-echo'), False)
+        if isinstance(addresses, str):
+            echo_note(addresses)
+        environment = dict(os.environ, WGF_FEATURE_ECHO=json.dumps({'ws': addresses['ws']} if process else {}))
+        try:
+            done = subprocess.run([node, str(site / 'node.js'), str(site / 'wgf-host.js'), str(ASSETS)], cwd=site,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
+                                  timeout=300, env=environment)
+        finally:
+            if process:
+                process.kill()
         result, _ = verdict(done.stdout, VERDICT)
         return report(f'{name} ({variant})', done.returncode == 0 and result == 'PASS', done.stdout)
     try:
@@ -115,11 +170,17 @@ def step(name, browser_option):
     variant = variants.web()
     site = work_dir('browser') / 'site'
     js_site(site / 'feature-test', variant)
+    process, addresses = echo_server(work_dir('browser-echo'), True)
+    echo_note(addresses)
+    query = '?' + urllib.parse.urlencode(addresses) if process else ''
     base, httpd = server.serve(site)
     try:
-        lines = browser.console_until(f'{base}/feature-test/index.html', VERDICT, browser_path, 180, 'feature-test-js')
+        lines = browser.console_until(f'{base}/feature-test/index.html{query}', VERDICT, browser_path, 180,
+                                      'feature-test-js')
     finally:
         httpd.shutdown()
+        if process:
+            process.kill()
     output = '\n'.join(lines)
     result, _ = verdict(output, VERDICT)
     return report(f'browser ({variant})', result == 'PASS', output)

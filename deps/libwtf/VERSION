@@ -1,0 +1,9 @@
+# libwtf, vendored for libwgf's WebTransport (milestone 3, step 1; work in progress).
+libwtf https://github.com/andrewmd5/libwtf a0787aa
+# Taken: src/ (without src/quic, the Network.framework backend), include/wtf.h, wincompat/, and deps/ls-qpack,
+# tinycthreads, verstable, xxhash. Not taken: the MsQuic submodule (loaded at run time:
+# libwgf/net/src/wgf_net_quic.c), googletest, its build, samples, and tests.
+# Changed, each marked "libwgf:": src/cert.c replaced (no OpenSSL: PEM read and SHA-256 here);
+# src/wtf_version.h added (fixed); include/wtf.h's WTF_STATIC and pinned_server_certificate_sha256;
+# src/client.c copies that pin.
+# Its LICENSE is Apache-2.0; its README says MIT: to settle with its author.

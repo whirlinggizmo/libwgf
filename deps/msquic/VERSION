@@ -1,0 +1,3 @@
+# MsQuic's public headers alone, for libwtf; MsQuic itself is loaded at run time.
+msquic https://github.com/microsoft/msquic 4504c5356 (libwtf a0787aa's submodule)
+# Taken unchanged: src/inc/msquic.h, msquic_posix.h, msquic_winuser.h, quic_sal_stub.h; LICENSE (MIT).

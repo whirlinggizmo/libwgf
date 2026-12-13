@@ -26,7 +26,7 @@ const {
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
-    UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Websocket, WebsocketStatus, Window, WindowFlag, WindowOrientation, World, attach,
+    UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Websocket, WebsocketStatus, Webtransport, WebtransportStatus, Window, WindowFlag, WindowOrientation, World, attach,
     getHeldObjectCount,
 } = counted(layer);
 
@@ -94,6 +94,56 @@ let refused = null; // a WebSocket to a host that ends it, CLOSED between frames
 // node the runner's host that ends every connection (node.js), in a browser the page's own, which isn't a WebSocket's;
 // never the machine's network, where a port may not refuse and a lookup may hang (CI's did both)
 let refusedBy = 0; // when it's given up on (Date.now's): a time, not a count of frames
+// the echo server's addresses (tests/wgf_net_echo.c, which tools/check_features.py starts): node.js's under node,
+// the page's query in a browser; none where it isn't built. Its WebSocket and WebTransport, driven a frame at a time.
+const echoAt = globalThis.wgfFeatureEcho
+    ?? (typeof location !== "undefined" ? Object.fromEntries(new URLSearchParams(location.search)) : {});
+const echo = {"ws": null, "wt": null, "by": 0, "wsSent": false, "wtSent": false, "wtClosing": false,
+    "wsGot": [], "wtMessages": [], "wtDatagrams": []};
+
+function echoStep() {
+    const ws = echo["ws"], wt = echo["wt"];
+    if (ws && ws.getStatus() === WebsocketStatus.OPEN && !echo["wsSent"]) {
+        echo["wsSent"] = ws.sendText("h\u00e9llo") && ws.sendData(new Uint8Array([1, 2, 3])) && ws.sendText("close");
+    }
+    while (ws && ws.popMessage()) echo["wsGot"].push(ws.isText() ? ws.getText() : Array.from(ws.getData()));
+    if (wt && wt.getStatus() === WebtransportStatus.OPEN && !echo["wtSent"]) {
+        const big = new Uint8Array(300).map((_, i) => i & 255);
+        echo["wtSent"] = wt.sendMessage(new TextEncoder().encode("hi")) && wt.sendMessage(big)
+            && wt.sendDatagram(new Uint8Array([9, 8, 7]));
+    }
+    while (wt && wt.popMessage()) echo["wtMessages"].push(Array.from(wt.getData()));
+    while (wt && wt.popDatagram()) echo["wtDatagrams"].push(Array.from(wt.getData()));
+    if (wt && !echo["wtClosing"] && echo["wtMessages"].length === 2 && echo["wtDatagrams"].length >= 1) {
+        echo["wtClosing"] = wt.sendDatagram(new TextEncoder().encode("close")); // the server ends it with 7 and "bye"
+    }
+}
+
+function echoDone() {
+    return Date.now() > echo["by"] || ((!echo["ws"] || echo["ws"].getStatus() === WebsocketStatus.CLOSED)
+        && (!echo["wt"] || echo["wt"].getStatus() === WebtransportStatus.CLOSED));
+}
+
+function echoChecks() {
+    const ws = echo["ws"], wt = echo["wt"];
+    if (ws) {
+        const got = JSON.stringify(echo["wsGot"]);
+        expect(got === JSON.stringify(["h\u00e9llo", [1, 2, 3]]) && ws.getStatus() === WebsocketStatus.CLOSED
+            && ws.getCloseCode() === 4000 && ws.getCloseReason() === "bye" && ws.destroy(),
+            `a WebSocket to the echo server: text and bytes back, then its close (${got}, ${ws.getStatus()}, `
+            + `${ws.getCloseCode()} "${ws.getCloseReason()}")`);
+    }
+    if (wt) {
+        const messages = echo["wtMessages"], datagrams = JSON.stringify(echo["wtDatagrams"]);
+        expect(messages.length === 2 && new TextDecoder().decode(new Uint8Array(messages[0])) === "hi"
+            && messages[1].length === 300 && messages[1][299] === 299 % 256 && datagrams.startsWith("[[9,8,7]")
+            && wt.getStatus() === WebtransportStatus.CLOSED && wt.getCloseCode() === 7 && wt.getCloseReason() === "bye"
+            && wt.destroy(),
+            `a WebTransport session to the echo server: messages and a datagram back, then its close (`
+            + `${messages.length} messages, datagrams ${datagrams}, ${wt.getStatus()}, ${wt.getCloseCode()} `
+            + `"${wt.getCloseReason()}")`);
+    }
+}
 let ensure = null;
 let group = null;
 let ping = null;
@@ -1512,6 +1562,7 @@ function tick() {}
 
 function frame() {
     frames++;
+    echoStep();
     Physics3d.drawBodies(Color.get(ColorStock.YELLOW)); // outside a 3D drawing: nothing, but reached
     world.draw();
     Physics2d.drawBodies(world, Color.get(ColorStock.YELLOW));
@@ -1607,7 +1658,7 @@ function frame() {
     }
     if (frames >= 30 && spawned && step > 3 && menuDone && !reported
         && (fetched === null || fetched.getStatus() !== HttpTaskStatus.PENDING)
-        && (refused.getStatus() !== WebsocketStatus.CONNECTING || Date.now() > refusedBy)
+        && (refused.getStatus() !== WebsocketStatus.CONNECTING || Date.now() > refusedBy) && echoDone()
         && Resource.getStatus(robot.getMesh()) !== ResourceStatus.PENDING
         && Resource.getStatus(gems) !== ResourceStatus.PENDING && Resource.getStatus(island) !== ResourceStatus.PENDING
         && Resource.getStatus(pixelFont) !== ResourceStatus.PENDING && Resource.getStatus(picture) !== ResourceStatus.PENDING) {
@@ -1849,6 +1900,9 @@ function network() {
         fetched = Http.request("GET", new URL("feature.js", document.baseURI).href, "X-Test: 1", null);
     refused = Websocket.create(globalThis.wgfFeatureRefusing ?? `ws://${location.host}/not-a-websocket`);
     refusedBy = Date.now() + 10000;
+    if (echoAt["ws"]) echo["ws"] = Websocket.create(echoAt["ws"]);
+    if (echoAt["wt"] && echoAt["hash"]) echo["wt"] = Webtransport.create(echoAt["wt"], echoAt["hash"]);
+    echo["by"] = Date.now() + 10000;
     const connecting = Websocket.create("ws://127.0.0.1:1/");
     expect(connecting.getStatus() === WebsocketStatus.CONNECTING && connecting.destroy(), "a WebSocket, destroyed");
     const socket = Websocket.from(9 << 26 | 1); // one that was never created
@@ -1856,6 +1910,16 @@ function network() {
         && !socket.sendText("x") && !socket.sendData(new Uint8Array(1)) && socket.getMessageCount() === 0
         && !socket.popMessage() && !socket.isText() && socket.getText() === "" && socket.getData().length === 0
         && socket.getDataSize() === 0 && !socket.destroy(), "a WebSocket that isn't one");
+    const transport = Webtransport.create("https://127.0.0.1:1/", null);
+    expect(transport.getStatus() === WebtransportStatus.CONNECTING && transport.destroy(), "a WebTransport session, destroyed");
+    expect(Webtransport.create("http://127.0.0.1:1/", null) === null
+        && Webtransport.create("https://127.0.0.1:1/", "not a hash") === null, "WebTransport's refusals");
+    const session = Webtransport.from(10 << 26 | 1); // one that was never created
+    expect(session.getStatus() === WebtransportStatus.NONE && session.getCloseCode() === 0
+        && session.getCloseReason() === "" && !session.sendDatagram(new Uint8Array(1)) && session.getMaxDatagramSize() === 0
+        && !session.sendMessage(new Uint8Array(1)) && session.getDatagramCount() === 0 && session.getMessageCount() === 0
+        && !session.popDatagram() && !session.popMessage() && session.getData().length === 0
+        && session.getDataSize() === 0 && !session.destroy(), "a WebTransport session that isn't one");
 }
 
 /** The storage's tasks, a step at a time: each step's done before the next is requested. */
@@ -1922,6 +1986,7 @@ function skinning() {
 
 function finish() {
     reported = true;
+    echoChecks();
     const refusal = `status ${refused.getStatus()}, code ${refused.getCloseCode()}, "${refused.getCloseReason()}", `
         + `frame ${frames}, ${10000 - (refusedBy - Date.now())} ms after it was made`;
     const plain = globalThis.wgfFeaturePlain; // node's own WebSocket to the same host (node.js); none in a browser

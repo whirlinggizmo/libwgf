@@ -56,6 +56,7 @@ typedef enum wgf_core_priv_handle_kind_t {
     /* net: 8.. */
     WGF_CORE_PRIV_HANDLE_KIND_HTTP_TASK = 8, /* "net.http_task": an HTTP request */
     WGF_CORE_PRIV_HANDLE_KIND_WEBSOCKET = 9, /* "net.websocket" */
+    WGF_CORE_PRIV_HANDLE_KIND_WEBTRANSPORT = 10, /* "net.webtransport": a session */
     /* gfx: 16.. */
     WGF_CORE_PRIV_HANDLE_KIND_ACTOR = 16,    /* "gfx.actor": every actor, of every type */
     WGF_CORE_PRIV_HANDLE_KIND_TEXTURE = 17, /* "gfx.texture" */

@@ -43,6 +43,7 @@ export type TilemapHandle = raw.wgf_tilemap_t;
 export type TweenHandle = raw.wgf_tween_t;
 export type VoiceHandle = raw.wgf_voice_t;
 export type WebsocketHandle = raw.wgf_websocket_t;
+export type WebtransportHandle = raw.wgf_webtransport_t;
 
 // type Handle
 /**
@@ -6911,6 +6912,127 @@ export declare class Websocket extends Handle {
     /**
      * Returns the message popped, as bytes, and its size. Returns NULL and 0 for none. A message past
      * 16 MB closes the WebSocket.
+     */
+    getDataSize(): number;
+}
+
+// type Webtransport
+/**
+ * A session is an object: a handle of kind "net.webtransport".
+ *
+ * WebTransport: a session with a server over HTTP/3, for a fast game's traffic.
+ *
+ *     session = Webtransport.create("https://example.com:4433/play", NULL);
+ *     ...each frame:
+ *     if (Webtransport.getStatus(session) == WebtransportStatus.OPEN) ...it may send
+ *     while (Webtransport.popDatagram(session)) read(Webtransport.getData(session));
+ *     while (Webtransport.popMessage(session)) read(Webtransport.getData(session));
+ *
+ * A session carries two kinds of traffic:
+ * - Datagrams are unreliable and unordered: one may be lost, or arrive before one sent earlier.
+ *   Positions and inputs are sent as datagrams, each newer than the last.
+ * - Messages are reliable and ordered, as a WebSocket's are: loot, chat, and a door's state.
+ *
+ * - A status changes, and datagrams and messages arrive, at the start of a frame, never inside a
+ *   call.
+ * - On the web it is the browser's WebTransport. Natively it is made with MsQuic, which is
+ *   loaded as the first session is created: libmsquic on Linux, msquic.dll on Windows, from the
+ *   system or beside the executable. Without MsQuic, and on macOS, Android, and a build with
+ *   mingw for now, a session is CLOSED at once, its reason saying so.
+ *
+ * Messages are framed on one unidirectional stream each way, which each end opens as the session
+ * opens: a message is its size, as a QUIC variable-length integer (RFC 9000, section 16), then
+ * its bytes. The first unidirectional stream the server opens is read as its messages. A server
+ * of any kind speaks this to exchange messages; datagrams are WebTransport's own.
+ */
+export declare class Webtransport extends Handle {
+    /** The webtransport's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: WebtransportHandle;
+    /** Returns the object of a webtransport `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): Webtransport | null;
+    /**
+     * Creates a session, CONNECTING to the server at `url`, an https URL.
+     *
+     * `certificate_hash` pins the server's certificate: the SHA-256 of its DER, as 64 hexadecimal
+     * digits (colons between bytes are allowed). The certificate is then accepted without a
+     * certificate authority, as a browser's serverCertificateHashes accepts it: for a server of
+     * one's own, such as in development. A browser accepts only an ECDSA P-256 certificate valid for
+     * at most 14 days this way. With NULL the certificate is verified as a site's is.
+     *
+     * A server that doesn't answer within 10 seconds is given up: the session is CLOSED with -1.
+     *
+     * Returns null (logged) if `url` isn't an https URL, if `certificate_hash` isn't a SHA-256 in
+     * hexadecimal, or if there isn't room for another session.
+     */
+    static create(url: string | null, certificate_hash: string | null): Webtransport | null;
+    /**
+     * Closes the session and destroys it. Returns false for a handle that isn't one.
+     */
+    destroy(): boolean;
+    /**
+     * Closes the session and destroys it. Returns false for a handle that isn't one.
+     */
+    getStatus(): WebtransportStatus;
+    /**
+     * Returns why a CLOSED session closed: the code the other end closed it with (0 unless it gave
+     * one). -1 is a session that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+     */
+    getCloseCode(): number;
+    /**
+     * Returns the reason with that code: the other end's, or the system's for -1. It may be "".
+     */
+    getCloseReason(): string;
+    /**
+     * Sends a datagram. It is copied before the call returns, and may be lost.
+     *
+     * Returns false if the session isn't OPEN, if `data` is NULL with a size, or if `size` is past
+     * getMaxDatagramSize.
+     */
+    sendDatagram(data: Uint8Array | ArrayBuffer | null): boolean;
+    /**
+     * Returns the largest datagram the session sends, in bytes, which the network's path sets
+     * (usually about 1,200). Returns 0 until it is OPEN.
+     */
+    getMaxDatagramSize(): number;
+    /**
+     * Sends a message: reliable, and in order with the others. It is copied before the call returns.
+     *
+     * Returns false if the session isn't OPEN, if `data` is NULL with a size, or if `size` is past
+     * 16 MB.
+     */
+    sendMessage(data: Uint8Array | ArrayBuffer | null): boolean;
+    /**
+     * Returns how many datagrams, or messages, wait to be popped. They wait past the session's
+     * close.
+     */
+    getDatagramCount(): number;
+    /**
+     * Returns how many datagrams, or messages, wait to be popped. They wait past the session's
+     * close.
+     */
+    getMessageCount(): number;
+    /**
+     * Pops the next datagram, or message, which getData and getDataSize then read, until the next
+     * pop of either or the session's destroy.
+     *
+     * Returns false when there isn't one: the getters then read none.
+     */
+    popDatagram(): boolean;
+    /**
+     * Pops the next datagram, or message, which getData and getDataSize then read, until the next
+     * pop of either or the session's destroy.
+     *
+     * See popDatagram for the rest.
+     */
+    popMessage(): boolean;
+    /**
+     * Returns the datagram or message popped, and its size. Its bytes end in a NUL, so a text message
+     * reads as text. Returns NULL and 0 for none. A message past 16 MB closes the session.
+     */
+    getData(): Uint8Array;
+    /**
+     * Returns the datagram or message popped, and its size. Its bytes end in a NUL, so a text message
+     * reads as text. Returns NULL and 0 for none. A message past 16 MB closes the session.
      */
     getDataSize(): number;
 }
@@ -16787,6 +16909,10 @@ export declare const VehicleDrive: { readonly FRONT: VehicleDrive; readonly REAR
 // type WebsocketStatus
 export type WebsocketStatus = 0 | 1 | 2 | 3;
 export declare const WebsocketStatus: { readonly NONE: WebsocketStatus; readonly CONNECTING: WebsocketStatus; readonly OPEN: WebsocketStatus; readonly CLOSED: WebsocketStatus; };
+
+// type WebtransportStatus
+export type WebtransportStatus = 0 | 1 | 2 | 3;
+export declare const WebtransportStatus: { readonly NONE: WebtransportStatus; readonly CONNECTING: WebtransportStatus; readonly OPEN: WebtransportStatus; readonly CLOSED: WebtransportStatus; };
 
 // type WindowFlag
 export type WindowFlag = 0 | 1 | 2 | 4 | 8;

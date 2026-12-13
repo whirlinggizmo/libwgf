@@ -35,4 +35,6 @@ const plain = new WebSocket(globalThis.wgfFeatureRefusing);
 globalThis.wgfFeaturePlain = {closed: false, ms: 0, code: 0};
 plain.onerror = () => {};
 plain.onclose = (e) => { globalThis.wgfFeaturePlain = {closed: true, ms: Date.now() - plainSince, code: e.code}; };
+// the echo server's addresses, where tools/check_features.py started one (WebSocket alone: node hasn't WebTransport)
+globalThis.wgfFeatureEcho = JSON.parse(process.env.WGF_FEATURE_ECHO || "{}");
 run(counting(host), "../assets");
