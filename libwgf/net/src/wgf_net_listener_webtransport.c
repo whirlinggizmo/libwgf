@@ -47,7 +47,7 @@ typedef struct record_t {
     uint32_t id;
     int refs;
     record_state_t state;
-    wtf_connection_request_handle_t *request; /* while REQUESTED: retained */
+    wtf_connection_request_handle_t *request; /* while REQUESTED: the deferred one, until answered */
     double requested_at;
     wtf_session_t *session; /* once OPEN: retained */
     wtf_stream_t *send, *receive;
@@ -214,8 +214,7 @@ static wtf_connection_decision_t on_request(const wtf_connection_request_t *requ
     char address[96];
     (void)response;
     if (record == NULL) return WTF_CONNECTION_REJECT;
-    wtf_connection_request_ref(request->handle);
-    record->request = request->handle;
+    record->request = request->handle; /* deferred: its reference this end's, which complete or reject consumes */
     record->refs = 1; /* the request's, then its session's */
     record->state = RECORD_REQUESTED;
     record->requested_at = now_seconds();
@@ -306,12 +305,16 @@ static void on_session(const wtf_session_event_t *event)
     }
     case WTF_SESSION_EVENT_DISCONNECTED: {
         const char *reason = event->disconnected.reason != NULL ? event->disconnected.reason : "";
+        wtf_stream_t *send;
         int code;
         if (record == NULL) return;
         wt = record->owner;
         wgf_core_priv_mutex_lock(&wt->lock);
         record->state = RECORD_ENDED;
+        send = record->send; /* the stream this end made, which it holds: let go of with its session */
+        record->send = NULL;
         wgf_core_priv_mutex_unlock(&wt->lock);
+        if (send != NULL) wtf_stream_unref(send);
         if (record->closed_here) {
             code = record->close_code;
             reason = record->close_reason;
@@ -423,8 +426,8 @@ static void wt_reject(wgf_net_priv_listen_t *listen, uint32_t id, int status)
     record_unref(record);
 }
 
-/* An open record's session, retained for the caller (wtf_session_unref), and its stream; NULL if
- * it isn't open. */
+/* An open record's session, retained for the caller (wtf_session_unref), and its stream, retained
+ * too (wtf_stream_unref); NULL if it isn't open. */
 static wtf_session_t *open_session(transport_listen_t *wt, uint32_t id, record_t **record_out, wtf_stream_t **send)
 {
     record_t *record = record_take(wt, id);
@@ -434,7 +437,10 @@ static wtf_session_t *open_session(transport_listen_t *wt, uint32_t id, record_t
     if (record->state == RECORD_OPEN && record->session != NULL) {
         session = record->session;
         wtf_session_ref(session);
-        if (send != NULL) *send = record->send;
+        if (send != NULL) { /* retained for the caller (wtf_stream_unref), as its session may end meanwhile */
+            *send = record->send;
+            if (record->send != NULL) wtf_stream_ref(record->send);
+        }
     }
     wgf_core_priv_mutex_unlock(&wt->lock);
     if (session == NULL) {
@@ -464,6 +470,7 @@ static bool wt_send(wgf_net_priv_listen_t *listen, uint32_t id, const unsigned c
         sent = wtf_stream_send_copy(send, framed, header_size + (size_t)size, false) == WTF_SUCCESS;
     }
     free(framed);
+    if (send != NULL) wtf_stream_unref(send);
     wtf_session_unref(session);
     record_unref(record);
     return sent;
@@ -534,11 +541,28 @@ static void wt_stop(wgf_net_priv_listen_t *listen)
     transport_listen_t *wt = (transport_listen_t *)listen;
     queued_t *node;
     record_t *record;
+    for (;;) { /* requests not answered rejected while their server is there to send it */
+        record_t *pending = NULL;
+        wgf_core_priv_mutex_lock(&wt->lock);
+        for (record = wt->records; record != NULL; record = record->next) {
+            if (record->state == RECORD_REQUESTED && record->request != NULL) {
+                pending = record;
+                pending->state = RECORD_ENDED;
+                break;
+            }
+        }
+        wgf_core_priv_mutex_unlock(&wt->lock);
+        if (pending == NULL) break;
+        wtf_connection_request_reject(pending->request, 503);
+        pending->request = NULL;
+        record_unref(pending); /* the request's */
+    }
     wtf_server_stop(wt->server); /* its sessions' DISCONNECTED raised as it stops */
     wtf_server_destroy(wt->server);
     wtf_context_destroy(wt->context);
     while ((record = wt->records) != NULL) { /* what libwtf didn't end */
         wt->records = record->next;
+        if (record->send != NULL) wtf_stream_unref(record->send);
         if (record->session != NULL) wtf_session_unref(record->session);
         if (record->request != NULL) wtf_connection_request_unref(record->request);
         wgf_net_priv_wt_frames_free(&record->frames);

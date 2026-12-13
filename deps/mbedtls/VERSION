@@ -1,0 +1,9 @@
+# Mbed TLS, vendored for a network listener's wss:// (libwgf/net/src/wgf_net_listener_websocket.c).
+mbedtls https://github.com/Mbed-TLS/mbedtls mbedtls-4.1.2 (an LTS branch, supported until at least March 2029)
+# From the release tarball mbedtls-4.1.2.tar.bz2, SHA-256
+# 392215e5e4846df04e2f4c4516079303bd73edde837d8f3e68fb4d4d7ddf0126 (its generated files included).
+# Taken: library/, include/, LICENSE, and tf-psa-crypto/'s core/, drivers/, include/, platform/,
+# utilities/, extras/, dispatch/, LICENSE. Not taken: their tests, framework, programs, docs, scripts,
+# and build files (libwgf/net/CMakeLists.txt compiles it). Unchanged: libwgf's configuration on its
+# defaults is libwgf's own file (libwgf/net/src/tls/wgf_net_tls_config.h, with threading_alt.h).
+# Its LICENSE is Apache-2.0 (or GPL-2.0-or-later, the user's choice).

@@ -5506,11 +5506,12 @@ export function wgf_http_task_destroy(task) {
 
 // wgf: call wgf_net_listener_create_websocket
 /**
- * Creates a WebSocket listener on a TCP port, on every address (WGF_NET_PORT_ANY for a free one),
- * serving ws://. The certificate and its key, for wss://, are NULL: wss:// isn't served yet.
+ * Creates a WebSocket listener on a TCP port, on every address (WGF_NET_PORT_ANY for a free one).
+ * The certificate and its key are PEM files (the key unencrypted), for wss://; NULL for both serves
+ * ws://.
  *
- * Returns 0, logged with why, if the port can't be listened on, if a certificate is given, or on a
- * system without a listener (the web, Android).
+ * Returns 0, logged with why, if the port can't be listened on, if a file can't be read, if one of
+ * the two is given without the other, or on a system without a listener (the web, Android).
  */
 export function wgf_net_listener_create_websocket(port, certificate_path, key_path) {
     const mark = host["stackSave"]();
@@ -5691,8 +5692,9 @@ export function wgf_net_listener_get_session_kind(listener, session) {
 /**
  * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
  * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
- * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
- * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ * a browser's page is from ("https://example.com"; a client that isn't a browser's sends one of its
+ * own or none: libwgf's WebTransport client "https://libwgf.invalid", its WebSocket client none,
+ * ""); and its address ("192.168.1.20:51234"). "" for a handle that isn't a session.
  */
 export function wgf_net_listener_get_session_path(listener, session) {
     const value = host["_wgf_net_listener_get_session_path"](listener, session);
@@ -5703,8 +5705,9 @@ export function wgf_net_listener_get_session_path(listener, session) {
 /**
  * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
  * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
- * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
- * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ * a browser's page is from ("https://example.com"; a client that isn't a browser's sends one of its
+ * own or none: libwgf's WebTransport client "https://libwgf.invalid", its WebSocket client none,
+ * ""); and its address ("192.168.1.20:51234"). "" for a handle that isn't a session.
  */
 export function wgf_net_listener_get_session_origin(listener, session) {
     const value = host["_wgf_net_listener_get_session_origin"](listener, session);
@@ -5715,8 +5718,9 @@ export function wgf_net_listener_get_session_origin(listener, session) {
 /**
  * Returns what a session's client asked for: its path with its query ("/play?token=abc"), which a
  * server routes and admits it by, as a browser can't send a header of its own; its origin, the site
- * a browser's page is from ("https://example.com"; "" from a client that isn't a browser's); and its
- * address ("192.168.1.20:51234"). "" for a handle that isn't a session.
+ * a browser's page is from ("https://example.com"; a client that isn't a browser's sends one of its
+ * own or none: libwgf's WebTransport client "https://libwgf.invalid", its WebSocket client none,
+ * ""); and its address ("192.168.1.20:51234"). "" for a handle that isn't a session.
  */
 export function wgf_net_listener_get_session_address(listener, session) {
     const value = host["_wgf_net_listener_get_session_address"](listener, session);

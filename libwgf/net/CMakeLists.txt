@@ -18,9 +18,10 @@ if(NOT EMSCRIPTEN)
     else()
         list(APPEND net_platform_sources src/wgf_net_http_none.c src/wgf_net_websocket_none.c)
     endif()
-    # a network listener (wgf_net.h) on the desktop alone: the server's side
+    # a network listener (wgf_net.h) on the desktop alone: the server's side, its wss:// on mbedTLS
     if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
         list(APPEND net_platform_sources src/wgf_net_listener_websocket.c src/wgf_net_listener_webtransport.c)
+        set(net_mbedtls ON)
     else()
         list(APPEND net_platform_sources src/wgf_net_listener_none.c)
     endif()
@@ -64,6 +65,32 @@ if(net_libwtf)
     target_link_libraries(wgf PUBLIC wgf_net_libwtf)
 endif()
 
+# TLS for a WebSocket listener's wss:// (deps/mbedtls, 4.1 LTS): a target of its own which the archive
+# collects, compiled with its own default configuration and its warnings, not libwgf's
+set(net_mbedtls_dir "${PROJECT_SOURCE_DIR}/deps/mbedtls")
+set(net_mbedtls_includes "${net_mbedtls_dir}/include" "${net_mbedtls_dir}/tf-psa-crypto/include"
+    "${net_mbedtls_dir}/tf-psa-crypto/drivers/builtin/include" "${CMAKE_CURRENT_SOURCE_DIR}/src/tls"
+    "${PROJECT_SOURCE_DIR}/libwgf/core/src")
+# libwgf's configuration on mbedTLS's defaults (src/tls/wgf_net_tls_config.h: thread safety), the same in
+# every target that includes its headers, as its structures depend on it
+set(net_mbedtls_definitions "TF_PSA_CRYPTO_USER_CONFIG_FILE=\"wgf_net_tls_config.h\"")
+if(net_mbedtls)
+    file(GLOB mbedtls_sources CONFIGURE_DEPENDS "${net_mbedtls_dir}/library/*.c"
+         "${net_mbedtls_dir}/tf-psa-crypto/core/*.c" "${net_mbedtls_dir}/tf-psa-crypto/drivers/builtin/src/*.c"
+         "${net_mbedtls_dir}/tf-psa-crypto/platform/*.c" "${net_mbedtls_dir}/tf-psa-crypto/utilities/*.c"
+         "${net_mbedtls_dir}/tf-psa-crypto/extras/*.c")
+    add_library(wgf_net_mbedtls OBJECT ${mbedtls_sources})
+    target_include_directories(wgf_net_mbedtls SYSTEM PRIVATE ${net_mbedtls_includes} "${net_mbedtls_dir}/library"
+        "${net_mbedtls_dir}/tf-psa-crypto/core" "${net_mbedtls_dir}/tf-psa-crypto/dispatch"
+        "${net_mbedtls_dir}/tf-psa-crypto/extras" "${net_mbedtls_dir}/tf-psa-crypto/platform"
+        "${net_mbedtls_dir}/tf-psa-crypto/utilities" "${net_mbedtls_dir}/tf-psa-crypto/drivers/builtin/src")
+    wgf_target_defaults(wgf_net_mbedtls)
+    set_target_properties(wgf_net_mbedtls PROPERTIES C_STANDARD 99 C_VISIBILITY_PRESET hidden)
+    target_compile_options(wgf_net_mbedtls PRIVATE "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
+    target_compile_definitions(wgf_net_mbedtls PRIVATE ${net_mbedtls_definitions})
+    target_link_libraries(wgf PUBLIC wgf_net_mbedtls)
+endif()
+
 wgf_layer(net
     SOURCES
         src/wgf_net.c
@@ -73,6 +100,10 @@ wgf_layer(net
         ${net_platform_sources}
     DEPS
         math core)
+if(net_mbedtls)
+    target_include_directories(wgf_net SYSTEM PRIVATE ${net_mbedtls_includes})
+    target_compile_definitions(wgf_net PRIVATE ${net_mbedtls_definitions})
+endif()
 if(net_libwtf)
     target_include_directories(wgf_net SYSTEM PRIVATE ${net_libwtf_includes})
     target_compile_definitions(wgf_net PRIVATE QUIC_API_ENABLE_PREVIEW_FEATURES=1 WTF_STATIC=1)
@@ -99,6 +130,8 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
         set_tests_properties(wgf_net_listener_test PROPERTIES SKIP_RETURN_CODE 77)
         target_compile_definitions(wgf_net_listener_test PRIVATE
                                    WGF_NET_TEST_DIR="${WGF_TEST_SOURCE_DIR}/libwgf/net/tests")
+        target_include_directories(wgf_net_listener_test SYSTEM PRIVATE ${net_mbedtls_includes}) # its TLS client
+        target_compile_definitions(wgf_net_listener_test PRIVATE ${net_mbedtls_definitions})
     endif()
     if(net_libwtf)
         # a client against the echo server in its process, its certificate beside the test; skipped (77)

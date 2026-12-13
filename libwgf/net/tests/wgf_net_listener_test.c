@@ -2,6 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "mbedtls/net_sockets.h"
+#include "mbedtls/ssl.h"
+#include "psa/crypto.h"
 #include "wgf_core_os_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
@@ -12,7 +15,9 @@
 /* A WebSocket listener (wgf_net.h) and libwgf's own client (wgf_websocket.h), in one process on
  * 127.0.0.1: a request, its path and address, accepted; messages each way, text and bytes, one of
  * 200 KB; the round trip from its pings; the server's close, a rejection, the client's close, and
- * a request not answered; and the calls refused. Then a WebTransport listener and libwgf's client,
+ * a request not answered; and the calls refused. Then wss://, with a TLS client of the test's own
+ * (mbedTLS, the certificate not checked), TLS 1.3 and 1.2: the opening, a message each way, the
+ * server's close. Then a WebTransport listener and libwgf's client,
  * its test certificate pinned: datagrams and messages each way, its statistics, the server's
  * close, a rejection with its status, the client's close (skipped without MsQuic). Skipped (77)
  * where the system doesn't have a WebSocket client. */
@@ -114,6 +119,104 @@ static bool wait_message(wgf_webtransport_t session, double seconds)
     return false;
 }
 
+/* A TLS client connected to the listener, of at most `version`; false where it couldn't be. */
+static bool tls_connect(mbedtls_net_context *net, mbedtls_ssl_context *ssl, mbedtls_ssl_config *conf,
+                        mbedtls_ssl_protocol_version version)
+{
+    char port[16];
+    int done;
+    snprintf(port, sizeof(port), "%d", wgf_net_listener_get_port(listener));
+    mbedtls_net_init(net);
+    mbedtls_ssl_init(ssl);
+    mbedtls_ssl_config_init(conf);
+    if (mbedtls_net_connect(net, "127.0.0.1", port, MBEDTLS_NET_PROTO_TCP) != 0 ||
+        mbedtls_ssl_config_defaults(conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                    MBEDTLS_SSL_PRESET_DEFAULT) != 0) {
+        return false;
+    }
+    mbedtls_ssl_conf_authmode(conf, MBEDTLS_SSL_VERIFY_NONE); /* the test certificate, unchecked */
+    mbedtls_ssl_conf_max_tls_version(conf, version);
+    mbedtls_ssl_conf_read_timeout(conf, 5000);
+    if (mbedtls_ssl_setup(ssl, conf) != 0) return false;
+    mbedtls_ssl_set_bio(ssl, net, mbedtls_net_send, NULL, mbedtls_net_recv_timeout);
+    while ((done = mbedtls_ssl_handshake(ssl)) == MBEDTLS_ERR_SSL_WANT_READ || done == MBEDTLS_ERR_SSL_WANT_WRITE) {
+    }
+    return done == 0;
+}
+
+static void tls_disconnect(mbedtls_net_context *net, mbedtls_ssl_context *ssl, mbedtls_ssl_config *conf)
+{
+    mbedtls_ssl_free(ssl);
+    mbedtls_ssl_config_free(conf);
+    mbedtls_net_free(net);
+}
+
+/* Bytes read until `want` of them came, through the steps between: how many. */
+static int tls_read(mbedtls_ssl_context *ssl, unsigned char *out, int want)
+{
+    int have = 0;
+    while (have < want) {
+        const int count = mbedtls_ssl_read(ssl, out + have, (size_t)(want - have));
+        if (count <= 0) break;
+        have += count;
+    }
+    return have;
+}
+
+static void wss_once(mbedtls_ssl_protocol_version version)
+{
+    static const char opening[] = "GET /secure?token=t HTTP/1.1\r\nhost: localhost\r\nupgrade: websocket\r\n"
+                                  "connection: Upgrade\r\nsec-websocket-key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                                  "sec-websocket-version: 13\r\n\r\n";
+    const unsigned char mask[4] = {1, 2, 3, 4};
+    unsigned char frame[32], reply[256];
+    mbedtls_net_context net;
+    mbedtls_ssl_context ssl;
+    mbedtls_ssl_config conf;
+    wgf_net_session_t session;
+    int i;
+    CHECK(tls_connect(&net, &ssl, &conf, version));
+    CHECK(mbedtls_ssl_write(&ssl, (const unsigned char *)opening, sizeof(opening) - 1) == (int)sizeof(opening) - 1);
+    session = wait_event(WGF_NET_EVENT_REQUEST, 5.0);
+    CHECK(session != 0 && strcmp(wgf_net_listener_get_session_path(listener, session), "/secure?token=t") == 0);
+    CHECK(wgf_net_listener_accept_session(listener, session));
+    CHECK(wait_event(WGF_NET_EVENT_OPEN, 5.0) == session);
+    memset(reply, 0, sizeof(reply));
+    CHECK(mbedtls_ssl_read(&ssl, reply, sizeof(reply) - 1) > 0 &&
+          strstr((const char *)reply, "101 Switching Protocols") != NULL &&
+          strstr((const char *)reply, "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") != NULL);
+    /* a client's masked text frame, "tls hi", and the server's back */
+    frame[0] = 0x81;
+    frame[1] = 0x80 | 6;
+    memcpy(frame + 2, mask, 4);
+    for (i = 0; i < 6; i++) frame[6 + i] = (unsigned char)("tls hi"[i] ^ mask[i & 3]);
+    CHECK(mbedtls_ssl_write(&ssl, frame, 12) == 12);
+    CHECK(wait_event(WGF_NET_EVENT_MESSAGE, 5.0) == session && wgf_net_listener_is_event_text(listener) &&
+          strcmp((const char *)wgf_net_listener_get_data(listener), "tls hi") == 0);
+    CHECK(wgf_net_listener_send_message(listener, session, (const unsigned char *)"tls back", 8, true));
+    step();
+    CHECK(tls_read(&ssl, reply, 10) == 10 && reply[0] == 0x81 && reply[1] == 8 &&
+          memcmp(reply + 2, "tls back", 8) == 0);
+    /* the server's close */
+    CHECK(wgf_net_listener_close_session(listener, session, 4002, "done"));
+    step();
+    CHECK(tls_read(&ssl, reply, 2) == 2 && reply[0] == 0x88);
+    tls_disconnect(&net, &ssl, &conf);
+    CHECK(wait_event(WGF_NET_EVENT_CLOSED, 5.0) == session && wgf_net_listener_get_event_close_code(listener) == 4002);
+}
+
+static void wss_part(void)
+{
+    CHECK(wgf_net_listener_create_websocket(WGF_NET_PORT_ANY, CERT, WGF_NET_TEST_DIR "/no-such-key.pem") == 0);
+    listener = wgf_net_listener_create_websocket(WGF_NET_PORT_ANY, CERT, KEY);
+    CHECK(listener != 0);
+    if (listener == 0) return;
+    CHECK(psa_crypto_init() == PSA_SUCCESS);
+    wss_once(MBEDTLS_SSL_VERSION_TLS1_3);
+    wss_once(MBEDTLS_SSL_VERSION_TLS1_2);
+    CHECK(wgf_net_listener_destroy(listener));
+}
+
 static void webtransport_part(void)
 {
     char at[160];
@@ -192,7 +295,7 @@ int main(void)
 
     /* refused */
     CHECK(wgf_net_listener_create_websocket(-5, NULL, NULL) == 0);
-    CHECK(wgf_net_listener_create_websocket(WGF_NET_PORT_ANY, "cert.pem", NULL) == 0);
+    CHECK(wgf_net_listener_create_websocket(WGF_NET_PORT_ANY, "cert.pem", NULL) == 0); /* a key requires its pair */
     CHECK(wgf_net_listener_create_webtransport(WGF_NET_PORT_ANY, NULL, NULL) == 0);
     CHECK(!wgf_net_listener_update(0) && !wgf_net_listener_pop_event(0) && wgf_net_listener_get_port(0) == 0);
     CHECK(wgf_net_listener_get_event_type(0) == WGF_NET_EVENT_NONE && wgf_net_listener_get_data(0) == NULL);
@@ -293,6 +396,7 @@ int main(void)
     CHECK(wait_client(other, WGF_WEBSOCKET_STATUS_CLOSED, 5.0));
     wgf_websocket_destroy(other);
 
+    wss_part();
     webtransport_part();
 
     wgf_core_priv_shutdown();

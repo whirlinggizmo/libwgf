@@ -175,7 +175,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Apache License 2.0
 
 - **libwtf** (`deps/libwtf/`): Copyright (c) Andrew Sampson; in a native application that makes a
-  WebTransport session
+  WebTransport session, or serves WebTransport (a network listener)
+- **Mbed TLS** (`deps/mbedtls/`, with TF-PSA-Crypto): Copyright The Mbed TLS Contributors; under the
+  Apache License 2.0 (its dual license's choice); in a native application that serves wss:// (a
+  network listener)
 - **quictls** (OpenSSL with QUIC, https://github.com/quictls/openssl): Copyright (c) The OpenSSL
   Project Authors; linked into the MsQuic library an Android application's APK is packed with,
   where it makes a WebTransport session

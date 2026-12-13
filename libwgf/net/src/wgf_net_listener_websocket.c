@@ -7,7 +7,10 @@
  * accept writes the 101, its reject an HTTP status, and a request not answered in 5 seconds is
  * rejected (503). An open session's frames are read (a message's fragments joined, a client's
  * mask required, past 16 MB closed with 1009), pinged every 2 seconds for its round trip (smoothed
- * as TCP does, RFC 6298), and CLOSED, lost, after 10 seconds without a byte. Linux and Windows. */
+ * as TCP does, RFC 6298), and CLOSED, lost, after 10 seconds without a byte. With a certificate it
+ * is wss://: each connection is TLS (deps/mbedtls), its encrypted bytes in buffers of their own
+ * which mbedTLS reads and writes (never the socket), so it stays under the one poll. Linux and
+ * Windows. */
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200112L /* clock_gettime, getaddrinfo's family */
@@ -21,6 +24,12 @@
 #include "wgf_core_thread_priv.h"
 #include "wgf_net_listener_priv.h"
 #include "wgf_net_websocket_key_priv.h"
+
+#include "mbedtls/pk.h"
+#include "mbedtls/ssl.h"
+#include "mbedtls/threading.h"
+#include "mbedtls/x509_crt.h"
+#include "psa/crypto.h"
 
 #if defined(_WIN32)
 #include <winsock2.h>
@@ -103,6 +112,9 @@ typedef struct conn_t {
     uint64_t bytes_sent, bytes_received;
     int close_code;
     char close_reason[124];
+    bool tls, handshaking; /* wss://: its TLS, and whether its handshake is under way */
+    mbedtls_ssl_context ssl;
+    buffer_t raw_in, raw_out; /* the encrypted bytes, from and to the socket */
     struct conn_t *next;
 } conn_t;
 
@@ -135,6 +147,10 @@ typedef struct websocket_listen_t {
     uint32_t next_id;
     uint64_t next_token;
     bool stopping;
+    bool tls; /* wss://: its certificate, its key, and their configuration */
+    mbedtls_ssl_config conf;
+    mbedtls_x509_crt certificate;
+    mbedtls_pk_context key;
 } websocket_listen_t;
 
 /* ---- buffers ------------------------------------------------------------------------ */
@@ -456,6 +472,7 @@ static void opening_in(websocket_listen_t *ws, conn_t *conn)
     const unsigned char *end;
     size_t length, path_length;
     wgf_net_priv_listen_event_t event;
+    if (conn->in.size == 0) return; /* a TLS record that wasn't application data */
     if (conn->in.size > OPENING_MAX) {
         conn->state = CONN_DEAD;
         return;
@@ -523,6 +540,50 @@ static void set_non_blocking(sock_t sock)
 #endif
 }
 
+/* mbedTLS's I/O: the connection's encrypted buffers, which the poll fills and empties. */
+static int tls_send(void *context, const unsigned char *data, size_t size)
+{
+    conn_t *conn = (conn_t *)context;
+    return buffer_add(&conn->raw_out, data, size) ? (int)size : MBEDTLS_ERR_SSL_ALLOC_FAILED;
+}
+
+static int tls_receive(void *context, unsigned char *data, size_t size)
+{
+    conn_t *conn = (conn_t *)context;
+    const size_t count = conn->raw_in.size < size ? conn->raw_in.size : size;
+    if (count == 0) return MBEDTLS_ERR_SSL_WANT_READ;
+    memcpy(data, conn->raw_in.data, count);
+    buffer_drop(&conn->raw_in, count);
+    return (int)count;
+}
+
+/* A TLS connection's encrypted bytes read: its handshake carried on, then its records decrypted into
+ * its incoming bytes. False where it ended (its CLOSED queued, if the program knew of it). */
+static bool tls_in(websocket_listen_t *ws, conn_t *conn)
+{
+    unsigned char plain[16384];
+    if (conn->handshaking) {
+        const int done = mbedtls_ssl_handshake(&conn->ssl);
+        if (done == MBEDTLS_ERR_SSL_WANT_READ || done == MBEDTLS_ERR_SSL_WANT_WRITE) return true;
+        if (done != 0) { /* not TLS, or a client that refused the certificate: the program never heard of it */
+            conn->state = CONN_DEAD;
+            return false;
+        }
+        conn->handshaking = false;
+    }
+    for (;;) {
+        const int count = mbedtls_ssl_read(&conn->ssl, plain, sizeof(plain));
+        if (count > 0) {
+            buffer_add(&conn->in, plain, (size_t)count);
+            continue;
+        }
+        if (count == MBEDTLS_ERR_SSL_WANT_READ || count == MBEDTLS_ERR_SSL_WANT_WRITE) return true;
+        conn_lost(ws, conn, count == 0 || count == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY ? "its connection was closed"
+                                                                                  : "its TLS failed");
+        return false;
+    }
+}
+
 static void accept_all(websocket_listen_t *ws)
 {
     for (;;) {
@@ -545,6 +606,18 @@ static void accept_all(websocket_listen_t *ws)
         conn->sock = sock;
         conn->state = CONN_OPENING;
         conn->heard_at = now_seconds();
+        if (ws->tls) {
+            mbedtls_ssl_init(&conn->ssl);
+            if (mbedtls_ssl_setup(&conn->ssl, &ws->conf) != 0) {
+                mbedtls_ssl_free(&conn->ssl);
+                close_socket(sock);
+                free(conn);
+                continue;
+            }
+            mbedtls_ssl_set_bio(&conn->ssl, conn, tls_send, tls_receive, NULL);
+            conn->tls = true;
+            conn->handshaking = true;
+        }
         wgf_core_priv_mutex_lock(&ws->lock);
         conn->id = ++ws->next_id == 0 ? ++ws->next_id : ws->next_id;
         conn->next = ws->conns;
@@ -571,17 +644,46 @@ static void read_in(websocket_listen_t *ws, conn_t *conn)
         wgf_core_priv_mutex_unlock(&ws->lock);
         conn->heard_at = now_seconds();
         if (conn->state == CONN_FLUSHING) continue; /* what follows its close is dropped */
-        buffer_add(&conn->in, chunk, (size_t)count);
+        if (conn->tls) {
+            buffer_add(&conn->raw_in, chunk, (size_t)count);
+            if (!tls_in(ws, conn)) return;
+        } else {
+            buffer_add(&conn->in, chunk, (size_t)count);
+        }
         if (conn->state == CONN_OPENING) opening_in(ws, conn);
         else if (conn->state == CONN_OPEN || conn->state == CONN_CLOSING) frames_in(ws, conn);
         if (conn->state == CONN_DEAD) return;
     }
 }
 
+/* Whether a connection has bytes to send: its own, or its TLS's. */
+static bool has_out(const conn_t *conn)
+{
+    return conn->out.size > 0 || conn->raw_out.size > 0;
+}
+
+/* A TLS connection's outgoing bytes encrypted into its encrypted buffer, once its handshake is done.
+ * False where its TLS failed. */
+static bool tls_out(websocket_listen_t *ws, conn_t *conn)
+{
+    while (!conn->handshaking && conn->out.size > 0) {
+        const int count = mbedtls_ssl_write(&conn->ssl, conn->out.data, conn->out.size);
+        if (count == MBEDTLS_ERR_SSL_WANT_READ || count == MBEDTLS_ERR_SSL_WANT_WRITE) break;
+        if (count <= 0) {
+            conn_lost(ws, conn, "its TLS failed");
+            return false;
+        }
+        buffer_drop(&conn->out, (size_t)count);
+    }
+    return true;
+}
+
 static void write_out(websocket_listen_t *ws, conn_t *conn)
 {
-    while (conn->out.size > 0) {
-        const int count = (int)send(conn->sock, (const char *)conn->out.data, (int)conn->out.size, SEND_FLAGS);
+    buffer_t *bytes = conn->tls ? &conn->raw_out : &conn->out;
+    if (conn->tls && !tls_out(ws, conn)) return;
+    while (bytes->size > 0) {
+        const int count = (int)send(conn->sock, (const char *)bytes->data, (int)bytes->size, SEND_FLAGS);
         if (count <= 0) {
             if (count < 0 && !would_block()) conn_lost(ws, conn, "its connection failed");
             return;
@@ -589,9 +691,9 @@ static void write_out(websocket_listen_t *ws, conn_t *conn)
         wgf_core_priv_mutex_lock(&ws->lock);
         conn->bytes_sent += (uint64_t)count;
         wgf_core_priv_mutex_unlock(&ws->lock);
-        buffer_drop(&conn->out, (size_t)count);
+        buffer_drop(bytes, (size_t)count);
     }
-    if (conn->state == CONN_FLUSHING) conn->state = CONN_DEAD;
+    if (conn->state == CONN_FLUSHING && !has_out(conn)) conn->state = CONN_DEAD;
 }
 
 static void command_free(command_t *command)
@@ -696,8 +798,11 @@ static void reap(websocket_listen_t *ws)
         if (conn->state == CONN_DEAD) {
             *link = conn->next;
             close_socket(conn->sock);
+            if (conn->tls) mbedtls_ssl_free(&conn->ssl);
             buffer_free(&conn->in);
             buffer_free(&conn->out);
+            buffer_free(&conn->raw_in);
+            buffer_free(&conn->raw_out);
             buffer_free(&conn->message);
             free(conn);
         } else {
@@ -737,7 +842,7 @@ static void run(void *argument)
         count = 2;
         for (conn = ws->conns; conn != NULL; conn = conn->next) {
             fds[count].fd = conn->sock;
-            fds[count].events = (short)(POLLIN | (conn->out.size > 0 ? POLLOUT : 0));
+            fds[count].events = (short)(POLLIN | (has_out(conn) ? POLLOUT : 0));
             fds[count].revents = 0;
             polled[count] = conn;
             count++;
@@ -755,10 +860,10 @@ static void run(void *argument)
             conn = polled[i];
             if (conn->state == CONN_DEAD) continue;
             if (fds[i].revents & (POLLIN | POLLHUP | POLLERR)) read_in(ws, conn);
-            if (conn->state != CONN_DEAD && conn->out.size > 0) write_out(ws, conn);
+            if (conn->state != CONN_DEAD && has_out(conn)) write_out(ws, conn);
         }
         for (conn = ws->conns; conn != NULL; conn = conn->next) { /* what the commands and timers added */
-            if (conn->state != CONN_DEAD && conn->out.size > 0) write_out(ws, conn);
+            if (conn->state != CONN_DEAD && has_out(conn)) write_out(ws, conn);
         }
         timers(ws);
         reap(ws);
@@ -883,6 +988,15 @@ static double ws_stat(wgf_net_priv_listen_t *listen, uint32_t id, wgf_net_stat_t
     return value;
 }
 
+static void tls_free(websocket_listen_t *ws)
+{
+    if (!ws->tls) return;
+    mbedtls_ssl_config_free(&ws->conf);
+    mbedtls_x509_crt_free(&ws->certificate);
+    mbedtls_pk_free(&ws->key);
+    ws->tls = false;
+}
+
 static void ws_stop(wgf_net_priv_listen_t *listen)
 {
     websocket_listen_t *ws = (websocket_listen_t *)listen;
@@ -897,8 +1011,10 @@ static void ws_stop(wgf_net_priv_listen_t *listen)
     wgf_core_priv_thread_join(&ws->thread);
     for (conn = ws->conns; conn != NULL; conn = conn->next) { /* a last close, told if it can be */
         if (conn->state == CONN_OPEN) {
+            buffer_t *bytes = conn->tls ? &conn->raw_out : &conn->out;
             close_frame_out(conn, 1001, "the server stopped");
-            send(conn->sock, (const char *)conn->out.data, (int)conn->out.size, SEND_FLAGS);
+            if (conn->tls) tls_out(ws, conn);
+            send(conn->sock, (const char *)bytes->data, (int)bytes->size, SEND_FLAGS);
         }
         conn->state = CONN_DEAD;
     }
@@ -916,6 +1032,7 @@ static void ws_stop(wgf_net_priv_listen_t *listen)
     close_socket(ws->wake_in);
     close_socket(ws->wake_out);
     wgf_core_priv_mutex_destroy(&ws->lock);
+    tls_free(ws);
     free(ws);
 #if defined(_WIN32)
     WSACleanup();
@@ -957,17 +1074,92 @@ static bool wake_pair(sock_t *in, sock_t *out)
     return true;
 }
 
+/* mbedTLS's mutexes (wgf_net_tls_config.h): libwgf core's. */
+static int tls_mutex_init(mbedtls_platform_mutex_t *mutex)
+{
+    wgf_core_priv_mutex_init(mutex);
+    return 0;
+}
+static void tls_mutex_destroy(mbedtls_platform_mutex_t *mutex)
+{
+    wgf_core_priv_mutex_destroy(mutex);
+}
+static int tls_mutex_lock(mbedtls_platform_mutex_t *mutex)
+{
+    wgf_core_priv_mutex_lock(mutex);
+    return 0;
+}
+static int tls_mutex_unlock(mbedtls_platform_mutex_t *mutex)
+{
+    wgf_core_priv_mutex_unlock(mutex);
+    return 0;
+}
+static int tls_cond_init(mbedtls_platform_condition_variable_t *cond)
+{
+    wgf_core_priv_cond_init(cond);
+    return 0;
+}
+static void tls_cond_destroy(mbedtls_platform_condition_variable_t *cond)
+{
+    wgf_core_priv_cond_destroy(cond);
+}
+static int tls_cond_broadcast(mbedtls_platform_condition_variable_t *cond) /* its signal too: a waiter more woken */
+{
+    wgf_core_priv_cond_broadcast(cond);
+    return 0;
+}
+static int tls_cond_wait(mbedtls_platform_condition_variable_t *cond, mbedtls_platform_mutex_t *mutex)
+{
+    wgf_core_priv_cond_wait(cond, mutex);
+    return 0;
+}
+
+/* PSA Crypto started, its mutexes set first, once: on the program's thread, as a listener is created. */
+static bool tls_start(void)
+{
+    static bool threading_set;
+    if (!threading_set) {
+        mbedtls_threading_set_alt(tls_mutex_init, tls_mutex_destroy, tls_mutex_lock, tls_mutex_unlock, tls_cond_init,
+                                  tls_cond_destroy, tls_cond_broadcast, tls_cond_broadcast, tls_cond_wait);
+        threading_set = true;
+    }
+    return psa_crypto_init() == PSA_SUCCESS;
+}
+
+/* wss://'s configuration: the certificate and its key read (PEM), a server's TLS 1.2 and 1.3. False,
+ * why in `why`, where they can't be read. */
+static bool tls_configure(websocket_listen_t *ws, const char *certificate_path, const char *key_path, char *why,
+                          size_t why_size)
+{
+    if (!tls_start()) {
+        wgf_core_priv_format(why, why_size, "its cryptography couldn't be started");
+        return false;
+    }
+    mbedtls_ssl_config_init(&ws->conf);
+    mbedtls_x509_crt_init(&ws->certificate);
+    mbedtls_pk_init(&ws->key);
+    ws->tls = true;
+    if (mbedtls_x509_crt_parse_file(&ws->certificate, certificate_path) != 0) {
+        wgf_core_priv_format(why, why_size, "the certificate couldn't be read (a PEM file): %s", certificate_path);
+    } else if (mbedtls_pk_parse_keyfile(&ws->key, key_path, NULL) != 0) {
+        wgf_core_priv_format(why, why_size, "the key couldn't be read (a PEM file, unencrypted): %s", key_path);
+    } else if (mbedtls_ssl_config_defaults(&ws->conf, MBEDTLS_SSL_IS_SERVER, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                           MBEDTLS_SSL_PRESET_DEFAULT) != 0 ||
+               mbedtls_ssl_conf_own_cert(&ws->conf, &ws->certificate, &ws->key) != 0) {
+        wgf_core_priv_format(why, why_size, "the certificate and its key don't go together");
+    } else {
+        return true;
+    }
+    tls_free(ws);
+    return false;
+}
+
 wgf_net_priv_listen_t *wgf_net_priv_listen_websocket(int port, const char *certificate_path, const char *key_path,
                                                      int *port_out, char *why, size_t why_size)
 {
     websocket_listen_t *ws;
     struct sockaddr_in address;
     socklen_t size = sizeof(address);
-    (void)key_path;
-    if (certificate_path != NULL) {
-        wgf_core_priv_format(why, why_size, "wss:// (a certificate) isn't served yet: ws:// is, without one");
-        return NULL;
-    }
 #if defined(_WIN32)
     {
         WSADATA wsa;
@@ -983,6 +1175,13 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_websocket(int port, const char *certi
         return NULL;
     }
     ws->base.ops = &ops;
+    if (certificate_path != NULL && !tls_configure(ws, certificate_path, key_path, why, why_size)) {
+        free(ws);
+#if defined(_WIN32)
+        WSACleanup();
+#endif
+        return NULL;
+    }
     ws->listening = socket(AF_INET, SOCK_STREAM, 0);
 #if !defined(_WIN32) /* a port its last run left in TIME_WAIT listened on again at once */
     if (ws->listening != BAD_SOCKET) {
@@ -998,6 +1197,7 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_websocket(int port, const char *certi
         listen(ws->listening, 64) != 0 || getsockname(ws->listening, (struct sockaddr *)&address, &size) != 0) {
         wgf_core_priv_format(why, why_size, "the port couldn't be listened on (in use?)");
         if (ws->listening != BAD_SOCKET) close_socket(ws->listening);
+        tls_free(ws);
         free(ws);
 #if defined(_WIN32)
         WSACleanup();
@@ -1008,6 +1208,7 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_websocket(int port, const char *certi
     if (!wake_pair(&ws->wake_in, &ws->wake_out)) {
         wgf_core_priv_format(why, why_size, "its thread's wake couldn't be made");
         close_socket(ws->listening);
+        tls_free(ws);
         free(ws);
 #if defined(_WIN32)
         WSACleanup();
@@ -1021,6 +1222,7 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_websocket(int port, const char *certi
         close_socket(ws->wake_in);
         close_socket(ws->wake_out);
         wgf_core_priv_mutex_destroy(&ws->lock);
+        tls_free(ws);
         free(ws);
 #if defined(_WIN32)
         WSACleanup();
