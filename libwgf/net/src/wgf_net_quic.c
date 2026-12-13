@@ -2,8 +2,9 @@
  *
  * MsQuic isn't linked. libwtf calls MsQuicOpenVersion and MsQuicClose, MsQuic's only exports,
  * and they are defined here: the first open loads the library (libmsquic.so.2 or libmsquic.so on
- * Linux and Android, msquic.dll on Windows), from the system's search path or beside the
- * executable, and forwards to it. Its function table is everything else. Without the library an
+ * Linux and Android, msquic.dll on Windows), from beside the executable first, where an
+ * application ships it (cmake/wgf_msquic.cmake), else the system's search path, and forwards to
+ * it. Its function table is everything else. Without the library an
  * open fails, and a WebTransport is CLOSED with the reason. Opens and closes come from the main
  * thread (a WebTransport's create and destroy). */
 
@@ -59,13 +60,13 @@ static void load(void)
     void *library = NULL;
     int i;
     quic.tried = true;
-    for (i = 0; i < QUIC_LIBRARY_COUNT && library == NULL; i++) library = load_named(library_names[i]);
-    if (library == NULL && wgf_core_priv_os_executable_dir(dir, sizeof(dir))) { /* shipped beside it */
+    if (wgf_core_priv_os_executable_dir(dir, sizeof(dir))) { /* shipped beside it, the one it was tested with */
         for (i = 0; i < QUIC_LIBRARY_COUNT && library == NULL; i++) {
             wgf_core_priv_format(path, sizeof(path), "%s/%s", dir, library_names[i]);
             library = load_named(path);
         }
     }
+    for (i = 0; i < QUIC_LIBRARY_COUNT && library == NULL; i++) library = load_named(library_names[i]);
     if (library == NULL) {
         wgf_core_priv_format(quic.why, sizeof(quic.why), "MsQuic isn't installed (%s), which WebTransport is made with",
                              library_names[0]);

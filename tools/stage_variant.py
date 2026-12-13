@@ -19,7 +19,9 @@ it, and reports so where it isn't there). A web variant also stages, in its lib/
 the full web host linked from its archive (wgf-host.js and .wasm, every call exported), which
 the JS binding in js/ runs on. An application's export trims its own. An Android variant also
 stages, in its lib/android-arm64/<variant>/, the pinned MsQuic (libmsquic.so) an APK is packed
-with, copied from the per-user cache (tools/setup_msquic.py places it there; never fetched here). docs/ is written here,
+with, copied from the per-user cache (tools/setup_msquic.py places it there; never fetched here); a
+native variant, likewise, its system's (libmsquic.so, msquic.dll), which wgf_app copies beside an
+application that makes a WebTransport session (cmake/wgf_msquic.cmake). docs/ is written here,
 not installed by CMake: the guides to libwgf's file formats (tools/llms.py's formats: scene files
 and autopilot files, each cut whole from docs/BUILDING.md), for a game in any language and a
 binding outside libwgf. Standard library only.
@@ -103,6 +105,13 @@ def main():
             shutil.copy2(library, lib / 'libmsquic.so')
     elif variants.tools(name) is not None:  # a platform tools run on (not Android)
         tools = variants.tools(name)
+        library = msquic.cached(tools.name)  # MsQuic, which wgf_app copies beside an application that needs it
+        if library is None:
+            print(f'stage_variant: no MsQuic for {tools.name} in the cache, so an application isn\'t shipped with it '
+                  f'and a WebTransport session is CLOSED where the system doesn\'t have it: '
+                  f'tools/setup_msquic.py --for {tools.name} fetches it')
+        else:
+            shutil.copy2(library, lib / library.name)
         compiler = shdc.cached(tools.name)
         if compiler is None:
             print(f'stage_variant: no sokol-shdc for {tools.name} in the cache, so there isn\'t one beside '

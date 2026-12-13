@@ -11,6 +11,8 @@
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
 # - The vendored code's notices (THIRD_PARTY_NOTICES.md), which an application ships, are copied
 #   beside it at each build as libwgf-THIRD_PARTY_NOTICES.md.
+# - On the desktop an application that makes a WebTransport session has MsQuic copied beside it at
+#   each build (wgf_msquic.cmake), and on Android packed into its APK (wgf_apk.cmake).
 # - On the web (emcmake) the application is <build>/<name>/<name>.js and .wasm, beside its page:
 #   the app's web/index.html, written once from libwgf's (web/page.html) when it doesn't have one, and
 #   the app's own from then on.
@@ -60,6 +62,10 @@ set(wgf_lib "${wgf_home}/lib/${wgf_platform}/${wgf_variant}")
 # CMakeLists.txt explains why)
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 
+# net's on Windows, as libwgf/net/CMakeLists.txt links them: winhttp (asset's downloads, requests),
+# Winsock and Schannel (a WebSocket's stream; WebTransport's sockets), bcrypt (libwtf's random numbers)
+set(wgf_windows_net winhttp ws2_32 secur32 crypt32 bcrypt iphlpapi)
+
 function(wgf_link_libwgf target)
     set(archive "${wgf_lib}/${CMAKE_STATIC_LIBRARY_PREFIX}wgf${CMAKE_STATIC_LIBRARY_SUFFIX}")
     if(NOT EXISTS "${archive}")
@@ -101,10 +107,11 @@ function(wgf_link_libwgf target)
     elseif(WGF_HEADLESS)
         find_package(Threads REQUIRED)
         target_link_libraries(${target} PRIVATE Threads::Threads ${CMAKE_DL_LIBS} $<$<NOT:$<PLATFORM_ID:Windows>>:m>
-                                                $<$<PLATFORM_ID:Windows>:winhttp>) # winhttp: asset's downloads
+                                                $<$<PLATFORM_ID:Windows>:${wgf_windows_net}>)
     elseif(WIN32)
-        # audio's device: WASAPI, which MSVC links by pragma and MinGW through ole32; winhttp: asset's downloads
-        target_link_libraries(${target} PRIVATE kernel32 user32 shell32 gdi32 opengl32 winhttp $<$<BOOL:${MINGW}>:ole32>)
+        # audio's device: WASAPI, which MSVC links by pragma and MinGW through ole32
+        target_link_libraries(${target} PRIVATE kernel32 user32 shell32 gdi32 opengl32 ${wgf_windows_net}
+                                                $<$<BOOL:${MINGW}>:ole32>)
     elseif(APPLE)
         target_link_libraries(${target} PRIVATE "-framework Cocoa" "-framework QuartzCore" "-framework OpenGL"
                                                 "-framework AudioToolbox")
@@ -163,6 +170,18 @@ function(wgf_app name)
                               "${beside}/libwgf-THIRD_PARTY_NOTICES.md"
                       VERBATIM)
     add_dependencies(${name}_notices ${name})
+    if(NOT EMSCRIPTEN AND NOT ANDROID)
+        if(WIN32)
+            set(msquic "${wgf_lib}/msquic.dll")
+        else()
+            set(msquic "${wgf_lib}/libmsquic.so")
+        endif()
+        add_custom_command(TARGET ${name} POST_BUILD
+                           COMMAND "${CMAKE_COMMAND}" "-DWGF_MSQUIC_APP=$<TARGET_FILE:${name}>"
+                                   "-DWGF_MSQUIC_LIBRARY=${msquic}"
+                                   -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/wgf_msquic.cmake"
+                           VERBATIM)
+    endif()
     if(arg_ASSETS)
         get_filename_component(assets "${arg_ASSETS}" ABSOLUTE)
         add_custom_target(${name}_assets ALL

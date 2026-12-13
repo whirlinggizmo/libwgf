@@ -8,7 +8,7 @@ What every build on a platform requires is under Required; the rest is only for 
 
 ### Linux
 
-Required: CMake 3.21 or newer, Python 3.12 or newer, Ninja, a C compiler (gcc or clang, with their sanitizer runtimes for the sanitizer presets), and for the desktop presets the X11, OpenGL, and ALSA dev packages: `python3 tools/setup_system_packages.py install` installs them with apt, dnf, or pacman. An application that downloads (`wgf_asset_set_fetching`) uses the system's libcurl (`libcurl.so.4`) as it runs, loaded then and not linked; nothing is installed to build, and without it a download fails, logged with why. An application that makes a WebTransport session natively (`wgf_webtransport.h`) uses MsQuic (`libmsquic.so.2` on Linux, from Microsoft's package repository, or `msquic.dll` beside the executable on Windows, from Microsoft's NuGet package `Microsoft.Native.Quic.MsQuic.Schannel`; on Android `libmsquic.so`, which an APK is packed with where its library makes a session, from the staged variant: `tools/msquic.py`) the same way: loaded as the first session is made, and without it the session is CLOSED with why. The WebTransport tests skip without it; CI installs `libmsquic`, and here one built from source may be named with `LD_LIBRARY_PATH`. On Windows an application links `winhttp` (`wgf_app.cmake` does). On Android an APK that downloads is packed with the INTERNET permission. Whether it downloads from an http URL there is the application's choice: `ANDROID_HTTP allow` (the default, as on every other system) or `refuse` (https alone, Android's own default); `pack_apk.py --http`.
+Required: CMake 3.21 or newer, Python 3.12 or newer, Ninja, a C compiler (gcc or clang, with their sanitizer runtimes for the sanitizer presets), and for the desktop presets the X11, OpenGL, and ALSA dev packages: `python3 tools/setup_system_packages.py install` installs them with apt, dnf, or pacman. An application that downloads (`wgf_asset_set_fetching`) uses the system's libcurl (`libcurl.so.4`) as it runs, loaded then and not linked; nothing is installed to build, and without it a download fails, logged with why. An application that makes a WebTransport session natively (`wgf_webtransport.h`) uses MsQuic the same way: loaded as the first session is made, from beside the executable first, else the system's (`libmsquic.so.2` on Linux, `msquic.dll` on Windows), and without it the session is CLOSED with why. A player's machine doesn't have it, so an application that makes a session ships it: each native variant stages its system's (`lib/<platform>/<variant>/libmsquic.so`, or `msquic.dll`; `tools/msquic.py` states where they are from: Linux's built with quictls linked in, requiring libc alone, Windows's Microsoft's own), which `wgf_app` copies beside the executable after each build (`cmake/wgf_msquic.cmake`, which a binding that links its own executable runs the same way), and an Android variant's, which an APK is packed with (`cmake/wgf_apk.cmake`). Each does so only where the application names MsQuic, which only one that makes a session does. The WebTransport tests skip without it; CI installs `libmsquic`, and here one built from source may be named with `LD_LIBRARY_PATH`. On Windows an application links `winhttp` (`wgf_app.cmake` does). On Android an APK that downloads is packed with the INTERNET permission. Whether it downloads from an http URL there is the application's choice: `ANDROID_HTTP allow` (the default, as on every other system) or `refuse` (https alone, Android's own default); `pack_apk.py --http`.
 
 | For | Requires |
 | --- | --- |
@@ -57,13 +57,15 @@ dist/                       ($WGF_HOME)
                            wgf-pack-shader, and the sokol-shdc it runs
   include/                 the public headers, the same for every variant
   lib/<platform>/<variant>/  the archive (libwgf.a; MSVC's wgf.lib); a web variant's full host
-                           beside it (wgf-host.js and .wasm, every call exported); an Android
-                           variant's MsQuic (libmsquic.so), which an APK is packed with
+                           beside it (wgf-host.js and .wasm, every call exported); a native
+                           variant's MsQuic (libmsquic.so, msquic.dll), which an application
+                           that makes a WebTransport session is shipped with
   js/                      the JS binding (wgf.js), its typed layer (wgf-typed.js), their
                            declarations (wgf.d.ts, wgf-typed.d.ts)
   shaders/wgf.glsl         what a custom shader is written against
   cmake/wgf_app.cmake      the CMake a C application builds with (and emscripten-version.txt, the
-                           Emscripten libwgf is built with)
+                           Emscripten libwgf is built with; wgf_apk.cmake and wgf_msquic.cmake,
+                           which pack an APK and ship MsQuic beside a desktop application)
   tools/trim_host.py       the trim step for an application compiled to JS from another language,
                            with the two modules it imports (hostlink.py, jsbinding.py)
   tools/pack_apk.py        the APK packer's front end, for a binding's Android build (it runs

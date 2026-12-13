@@ -26,10 +26,10 @@ extern "C" {
  * - A status changes, and datagrams and messages arrive, at the start of a frame, never inside a
  *   call.
  * - On the web it is the browser's WebTransport. Natively it is made with MsQuic, which is
- *   loaded as the first session is created: libmsquic on Linux, msquic.dll on Windows, from the
- *   system or beside the executable, and on Android libmsquic.so, which an APK is packed with
- *   (Android 10 or later). Without MsQuic, and on macOS, a session is CLOSED at once, its reason
- *   saying so.
+ *   loaded as the first session is created: libmsquic.so on Linux, msquic.dll on Windows, beside
+ *   the executable, where an application is shipped with it, else the system's; on Android
+ *   libmsquic.so, which an APK is packed with (Android 10 or later). Without MsQuic, and on macOS,
+ *   a session is CLOSED at once, its reason saying so.
  *
  * Messages are framed on one unidirectional stream each way, which each end opens as the session
  * opens: a message is its size, as a QUIC variable-length integer (RFC 9000, section 16), then
