@@ -6,7 +6,6 @@
 #include "mbedtls/ssl.h"
 #include "psa/crypto.h"
 #include "wgf_core_os_priv.h"
-#include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_net.h"
 #include "wgf_webtransport.h"
@@ -39,10 +38,11 @@ static int failures;
 static wgf_net_listener_t listener;
 static char url[128];
 
-/* A frame's worth of both ends: the client's part, and the listener's events gathered. */
+/* A frame's worth of both ends, without libwgf's frame: the clients advanced, and the listener's
+ * events gathered. */
 static void step(void)
 {
-    wgf_core_priv_part_update(0.0f);
+    wgf_net_update();
     wgf_net_listener_update(listener);
     wgf_core_priv_os_sleep(0.005);
 }
@@ -292,6 +292,7 @@ int main(void)
     wgf_net_session_t session, second;
     size_t i;
     wgf_core_priv_init();
+    CHECK(wgf_net_update()); /* no app runs libwgf's frame here */
 
     /* refused */
     CHECK(wgf_net_listener_create_websocket(-5, NULL, NULL) == 0);

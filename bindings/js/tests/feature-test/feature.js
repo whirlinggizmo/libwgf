@@ -1924,6 +1924,9 @@ function network() {
         && !session.popDatagram() && !session.popMessage() && session.getData().length === 0
         && session.getDataSize() === 0 && !session.destroy(), "a WebTransport session that isn't one");
 
+    // net's clients are advanced by libwgf's frame here, so Net.update (a program without it) doesn't
+    expect(!Net.update(), "Net.update refused where libwgf's frame runs");
+
     // the network listener, the server's side (wgf_net.h): there isn't one on the web
     expect(NetListener.createWebsocket(Net.PORT_ANY, null, null) === null
         && NetListener.createWebtransport(Net.PORT_ANY, "cert.pem", "key.pem") === null, "no network listener on the web");

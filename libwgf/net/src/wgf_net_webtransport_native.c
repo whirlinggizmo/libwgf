@@ -5,7 +5,7 @@
 
 #include "wgf_core_format_priv.h"
 #include "wgf_core_thread_priv.h"
-#include "wgf_time.h"
+#include "wgf_core_time_priv.h"
 #include "wgf_net_quic_priv.h"
 #include "wtf.h"
 
@@ -327,7 +327,7 @@ void wgf_net_priv_wt_release(wgf_net_priv_wt_t *wt)
         wtf_stream_unref(send);
     }
     if (wt->session != NULL) wtf_session_close(wt->session, 0, "");
-    wt->released_at = wgf_time_get_seconds();
+    wt->released_at = wgf_core_priv_time_monotonic();
     wt->next_released = released;
     released = wt;
 }
@@ -367,7 +367,7 @@ static bool settled(wgf_net_priv_wt_t *wt, double now, bool all)
 void wgf_net_priv_wt_tick(bool all)
 {
     wgf_net_priv_wt_t **at = &released;
-    const double now = wgf_time_get_seconds();
+    const double now = wgf_core_priv_time_monotonic();
     while (*at != NULL) {
         wgf_net_priv_wt_t *wt = *at;
         if (!settled(wt, now, all)) {

@@ -3441,6 +3441,8 @@ export const Mouse = Object.freeze({
 });
 // wgf: namespace Net
 export const Net = Object.freeze({
+    // wgf: member update call calls wgf_net_update
+    update: raw.wgf_net_update,
     // wgf: member PORT_ANY const
     PORT_ANY: 0,
     // wgf: member CLOSE_LOST const

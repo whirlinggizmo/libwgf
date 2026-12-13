@@ -104,8 +104,17 @@ typedef struct wgf_core_priv_part_t {
 /* Place `part` (a static) on the list, in its order; nothing when it is already there. */
 void wgf_core_priv_part_install(wgf_core_priv_part_t *part);
 
-/* Every part's update, in order. */
+/* Every part's update, in order: the frame's (app's runtime). */
 void wgf_core_priv_part_update(float dt);
+
+/* The updates of the parts from `first` to `last` in the order, for a program that doesn't run
+ * libwgf's frame (net's clients, through wgf_net_update). */
+void wgf_core_priv_part_update_orders(wgf_core_priv_part_order_t first, wgf_core_priv_part_order_t last, float dt);
+
+/* That libwgf's frame runs the parts' updates, so nothing else does: set by app's runtime as it
+ * starts core, cleared at core's shutdown. Whether it is set. */
+void wgf_core_priv_part_set_framed(void);
+bool wgf_core_priv_part_is_framed(void);
 
 /* Every part's begin_frame, in order. */
 void wgf_core_priv_part_begin_frame(void);

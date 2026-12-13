@@ -6,6 +6,7 @@
  * parts install, update, and stop there. */
 
 static wgf_core_priv_part_t *parts;
+static bool framed; /* libwgf's frame runs the parts' updates: its app started core */
 
 void wgf_core_priv_part_install(wgf_core_priv_part_t *part)
 {
@@ -23,6 +24,24 @@ void wgf_core_priv_part_update(float dt)
     for (part = parts; part != NULL; part = part->next) {
         if (part->update != NULL) part->update(dt);
     }
+}
+
+void wgf_core_priv_part_update_orders(wgf_core_priv_part_order_t first, wgf_core_priv_part_order_t last, float dt)
+{
+    const wgf_core_priv_part_t *part;
+    for (part = parts; part != NULL; part = part->next) {
+        if (part->order >= first && part->order <= last && part->update != NULL) part->update(dt);
+    }
+}
+
+void wgf_core_priv_part_set_framed(void)
+{
+    framed = true;
+}
+
+bool wgf_core_priv_part_is_framed(void)
+{
+    return framed;
 }
 
 static float fraction;
@@ -79,6 +98,7 @@ void wgf_core_priv_part_stop(wgf_core_priv_part_layer_t layer)
     for (part = parts; part != NULL; part = part->next) {
         if (part->layer == layer && part->stop != NULL) part->stop();
     }
+    if (layer == WGF_CORE_PRIV_PART_LAYER_ASSET) framed = false; /* the last layer stopped: core's shutdown */
     at = &parts;
     while (*at != NULL) {
         wgf_core_priv_part_t *next = (*at)->next;

@@ -1,4 +1,6 @@
-/* The net layer's own section (wgf_net.h): network listeners, the server's side of the transport.
+/* The net layer's own section (wgf_net.h): wgf_net_update, which advances net's clients without
+ * libwgf's frame (their parts' updates, as the frame runs them), and network listeners, the
+ * server's side of the transport.
  * Listeners and their sessions are objects of pools of their own ("net.listener", "net.session").
  * A listener's backend (wgf_net_listener_priv.h) runs its sessions on its own thread; update takes
  * what it queued into the listener's events, giving each session a handle at its REQUEST, and a
@@ -14,6 +16,13 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_log.h"
 #include "wgf_net_listener_priv.h"
+
+bool wgf_net_update(void)
+{
+    if (wgf_core_priv_part_is_framed()) return false;
+    wgf_core_priv_part_update_orders(WGF_CORE_PRIV_PART_HTTP, WGF_CORE_PRIV_PART_WEBTRANSPORT, 0.0f);
+    return true;
+}
 
 #define LISTENERS_MAX 64
 #define SESSIONS_MAX 16384

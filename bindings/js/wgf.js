@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "e9dddbcafd2a42eb" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "22777d6221398bbf" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -5501,6 +5501,21 @@ export function wgf_http_task_get_text(task) {
  */
 export function wgf_http_task_destroy(task) {
     const value = host["_wgf_http_task_destroy"](task);
+    return value !== 0;
+}
+
+// wgf: call wgf_net_update
+/**
+ * Advances net's clients (wgf_http's tasks, wgf_websocket's sockets, wgf_webtransport's sessions)
+ * as libwgf's frame does at its start, in a program that doesn't run the frame: one through the
+ * network library's FFI, or a C program on libwgf-net.a. Called each tick, from the thread that
+ * makes the clients' calls; what has happened on them since is read after it. A listener is
+ * advanced by its own update.
+ *
+ * Returns false, advancing nothing, in a program running libwgf's app, whose frame advances them.
+ */
+export function wgf_net_update() {
+    const value = host["_wgf_net_update"]();
     return value !== 0;
 }
 

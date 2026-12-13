@@ -4009,6 +4009,17 @@ export declare function wgf_http_task_get_text(task: wgf_http_task_t | 0): strin
 export declare function wgf_http_task_destroy(task: wgf_http_task_t | 0): boolean;
 
 /**
+ * Advances net's clients (wgf_http's tasks, wgf_websocket's sockets, wgf_webtransport's sessions)
+ * as libwgf's frame does at its start, in a program that doesn't run the frame: one through the
+ * network library's FFI, or a C program on libwgf-net.a. Called each tick, from the thread that
+ * makes the clients' calls; what has happened on them since is read after it. A listener is
+ * advanced by its own update.
+ *
+ * Returns false, advancing nothing, in a program running libwgf's app, whose frame advances them.
+ */
+export declare function wgf_net_update(): boolean;
+
+/**
  * Creates a WebSocket listener on a TCP port, on every address (WGF_NET_PORT_ANY for a free one).
  * The certificate and its key are PEM files (the key unencrypted), for wss://; NULL for both serves
  * ws://.

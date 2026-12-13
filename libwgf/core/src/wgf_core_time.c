@@ -7,13 +7,28 @@
 #include "wgf_core_time_priv.h"
 
 static bool time_running;
+static bool time_setup; /* sokol_time's, once: setting it up again would move what stm_now counts from */
 static uint64_t time_start;
+
+static void setup(void)
+{
+    if (!time_setup) {
+        stm_setup();
+        time_setup = true;
+    }
+}
 
 void wgf_core_priv_time_init(void)
 {
-    stm_setup();
+    setup();
     time_start = stm_now();
     time_running = true;
+}
+
+double wgf_core_priv_time_monotonic(void)
+{
+    setup();
+    return stm_sec(stm_now());
 }
 
 void wgf_core_priv_time_deinit(void)

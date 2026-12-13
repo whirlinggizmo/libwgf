@@ -148,7 +148,7 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
     endif()
 endif()
 
-# wgf-echo (echo/wgf_net_echo.c), the test server, made on the network listener's shared library, as a
+# wgf-echo (echo/wgf_net_echo.c), the test server, made on the network layer's shared library, as a
 # server in another language is: a native variant's, staged in bin/<os>-<cpu>/ as wgf-pack-shader is, for
 # libwgf's checks (tools/check_features.py) and a binding's or a game's own; with the library beside it
 # (found there: $ORIGIN), the test certificate, and MsQuic, which tools/stage_variant.py places there. It
@@ -156,7 +156,7 @@ endif()
 if(wgf_tools_platform)
     add_executable(wgf_net_echo echo/wgf_net_echo.c)
     set_target_properties(wgf_net_echo PROPERTIES OUTPUT_NAME wgf-echo INSTALL_RPATH "$ORIGIN")
-    target_link_libraries(wgf_net_echo PRIVATE wgf_net_listener_shared)
+    target_link_libraries(wgf_net_echo PRIVATE wgf_net_shared)
     wgf_target_defaults(wgf_net_echo)
     if(MINGW)
         target_link_options(wgf_net_echo PRIVATE -static) # no MinGW runtime DLLs to carry beside it
@@ -175,24 +175,24 @@ if(wgf_tools_platform)
     install(FILES tests/wgf_net_webtransport_test_key.pem DESTINATION bin/${wgf_tools_platform} RENAME wgf-echo-key.pem)
 endif()
 
-# The network layer as a library of its own, shared and static, for a server that doesn't run libwgf's
-# frame: libwgf-net-listener.so and .a (wgf-net-listener.dll, its import library, and
-# libwgf-net-listener.a with MinGW; wgf-net-listener-static.lib with MSVC, as wgf-net-listener.lib is the
-# DLL's import library). Another language reaches the shared one through its FFI; a C server links
-# either. math's, core's, and net's sources are compiled again for each (position-independent for the
+# The network layer as a library of its own, shared and static, for a program that doesn't run libwgf's
+# frame, a server's or a client's (wgf_net_update advances the clients): libwgf-net.so and .a
+# (wgf-net.dll, its import library, and libwgf-net.a with MinGW; wgf-net-static.lib with MSVC, as
+# wgf-net.lib is the DLL's import library). Another language reaches the shared one through its FFI; a C
+# program links either. math's, core's, and net's sources are compiled again for each (position-independent for the
 # shared one, which exports the public calls alone: WGF_API is Windows's dllexport with WGF_API_EXPORT);
 # mbedTLS and libwtf are linked in. Staged beside libwgf.a, and the shared one beside wgf-echo, which
 # uses it.
 if(wgf_tools_platform)
-    set(listener_sources)
+    set(net_sources)
     foreach(layer math core net)
         get_target_property(layer_sources wgf_${layer} SOURCES)
         get_target_property(layer_dir wgf_${layer} SOURCE_DIR)
         foreach(source IN LISTS layer_sources)
             if(IS_ABSOLUTE "${source}")
-                list(APPEND listener_sources "${source}")
+                list(APPEND net_sources "${source}")
             else()
-                list(APPEND listener_sources "${layer_dir}/${source}")
+                list(APPEND net_sources "${layer_dir}/${source}")
             endif()
         endforeach()
     endforeach()
@@ -202,16 +202,16 @@ if(wgf_tools_platform)
         endif()
     endforeach()
     find_package(Threads REQUIRED)
-    set(listener_lib_dir "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}")
+    set(net_lib_dir "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}")
     foreach(kind SHARED STATIC)
         string(TOLOWER ${kind} lower)
-        set(target wgf_net_listener_${lower})
-        add_library(${target} ${kind} ${listener_sources})
-        set_target_properties(${target} PROPERTIES OUTPUT_NAME wgf-net-listener)
+        set(target wgf_net_${lower})
+        add_library(${target} ${kind} ${net_sources})
+        set_target_properties(${target} PROPERTIES OUTPUT_NAME wgf-net)
         if(kind STREQUAL "SHARED" AND WIN32)
             set_target_properties(${target} PROPERTIES PREFIX "")
         elseif(kind STREQUAL "STATIC" AND MSVC)
-            set_target_properties(${target} PROPERTIES OUTPUT_NAME wgf-net-listener-static)
+            set_target_properties(${target} PROPERTIES OUTPUT_NAME wgf-net-static)
         endif()
         foreach(layer math core net)
             target_include_directories(${target} PRIVATE $<TARGET_PROPERTY:wgf_${layer},INCLUDE_DIRECTORIES>)
@@ -237,12 +237,12 @@ if(wgf_tools_platform)
         else()
             target_link_libraries(${target} PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
         endif()
-        install(TARGETS ${target} LIBRARY DESTINATION "${listener_lib_dir}" RUNTIME DESTINATION "${listener_lib_dir}"
-                ARCHIVE DESTINATION "${listener_lib_dir}")
+        install(TARGETS ${target} LIBRARY DESTINATION "${net_lib_dir}" RUNTIME DESTINATION "${net_lib_dir}"
+                ARCHIVE DESTINATION "${net_lib_dir}")
     endforeach()
     if(MINGW)
-        target_link_options(wgf_net_listener_shared PRIVATE -static) # no MinGW runtime DLLs to carry beside it
+        target_link_options(wgf_net_shared PRIVATE -static) # no MinGW runtime DLLs to carry beside it
     endif()
     # beside wgf-echo, which loads it from its own folder
-    install(FILES $<TARGET_FILE:wgf_net_listener_shared> DESTINATION bin/${wgf_tools_platform})
+    install(FILES $<TARGET_FILE:wgf_net_shared> DESTINATION bin/${wgf_tools_platform})
 endif()

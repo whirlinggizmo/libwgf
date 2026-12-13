@@ -4392,45 +4392,6 @@ export declare class Motion {
 // type NetListener
 /**
  * A listener and a session are objects: handles of kind "net.listener" and "net.session".
- *
- * A network listener: the server's side of the transport. It accepts WebSocket or WebTransport
- * sessions, and carries their messages and datagrams; what is done with them is the server's. Its
- * other end is a client's wgf_websocket or wgf_webtransport. A server offering both creates one
- * listener of each kind, and polls each; their sessions and events are alike.
- *
- *     listener = NetListener.createWebtransport(4433, "cert.pem", "key.pem");
- *     ...each tick:
- *     NetListener.update(listener);
- *     while (NetListener.popEvent(listener)) {
- *         session = NetListener.getEventSession(listener);
- *         switch (NetListener.getEventType(listener)) {
- *         case NetEventType.REQUEST: ...check its path's token: accept_session or reject_session
- *         case NetEventType.MESSAGE: ...read get_data
- *         ...
- *         }
- *     }
- *     NetListener.sendMessage(listener, session, data, size, false);
- *
- * - It is polled: what happens on its sessions is gathered by update, never delivered by a call
- *   into the program. A server in another language (through its FFI: Node, Bun, Haxe) calls update
- *   and pops the events on its own thread, each tick; nothing calls back into it.
- * - A session is first a REQUEST, which the server accepts or rejects (by its path, its query's
- *   token, its origin), then OPEN, then CLOSED, however it ends: every session's CLOSED is popped.
- * - A WebSocket listener is on a TCP port: wss:// (TLS 1.2 and 1.3) with a certificate (PEM files),
- *   ws:// without. A WebTransport listener is on a UDP port, and requires a certificate, and MsQuic,
- *   loaded as wgf_webtransport loads it. The same number serves one of each.
- * - A session's messages are framed as Webtransport states, so a client of libwgf's, or any
- *   that frames them so, exchanges them; a WebSocket's are its own frames, text or bytes. Its
- *   WebSockets are pinged every 2 seconds, their round trip measured, and one that doesn't answer
- *   for 10 is CLOSED, lost.
- * - Native systems alone (Linux, Windows): on the web and Android, create returns 0, logged with
- *   why. Every call is made from one thread.
- *
- * It is in libwgf, and in a library of its own, for a server that doesn't run libwgf's frame (beside
- * libwgf.a in the staged tree): shared, libwgf-net-listener.so or wgf-net-listener.dll, which another
- * language loads through its FFI; and static, libwgf-net-listener.a (wgf-net-listener-static.lib with
- * MSVC), which a C server links. The listener needs nothing more; net's clients there
- * (wgf_websocket, wgf_webtransport) advance in libwgf's frame alone, so a server uses the listener.
  */
 export declare class NetListener extends Handle {
     /** The net listener's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
@@ -13821,7 +13782,57 @@ export declare const Mouse: {
 };
 
 // type Net
+/**
+ * A network listener: the server's side of the transport. It accepts WebSocket or WebTransport
+ * sessions, and carries their messages and datagrams; what is done with them is the server's. Its
+ * other end is a client's wgf_websocket or wgf_webtransport. A server offering both creates one
+ * listener of each kind, and polls each; their sessions and events are alike.
+ *
+ *     listener = NetListener.createWebtransport(4433, "cert.pem", "key.pem");
+ *     ...each tick:
+ *     NetListener.update(listener);
+ *     while (NetListener.popEvent(listener)) {
+ *         session = NetListener.getEventSession(listener);
+ *         switch (NetListener.getEventType(listener)) {
+ *         case NetEventType.REQUEST: ...check its path's token: accept_session or reject_session
+ *         case NetEventType.MESSAGE: ...read get_data
+ *         ...
+ *         }
+ *     }
+ *     NetListener.sendMessage(listener, session, data, size, false);
+ *
+ * - It is polled: what happens on its sessions is gathered by update, never delivered by a call
+ *   into the program. A server in another language (through its FFI: Node, Bun, Haxe) calls update
+ *   and pops the events on its own thread, each tick; nothing calls back into it.
+ * - A session is first a REQUEST, which the server accepts or rejects (by its path, its query's
+ *   token, its origin), then OPEN, then CLOSED, however it ends: every session's CLOSED is popped.
+ * - A WebSocket listener is on a TCP port: wss:// (TLS 1.2 and 1.3) with a certificate (PEM files),
+ *   ws:// without. A WebTransport listener is on a UDP port, and requires a certificate, and MsQuic,
+ *   loaded as wgf_webtransport loads it. The same number serves one of each.
+ * - A session's messages are framed as Webtransport states, so a client of libwgf's, or any
+ *   that frames them so, exchanges them; a WebSocket's are its own frames, text or bytes. Its
+ *   WebSockets are pinged every 2 seconds, their round trip measured, and one that doesn't answer
+ *   for 10 is CLOSED, lost.
+ * - Native systems alone (Linux, Windows): on the web and Android, create returns 0, logged with
+ *   why. Every call is made from one thread.
+ *
+ * The network layer is in libwgf, and in a library of its own, for a program that doesn't run
+ * libwgf's frame, a server's or a client's (beside libwgf.a in the staged tree): shared, libwgf-net.so
+ * or wgf-net.dll, which another language loads through its FFI; and static, libwgf-net.a
+ * (wgf-net-static.lib with MSVC), which a C program links. It has the listener, and net's clients
+ * (wgf_http, wgf_websocket, wgf_webtransport), which Net.update advances there.
+ */
 export declare const Net: {
+    /**
+     * Advances net's clients (wgf_http's tasks, wgf_websocket's sockets, wgf_webtransport's sessions)
+     * as libwgf's frame does at its start, in a program that doesn't run the frame: one through the
+     * network library's FFI, or a C program on libwgf-net.a. Called each tick, from the thread that
+     * makes the clients' calls; what has happened on them since is read after it. A listener is
+     * advanced by its own update.
+     *
+     * Returns false, advancing nothing, in a program running libwgf's app, whose frame advances them.
+     */
+    readonly update: () => boolean;
     /** Net.PORT_ANY. */
     readonly PORT_ANY: 0;
     /** Net.CLOSE_LOST. */

@@ -104,6 +104,7 @@ static void on_init(void)
 {
     wgf_platform_priv_mark("wgf:init"); /* startup points: tools/measure_example_startup.py */
     wgf_core_priv_init();
+    wgf_core_priv_part_set_framed(); /* net's clients advanced by the frame, never wgf_net_update */
     if (!wgf_gfx_priv_start()) {
         wgf_log_error("wgf_app: gfx couldn't start on the window; quitting");
         wgf_platform_priv_request_quit();

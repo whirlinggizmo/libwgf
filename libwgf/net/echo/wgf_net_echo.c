@@ -21,8 +21,8 @@
  * with 7 and "bye".
  *
  * It calls the public calls alone, as a server in another language does: it is linked with the
- * listener's shared library (libwgf-net-listener.so, wgf-net-listener.dll) and its threads and clock
- * are the system's own, below. Built as its own program, and into the native WebTransport test
+ * network layer's shared library (libwgf-net.so, wgf-net.dll), and its threads and clock are the
+ * system's own, below. Built as its own program, and into the native WebTransport test
  * (wgf_net_webtransport_test.c) with WGF_NET_ECHO_LIBRARY: its WebTransport half on a thread of its
  * own (wgf_net_echo.h). */
 
