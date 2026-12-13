@@ -18,8 +18,7 @@ if(NOT EMSCRIPTEN)
     else()
         list(APPEND net_platform_sources src/wgf_net_http_none.c src/wgf_net_websocket_none.c)
     endif()
-    # not yet on Android, where MsQuic isn't built
-    if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
         list(APPEND net_platform_sources src/wgf_net_quic.c src/wgf_net_webtransport_native.c)
         set(net_libwtf ON)
     else()
@@ -104,7 +103,7 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
         wgf_test(net wgf_net_webtransport_test)
         target_sources(wgf_net_webtransport_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/wgf_net_echo.c")
         set_tests_properties(wgf_net_webtransport_test PROPERTIES SKIP_RETURN_CODE 77)
-        target_compile_definitions(wgf_net_webtransport_test PRIVATE WGF_NET_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests"
+        target_compile_definitions(wgf_net_webtransport_test PRIVATE WGF_NET_TEST_DIR="${WGF_TEST_SOURCE_DIR}/libwgf/net/tests"
                                    WGF_NET_ECHO_LIBRARY WGF_NET_ECHO_WEBTRANSPORT WTF_STATIC=1
                                    QUIC_API_ENABLE_PREVIEW_FEATURES=1)
         target_include_directories(wgf_net_webtransport_test SYSTEM PRIVATE ${net_libwtf_includes})

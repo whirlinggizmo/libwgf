@@ -30,6 +30,11 @@ desktop's is the executable's directory). --assets DIR places DIR there as asset
 wgf_app copies an application's ASSETS to and the C examples find as "../assets": each reads
 its files as it does on the desktop.
 
+It is staged in dist/tools/, beside the script it runs (dist/cmake/), for a binding's build; run
+from a checkout, it runs the checkout's. A library that makes a WebTransport session is packed with
+the pinned MsQuic beside it, the one staged with an android-arm64 variant (tools/msquic.py states
+where it is from).
+
 Standard library only; it requires cmake on PATH.
 """
 import argparse
@@ -39,7 +44,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'cmake' / 'wgf_apk.cmake'
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / 'cmake' / 'wgf_apk.cmake'
 
 
 def main():
@@ -71,6 +77,11 @@ def main():
     command = [cmake, f'-DWGF_APK_LIBRARY={opts.library.resolve()}', f'-DWGF_APK_OUT={opts.out.resolve()}',
                f'-DWGF_APK_ID={package}', f'-DWGF_APK_ORIENTATION={opts.orientation}',
                f'-DWGF_APK_HTTP={opts.http}']
+    # MsQuic, packed where the library makes a WebTransport session: a staged tree's script finds its
+    # own (lib/ beside cmake/); from a checkout, its dist/'s
+    library = next(iter(sorted(ROOT.glob('dist/lib/android-arm64/*/libmsquic.so'))), None)
+    if library is not None:
+        command.append(f'-DWGF_APK_MSQUIC={library}')
     if opts.label:
         command.append(f'-DWGF_APK_LABEL={opts.label}')
     if opts.assets is not None:

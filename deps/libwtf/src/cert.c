@@ -1,4 +1,4 @@
-/* libwgf: this file replaces libwtf's cert.c, which read certificates with OpenSSL, CryptoAPI, or
+/* [libwgf] this file replaces libwtf's cert.c, which read certificates with OpenSSL, CryptoAPI, or
  * Security.framework. libwgf links none of them (MsQuic is loaded at run time and carries its own
  * TLS), so a certificate file is read here: DER as it is, or PEM's first CERTIFICATE block
  * decoded from base64; and SHA-256 is computed here (FIPS 180-4). */

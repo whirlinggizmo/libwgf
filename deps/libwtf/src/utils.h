@@ -1,9 +1,10 @@
+/* Altered for libwgf, each change marked [libwgf] (deps/libwtf/VERSION lists them). */
 #ifndef WTF_UTILS_H
 #define WTF_UTILS_H
 
 #include "types.h"
 
-#ifdef __MINGW32__ // libwgf: two Windows codes mingw's headers don't define
+#ifdef __MINGW32__ // [libwgf] two Windows codes mingw's headers don't define
 #ifndef WSA_SECURE_HOST_NOT_FOUND
 #define WSA_SECURE_HOST_NOT_FOUND 11032L
 #endif

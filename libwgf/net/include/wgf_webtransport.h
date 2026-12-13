@@ -27,8 +27,9 @@ extern "C" {
  *   call.
  * - On the web it is the browser's WebTransport. Natively it is made with MsQuic, which is
  *   loaded as the first session is created: libmsquic on Linux, msquic.dll on Windows, from the
- *   system or beside the executable. Without MsQuic, and on macOS and Android for now, a session
- *   is CLOSED at once, its reason saying so.
+ *   system or beside the executable, and on Android libmsquic.so, which an APK is packed with
+ *   (Android 10 or later). Without MsQuic, and on macOS, a session is CLOSED at once, its reason
+ *   saying so.
  *
  * Messages are framed on one unidirectional stream each way, which each end opens as the session
  * opens: a message is its size, as a QUIC variable-length integer (RFC 9000, section 16), then

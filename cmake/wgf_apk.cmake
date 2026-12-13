@@ -15,7 +15,7 @@
 # The APK's activity is Android's NativeActivity, which loads the library and calls sokol_app's
 # entry, so Java code isn't required. The steps:
 # - a manifest, linked with aapt2 against the pinned SDK platform's android.jar;
-# - the library, added under lib/arm64-v8a/ with aapt;
+# - the library, added under lib/arm64-v8a/ with aapt, and MsQuic beside it where it is required;
 # - WGF_APK_ASSETS' files under the APK's assets/assets/. libwgf's root on Android is the APK's
 #   assets/, so an application finds them as "assets", as wgf_app copies them beside it elsewhere;
 # - zipalign (the library to 16 KB), and apksigner with the key.
@@ -29,6 +29,11 @@
 # signed with a release key isn't debuggable, as a store requires. The version code is the number a
 # store requires to grow with each upload (default 1), and the version name what is shown (default
 # 1.0).
+#
+# An application that makes a WebTransport session (its library names libmsquic.so, which
+# wgf_net_quic.c loads) is packed with MsQuic beside its library: WGF_APK_MSQUIC, else the staged
+# tree's (lib/android-arm64/<variant>/libmsquic.so, beside this script's cmake/; tools/msquic.py
+# states where it is from). Without one it is packed without, and a session there is CLOSED with why.
 #
 # WGF_APK_HTTP is whether Android downloads from an http URL for this application (default allow, as
 # on every other system; refuse leaves https alone, Android's own default).
@@ -262,11 +267,34 @@ if(WGF_APK_LIBRARY)
     endif()
     # the network, asked for only by an application whose library has net's HTTP client (one
     # that turns fetching on, makes a request, or a WebSocket: wgf_net_http_android.c and
-    # wgf_net_stream_android.c name the classes they call). http URLs, which
+    # wgf_net_stream_android.c name the classes they call) or WebTransport (MsQuic, which
+    # wgf_net_quic.c names, opens its own sockets). http URLs, which
     # Android refuses unless the manifest allows them, are the application's choice (WGF_APK_HTTP),
     # allowed by default as on the other systems
     file(STRINGS "${WGF_APK_LIBRARY}" downloads REGEX "java/net/HttpURLConnection|java/net/Socket" LIMIT_COUNT 1)
-    if(downloads)
+    file(STRINGS "${WGF_APK_LIBRARY}" webtransport REGEX "libmsquic\\.so" LIMIT_COUNT 1)
+    set(msquic "")
+    if(webtransport)
+        if(WGF_APK_MSQUIC)
+            set(msquic "${WGF_APK_MSQUIC}")
+        else()
+            file(GLOB staged "${CMAKE_CURRENT_LIST_DIR}/../lib/android-arm64/*/libmsquic.so")
+            list(SORT staged)
+            list(LENGTH staged staged_count)
+            if(staged_count GREATER 0)
+                list(GET staged 0 msquic)
+            endif()
+        endif()
+        if(msquic AND NOT EXISTS "${msquic}")
+            wgf_apk_fail("WGF_APK_MSQUIC names ${msquic}, which isn't there")
+        endif()
+        if(NOT msquic)
+            message(STATUS "wgf_apk: packed without MsQuic, so a WebTransport session is CLOSED: stage an "
+                           "android-arm64 variant with it in the cache (tools/setup_msquic.py), or name it with "
+                           "WGF_APK_MSQUIC")
+        endif()
+    endif()
+    if(downloads OR webtransport)
         set(network "\n    <uses-permission android:name=\"android.permission.INTERNET\"/>")
     else()
         set(network "")
@@ -299,7 +327,12 @@ if(WGF_APK_LIBRARY)
     wgf_apk_run("${aapt2}" link --manifest "${work}/AndroidManifest.xml" -I "${jar}" -o "${work}/linked.apk"
                 ${asset_options})
     file(COPY_FILE "${WGF_APK_LIBRARY}" "${work}/lib/arm64-v8a/${library_file}")
-    execute_process(COMMAND "${aapt}" add "${work}/linked.apk" "lib/arm64-v8a/${library_file}"
+    set(libraries "lib/arm64-v8a/${library_file}")
+    if(msquic)
+        file(COPY_FILE "${msquic}" "${work}/lib/arm64-v8a/libmsquic.so")
+        list(APPEND libraries "lib/arm64-v8a/libmsquic.so")
+    endif()
+    execute_process(COMMAND "${aapt}" add "${work}/linked.apk" ${libraries}
                     WORKING_DIRECTORY "${work}" RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE err)
     if(NOT result EQUAL 0)
         wgf_apk_fail("aapt add failed (${result}):\n${out}${err}")

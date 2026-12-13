@@ -17,7 +17,9 @@ which CMake builds and installs, and beside it the pinned sokol-shdc it runs, co
 the per-user cache (tools/setup_shdc.py --for <os>-<cpu> places it there; staging never fetches
 it, and reports so where it isn't there). A web variant also stages, in its lib/wasm32/<variant>/,
 the full web host linked from its archive (wgf-host.js and .wasm, every call exported), which
-the JS binding in js/ runs on. An application's export trims its own. docs/ is written here,
+the JS binding in js/ runs on. An application's export trims its own. An Android variant also
+stages, in its lib/android-arm64/<variant>/, the pinned MsQuic (libmsquic.so) an APK is packed
+with, copied from the per-user cache (tools/setup_msquic.py places it there; never fetched here). docs/ is written here,
 not installed by CMake: the guides to libwgf's file formats (tools/llms.py's formats: scene files
 and autopilot files, each cut whole from docs/BUILDING.md), for a game in any language and a
 binding outside libwgf. Standard library only.
@@ -32,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import jsbinding  # noqa: E402
 import llms  # noqa: E402
+import msquic  # noqa: E402
 import shdc  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
@@ -91,6 +94,13 @@ def main():
             return 1
         for binding in ('wgf.js', f'{jsbinding.TYPED}.js'):  # the whole binding, which js/ has
             (lib / binding).unlink()
+    elif name.startswith('android-'):  # MsQuic, which a WebTransport session loads and an APK is packed with
+        library = msquic.cached('android-arm64')
+        if library is None:
+            print('stage_variant: no MsQuic for Android in the cache, so an APK is packed without it and a '
+                  'WebTransport session there is CLOSED: tools/setup_msquic.py fetches it')
+        else:
+            shutil.copy2(library, lib / 'libmsquic.so')
     elif variants.tools(name) is not None:  # a platform tools run on (not Android)
         tools = variants.tools(name)
         compiler = shdc.cached(tools.name)

@@ -1,3 +1,4 @@
+/* Altered for libwgf, each change marked [libwgf] (deps/libwtf/VERSION lists them). */
 #include "types.h"
 
 #include "cert.h"
@@ -286,7 +287,7 @@ static wtf_result_t wtf_copy_client_config(wtf_client* client, const wtf_client_
         return result;
     }
 
-    client->config.pinned_server_certificate_sha256 = NULL; /* libwgf: copied below, not kept */
+    client->config.pinned_server_certificate_sha256 = NULL; /* [libwgf] copied below, not kept */
     if (config->pinned_server_certificate_sha256) {
         memcpy(client->pinned_server_certificate_sha256, config->pinned_server_certificate_sha256,
                WTF_CERT_SHA256_SIZE);
@@ -582,7 +583,7 @@ wtf_result_t wtf_client_create(wtf_context_t* context, const wtf_client_config_t
     settings.ConnFlowControlWindow = (uint32_t)conn_flow_control_window;
     settings.IsSet.ConnFlowControlWindow = TRUE;
 #ifdef QUIC_API_ENABLE_PREVIEW_FEATURES
-    /* libwgf: not for draft-02, which doesn't use it: a stock MsQuic refuses the header's reliable
+    /* [libwgf] not for draft-02, which doesn't use it: a stock MsQuic refuses the header's reliable
        offset set as libwtf sets it (libwtf's MsQuic patch 0002) */
     if (cli->config.draft != WTF_WEBTRANSPORT_DRAFT_02) {
         settings.ReliableResetEnabled = TRUE;

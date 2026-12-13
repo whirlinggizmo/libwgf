@@ -1,3 +1,4 @@
+/* Altered for libwgf, each change marked [libwgf] (deps/libwtf/VERSION lists them). */
 #ifndef WTF_H
 #define WTF_H
 
@@ -11,7 +12,7 @@ extern "C" {
 
 // #region Export macros
 
-#if defined(WTF_STATIC) /* libwgf: built into its archive */
+#if defined(WTF_STATIC) /* [libwgf] built into its archive */
     #define WTF_API
 #elif defined(_WIN32)
     #ifdef WTF_EXPORTS
@@ -509,7 +510,7 @@ typedef struct {
     //! certificate APIs, native PKI validation is bypassed, and the received leaf certificate
     //! must match the canonical DER certificate from the file.
     const char* pinned_server_certificate_file;
-    //! libwgf: an optional SHA-256 of the leaf certificate's DER to pin exactly, as a browser's
+    //! [libwgf] an optional SHA-256 of the leaf certificate's DER to pin exactly, as a browser's
     //! serverCertificateHashes pins; 32 bytes, copied at create time.
     const uint8_t* pinned_server_certificate_sha256;
 

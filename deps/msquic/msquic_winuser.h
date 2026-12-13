@@ -1,3 +1,4 @@
+/* Altered for libwgf, each change marked [libwgf] (deps/msquic/VERSION lists them). */
 /*++
 
     Copyright (c) Microsoft Corporation.
@@ -38,7 +39,7 @@ Environment:
 
 #include <stdint.h>
 
-#ifdef __MINGW32__ // libwgf: mingw's sal.h lacks most of the annotations, which the stub defines away
+#ifdef __MINGW32__ // [libwgf] mingw's sal.h lacks most of the annotations, which the stub defines away
 #include "quic_sal_stub.h"
 #endif
 

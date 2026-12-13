@@ -1,3 +1,4 @@
+/* Altered for libwgf, each change marked [libwgf] (deps/libwtf/VERSION lists them). */
 #include "utils.h"
 
 #include <ctype.h>
@@ -243,8 +244,13 @@ bool wtf_random_uint64(uint64_t* result)
 
     return BCRYPT_SUCCESS(status);
 
-#elif defined(__linux__) || defined(__ANDROID__)
-    // Linux/Android: Use getrandom()
+#elif defined(__ANDROID__)
+    // [libwgf] Android: arc4random_buf(), since getrandom() is past libwgf's API level (26)
+    arc4random_buf(result, sizeof(*result));
+    return true;
+
+#elif defined(__linux__)
+    // Linux: Use getrandom()
     ssize_t bytes_read = getrandom(result, sizeof(*result), 0);
     return bytes_read == sizeof(*result);
 

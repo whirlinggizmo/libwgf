@@ -8,7 +8,7 @@ What every build on a platform requires is under Required; the rest is only for 
 
 ### Linux
 
-Required: CMake 3.21 or newer, Python 3.12 or newer, Ninja, a C compiler (gcc or clang, with their sanitizer runtimes for the sanitizer presets), and for the desktop presets the X11, OpenGL, and ALSA dev packages: `python3 tools/setup_system_packages.py install` installs them with apt, dnf, or pacman. An application that downloads (`wgf_asset_set_fetching`) uses the system's libcurl (`libcurl.so.4`) as it runs, loaded then and not linked; nothing is installed to build, and without it a download fails, logged with why. An application that makes a WebTransport session natively (`wgf_webtransport.h`) uses MsQuic (`libmsquic.so.2` on Linux, from Microsoft's package repository, or `msquic.dll` beside the executable on Windows, from Microsoft's NuGet package `Microsoft.Native.Quic.MsQuic.Schannel`) the same way: loaded as the first session is made, and without it the session is CLOSED with why. The WebTransport tests skip without it; CI installs `libmsquic`, and here one built from source may be named with `LD_LIBRARY_PATH`. On Windows an application links `winhttp` (`wgf_app.cmake` does). On Android an APK that downloads is packed with the INTERNET permission. Whether it downloads from an http URL there is the application's choice: `ANDROID_HTTP allow` (the default, as on every other system) or `refuse` (https alone, Android's own default); `pack_apk.py --http`.
+Required: CMake 3.21 or newer, Python 3.12 or newer, Ninja, a C compiler (gcc or clang, with their sanitizer runtimes for the sanitizer presets), and for the desktop presets the X11, OpenGL, and ALSA dev packages: `python3 tools/setup_system_packages.py install` installs them with apt, dnf, or pacman. An application that downloads (`wgf_asset_set_fetching`) uses the system's libcurl (`libcurl.so.4`) as it runs, loaded then and not linked; nothing is installed to build, and without it a download fails, logged with why. An application that makes a WebTransport session natively (`wgf_webtransport.h`) uses MsQuic (`libmsquic.so.2` on Linux, from Microsoft's package repository, or `msquic.dll` beside the executable on Windows, from Microsoft's NuGet package `Microsoft.Native.Quic.MsQuic.Schannel`; on Android `libmsquic.so`, which an APK is packed with where its library makes a session, from the staged variant: `tools/msquic.py`) the same way: loaded as the first session is made, and without it the session is CLOSED with why. The WebTransport tests skip without it; CI installs `libmsquic`, and here one built from source may be named with `LD_LIBRARY_PATH`. On Windows an application links `winhttp` (`wgf_app.cmake` does). On Android an APK that downloads is packed with the INTERNET permission. Whether it downloads from an http URL there is the application's choice: `ANDROID_HTTP allow` (the default, as on every other system) or `refuse` (https alone, Android's own default); `pack_apk.py --http`.
 
 | For | Requires |
 | --- | --- |
@@ -25,7 +25,7 @@ Required: CMake 3.21 or newer, Python 3.12 or newer, and Visual Studio with the 
 
 ### Set up by the tools
 
-The build doesn't fetch anything. What the tools set up the first time it is required is downloaded, checked against its SHA-256, and stored in a per-user cache shared by every checkout -- `~/.cache/libwgf` on Linux, `%LOCALAPPDATA%\libwgf` on Windows, or `$LIBWGF_CACHE_DIR` -- and is safe to delete: on Windows the pinned MinGW-w64 (`tools/setup_mingw.py`), on Linux the Wine prefix the MinGW presets' tests run in (`tools/run_wine.py`), and the pinned sokol-shdc for each system (`tools/setup_shdc.py`), which staging a native variant copies beside `wgf-pack-shader` when it is there.
+The build doesn't fetch anything. What the tools set up the first time it is required is downloaded, checked against its SHA-256, and stored in a per-user cache shared by every checkout -- `~/.cache/libwgf` on Linux, `%LOCALAPPDATA%\libwgf` on Windows, or `$LIBWGF_CACHE_DIR` -- and is safe to delete: on Windows the pinned MinGW-w64 (`tools/setup_mingw.py`), on Linux the Wine prefix the MinGW presets' tests run in (`tools/run_wine.py`), the pinned sokol-shdc for each system (`tools/setup_shdc.py`), which staging a native variant copies beside `wgf-pack-shader` when it is there, and the pinned MsQuic (`tools/setup_msquic.py`), whose Android build staging an Android variant copies into its folder for an APK to be packed with.
 
 ## Presets
 
@@ -57,7 +57,8 @@ dist/                       ($WGF_HOME)
                            wgf-pack-shader, and the sokol-shdc it runs
   include/                 the public headers, the same for every variant
   lib/<platform>/<variant>/  the archive (libwgf.a; MSVC's wgf.lib); a web variant's full host
-                           beside it (wgf-host.js and .wasm, every call exported)
+                           beside it (wgf-host.js and .wasm, every call exported); an Android
+                           variant's MsQuic (libmsquic.so), which an APK is packed with
   js/                      the JS binding (wgf.js), its typed layer (wgf-typed.js), their
                            declarations (wgf.d.ts, wgf-typed.d.ts)
   shaders/wgf.glsl         what a custom shader is written against
@@ -65,6 +66,8 @@ dist/                       ($WGF_HOME)
                            Emscripten libwgf is built with)
   tools/trim_host.py       the trim step for an application compiled to JS from another language,
                            with the two modules it imports (hostlink.py, jsbinding.py)
+  tools/pack_apk.py        the APK packer's front end, for a binding's Android build (it runs
+                           cmake/wgf_apk.cmake beside it)
   web/page.html            the page a web application is shown in
   docs/                    the guides to libwgf's file formats, the same in every language:
                            scene-files.md and autopilot-files.md, cut from this file at staging
@@ -126,6 +129,7 @@ python3 tools/gen_shaders.py           # every shader's header, and the examples
 dist/bin/linux-x64/wgf-pack-shader name.glsl  # a custom shader packed into name.wgfshader (-o: elsewhere)
 python3 tools/gen_brdf_lut.py          # the environments' BRDF table header again (--check: fail if stale)
 python3 tools/setup_shdc.py            # the pinned sokol-shdc, downloaded once into the per-user cache; prints its path (--for: another system's)
+python3 tools/setup_msquic.py          # the pinned MsQuic, likewise: Android's by default (--for: linux-x64, windows-x64)
 ```
 
 ## The bindings
@@ -551,6 +555,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `finish_site.py` | finishes a web build's site: each example's page stamped with its application's version (`name.js?v=<hash>`), `examples.json`, and the launcher |
 | `watch_browser.py` | the browser tools' watchdog: stops what a run started if the run can't |
 | `setup_mingw.py` | sets up the pinned MinGW-w64 on Windows |
+| `setup_msquic.py` | sets up the pinned MsQuic for a system in the per-user cache: Android's (libmsquic.so, which an APK making a WebTransport session is packed with) by default |
 | `setup_system_packages.py` | checks for, or installs, the packages a Linux desktop build links |
 
-Modules the tools share, without anything to run: `examples.py` (building the examples against a staged variant), `gltf.py` (writing glTF files: meshes, materials, an image, nodes, lights), `hostlink.py` (linking a web host and minifying JS, for webhost.py and the staged trim step), `headers.py` (the public API as clang reads it, in one parse), `jsbinding.py` (the JS binding's text, and its trimming for an export), `apijson.py` (the API as JSON, `bindings/libwgf-api.json`, for a binding built outside libwgf), `webhost.py` (linking the web host, the JS binding beside it, and a JS example's site), `browser.py` (locating and driving a Chromium-based browser over the DevTools protocol), `server.py` (serving a site as a static host would), `variants.py` (the presets, read from `CMakePresets.json`), `wine.py` (locating Wine), and `usercache.py` (the per-user cache).
+Modules the tools share, without anything to run: `examples.py` (building the examples against a staged variant), `gltf.py` (writing glTF files: meshes, materials, an image, nodes, lights), `hostlink.py` (linking a web host and minifying JS, for webhost.py and the staged trim step), `headers.py` (the public API as clang reads it, in one parse), `jsbinding.py` (the JS binding's text, and its trimming for an export), `apijson.py` (the API as JSON, `bindings/libwgf-api.json`, for a binding built outside libwgf), `webhost.py` (linking the web host, the JS binding beside it, and a JS example's site), `browser.py` (locating and driving a Chromium-based browser over the DevTools protocol), `server.py` (serving a site as a static host would), `variants.py` (the presets, read from `CMakePresets.json`), `wine.py` (locating Wine), `msquic.py` (the pinned MsQuic: where it is from, and fetching it), and `usercache.py` (the per-user cache).

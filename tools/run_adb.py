@@ -6,7 +6,8 @@ through it (it is their CMAKE_CROSSCOMPILING_EMULATOR).
 
 The executable is pushed to /data/local/tmp/libwgf/bin/ and run there, from that directory,
 with HOME and XDG_DATA_HOME a directory of its own under /data/local/tmp/libwgf/data/, emptied
-first. The files tests read from the source tree (examples/assets, each layer's tests/) are
+first, with the pinned MsQuic beside it where the per-user cache has it (tools/setup_msquic.py),
+which the WebTransport test loads. The files tests read from the source tree (examples/assets, each layer's tests/) are
 pushed beside it to /data/local/tmp/libwgf/source/ first, only what changed, where the test
 build names them (cmake/wgf_library.cmake's WGF_TEST_SOURCE_DIR). Which device: $ANDROID_SERIAL
 if set, else the only one adb lists. Which adb: $ADB, else adb on PATH, else the SDK's
@@ -20,6 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
+import msquic  # noqa: E402
 from android import device_ready, find_adb  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,7 +58,12 @@ def main():
     subprocess.run([adb, 'shell', f'mkdir -p {DEVICE}/bin && rm -rf {data} && mkdir -p {data}'], check=True,
                    capture_output=True)
     subprocess.run([adb, 'push', opts.executable, f'{DEVICE}/bin/{name}'], check=True, capture_output=True)
-    command = (f'cd {DEVICE}/bin && HOME={data} XDG_DATA_HOME={data} ./{shlex.quote(name)} '
+    library = msquic.cached('android-arm64')  # for the WebTransport test; without it, that test skips
+    if library is not None:
+        subprocess.run([adb, 'push', '--sync', str(library), f'{DEVICE}/bin/libmsquic.so'], check=True,
+                       capture_output=True)
+    command = (f'cd {DEVICE}/bin && HOME={data} XDG_DATA_HOME={data} LD_LIBRARY_PATH={DEVICE}/bin '
+               f'./{shlex.quote(name)} '
                + ' '.join(shlex.quote(a) for a in opts.args) + '; echo "run_adb: exit $?"')
     done = subprocess.run([adb, 'shell', command], capture_output=True, text=True)
     lines = done.stdout.splitlines()
