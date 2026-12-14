@@ -16,6 +16,7 @@
 # entry, so Java code isn't required. The steps:
 # - a manifest, linked with aapt2 against the pinned SDK platform's android.jar;
 # - the library, added under lib/arm64-v8a/ with aapt, and MsQuic beside it where it is required;
+# - libwgf's notices, as assets/libwgf-THIRD_PARTY_NOTICES.md (BINDINGS.md, "Shipping an application");
 # - WGF_APK_ASSETS' files under the APK's assets/assets/. libwgf's root on Android is the APK's
 #   assets/, so an application finds them as "assets", as wgf_app copies them beside it elsewhere;
 # - zipalign (the library to 16 KB), and apksigner with the key.
@@ -319,13 +320,15 @@ if(WGF_APK_LIBRARY)
     </application>
 </manifest>
 ")
-    set(asset_options)
+    # libwgf's notices of the code it vendors, which every application ships (BINDINGS.md, "Shipping
+    # an application"), at the top of the APK's assets/
+    file(MAKE_DIRECTORY "${work}/files")
+    file(COPY_FILE "${CMAKE_CURRENT_LIST_DIR}/../THIRD_PARTY_NOTICES.md" "${work}/files/libwgf-THIRD_PARTY_NOTICES.md")
     if(WGF_APK_ASSETS)
         file(COPY "${WGF_APK_ASSETS}/" DESTINATION "${work}/files/assets")
-        set(asset_options -A "${work}/files")
     endif()
     wgf_apk_run("${aapt2}" link --manifest "${work}/AndroidManifest.xml" -I "${jar}" -o "${work}/linked.apk"
-                ${asset_options})
+                -A "${work}/files")
     file(COPY_FILE "${WGF_APK_LIBRARY}" "${work}/lib/arm64-v8a/${library_file}")
     set(libraries "lib/arm64-v8a/${library_file}")
     if(msquic)

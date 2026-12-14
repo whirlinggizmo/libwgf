@@ -10,7 +10,7 @@
 # - on the desktop, MsQuic, where the application names it (libmsquic.so or msquic.dll, which
 #   wgf_net_quic.c loads; only one that makes a WebTransport session does): the variant's staged
 #   one, from WGF_SHIP_LIB (tools/msquic.py states where it is from). A copy one no longer
-#   requires is removed. On Android, MsQuic goes in the APK instead (wgf_apk.cmake).
+#   requires is removed. On Android, the notices and MsQuic go in the APK instead (wgf_apk.cmake).
 if(NOT WGF_SHIP_APP OR NOT EXISTS "${WGF_SHIP_APP}")
     message(FATAL_ERROR "wgf_ship: no WGF_SHIP_APP, the application")
 endif()
