@@ -18,6 +18,10 @@ every other is a command. Checks, as wgrender's check_rules.py does with its own
             at an empty folder of the tool's own; run with an argument it doesn't
             accept, it exits non-zero. A tool that accepts --help as a name or a ref, or
             runs anyway, shows here before it downloads or changes something
+  C tools   the tools libwgf ships in bin/<os>-<cpu>/ (C_TOOLS: wgf-pack-shader, wgf-echo), from this
+            machine's debug-headless build: --help exits 0 with a usage line, --version exits 0 with
+            "<tool> <version>", and an argument it doesn't accept exits non-zero, each within SECONDS.
+            Without that build they are skipped, said so
 
 The tools run in parallel. ctest runs this. Standard library only.
 """
@@ -32,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import tools  # noqa: E402
+import variants  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SECONDS = 30
@@ -39,6 +44,8 @@ SECONDS = 30
 VERBS = ('build', 'check', 'compare', 'compress', 'create', 'drive', 'fetch', 'finish', 'gen', 'import', 'list', 'measure',
          'pack', 'run', 'serve', 'setup', 'show', 'stage', 'trim', 'update', 'verify', 'watch')
 FOLDERS, MODULES, tool_files = tools.FOLDERS, tools.MODULES, tools.tool_files
+# The C tools libwgf ships (CONVENTIONS.md, "Tooling"): each one's name, and its folder in a build.
+C_TOOLS = {'wgf-pack-shader': 'libwgf/gfx', 'wgf-echo': 'libwgf/net'}
 
 
 def check_names(files):
@@ -97,6 +104,39 @@ def check_answers(tool):
     return problems
 
 
+def check_c_tool(name, program):
+    """A C tool's --help, --version, and an argument it doesn't accept."""
+    def run(arg):
+        return subprocess.run([str(program), arg], cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, timeout=SECONDS, stdin=subprocess.DEVNULL)
+    problems = []
+    try:
+        done = run('--help')
+        if done.returncode != 0:
+            problems.append(f'{name}: --help exited {done.returncode}')
+        elif not done.stdout.lstrip().startswith('usage:'):
+            problems.append(f'{name}: --help didn\'t print a usage line: {done.stdout.strip()[:80]!r}')
+        done = run('--version')
+        if done.returncode != 0 or not done.stdout.startswith(f'{name} '):
+            problems.append(f'{name}: --version didn\'t print "{name} <version>" (exit {done.returncode})')
+        if run('--no-such-argument').returncode == 0:
+            problems.append(f'{name}: an argument it does not accept is accepted')
+    except subprocess.TimeoutExpired as expired:
+        problems.append(f'{name}: still running after {SECONDS} s with {expired.cmd[-1]}')
+    return problems
+
+
+def c_tools():
+    """The C tools built in this machine's debug-headless build: (name, program); [] where it isn't built."""
+    build = variants.work(variants.native('debug-headless'))
+    found = []
+    for name, folder in C_TOOLS.items():
+        program = build / folder / (name + ('.exe' if os.name == 'nt' else ''))
+        if program.exists():
+            found.append((name, program))
+    return found
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.parse_args()
@@ -104,6 +144,12 @@ def main():
     failures = check_names(files) + check_imports(files)
     with ThreadPoolExecutor(8) as pool:
         failures += [p for problems in pool.map(check_answers, files) for p in problems]
+    built = c_tools()
+    for name, program in built:
+        failures += check_c_tool(name, program)
+    if len(built) < len(C_TOOLS):
+        missing = sorted(set(C_TOOLS) - {name for name, _ in built})
+        print(f'check_tools: SKIPPING the C tools not built here (debug-headless): {", ".join(missing)}')
     for failure in failures:
         print(f'check_tools: {failure}')
     if failures:
@@ -112,7 +158,7 @@ def main():
     commands = len(files) - len(MODULES)
     print(f'check_tools: {commands} commands named <verb>_<noun> and {len(MODULES)} modules one word; they don\'t '
           'import a command, each answers --help, doesn\'t do anything else, and refuses an argument it does not '
-          'declare')
+          f'declare; {len(built)} C tools answer --help and --version, and refuse an argument they don\'t accept')
     return 0
 
 

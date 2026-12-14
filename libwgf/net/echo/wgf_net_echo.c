@@ -3,7 +3,7 @@
  * Staged in bin/<os>-<cpu>/ (libwgf/net/CMakeLists.txt), for libwgf's checks, and a binding's or a
  * game's own.
  *
- *     wgf-echo [--port N] [--cert cert.pem --key key.pem] [--wss] [--stdin] [--help]
+ *     wgf-echo [--port N] [--cert cert.pem --key key.pem] [--wss] [--stdin] [--version] [--help]
  *
  * Its certificate: --cert and --key; else the files $WGF_ECHO_CERT and $WGF_ECHO_KEY name (a
  * certificate a browser trusts, from mkcert, say: then a client doesn't pin it); else the test
@@ -13,7 +13,8 @@
  * prints a line, "wgf-echo: ws://127.0.0.1:N/ https://127.0.0.1:N/" (the second "none" without
  * WebTransport: no certificate or MsQuic), then "wgf-echo: certificate PATH, SHA-256 HASH"
  * where it has one, and serves until it is stopped (Ctrl-C), or with --stdin until its standard
- * input ends, as a check that starts it requires. --help prints how it is used; an argument it
+ * input ends, as a check that starts it requires. --version prints its version (libwgf's), --help
+ * how it is used (CONVENTIONS.md, "Tooling"); an argument it
  * doesn't know, or an option without its value, is refused with that (exit 2), never ignored.
  *
  * Every session is accepted. A message comes back as it came, text as text and bytes as bytes
@@ -322,14 +323,19 @@ static void watch_input(void *argument)
     mutex_unlock(&input.lock);
 }
 
+#ifndef WGF_ECHO_VERSION
+#define WGF_ECHO_VERSION "unknown"
+#endif
+
 #define USAGE                                                                                                \
-    "usage: wgf-echo [--port N] [--cert cert.pem --key key.pem] [--wss] [--stdin] [--help]\n"                 \
+    "usage: wgf-echo [--port N] [--cert cert.pem --key key.pem] [--wss] [--stdin]\n"                          \
     "  --port N        its WebSocket's TCP port and its WebTransport's UDP port (default: a free one)\n"      \
     "  --cert, --key   its certificate and key, PEM files (default: $WGF_ECHO_CERT and $WGF_ECHO_KEY,\n"      \
     "                  else the test certificate beside it); with one, WebTransport is served\n"             \
     "  --wss           its WebSocket as wss:// on the certificate, rather than ws://\n"                       \
     "  --stdin         serve until its standard input ends, rather than until it is stopped\n"                \
-    "  --help          print this\n"
+    "  --version       print the version and stop\n"                                                       \
+    "  --help          print this and stop\n"
 
 /* An argument refused, with why and how wgf-echo is used: its exit code. */
 static int refuse(const char *argument, const char *why)
@@ -361,6 +367,10 @@ int main(int argc, char **argv)
         const bool valued = strcmp(name, "--port") == 0 || strcmp(name, "--cert") == 0 || strcmp(name, "--key") == 0;
         if (strcmp(name, "--help") == 0 || strcmp(name, "-h") == 0) {
             printf("%s", USAGE);
+            return 0;
+        }
+        if (strcmp(name, "--version") == 0) {
+            printf("wgf-echo %s\n", WGF_ECHO_VERSION);
             return 0;
         }
         if (strcmp(name, "--stdin") == 0) {

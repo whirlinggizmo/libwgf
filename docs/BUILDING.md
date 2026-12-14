@@ -550,7 +550,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `measure_calls.py` | (in `tools/bench/`) times a call into the host from JS, through the JS binding, in a browser on the release host (not a check: timing) |
 | `check_docs.py` | checks the docs against the code: every link resolves, ARCHITECTURE names every public header, this file every tool and preset, README every doc, deps/README every vendored directory (ctest runs it) |
 | `check_lines.py` | checks every line of libwgf's C and C++ isn't over 120 columns and doesn't have a tab (not `deps/`, nor the generated shader headers) |
-| `check_tools.py` | checks every tool is named for what it does, doesn't import a command, answers `--help` and doesn't do anything else, and refuses an argument it doesn't accept |
+| `check_tools.py` | checks every tool is named for what it does, doesn't import a command, answers `--help` and doesn't do anything else, and refuses an argument it doesn't accept; and that the C tools libwgf ships (`wgf-pack-shader`, `wgf-echo`, from the debug-headless build) answer `--help` and `--version` and refuse an argument they don't accept |
 | `stage_variant.py` | stages a built preset into `dist/`, fresh |
 | `trim_host.py` | links a web host trimmed to the calls an application compiled to JS from another language makes, and `wgf.js` trimmed to them, from the staged tree alone (run as `$WGF_HOME/tools/trim_host.py`; docs/BINDINGS.md, "A language that compiles to JS") |
 | `verify_builds.py` | every build and check this machine can run, in one command (the full tier with `--web --windows HOST`), or the quick tier's (`--quick`) |

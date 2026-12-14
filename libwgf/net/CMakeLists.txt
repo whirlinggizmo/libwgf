@@ -157,6 +157,7 @@ if(wgf_tools_platform)
     add_executable(wgf_net_echo echo/wgf_net_echo.c)
     set_target_properties(wgf_net_echo PROPERTIES OUTPUT_NAME wgf-echo INSTALL_RPATH "$ORIGIN")
     target_link_libraries(wgf_net_echo PRIVATE wgf_net_shared)
+    target_compile_definitions(wgf_net_echo PRIVATE WGF_ECHO_VERSION="${PROJECT_VERSION}")
     wgf_target_defaults(wgf_net_echo)
     if(MINGW)
         target_link_options(wgf_net_echo PRIVATE -static) # no MinGW runtime DLLs to carry beside it
