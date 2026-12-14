@@ -29,7 +29,7 @@ libwgf is a framework, not one game's library: a game jam must not have to stop 
 
 In order of what a jam game hits first:
 
-- **2D drawing:** text slices drawn and measured without copying, and clip actors (scrolling regions).
+- **2D drawing:** clip actors (scrolling regions).
 - **Layers over one another:** a layer drawn over another with the depth cleared (a weapon over the world).
 - **Textures:** a settable placeholder.
 - **Reparenting where it is** (Rob's, 2026-11-27, from the comparison's moving platform): `wgf_actor_set_parent` retains the actor's local transform, so an actor placed on a moving platform jumps to where those numbers place it under the platform. A call that retains its world transform instead (its place, turn, and scale in the world the same before and after), as a platform's rider, a picked-up item, or a dropped one requires, and the world-to-local point a game would otherwise work out by hand.
@@ -56,7 +56,7 @@ Every feature the two references had that libwgf does not, its source, and why i
 | Gamepad connect events, mappings on the web and Windows | wgrender-c `docs/TASKS.md` ("gamepads later") | games didn't require them (Linux reads SDL's mappings: HISTORY.md, "Parity: pads' mappings") | milestone 2.5 |
 | Lit particles, sprite shadow casters, instancing per instance light sets | wgrender-c `docs/TASKS.md`, PLAN-instancing phase 5, PLAN-shadows phase 3 (open there and in libwgt) | not built by either reference | milestone 3 |
 | macOS presets, lightmaps, a persistent instance buffer | wgrender-c `CMakePresets.json` (`macos-arm64`), `docs/TASKS.md` | unverifiable here (macOS), or not a game's cost yet | "Later", on its condition |
-| Text slices without copying | wgrender-c `include/wgr_text.h` (`wgr_text_draw_n`, `wgr_text_measure_n`); clay | Asteroids' text is whole strings | milestone 2.5 |
+| Text slices without copying | wgrender-c `include/wgr_text.h` (`wgr_text_draw_n`, `wgr_text_measure_n`); clay | its caller was wgrender-c's Clay renderer, and libwgf's ui owns Clay; a pointer and a length isn't text by the hard rule (CONVENTIONS.md, "Public API"), and a byte offset isn't a JS string's index | not restored (Rob's, 2026-12-13) |
 | A settable placeholder texture | libwgt `wgt_texture.h`, wgrender-c `include/wgr_texture.h` (`set_placeholder`, `get_placeholder`) | the built-in one served | milestone 2.5 |
 | Clip actors (scrolling regions) | libwgt `wgt_clip.h`; gfx-scroll | no milestone 1 use | milestone 2.5 |
 | Layers over one another (the depth cleared between) | libwgt `wgt_scene.h` (`set_depth_cleared`), `wgt_render.h` (`clear_depth`); gfx-layers | no milestone use | milestone 2.5 |
