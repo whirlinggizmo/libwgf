@@ -10872,6 +10872,34 @@ export declare function wgf_render_clear_effects(): void;
 export declare function wgf_render_get_effect_count(): number;
 
 /**
+ * Sets or gets the placeholder: what a texture that has FAILED is drawn as, wherever it is
+ * drawn (wgf_texture.h) (default: 0, the built-in magenta and black checker).
+ *
+ * - Set one of your own to show that an asset is missing your way, or to keep a jam game's
+ *   look while one is: a texture that fails then draws your placeholder, stretched over what it
+ *   would have filled, with your placeholder's sampling.
+ * - It applies at once, to every failed texture, including those that failed before the call.
+ * - While your placeholder isn't READY (loading, or failed itself), the built-in checker is
+ *   drawn instead.
+ * - It retains a reference to your texture, dropped when another one (or 0) is set.
+ * - Set 0 to return to the built-in checker.
+ * - A model file that fails is drawn as a cube of the built-in checker either way, and a
+ *   cubemap that fails as its own checker.
+ *
+ * set_placeholder returns false for a handle that isn't a texture, or a view
+ * (wgf_texture.h, wgf_texture_create_view), leaving the placeholder as it was.
+ */
+export declare function wgf_render_set_placeholder(texture: wgf_texture_t | 0): boolean;
+
+/**
+ * Sets or gets the placeholder: what a texture that has FAILED is drawn as, wherever it is
+ * drawn (wgf_texture.h) (default: 0, the built-in magenta and black checker).
+ *
+ * See wgf_render_set_placeholder for the rest.
+ */
+export declare function wgf_render_get_placeholder(): wgf_texture_t;
+
+/**
  * Clears the depth buffer at this point in the frame, so the 3D drawn after it draws over the
  * 3D drawn before it: a held weapon over the world, a 3D HUD over the scene.
  *

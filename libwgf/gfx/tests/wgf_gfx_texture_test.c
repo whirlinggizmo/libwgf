@@ -13,6 +13,7 @@
 #include "wgf_fs.h"
 #include "wgf_log.h"
 #include "wgf_platform_priv.h"
+#include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
@@ -309,6 +310,41 @@ int main(void)
         expect(wgf_texture_create_blank(0, 4) == 0 && wgf_texture_create_blank(4, 20000) == 0,
                "a size of 0 or too large");
         wgf_resource_release(blank);
+    }
+    { /* the placeholder set: what a FAILED texture binds, the built-in checker's until then and as 0 */
+        const wgf_texture_t own = wgf_texture_create_blank(4, 2), strip = wgf_texture_create_blank(8, 8);
+        const wgf_texture_t view_of = wgf_texture_create_view(strip, 0, 0, 4, 4);
+        const wgf_texture_t pending = wgf_texture_create("images/rock.png#placeholder");
+        sg_view view, own_view;
+        sg_sampler sampler;
+        int w = 0, h = 0, builtin_w = 0;
+        bool placeholder = false;
+        expect(wgf_render_get_placeholder() == 0 &&
+                   wgf_gfx_priv_texture_get_binding(broken, &view, &sampler, &builtin_w, &h, &placeholder) &&
+                   placeholder && builtin_w > 0 && builtin_w != 4,
+               "the built-in checker at first");
+        expect(!wgf_render_set_placeholder(12345) && !wgf_render_set_placeholder(view_of) &&
+                   wgf_render_get_placeholder() == 0,
+               "a handle that isn't a texture, or a view: refused");
+        wgf_gfx_priv_texture_get_binding(own, &own_view, &sampler, &w, &h, &placeholder);
+        expect(wgf_render_set_placeholder(own) && wgf_render_get_placeholder() == own, "one of the application's");
+        wgf_resource_release(own); /* the placeholder's reference keeps it */
+        placeholder = false;
+        expect(wgf_gfx_priv_texture_get_binding(broken, &view, &sampler, &w, &h, &placeholder) && placeholder &&
+                   w == 4 && h == 2 && view.id == own_view.id,
+               "a FAILED texture binds it, failed before the call");
+        expect(wgf_gfx_priv_texture_get_binding(rock, &view, &sampler, &w, &h, &placeholder) && !placeholder,
+               "a READY one, its own");
+        expect(wgf_render_set_placeholder(pending) && wgf_resource_get_status(pending) == WGF_RESOURCE_STATUS_PENDING &&
+                   wgf_gfx_priv_texture_get_binding(broken, &view, &sampler, &w, &h, &placeholder) && w == builtin_w,
+               "one not READY yet: the built-in checker, the last one's reference dropped");
+        expect(!wgf_handle_is_alive(own), "the last one released with it");
+        expect(wgf_render_set_placeholder(0) && wgf_render_get_placeholder() == 0 &&
+                   wgf_gfx_priv_texture_get_binding(broken, &view, &sampler, &w, &h, &placeholder) && w == builtin_w,
+               "0: the built-in checker again");
+        wgf_resource_release(pending);
+        wgf_resource_release(view_of);
+        wgf_resource_release(strip);
     }
     { /* held while a 2D layer walks: the same answer returned again, and never a stale one */
         const wgf_texture_t a = wgf_texture_create_blank(4, 2), b = wgf_texture_create_blank(8, 8);

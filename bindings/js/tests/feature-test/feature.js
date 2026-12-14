@@ -342,6 +342,9 @@ function tweens() {
     const pixels = new Uint8Array(16).fill(255);
     expect(drawn.getWidth() === 2 && drawn.write(pixels) && !drawn.write(pixels),
         "a texture made in code, written once a frame");
+    expect(Render.getPlaceholder() === null && Render.setPlaceholder(drawn) && Render.getPlaceholder()?.handle === drawn.handle
+        && Render.setPlaceholder(null) && Render.getPlaceholder() === null,
+        "the placeholder set, read, and returned to the built-in checker");
     const box = Mesh.createCube(2, 4, 6), boxed = Model.create(box);
     expect(near(box.getBoundsMax().z, 3) && near(box.getBoundsMin().y, -2) && near(boxed.getBoundsMax().y, 2)
         && near(boxed.getBoundsMin().x, -1), "a mesh's and a model's bounds");

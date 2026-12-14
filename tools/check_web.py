@@ -23,7 +23,9 @@ no request begun or ended) fails, and so does one still loading --limit ms after
 started (default 60000); the loader names what is stuck and where. A slow machine (CI's
 software WebGL, 4 pages at once) still loads a heavy scene in time, where a load that is
 stuck fails as soon as before. One a load of which failed
-fails too (a failure is a warning), the loader naming the files. It fails if, from loading
+fails too (a failure is a warning), the loader naming the files, unless the example names that
+file in its expected_failed_loads.txt, a path a line (gfx-placeholder's missing textures); a file
+named there that doesn't fail fails it too. It fails if, from loading
 until then, it throws, logs a console error (but core's log lines below error level,
 which arrive as console errors), logs an [ERROR] or [FATAL] line or a sokol panic, or
 the browser logs an error (network ones aside: a missing favicon is a 404). Its
@@ -159,7 +161,15 @@ def check(browser_session, debug_base, url, opts, shot_path):
     return result
 
 
-def problems_of(result, opts, backend):
+def expected_failures(name):
+    """The paths an example's loads are meant to fail for (its expected_failed_loads.txt)."""
+    listed = examples.source(name) / 'expected_failed_loads.txt'
+    if not listed.is_file():
+        return set()
+    return {line.strip() for line in listed.read_text(encoding='utf-8').splitlines() if line.strip()}
+
+
+def problems_of(result, opts, backend, expected=frozenset()):
     problems = list(result['errors'])
     if result['started'] is not None and result['started'] > opts.startup / 1000:
         problems.append(f'started {result["started"]:.1f} s after it loaded, after --startup ({opts.startup} ms)')
@@ -178,8 +188,18 @@ def problems_of(result, opts, backend):
         stuck = [line for line in result['console'] if 'wgf_core_load: pending:' in line]
         problems += [f'  | {line}' for line in (stuck or result['console'][-6:])]
     if result['started'] is not None and result['failed'] is not None and result['failed'] > 0:
-        problems.append(f'{result["failed"]} load(s) failed:')
-        problems += [f'  | {line}' for line in result['console'] if 'wgf_core_load: failed:' in line]
+        marker = 'wgf_core_load: failed: '
+        failed = [line for line in result['console'] if marker in line]
+        paths = {line.split(marker, 1)[1].strip() for line in failed}
+        unexpected = [line for line in failed if line.split(marker, 1)[1].strip() not in expected]
+        if unexpected or result['failed'] > len(failed):
+            problems.append(f'{result["failed"]} load(s) failed:')
+            problems += [f'  | {line}' for line in unexpected]
+        missing = sorted(expected - paths)
+        if missing:
+            problems.append(f'expected to fail, but didn\'t: {", ".join(missing)}')
+    elif expected and result['started'] is not None and result['failed'] == 0:
+        problems.append(f'expected to fail, but didn\'t: {", ".join(sorted(expected))}')
     return problems
 
 
@@ -231,7 +251,7 @@ def main():
             while progress['reported'] < len(names) and results[progress['reported']] is not None:
                 name, result = names[progress['reported']], results[progress['reported']]
                 progress['reported'] += 1
-                problems = problems_of(result, opts, backend)
+                problems = problems_of(result, opts, backend, expected_failures(name))
                 progress['failed'] += bool(problems)
                 started = f' (started in {result["started"]:.1f} s)' if result['started'] else ''
                 print(f'  {"FAIL" if problems else "ok  "}  {name}{started}')

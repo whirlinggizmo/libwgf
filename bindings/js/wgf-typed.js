@@ -3598,6 +3598,10 @@ export const Render = Object.freeze({
     clearEffects: raw.wgf_render_clear_effects,
     // wgf: member getEffectCount call calls wgf_render_get_effect_count
     getEffectCount: raw.wgf_render_get_effect_count,
+    // wgf: member setPlaceholder call calls wgf_render_set_placeholder
+    setPlaceholder(texture) { return raw.wgf_render_set_placeholder(unwrap(texture)); },
+    // wgf: member getPlaceholder call calls wgf_render_get_placeholder uses Texture
+    getPlaceholder() { return wrap(raw.wgf_render_get_placeholder(), Texture); },
     // wgf: member clearDepth call calls wgf_render_clear_depth
     clearDepth: raw.wgf_render_clear_depth,
     // wgf: member pushClip call calls wgf_render_push_clip

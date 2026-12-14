@@ -1,4 +1,5 @@
 #include "wgf_texture.h"
+#include "wgf_render.h"
 #include "wgf_handle.h"
 
 #include <stdio.h>
@@ -71,6 +72,9 @@ static texture_t *textures;
  * made at setup, never released before shutdown. */
 static wgf_texture_t placeholder;
 static sg_view placeholder_view;
+/* The application's placeholder (wgf_render_set_placeholder), a reference held: drawn for a
+ * texture that FAILED while it is READY itself; 0 for the built-in one. */
+static wgf_texture_t chosen;
 static sg_sampler samplers[3][3][3][2]; /* wrap u, wrap v, filter, mipmaps */
 
 static texture_t *texture_of_at(wgf_texture_t texture, const char *caller)
@@ -1138,6 +1142,22 @@ wgf_texture_filter_t wgf_texture_get_filter(wgf_texture_t texture)
     return texture_ptr != NULL ? texture_ptr->filter : WGF_TEXTURE_FILTER_LINEAR;
 }
 
+bool wgf_render_set_placeholder(wgf_texture_t texture)
+{
+    const texture_t *texture_ptr = texture != 0 ? texture_of(texture) : NULL;
+    if (texture != 0 && (texture_ptr == NULL || texture_ptr->source != 0 || texture == placeholder)) return false;
+    if (texture == chosen) return true;
+    if (texture != 0) wgf_core_priv_resource_retain(texture);
+    if (chosen != 0) wgf_core_priv_resource_release(chosen);
+    chosen = texture;
+    return true;
+}
+
+wgf_texture_t wgf_render_get_placeholder(void)
+{
+    return chosen;
+}
+
 /* --- for gfx's drawing ------------------------------------------------------ */
 
 static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width, int *height,
@@ -1167,9 +1187,12 @@ static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler
         *is_placeholder = false;
         return true;
     }
-    if (texture_ptr->resource.status != WGF_RESOURCE_STATUS_FAILED || placeholder_view.id == SG_INVALID_ID) {
-        return false; /* still loading: nothing yet */
+    if (texture_ptr->resource.status != WGF_RESOURCE_STATUS_FAILED) return false; /* still loading: nothing yet */
+    if (chosen != 0 && texture != chosen && binding_of(chosen, view, sampler, width, height, is_placeholder, uv)) {
+        *is_placeholder = true; /* the application's, READY (not a view: refused as one) */
+        return true;
     }
+    if (placeholder_view.id == SG_INVALID_ID) return false;
     *view = placeholder_view;
     *sampler = wgf_gfx_priv_texture_sampler(WGF_TEXTURE_WRAP_REPEAT, WGF_TEXTURE_WRAP_REPEAT,
                                             WGF_TEXTURE_FILTER_NEAREST, false);
@@ -1280,7 +1303,7 @@ void wgf_gfx_priv_texture_shutdown(void)
     free(late.views);
     free(late.images);
     memset(&late, 0, sizeof(late));
-    placeholder = 0; /* freed with the rest */
+    placeholder = chosen = 0; /* freed with the rest */
     placeholder_view.id = SG_INVALID_ID;
     ktx_supported = -1; /* another GPU, perhaps, at the next start */
     if (pool_ready) {

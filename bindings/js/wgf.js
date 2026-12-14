@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "dddf4fe0b5362313" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "005ad530c619cc4a" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -15481,6 +15481,42 @@ export function wgf_render_clear_effects() {
 export function wgf_render_get_effect_count() {
     const value = host["_wgf_render_get_effect_count"]();
     return value;
+}
+
+// wgf: call wgf_render_set_placeholder
+/**
+ * Sets or gets the placeholder: what a texture that has FAILED is drawn as, wherever it is
+ * drawn (wgf_texture.h) (default: 0, the built-in magenta and black checker).
+ *
+ * - Set one of your own to show that an asset is missing your way, or to keep a jam game's
+ *   look while one is: a texture that fails then draws your placeholder, stretched over what it
+ *   would have filled, with your placeholder's sampling.
+ * - It applies at once, to every failed texture, including those that failed before the call.
+ * - While your placeholder isn't READY (loading, or failed itself), the built-in checker is
+ *   drawn instead.
+ * - It retains a reference to your texture, dropped when another one (or 0) is set.
+ * - Set 0 to return to the built-in checker.
+ * - A model file that fails is drawn as a cube of the built-in checker either way, and a
+ *   cubemap that fails as its own checker.
+ *
+ * set_placeholder returns false for a handle that isn't a texture, or a view
+ * (wgf_texture.h, wgf_texture_create_view), leaving the placeholder as it was.
+ */
+export function wgf_render_set_placeholder(texture) {
+    const value = host["_wgf_render_set_placeholder"](texture);
+    return value !== 0;
+}
+
+// wgf: call wgf_render_get_placeholder
+/**
+ * Sets or gets the placeholder: what a texture that has FAILED is drawn as, wherever it is
+ * drawn (wgf_texture.h) (default: 0, the built-in magenta and black checker).
+ *
+ * See wgf_render_set_placeholder for the rest.
+ */
+export function wgf_render_get_placeholder() {
+    const value = host["_wgf_render_get_placeholder"]();
+    return value >>> 0;
 }
 
 // wgf: call wgf_render_clear_depth

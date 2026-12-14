@@ -14603,6 +14603,32 @@ export declare const Render: {
      */
     readonly getEffectCount: () => number;
     /**
+     * Sets or gets the placeholder: what a texture that has FAILED is drawn as, wherever it is
+     * drawn (Texture) (default: 0, the built-in magenta and black checker).
+     *
+     * - Set one of your own to show that an asset is missing your way, or to keep a jam game's
+     *   look while one is: a texture that fails then draws your placeholder, stretched over what it
+     *   would have filled, with your placeholder's sampling.
+     * - It applies at once, to every failed texture, including those that failed before the call.
+     * - While your placeholder isn't READY (loading, or failed itself), the built-in checker is
+     *   drawn instead.
+     * - It retains a reference to your texture, dropped when another one (or 0) is set.
+     * - Set 0 to return to the built-in checker.
+     * - A model file that fails is drawn as a cube of the built-in checker either way, and a
+     *   cubemap that fails as its own checker.
+     *
+     * setPlaceholder returns false for a handle that isn't a texture, or a view
+     * (Texture, Texture.createView), leaving the placeholder as it was.
+     */
+    readonly setPlaceholder: (texture: Texture | null) => boolean;
+    /**
+     * Sets or gets the placeholder: what a texture that has FAILED is drawn as, wherever it is
+     * drawn (Texture) (default: 0, the built-in magenta and black checker).
+     *
+     * See setPlaceholder for the rest.
+     */
+    readonly getPlaceholder: () => Texture | null;
+    /**
      * Clears the depth buffer at this point in the frame, so the 3D drawn after it draws over the
      * 3D drawn before it: a held weapon over the world, a 3D HUD over the scene.
      *
