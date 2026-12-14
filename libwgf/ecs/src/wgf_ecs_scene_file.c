@@ -272,6 +272,7 @@ static const kind_t kinds[] = {
       {"tonemap", V_TONEMAP},
       {"exposure", V_NUM},
       {"culling", V_BOOL},
+      {"depth_cleared", V_BOOL},
       {"environment", V_TEXT},
       {"environment_intensity", V_NUM},
       {"environment_rotation", V_NUM},

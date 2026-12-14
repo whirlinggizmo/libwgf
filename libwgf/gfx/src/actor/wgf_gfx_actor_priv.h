@@ -103,6 +103,7 @@ typedef struct wgf_gfx_priv_layer3d_t {
     int tonemap; /* wgf_layer3d_tonemap_t */
     float exposure;
     bool culling;
+    bool depth_cleared; /* the depth cleared before each of its draws (wgf_layer3d_set_depth_cleared) */
     /* its environment (wgf_environment.h; a reference held on each, released as the layer
        goes): the one lighting it, and the one behind it */
     wgf_handle_t environment;

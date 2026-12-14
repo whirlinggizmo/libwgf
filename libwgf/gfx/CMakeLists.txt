@@ -49,6 +49,7 @@ wgf_layer(gfx
         src/actor/wgf_gfx_fly.c
         src/render/wgf_gfx_presentation.c
         src/render/wgf_gfx_render.c
+        src/render/wgf_gfx_render_clear_depth.c
         src/render/wgf_gfx_render_commands.c
         src/render/wgf_gfx_render_send.c
         src/render/wgf_gfx_render_effect.c
@@ -184,6 +185,7 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_cubemap_window_test)
     wgf_window_test(gfx wgf_gfx_rounded_window_test)
     wgf_window_test(gfx wgf_gfx_clip2d_window_test)
+    wgf_window_test(gfx wgf_gfx_depth_window_test)
     foreach(test wgf_gfx_shader_window_test wgf_gfx_effect_window_test wgf_gfx_cubemap_window_test)
         if(TARGET ${test}) # the tests' packed shaders, from where they are
             target_compile_definitions(${test} PRIVATE WGF_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/tests")

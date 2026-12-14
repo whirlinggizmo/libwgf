@@ -2260,6 +2260,10 @@ export class Layer3d extends Actor {
     setCulling(culling) { return raw.wgf_layer3d_set_culling(this.handle, culling); }
     // wgf: member isCulling call calls wgf_layer3d_is_culling
     isCulling() { return raw.wgf_layer3d_is_culling(this.handle); }
+    // wgf: member setDepthCleared call calls wgf_layer3d_set_depth_cleared
+    setDepthCleared(cleared) { return raw.wgf_layer3d_set_depth_cleared(this.handle, cleared); }
+    // wgf: member isDepthCleared call calls wgf_layer3d_is_depth_cleared
+    isDepthCleared() { return raw.wgf_layer3d_is_depth_cleared(this.handle); }
 }
 actorKinds[9] = Layer3d;
 // wgf: class Light extends Actor
@@ -3594,6 +3598,8 @@ export const Render = Object.freeze({
     clearEffects: raw.wgf_render_clear_effects,
     // wgf: member getEffectCount call calls wgf_render_get_effect_count
     getEffectCount: raw.wgf_render_get_effect_count,
+    // wgf: member clearDepth call calls wgf_render_clear_depth
+    clearDepth: raw.wgf_render_clear_depth,
     // wgf: member pushClip call calls wgf_render_push_clip
     pushClip: raw.wgf_render_push_clip,
     // wgf: member popClip call calls wgf_render_pop_clip

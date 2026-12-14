@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "ba888eb6d04b221a" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "dddf4fe0b5362313" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -13473,6 +13473,35 @@ export function wgf_layer3d_is_culling(layer) {
     return value !== 0;
 }
 
+// wgf: call wgf_layer3d_set_depth_cleared
+/**
+ * Sets or gets whether the depth buffer is cleared before the layer draws (default: off).
+ *
+ * Its models then draw over the 3D drawn before it in the frame, whatever their distance: a
+ * held weapon on a layer of its own, with its own camera and lights, over the world, so the
+ * barrel doesn't sink into a wall the camera walks up to. It is wgf_render_clear_depth's
+ * clear, at the start of each of the layer's draws (wgf_layer3d_draw and _draw_with), under
+ * the clip.
+ *
+ * At a 3D scale (wgf_render_set_3d_scale), each view is drawn into a target of its own
+ * already, so layers don't hide each other's models then either way.
+ */
+export function wgf_layer3d_set_depth_cleared(layer, cleared) {
+    const value = host["_wgf_layer3d_set_depth_cleared"](layer, (cleared ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_layer3d_is_depth_cleared
+/**
+ * Sets or gets whether the depth buffer is cleared before the layer draws (default: off).
+ *
+ * See wgf_layer3d_set_depth_cleared for the rest.
+ */
+export function wgf_layer3d_is_depth_cleared(layer) {
+    const value = host["_wgf_layer3d_is_depth_cleared"](layer);
+    return value !== 0;
+}
+
 // wgf: call wgf_light_create
 /**
  * Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
@@ -15452,6 +15481,23 @@ export function wgf_render_clear_effects() {
 export function wgf_render_get_effect_count() {
     const value = host["_wgf_render_get_effect_count"]();
     return value;
+}
+
+// wgf: call wgf_render_clear_depth
+/**
+ * Clears the depth buffer at this point in the frame, so the 3D drawn after it draws over the
+ * 3D drawn before it: a held weapon over the world, a 3D HUD over the scene.
+ *
+ * - It clears under the clip (wgf_render_push_clip), and only there.
+ * - Inside a render target, it clears the target's depth.
+ * - Between wgf_draw_begin_3d and its end, it clears the visible area, and 3D immediate mode
+ *   goes on as it was.
+ * - A 3D layer can clear the depth itself before it draws (wgf_layer3d_set_depth_cleared).
+ *
+ * Outside a frame it doesn't do anything (warned).
+ */
+export function wgf_render_clear_depth() {
+    host["_wgf_render_clear_depth"]();
 }
 
 // wgf: call wgf_render_push_clip

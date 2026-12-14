@@ -9084,6 +9084,25 @@ export declare class Layer3d extends ActorKindBase {
      * See setCulling for the rest.
      */
     isCulling(): boolean;
+    /**
+     * Sets or gets whether the depth buffer is cleared before the layer draws (default: off).
+     *
+     * Its models then draw over the 3D drawn before it in the frame, whatever their distance: a
+     * held weapon on a layer of its own, with its own camera and lights, over the world, so the
+     * barrel doesn't sink into a wall the camera walks up to. It is Render.clearDepth's
+     * clear, at the start of each of the layer's draws (Layer3d.draw and _draw_with), under
+     * the clip.
+     *
+     * At a 3D scale (Render.set3dScale), each view is drawn into a target of its own
+     * already, so layers don't hide each other's models then either way.
+     */
+    setDepthCleared(cleared: boolean): boolean;
+    /**
+     * Sets or gets whether the depth buffer is cleared before the layer draws (default: off).
+     *
+     * See setDepthCleared for the rest.
+     */
+    isDepthCleared(): boolean;
 }
 
 // type Light
@@ -14583,6 +14602,19 @@ export declare const Render: {
      * See addEffect for the rest.
      */
     readonly getEffectCount: () => number;
+    /**
+     * Clears the depth buffer at this point in the frame, so the 3D drawn after it draws over the
+     * 3D drawn before it: a held weapon over the world, a 3D HUD over the scene.
+     *
+     * - It clears under the clip (Render.pushClip), and only there.
+     * - Inside a render target, it clears the target's depth.
+     * - Between Draw.begin3d and its end, it clears the visible area, and 3D immediate mode
+     *   goes on as it was.
+     * - A 3D layer can clear the depth itself before it draws (Layer3d.setDepthCleared).
+     *
+     * Outside a frame it doesn't do anything (warned).
+     */
+    readonly clearDepth: () => void;
     /**
      * Clips drawing to a rectangle until the matching pop.
      *

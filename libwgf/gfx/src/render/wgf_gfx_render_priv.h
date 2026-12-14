@@ -94,6 +94,10 @@ int wgf_gfx_priv_render_begin_side_layer(const float view_proj[16]);
 void wgf_gfx_priv_render_end_side_layer(void);
 void wgf_gfx_priv_render_draw_side_layer(int layer);
 
+/* Immediate mode's depth clearing pipeline, made by its first call: the depth always written, no
+ * color (wgf_gfx_render_clear_depth.c); the context made current. */
+sgl_pipeline wgf_gfx_priv_render_clear_depth_pipeline(void);
+
 /* The 3D pipeline and `view_proj` loaded into immediate mode, an identity model-view;
  * nothing else changed (set_3d's viewport is its own). */
 void wgf_gfx_priv_render_load_3d(const float view_proj[16]);

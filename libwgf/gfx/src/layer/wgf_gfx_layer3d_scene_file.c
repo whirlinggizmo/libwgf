@@ -111,6 +111,7 @@ static void apply_layer(wgf_actor_t layer, const char *key, const double *n, wgf
         wgf_layer3d_set_tonemap(layer, (wgf_layer3d_tonemap_t)(int)n[0], wgf_layer3d_get_exposure(layer));
     } else if (strcmp(key, "exposure") == 0) wgf_layer3d_set_tonemap(layer, wgf_layer3d_get_tonemap(layer), a);
     else if (strcmp(key, "culling") == 0) wgf_layer3d_set_culling(layer, truth);
+    else if (strcmp(key, "depth_cleared") == 0) wgf_layer3d_set_depth_cleared(layer, truth);
 }
 
 static void apply(wgf_actor_t actor, const char *key, const double *n, wgf_color_t color, bool truth,

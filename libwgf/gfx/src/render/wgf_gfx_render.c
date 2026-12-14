@@ -81,6 +81,7 @@ static struct {
 } stats;
 
 static sgl_pipeline draw_pipeline_3d; /* created by the first 3D draw: depth tested and written */
+static sgl_pipeline clear_depth_pipeline; /* created by the first depth clear: depth always written, no color */
 static int vertex_capacity;
 static int command_capacity;
 static bool at_most_logged;
@@ -251,6 +252,7 @@ void wgf_gfx_priv_stop(void)
     sgl_destroy_context(draw_context);
     sgl_shutdown(); /* and the 3D pipeline with it */
     draw_pipeline_3d.id = SG_INVALID_ID;
+    clear_depth_pipeline.id = SG_INVALID_ID;
     drawing = NULL; /* the targets' hooks are set again by every target begun */
     if (staging != NULL) staging(true);
     staging = NULL; /* set again by the first thing sent */
@@ -674,6 +676,20 @@ void wgf_gfx_priv_render_load_3d(const float view_proj[16])
     sgl_mult_matrix(view_proj);
     sgl_matrix_mode_modelview();
     sgl_load_identity();
+}
+
+sgl_pipeline wgf_gfx_priv_render_clear_depth_pipeline(void)
+{
+    sgl_set_context(draw_context);
+    if (clear_depth_pipeline.id == SG_INVALID_ID) {
+        sg_pipeline_desc desc;
+        memset(&desc, 0, sizeof(desc));
+        desc.colors[0].write_mask = SG_COLORMASK_NONE;
+        desc.depth.compare = SG_COMPAREFUNC_ALWAYS;
+        desc.depth.write_enabled = true;
+        clear_depth_pipeline = sgl_make_pipeline(&desc);
+    }
+    return clear_depth_pipeline;
 }
 
 void wgf_gfx_priv_render_get_visible_viewport(int rect[4])

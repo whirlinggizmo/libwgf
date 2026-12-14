@@ -615,6 +615,8 @@ function makeLayer() {
     expect(layer3d.setTonemap(Layer3dTonemap.ACES, 0.5) && layer3d.getTonemap() === Layer3dTonemap.ACES
         && layer3d.getExposure() === 0.5 && layer3d.setTonemap(Layer3dTonemap.NEUTRAL, 0), "its tone mapping");
     expect(layer3d.setCulling(false) && !layer3d.isCulling() && layer3d.setCulling(true), "its culling");
+    expect(!layer3d.isDepthCleared() && layer3d.setDepthCleared(true) && layer3d.isDepthCleared()
+        && layer3d.setDepthCleared(false), "its depth cleared before it draws");
     const sky = Environment.create("textures/tiles.png"); // any image is a panorama
     expect(sky !== null && layer3d.setEnvironment(sky, 0.5, 1) && layer3d.getEnvironment() === sky
         && layer3d.getEnvironmentIntensity() === 0.5 && layer3d.getEnvironmentRotation() === 1, "its environment");
@@ -1613,6 +1615,7 @@ function frame() {
     Draw.textureRotated(tiles, 0, 0, 8, 8, 320, 300, 16, 16, 0.5, 0.5, 0.3, white);
     Draw.textureFill(tiles, 350, 290, 32, 8, 0.5, DrawFill.LEFT_TO_RIGHT, white);
     Draw.textureFill(tiles, 390, 290, 16, 16, 0.75, DrawFill.CLOCKWISE, white);
+    Render.clearDepth(); /* under the clip */
     Render.popClip();
     threeD();
     ui();

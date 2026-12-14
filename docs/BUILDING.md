@@ -326,7 +326,8 @@ light      type=directional|point|spot (directional without it; what it is creat
            shadows=true: after wgf_app_enable_shadows, skipped with an error without it)
 layer2d    camera=@<name> (an actor on it, or "" for none: wgf_layer2d.h)
 layer3d    camera=@<name>  ambient=#..  ambient_intensity=i  tonemap=none|neutral|aces
-           exposure=stops  culling=true|false  environment="path" (an HDR image that lights
+           exposure=stops  culling=true|false  depth_cleared=true|false (drawn over the layers
+           before it)  environment="path" (an HDR image that lights
            it; "" none)  environment_intensity=i  environment_rotation=radians (both after
            environment=)  background="path" (drawn behind it)  background_blur=b
            (wgf_layer3d.h; an environment after wgf_app_enable_environments: without it none,

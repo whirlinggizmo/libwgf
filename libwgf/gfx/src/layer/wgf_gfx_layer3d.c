@@ -1,4 +1,5 @@
 #include "wgf_layer3d.h"
+#include "wgf_render.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -131,6 +132,9 @@ static wgf_gfx_priv_sprite_item_t material_sprite_item;
 static wgf_gfx_priv_sprite_nine_t sprite_nine;
 /* What draws a view at the 3D scale, wgf_gfx_layer3d_scale.c's once the scale is set. */
 static wgf_gfx_priv_layer3d_scaled_t layer3d_scaled;
+/* render's depth clear (wgf_gfx_render_clear_depth.c), set by the first layer set to clear it, so
+   an application that doesn't doesn't link it */
+static void (*clear_depth)(void);
 static wgf_gfx_priv_particle_hooks_t particle_hooks;       /* the particles part's, once installed */
 
 void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill)
@@ -427,6 +431,21 @@ bool wgf_layer3d_is_culling(wgf_actor_t layer)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
     return actor_ptr != NULL && actor_ptr->as.layer3d.culling;
+}
+
+bool wgf_layer3d_set_depth_cleared(wgf_actor_t layer, bool cleared)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.layer3d.depth_cleared = cleared;
+    if (cleared) clear_depth = wgf_render_clear_depth;
+    return true;
+}
+
+bool wgf_layer3d_is_depth_cleared(wgf_actor_t layer)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL && actor_ptr->as.layer3d.depth_cleared;
 }
 
 /* ------------------------------------------------------------- the draw ---- */
@@ -1330,6 +1349,7 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     if (layer_ptr == NULL || wgf_actor_get_kind(camera) != WGF_ACTOR_KIND_CAMERA3D || !wgf_gfx_priv_is_in_frame()) {
         return;
     }
+    if (layer_ptr->as.layer3d.depth_cleared && clear_depth != NULL) clear_depth(); /* in the pass it draws into */
     if (!grow((void **)&frame.draws, &frame.draw_capacity, frame.draw_count + 1, sizeof(layer_draw_t))) return;
     if (frame.serial == 0) frame.serial = 1; /* the first frame's: 0 is none's */
     draw = &frame.draws[frame.draw_count];

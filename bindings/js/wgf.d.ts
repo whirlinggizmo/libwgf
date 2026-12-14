@@ -9426,6 +9426,27 @@ export declare function wgf_layer3d_set_culling(layer: wgf_actor_t | 0, culling:
 export declare function wgf_layer3d_is_culling(layer: wgf_actor_t | 0): boolean;
 
 /**
+ * Sets or gets whether the depth buffer is cleared before the layer draws (default: off).
+ *
+ * Its models then draw over the 3D drawn before it in the frame, whatever their distance: a
+ * held weapon on a layer of its own, with its own camera and lights, over the world, so the
+ * barrel doesn't sink into a wall the camera walks up to. It is wgf_render_clear_depth's
+ * clear, at the start of each of the layer's draws (wgf_layer3d_draw and _draw_with), under
+ * the clip.
+ *
+ * At a 3D scale (wgf_render_set_3d_scale), each view is drawn into a target of its own
+ * already, so layers don't hide each other's models then either way.
+ */
+export declare function wgf_layer3d_set_depth_cleared(layer: wgf_actor_t | 0, cleared: boolean): boolean;
+
+/**
+ * Sets or gets whether the depth buffer is cleared before the layer draws (default: off).
+ *
+ * See wgf_layer3d_set_depth_cleared for the rest.
+ */
+export declare function wgf_layer3d_is_depth_cleared(layer: wgf_actor_t | 0): boolean;
+
+/**
  * Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
  *
  * Returns 0 if `type` isn't a light type, or if there isn't room for another actor.
@@ -10849,6 +10870,20 @@ export declare function wgf_render_clear_effects(): void;
  * See wgf_render_add_effect for the rest.
  */
 export declare function wgf_render_get_effect_count(): number;
+
+/**
+ * Clears the depth buffer at this point in the frame, so the 3D drawn after it draws over the
+ * 3D drawn before it: a held weapon over the world, a 3D HUD over the scene.
+ *
+ * - It clears under the clip (wgf_render_push_clip), and only there.
+ * - Inside a render target, it clears the target's depth.
+ * - Between wgf_draw_begin_3d and its end, it clears the visible area, and 3D immediate mode
+ *   goes on as it was.
+ * - A 3D layer can clear the depth itself before it draws (wgf_layer3d_set_depth_cleared).
+ *
+ * Outside a frame it doesn't do anything (warned).
+ */
+export declare function wgf_render_clear_depth(): void;
 
 /**
  * Clips drawing to a rectangle until the matching pop.
