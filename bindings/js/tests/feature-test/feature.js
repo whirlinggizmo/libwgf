@@ -1573,6 +1573,7 @@ function frame() {
     Draw.rectangleLines(4, 20, 20, 10, 1, Color.get(ColorStock.GREEN));
     Draw.rectangleRounded(30, 4, 30, 16, 6, 0, Color.get(ColorStock.RED));
     Draw.rectangleRoundedLines(30, 24, 30, 16, 6, 4, 2, Color.get(ColorStock.GREEN));
+    Draw.border(30, 44, 30, 16, 1, 2, 3, 4, 6, 6, 0, 0, Color.get(ColorStock.GREEN));
     Draw.line(0, 0, 30, 30, 2, Color.get(ColorStock.BLUE));
     Draw.circle(50, 50, 5, Color.get(ColorStock.YELLOW));
     Draw.circleLines(70, 50, 5, 1, Color.get(ColorStock.ORANGE));

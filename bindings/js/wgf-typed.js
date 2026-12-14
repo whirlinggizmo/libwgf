@@ -3076,6 +3076,8 @@ export const Draw = Object.freeze({
     rectangleRounded: raw.wgf_draw_rectangle_rounded,
     // wgf: member rectangleRoundedLines call calls wgf_draw_rectangle_rounded_lines
     rectangleRoundedLines: raw.wgf_draw_rectangle_rounded_lines,
+    // wgf: member border call calls wgf_draw_border
+    border: raw.wgf_draw_border,
     // wgf: member line call calls wgf_draw_line
     line: raw.wgf_draw_line,
     // wgf: member circle call calls wgf_draw_circle

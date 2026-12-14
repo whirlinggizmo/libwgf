@@ -13,7 +13,8 @@
 /* Rounded rectangles in a window (tools/run_in_xvfb.py, OpenGL on a virtual display): a 48
  * by 48 square at (8, 8) with corners of 16, filled, then outlined 4 wide. Its corner's
  * outside is the clear color where the square's corner would be, inside the arc is drawn,
- * and the outline is a band along the edge and around the arc, its middle clear. The pixels
+ * and the outline is a band along the edge and around the arc, its middle clear; then a border,
+ * each side its own width and one corner rounded, its inside clear. The pixels
  * are read back from the frame just drawn. */
 
 #define SIZE 64
@@ -58,6 +59,22 @@ static void on_frame(void *user)
     expect_pixel(8, 8, WGF_COLOR_DARKGRAY, "the square's corner outside it");
     expect_pixel(32, 32, WGF_COLOR_DARKGRAY, "its middle clear");
     expect_pixel(32, 14, WGF_COLOR_DARKGRAY, "inside the band");
+
+    /* a border: left 2, top 4, right 8, bottom 12; the top-left corner rounded 16, the rest square */
+    wgf_gfx_priv_begin_frame();
+    wgf_draw_border(8, 8, 48, 48, 2, 4, 8, 12, 16, 0, 0, 0, WGF_COLOR_BLUE);
+    wgf_gfx_priv_end_frame();
+    expect_pixel(9, 9, WGF_COLOR_DARKGRAY, "border: outside the rounded corner's arc, nothing");
+    expect_pixel(32, 9, WGF_COLOR_BLUE, "the top side, 4 wide");
+    expect_pixel(32, 13, WGF_COLOR_DARKGRAY, "below it, the inside");
+    expect_pixel(8, 32, WGF_COLOR_BLUE, "the left side, 2 wide");
+    expect_pixel(11, 32, WGF_COLOR_DARKGRAY, "beside it, the inside");
+    expect_pixel(49, 32, WGF_COLOR_BLUE, "the right side, 8 wide");
+    expect_pixel(46, 32, WGF_COLOR_DARKGRAY, "inside it");
+    expect_pixel(32, 45, WGF_COLOR_BLUE, "the bottom side, 12 wide");
+    expect_pixel(32, 42, WGF_COLOR_DARKGRAY, "above it");
+    expect_pixel(55, 8, WGF_COLOR_BLUE, "the square top-right corner, filled to its point");
+    expect_pixel(32, 32, WGF_COLOR_DARKGRAY, "its middle clear");
     exit(failures == 0 ? 0 : 1);
 }
 

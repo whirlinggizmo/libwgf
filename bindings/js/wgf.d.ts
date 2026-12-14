@@ -6825,9 +6825,22 @@ export declare function wgf_draw_rectangle_rounded(x: number, y: number, width: 
 export declare function wgf_draw_rectangle_rounded_lines(x: number, y: number, width: number, height: number, radius: number, segments: number, thickness: number, color: wgf_color_t): void;
 
 /**
- * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
+ * Draws a border just inside the rectangle, as CSS draws one: each side its own width, each outer
+ * corner its own radius, such as a frame around a panel or a tab rounded on top alone.
  *
- * See wgf_draw_rectangle_rounded for the rest.
+ * - Each outer radius is clamped to half the rectangle's shorter side; 0 or less is square.
+ * - Each inner corner is rounded by its outer radius less the wider of the two sides meeting there,
+ *   square where that is 0 or less.
+ * - A width below 0 counts as 0. Sides wider than the rectangle fill it.
+ * - Nothing is drawn for a rectangle with no area, or with every side 0.
+ */
+export declare function wgf_draw_border(x: number, y: number, width: number, height: number, left: number, top: number, right: number, bottom: number, radius_top_left: number, radius_top_right: number, radius_bottom_right: number, radius_bottom_left: number, color: wgf_color_t): void;
+
+/**
+ * Draws a border just inside the rectangle, as CSS draws one: each side its own width, each outer
+ * corner its own radius, such as a frame around a panel or a tab rounded on top alone.
+ *
+ * See wgf_draw_border for the rest.
  */
 export declare function wgf_draw_line(x0: number, y0: number, x1: number, y1: number, thickness: number, color: wgf_color_t): void;
 

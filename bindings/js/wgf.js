@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "22777d6221398bbf" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b5cc0d22d63c27b2" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -9702,11 +9702,27 @@ export function wgf_draw_rectangle_rounded_lines(x, y, width, height, radius, se
     host["_wgf_draw_rectangle_rounded_lines"](x, y, width, height, radius, segments, thickness, color);
 }
 
+// wgf: call wgf_draw_border
+/**
+ * Draws a border just inside the rectangle, as CSS draws one: each side its own width, each outer
+ * corner its own radius, such as a frame around a panel or a tab rounded on top alone.
+ *
+ * - Each outer radius is clamped to half the rectangle's shorter side; 0 or less is square.
+ * - Each inner corner is rounded by its outer radius less the wider of the two sides meeting there,
+ *   square where that is 0 or less.
+ * - A width below 0 counts as 0. Sides wider than the rectangle fill it.
+ * - Nothing is drawn for a rectangle with no area, or with every side 0.
+ */
+export function wgf_draw_border(x, y, width, height, left, top, right, bottom, radius_top_left, radius_top_right, radius_bottom_right, radius_bottom_left, color) {
+    host["_wgf_draw_border"](x, y, width, height, left, top, right, bottom, radius_top_left, radius_top_right, radius_bottom_right, radius_bottom_left, color);
+}
+
 // wgf: call wgf_draw_line
 /**
- * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
+ * Draws a border just inside the rectangle, as CSS draws one: each side its own width, each outer
+ * corner its own radius, such as a frame around a panel or a tab rounded on top alone.
  *
- * See wgf_draw_rectangle_rounded for the rest.
+ * See wgf_draw_border for the rest.
  */
 export function wgf_draw_line(x0, y0, x1, y1, thickness, color) {
     host["_wgf_draw_line"](x0, y0, x1, y1, thickness, color);

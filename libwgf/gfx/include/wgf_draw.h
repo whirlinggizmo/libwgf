@@ -40,6 +40,17 @@ WGF_API void wgf_draw_rectangle_rounded(float x, float y, float width, float hei
                                         wgf_color_t color);
 WGF_API void wgf_draw_rectangle_rounded_lines(float x, float y, float width, float height, float radius,
                                               int segments, float thickness, wgf_color_t color);
+/* Draws a border just inside the rectangle, as CSS draws one: each side its own width, each outer
+ * corner its own radius, such as a frame around a panel or a tab rounded on top alone.
+ *
+ * - Each outer radius is clamped to half the rectangle's shorter side; 0 or less is square.
+ * - Each inner corner is rounded by its outer radius less the wider of the two sides meeting there,
+ *   square where that is 0 or less.
+ * - A width below 0 counts as 0. Sides wider than the rectangle fill it.
+ * - Nothing is drawn for a rectangle with no area, or with every side 0. */
+WGF_API void wgf_draw_border(float x, float y, float width, float height, float left, float top, float right,
+                             float bottom, float radius_top_left, float radius_top_right, float radius_bottom_right,
+                             float radius_bottom_left, wgf_color_t color);
 WGF_API void wgf_draw_line(float x0, float y0, float x1, float y1, float thickness, wgf_color_t color);
 /* Draws a circle, filled or outlined, with enough segments for its size on screen. */
 WGF_API void wgf_draw_circle(float center_x, float center_y, float radius, wgf_color_t color);

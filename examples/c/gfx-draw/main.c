@@ -19,7 +19,8 @@
  * its middle, a texture filling as a bar and as a clockwise sweep (a cooldown), splines (a
  * Catmull-Rom through its points, a cubic Bezier and its controls, a dot along it), a
  * nine-slice panel growing and shrinking, tiles repeated, a textured hexagon turning, a
- * multiplied circle darkening them, the frame's stats; and in 3D,
+ * multiplied circle darkening them, two borders as CSS draws them (each side its own width, each
+ * corner its own radius: a card, and a tab rounded on top alone), the frame's stats; and in 3D,
  * a triangle, a cylinder, and wire spheres, cylinders, and capsules, round a turning camera.
  * Escape quits where quitting means anything. */
 
@@ -87,6 +88,10 @@ static void frame(void *user)
                  wgf_render_get_triangle_count(), wgf_render_get_gpu_bytes() / 1048576.0);
         wgf_draw_text(0, stats, 400, 560, 16, wgf_color_make(200, 200, 220, 255));
     }
+    /* borders: a card thick at its foot, and a tab rounded on top alone, its width breathing */
+    wgf_draw_border(410, 420, 100, 70, 6, 2, 6, 12, 20, 20, 6, 6, wgf_color_make(255, 200, 90, 255));
+    wgf_draw_border(530, 420, 100, 70, 3 + 3 * sinf(t), 3 + 3 * sinf(t), 3 + 3 * sinf(t), 0, 18, 18, 0, 0,
+                    wgf_color_make(120, 220, 255, 255));
     /* a nine-slice: the skin's 64x64 panel, its 18-texel borders preserved, any size */
     wgf_draw_texture_nine_slice(skin, 0, 48, 64, 64, 18, 18, 18, 18, 30, 420, 160 + 80 * sinf(t), 120,
                                 wgf_color_make(255, 255, 255, 255));

@@ -25,6 +25,7 @@ wgf_layer(gfx
         src/draw/wgf_gfx_draw3d.c
         src/draw/wgf_gfx_draw_model.c
         src/draw/wgf_gfx_draw_rounded.c
+        src/draw/wgf_gfx_draw_border.c
         src/emitter/wgf_gfx_emitter.c
         src/emitter/wgf_gfx_emitter2d.c
         src/emitter/wgf_gfx_emitter3d.c

@@ -129,6 +129,14 @@ int main(void)
         expect(sgl_num_vertices() - before == 6 * 4 * 5,
                "outlined: a quad a point, between the outline grown and shrunk");
         before = sgl_num_vertices();
+        wgf_draw_border(10, 20, 100, 40, 1, 2, 3, 4, 10, 0, 1000, -5, WGF_COLOR_RED);
+        expect(sgl_num_vertices() - before > 0 && (sgl_num_vertices() - before) % (6 * 4) == 0,
+               "a border: a quad a point between its outline and its inset one, the same points on each corner");
+        before = sgl_num_vertices();
+        wgf_draw_border(10, 20, 100, 40, 0, 0, -1, 0, 10, 10, 10, 10, WGF_COLOR_RED);
+        wgf_draw_border(10, 20, 0, 40, 1, 1, 1, 1, 10, 10, 10, 10, WGF_COLOR_RED);
+        expect(sgl_num_vertices() == before, "a border with every side 0 or below, or no width: nothing");
+        before = sgl_num_vertices();
         wgf_draw_rectangle_rounded(10, 20, 100, 40, 0, 4, WGF_COLOR_RED);
         expect(sgl_num_vertices() - before == 6, "no radius: the plain rectangle");
         before = sgl_num_vertices();
