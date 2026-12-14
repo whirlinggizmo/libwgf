@@ -9,7 +9,8 @@ deadlock:JPH::BroadPhaseQuadTree
 
 # libwtf (deps/libwtf), WebTransport natively: a stream's state read without its lock (sending,
 # closing) while MsQuic's thread writes it under the lock as the stream starts or ends. libwtf's
-# own, reached through its public calls (wtf_stream_send_copy, wtf_stream_close); to report there.
+# own, reached through its public calls (wtf_stream_send_copy, wtf_stream_close); reported there,
+# https://github.com/andrewmd5/libwtf/issues/43.
 race:wtf_stream_validate_send_params
 race:wtf_stream_close
 # MsQuic (libmsquic, loaded at run time and not built for ThreadSanitizer): its workers' events
