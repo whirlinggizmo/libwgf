@@ -7376,7 +7376,8 @@ export declare class Clip2d extends ActorKindBase {
     /**
      * Creates a clip of no size: everything under it is clipped away until it has one.
      *
-     * Returns null if there isn't room for another actor.
+     * Returns null if clips aren't enabled (App.enableClips), or if there isn't room for another
+     * actor.
      */
     static create(): Clip2d | null;
     /**
@@ -11201,6 +11202,7 @@ export declare const App: {
      * - bitmap_fonts: a font from a .fnt or an image of glyphs (Font.create). Without it such a
      *   font FAILED.
      * - characters: a body of type Body3dType.CHARACTER (Body3d), about 42 KB.
+     * - clips: 2D clips (Clip2d), and a scene file's `clip2d` lines.
      * - emitters: particles (Emitter2d, Emitter3d), and a scene file's emitter lines.
      * - environments: Environment.create, and a scene file's `environment=` and `background=`.
      * - gltf: a mesh from a glTF file (Mesh.create), and a scene file's `model path=`.
@@ -11263,6 +11265,18 @@ export declare const App: {
      * See enableArcade2d for the rest.
      */
     readonly isCharactersEnabled: () => boolean;
+    /**
+     * Enables one of libwgf's optional parts, or returns whether it is enabled.
+     *
+     * See enableArcade2d for the rest.
+     */
+    readonly enableClips: () => boolean;
+    /**
+     * Enables one of libwgf's optional parts, or returns whether it is enabled.
+     *
+     * See enableArcade2d for the rest.
+     */
+    readonly isClipsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *

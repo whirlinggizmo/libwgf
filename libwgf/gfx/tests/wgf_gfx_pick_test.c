@@ -365,6 +365,7 @@ static void picking_2d(void)
            "centered: hit about its actor's position");
     expect(wgf_layer2d_pick(back, 100, 100, NULL, 0) == 0, "not a layer: nothing");
 
+    wgf_gfx_priv_enable_clips();
     { /* a clip: what is under it picked inside its rectangle alone, nested clips both */
         const wgf_actor_t clip = wgf_clip2d_create(), inner = wgf_clip2d_create(), wide = wgf_shape2d_create();
         wgf_actor_set_position(clip, 500, 500, 0);

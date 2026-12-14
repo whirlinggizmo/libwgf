@@ -2775,6 +2775,10 @@ export const App = Object.freeze({
     enableCharacters: raw.wgf_app_enable_characters,
     // wgf: member isCharactersEnabled call calls wgf_app_is_characters_enabled
     isCharactersEnabled: raw.wgf_app_is_characters_enabled,
+    // wgf: member enableClips call calls wgf_app_enable_clips
+    enableClips: raw.wgf_app_enable_clips,
+    // wgf: member isClipsEnabled call calls wgf_app_is_clips_enabled
+    isClipsEnabled: raw.wgf_app_is_clips_enabled,
     // wgf: member enableEmitters call calls wgf_app_enable_emitters
     enableEmitters: raw.wgf_app_enable_emitters,
     // wgf: member isEmittersEnabled call calls wgf_app_is_emitters_enabled

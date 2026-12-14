@@ -4,6 +4,7 @@
 #include "wgf_app.h"
 #include "wgf_arcade2d.h"
 #include "wgf_arcade3d.h"
+#include "wgf_clip2d.h"
 #include "wgf_body3d.h"
 #include "wgf_component.h"
 #include "wgf_emitter2d.h"
@@ -48,6 +49,7 @@ static void on_init(void *user)
     wgf_log_set_level(WGF_LOG_LEVEL_FATAL); /* the refusals log, on purpose */
     expect(!wgf_app_is_emitters_enabled() && wgf_emitter2d_create() == 0 && wgf_emitter3d_create() == 0,
            "an emitter before emitters are enabled: refused");
+    expect(!wgf_app_is_clips_enabled() && wgf_clip2d_create() == 0, "a clip before clips are enabled: refused");
     expect(!wgf_app_is_gltf_enabled() && wgf_mesh_create("models/none.glb") == 0,
            "a glTF file's mesh before glTF is enabled: refused");
     expect(!wgf_app_is_environments_enabled() && wgf_environment_create("none.hdr") == 0,
@@ -79,6 +81,9 @@ static void on_init(void *user)
     made = wgf_mesh_create("models/none.glb");
     expect(made != 0, "a glTF file's mesh then: created, whatever its file");
     wgf_resource_release(made);
+    expect(wgf_app_enable_clips() && wgf_app_is_clips_enabled(), "clips enabled");
+    made = wgf_clip2d_create();
+    expect(made != 0 && wgf_actor_get_kind(made) == WGF_ACTOR_KIND_CLIP2D, "a clip then");
     expect(wgf_app_enable_environments() && wgf_app_is_environments_enabled(), "environments enabled");
     made = wgf_environment_create("none.hdr");
     expect(made != 0, "an environment then");

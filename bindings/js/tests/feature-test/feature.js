@@ -193,10 +193,12 @@ function init() {
         "a stepped run refused while a run goes on, and its step and stop without one");
     // the optional parts, each off until its enable: refused before it (an emitter here), enabled after
     expect(!App.isEmittersEnabled() && Emitter2d.create() === null, "an emitter before emitters are enabled: refused");
+    expect(!App.isClipsEnabled() && Clip2d.create() === null, "a clip before clips are enabled: refused");
     expect(!App.isArcade2dEnabled() && App.enableArcade2d() && App.isArcade2dEnabled(), "arcade2d enabled");
     expect(!App.isArcade3dEnabled() && App.enableArcade3d() && App.isArcade3dEnabled(), "arcade3d enabled");
     expect(!App.isBitmapFontsEnabled() && App.enableBitmapFonts() && App.isBitmapFontsEnabled(), "bitmapFonts enabled");
     expect(!App.isCharactersEnabled() && App.enableCharacters() && App.isCharactersEnabled(), "characters enabled");
+    expect(!App.isClipsEnabled() && App.enableClips() && App.isClipsEnabled(), "clips enabled");
     expect(!App.isEmittersEnabled() && App.enableEmitters() && App.isEmittersEnabled(), "emitters enabled");
     expect(!App.isEnvironmentsEnabled() && App.enableEnvironments() && App.isEnvironmentsEnabled(), "environments enabled");
     expect(!App.isGltfEnabled() && App.enableGltf() && App.isGltfEnabled(), "gltf enabled");

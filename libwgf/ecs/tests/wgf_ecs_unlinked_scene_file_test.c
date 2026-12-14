@@ -16,7 +16,7 @@
  * web its link map (tools/check_link_map.py, wgf_ecs_unlinked_scene_file_check) doesn't contain
  * the scene file's reader, its reload, its objects from a Tiled map, or scenes made from files,
  * which the ecs reaches only through the stop the first scene file sets; or any optional part
- * (the shadows, emitters, glTF, environments, bitmap fonts, the arcade bodies, physics), which
+ * (the shadows, clips, emitters, glTF, environments, bitmap fonts, the arcade bodies, physics), which
  * its enable alone links (wgf_app.h), not its query. */
 
 static int ticks, enabled;
@@ -30,9 +30,9 @@ static void init(void *user)
     wgf_motion_set_velocity(ship, 600, 0, 0);
     wgf_actor_set_parent(wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL), wgf_layer3d_create());
     enabled = wgf_app_is_arcade2d_enabled() + wgf_app_is_arcade3d_enabled() + wgf_app_is_bitmap_fonts_enabled() +
-              wgf_app_is_characters_enabled() + wgf_app_is_emitters_enabled() + wgf_app_is_environments_enabled() +
-              wgf_app_is_gltf_enabled() + wgf_app_is_physics2d_enabled() + wgf_app_is_physics3d_enabled() +
-              wgf_app_is_shadows_enabled() + wgf_app_is_vehicles_enabled();
+              wgf_app_is_characters_enabled() + wgf_app_is_clips_enabled() + wgf_app_is_emitters_enabled() +
+              wgf_app_is_environments_enabled() + wgf_app_is_gltf_enabled() + wgf_app_is_physics2d_enabled() +
+              wgf_app_is_physics3d_enabled() + wgf_app_is_shadows_enabled() + wgf_app_is_vehicles_enabled();
 }
 
 static void tick(void *user)

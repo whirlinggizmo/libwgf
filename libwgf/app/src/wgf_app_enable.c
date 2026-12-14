@@ -31,6 +31,11 @@ bool wgf_app_is_characters_enabled(void)
     return enabled[WGF_APP_PRIV_ENABLED_CHARACTERS];
 }
 
+bool wgf_app_is_clips_enabled(void)
+{
+    return enabled[WGF_APP_PRIV_ENABLED_CLIPS];
+}
+
 bool wgf_app_is_emitters_enabled(void)
 {
     return enabled[WGF_APP_PRIV_ENABLED_EMITTERS];

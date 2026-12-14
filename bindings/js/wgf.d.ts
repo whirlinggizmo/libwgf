@@ -5366,7 +5366,8 @@ export declare function wgf_camera3d_screen_to_direction(camera: wgf_actor_t | 0
 /**
  * Creates a clip of no size: everything under it is clipped away until it has one.
  *
- * Returns 0 if there isn't room for another actor.
+ * Returns 0 if clips aren't enabled (wgf_app_enable_clips), or if there isn't room for another
+ * actor.
  */
 export declare function wgf_clip2d_create(): wgf_actor_t;
 
@@ -16983,6 +16984,7 @@ export declare function wgf_app_is_autopilot_enabled(): boolean;
  * - bitmap_fonts: a font from a .fnt or an image of glyphs (wgf_font_create). Without it such a
  *   font FAILED.
  * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.
+ * - clips: 2D clips (wgf_clip2d.h), and a scene file's `clip2d` lines.
  * - emitters: particles (wgf_emitter2d.h, wgf_emitter3d.h), and a scene file's emitter lines.
  * - environments: wgf_environment_create, and a scene file's `environment=` and `background=`.
  * - gltf: a mesh from a glTF file (wgf_mesh_create), and a scene file's `model path=`.
@@ -17052,6 +17054,20 @@ export declare function wgf_app_enable_characters(): boolean;
  * See wgf_app_enable_arcade2d for the rest.
  */
 export declare function wgf_app_is_characters_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_clips(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_clips_enabled(): boolean;
 
 /**
  * Enables one of libwgf's optional parts, or returns whether it is enabled.

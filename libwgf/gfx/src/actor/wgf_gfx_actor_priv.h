@@ -402,6 +402,17 @@ typedef struct wgf_gfx_priv_emitter_scene_file_t {
 void wgf_gfx_priv_set_emitter_scene_file(const wgf_gfx_priv_emitter_scene_file_t *hooks);
 const wgf_gfx_priv_emitter_scene_file_t *wgf_gfx_priv_get_emitter_scene_file(void);
 
+/* A scene file's way to clips (wgf_gfx_clip2d.c), set as clips are enabled (wgf_app_enable_clips),
+ * so an application loading scene files doesn't link clips unless it enables them: a clip created,
+ * and its size set and read. NULL until enabled. */
+typedef struct wgf_gfx_priv_clip2d_scene_file_t {
+    wgf_actor_t (*create)(void);
+    bool (*set_size)(wgf_actor_t clip, float width, float height);
+    wgf_vec2_t (*get_size)(wgf_actor_t clip);
+} wgf_gfx_priv_clip2d_scene_file_t;
+void wgf_gfx_priv_set_clip2d_scene_file(const wgf_gfx_priv_clip2d_scene_file_t *hooks);
+const wgf_gfx_priv_clip2d_scene_file_t *wgf_gfx_priv_get_clip2d_scene_file(void);
+
 /* A scene file's way to lights and 3D layers (wgf_gfx_layer3d_scene_file.c), set by the first 3D
  * layer's create, as the model's hooks are: a light created of `type` (wgf_light_type_t); a key of
  * a light's or a 3D layer's scene file line applied, its value parsed (numbers, a color, a truth,

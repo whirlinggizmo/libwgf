@@ -15,6 +15,7 @@ wgf_layer(app
         src/wgf_app_enable_arcade3d.c
         src/wgf_app_enable_bitmap_fonts.c
         src/wgf_app_enable_characters.c
+        src/wgf_app_enable_clips.c
         src/wgf_app_enable_emitters.c
         src/wgf_app_enable_environments.c
         src/wgf_app_enable_gltf.c

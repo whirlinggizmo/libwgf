@@ -46,6 +46,7 @@ static void init(void *user)
     int i;
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(14, 16, 26, 255));
+    wgf_app_enable_clips();
     layer = wgf_layer2d_create();
 
     /* the panel: its clip, and the list under it */

@@ -76,6 +76,7 @@ static void on_frame(void *user)
 static void on_init(void *user)
 {
     (void)user;
+    wgf_app_enable_clips();
     layer = wgf_layer2d_create();
     clip = wgf_clip2d_create();
     wgf_clip2d_set_size(clip, 24, 16);

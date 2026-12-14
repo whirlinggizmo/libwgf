@@ -172,6 +172,7 @@ int main(void)
 
     wgf_core_priv_init();
     wgf_gfx_priv_enable_environments();
+    wgf_gfx_priv_enable_clips();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR);
     expect(wgf_gfx_priv_start(), "gfx");
     wgf_scene_file_enable_reload();

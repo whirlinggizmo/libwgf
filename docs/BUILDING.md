@@ -316,6 +316,7 @@ model      a glTF file, path="path" (its nodes created under it once it loads; i
            without a mesh, and a custom material
 camera2d   zoom=z (wgf_camera2d.h): a 2D layer's camera, the layer naming it (camera=@<name>)
 clip2d     size=w,h (wgf_clip2d.h): what is under it clipped to its rectangle (a panel, a scrolling list)
+           (in an application that has enabled clips, wgf_app_enable_clips)
 camera3d   fov=radians  clip=near,far  orthographic=true|false  ortho_height=h (wgf_camera3d.h)
 light      type=directional|point|spot (directional without it; what it is created as)
            color=#..  intensity=i  range=r  cone=inner,outer (a spot's, radians)
@@ -414,7 +415,7 @@ actor track/ground
 end
 ```
 
-`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`), and `body2d` and `joint2d` 2D physics' (`wgf_body2d.h`, `wgf_joint2d.h`): each refused until the application has enabled its physics (`wgf_app_enable_physics3d`, `wgf_app_enable_physics2d`; a vehicle also `wgf_app_enable_vehicles`, a body of `type=character` `wgf_app_enable_characters`), and the first one starts it. An `emitter2d` or `emitter3d` likewise requires `wgf_app_enable_emitters`, and a `model path=` `wgf_app_enable_gltf`: each optional part is off until its enable (`wgf_app.h`), and a line that asks for one before then is skipped, with one error naming the call. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body created once the files have loaded.
+`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`), and `body2d` and `joint2d` 2D physics' (`wgf_body2d.h`, `wgf_joint2d.h`): each refused until the application has enabled its physics (`wgf_app_enable_physics3d`, `wgf_app_enable_physics2d`; a vehicle also `wgf_app_enable_vehicles`, a body of `type=character` `wgf_app_enable_characters`), and the first one starts it. An `emitter2d` or `emitter3d` likewise requires `wgf_app_enable_emitters`, a `clip2d` `wgf_app_enable_clips`, and a `model path=` `wgf_app_enable_gltf`: each optional part is off until its enable (`wgf_app.h`), and a line that asks for one before then is skipped, with one error naming the call. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body created once the files have loaded.
 
 For example, a ship with its flame, a rock prefab and a smaller one from it, and a ship placed:
 

@@ -4,13 +4,16 @@
 
 #include "actor/wgf_gfx_actor_priv.h"
 #include "wgf_core_handle_priv.h"
+#include "wgf_gfx_enable_priv.h"
+#include "wgf_log.h"
 #include "wgf_render.h"
 
 /* 2D clips (wgf_clip2d.h), libwgt's wgt_clip: as a 2D layer's walk enters a clip's children, the
  * box around its rectangle, placed in the frame's logical pixels, is pushed as a clip
  * (wgf_render_push_clip, which intersects it with any clip it is inside), and popped as the walk
- * leaves them. Picks test the rectangle itself (wgf_gfx_pick2d.c). Its own file, so an application
- * without clips doesn't link any of it. */
+ * leaves them. Picks test the rectangle itself (wgf_gfx_pick2d.c). A part enabled by a call
+ * (wgf_app_enable_clips), which a scene file's clip2d lines reach through the pointer the enable
+ * sets; its own file, so an application that doesn't enable clips doesn't link any of it. */
 
 static void enter_children(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *placed)
 {
@@ -50,10 +53,20 @@ static float *size_of_at(wgf_actor_t clip, const char *caller)
 }
 #define size_of(...) size_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
+static bool enabled;
+
 wgf_actor_t wgf_clip2d_create(void)
 {
-    const wgf_actor_t clip = wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_CLIP2D);
-    float *size = size_of(clip);
+    static bool logged;
+    wgf_actor_t clip;
+    float *size;
+    if (!enabled) {
+        if (!logged) wgf_log_error("wgf_clip2d_create: clips aren't enabled (wgf_app_enable_clips)");
+        logged = true;
+        return 0;
+    }
+    clip = wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_CLIP2D);
+    size = size_of(clip);
     if (size == NULL) return 0;
     size[0] = size[1] = 0.0f;
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_CLIP2D, &kind);
@@ -73,4 +86,13 @@ wgf_vec2_t wgf_clip2d_get_size(wgf_actor_t clip)
 {
     const float *size = size_of(clip);
     return size != NULL ? wgf_vec2_make(size[0], size[1]) : wgf_vec2_make(0.0f, 0.0f);
+}
+
+static const wgf_gfx_priv_clip2d_scene_file_t scene_file = {wgf_clip2d_create, wgf_clip2d_set_size,
+                                                             wgf_clip2d_get_size};
+
+void wgf_gfx_priv_enable_clips(void)
+{
+    enabled = true;
+    wgf_gfx_priv_set_clip2d_scene_file(&scene_file);
 }

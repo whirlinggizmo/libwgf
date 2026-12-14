@@ -25,7 +25,6 @@
 #include "wgf_lifetime.h"
 #include "wgf_log.h"
 #include "wgf_motion.h"
-#include "wgf_clip2d.h"
 #include "wgf_shape2d.h"
 #include "wgf_sound.h"
 #include "wgf_sprite.h"
@@ -1246,7 +1245,11 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             apply_emitter(actor, key, v, after);
             break;
         case KIND + WGF_ACTOR_KIND_CAMERA2D: wgf_camera2d_set_zoom(actor, f(v, 0)); break;
-        case KIND + WGF_ACTOR_KIND_CLIP2D: wgf_clip2d_set_size(actor, f(v, 0), f(v, 1)); break;
+        case KIND + WGF_ACTOR_KIND_CLIP2D: { /* set: it made the clip */
+            const wgf_gfx_priv_clip2d_scene_file_t *hooks = wgf_gfx_priv_get_clip2d_scene_file();
+            if (hooks != NULL) hooks->set_size(actor, f(v, 0), f(v, 1));
+            break;
+        }
         case KIND + WGF_ACTOR_KIND_CAMERA3D:
             if (strcmp(key, "fov") == 0) wgf_camera3d_set_fov(actor, f(v, 0));
             else if (strcmp(key, "clip") == 0) wgf_camera3d_set_clip(actor, f(v, 0), f(v, 1));
@@ -1409,7 +1412,17 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thi
             return wgf_actor_create();
         }
         case WGF_ACTOR_KIND_CAMERA2D: return wgf_camera2d_create();
-        case WGF_ACTOR_KIND_CLIP2D: return wgf_clip2d_create();
+        case WGF_ACTOR_KIND_CLIP2D: { /* through the pointer clips' enable sets */
+            static bool logged;
+            const wgf_gfx_priv_clip2d_scene_file_t *hooks = wgf_gfx_priv_get_clip2d_scene_file();
+            if (hooks != NULL) return hooks->create();
+            if (!logged) {
+                wgf_log_error("wgf_scene_file: a clip2d: clips aren't enabled (wgf_app_enable_clips): a plain actor "
+                              "made in its place");
+            }
+            logged = true;
+            return wgf_actor_create();
+        }
         case WGF_ACTOR_KIND_CAMERA3D: return wgf_camera3d_create();
         case WGF_ACTOR_KIND_LIGHT: { /* through the 3D side's hooks, as a model is */
             const wgf_gfx_priv_scene3d_t *hooks = wgf_gfx_priv_get_scene3d();

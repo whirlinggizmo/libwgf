@@ -14,6 +14,7 @@ void wgf_gfx_priv_enable_emitters(void);     /* wgf_emitter2d_create, wgf_emitte
 void wgf_gfx_priv_enable_gltf(void);         /* wgf_mesh_create, a scene file's model path= */
 void wgf_gfx_priv_enable_environments(void); /* wgf_environment_create */
 void wgf_gfx_priv_enable_shadows(void);      /* wgf_light_set_shadow_casting */
+void wgf_gfx_priv_enable_clips(void);        /* wgf_clip2d_create */
 void wgf_gfx_priv_enable_bitmap_fonts(void); /* wgf_font_create of a .fnt or an image of glyphs */
 
 #ifdef __cplusplus

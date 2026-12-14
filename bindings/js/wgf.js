@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "d551c0cc9b883d6e" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "ba888eb6d04b221a" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -7511,7 +7511,8 @@ export function wgf_camera3d_screen_to_direction(camera, x, y, into) {
 /**
  * Creates a clip of no size: everything under it is clipped away until it has one.
  *
- * Returns 0 if there isn't room for another actor.
+ * Returns 0 if clips aren't enabled (wgf_app_enable_clips), or if there isn't room for another
+ * actor.
  */
 export function wgf_clip2d_create() {
     const value = host["_wgf_clip2d_create"]();
@@ -24449,6 +24450,7 @@ export function wgf_app_is_autopilot_enabled() {
  * - bitmap_fonts: a font from a .fnt or an image of glyphs (wgf_font_create). Without it such a
  *   font FAILED.
  * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.
+ * - clips: 2D clips (wgf_clip2d.h), and a scene file's `clip2d` lines.
  * - emitters: particles (wgf_emitter2d.h, wgf_emitter3d.h), and a scene file's emitter lines.
  * - environments: wgf_environment_create, and a scene file's `environment=` and `background=`.
  * - gltf: a mesh from a glTF file (wgf_mesh_create), and a scene file's `model path=`.
@@ -24547,6 +24549,28 @@ export function wgf_app_enable_characters() {
  */
 export function wgf_app_is_characters_enabled() {
     const value = host["_wgf_app_is_characters_enabled"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_app_enable_clips
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export function wgf_app_enable_clips() {
+    const value = host["_wgf_app_enable_clips"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_app_is_clips_enabled
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export function wgf_app_is_clips_enabled() {
+    const value = host["_wgf_app_is_clips_enabled"]();
     return value !== 0;
 }
 
