@@ -3,7 +3,7 @@
  * Staged in bin/<os>-<cpu>/ (libwgf/net/CMakeLists.txt), for libwgf's checks, and a binding's or a
  * game's own.
  *
- *     wgf-echo [--port N] [--cert cert.pem --key key.pem] [--wss] [--stdin]
+ *     wgf-echo [--port N] [--cert cert.pem --key key.pem] [--wss] [--stdin] [--help]
  *
  * Its certificate: --cert and --key; else the files $WGF_ECHO_CERT and $WGF_ECHO_KEY name (a
  * certificate a browser trusts, from mkcert, say: then a client doesn't pin it); else the test
@@ -13,7 +13,8 @@
  * prints a line, "wgf-echo: ws://127.0.0.1:N/ https://127.0.0.1:N/" (the second "none" without
  * WebTransport: no certificate or MsQuic), then "wgf-echo: certificate PATH, SHA-256 HASH"
  * where it has one, and serves until it is stopped (Ctrl-C), or with --stdin until its standard
- * input ends, as a check that starts it requires.
+ * input ends, as a check that starts it requires. --help prints how it is used; an argument it
+ * doesn't know, or an option without its value, is refused with that (exit 2), never ignored.
  *
  * Every session is accepted. A message comes back as it came, text as text and bytes as bytes
  * (WebTransport's as bytes, framed as wgf_webtransport.h states), and a datagram as it came; the text
@@ -321,6 +322,32 @@ static void watch_input(void *argument)
     mutex_unlock(&input.lock);
 }
 
+#define USAGE                                                                                                \
+    "usage: wgf-echo [--port N] [--cert cert.pem --key key.pem] [--wss] [--stdin] [--help]\n"                 \
+    "  --port N        its WebSocket's TCP port and its WebTransport's UDP port (default: a free one)\n"      \
+    "  --cert, --key   its certificate and key, PEM files (default: $WGF_ECHO_CERT and $WGF_ECHO_KEY,\n"      \
+    "                  else the test certificate beside it); with one, WebTransport is served\n"             \
+    "  --wss           its WebSocket as wss:// on the certificate, rather than ws://\n"                       \
+    "  --stdin         serve until its standard input ends, rather than until it is stopped\n"                \
+    "  --help          print this\n"
+
+/* An argument refused, with why and how wgf-echo is used: its exit code. */
+static int refuse(const char *argument, const char *why)
+{
+    fprintf(stderr, "wgf-echo: %s %s\n%s", argument, why, USAGE);
+    return 2;
+}
+
+/* A port, 0 to 65535, from text that is a number alone. */
+static bool port_of(const char *text, int *port)
+{
+    char *end;
+    const long value = strtol(text, &end, 10);
+    if (end == text || *end != '\0' || value < 0 || value > 65535) return false;
+    *port = (int)value;
+    return true;
+}
+
 int main(int argc, char **argv)
 {
     char found_certificate[1200], found_key[1200];
@@ -330,12 +357,26 @@ int main(int argc, char **argv)
     int port = 0, i;
     bool until_stdin = false, wss = false;
     for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--stdin") == 0) until_stdin = true;
-        else if (strcmp(argv[i], "--wss") == 0) wss = true;
-        else if (i + 1 >= argc) break;
-        else if (strcmp(argv[i], "--port") == 0) port = atoi(argv[++i]);
-        else if (strcmp(argv[i], "--cert") == 0) certificate = argv[++i];
-        else if (strcmp(argv[i], "--key") == 0) key = argv[++i];
+        const char *name = argv[i], *value = i + 1 < argc ? argv[i + 1] : NULL;
+        const bool valued = strcmp(name, "--port") == 0 || strcmp(name, "--cert") == 0 || strcmp(name, "--key") == 0;
+        if (strcmp(name, "--help") == 0 || strcmp(name, "-h") == 0) {
+            printf("%s", USAGE);
+            return 0;
+        }
+        if (strcmp(name, "--stdin") == 0) {
+            until_stdin = true;
+            continue;
+        }
+        if (strcmp(name, "--wss") == 0) {
+            wss = true;
+            continue;
+        }
+        if (!valued) return refuse(name, "isn't an option");
+        if (value == NULL) return refuse(name, "requires a value");
+        i++;
+        if (strcmp(name, "--cert") == 0) certificate = value;
+        else if (strcmp(name, "--key") == 0) key = value;
+        else if (!port_of(value, &port)) return refuse(value, "isn't a port, 0 to 65535");
     }
     if ((certificate == NULL || key == NULL) &&
         find_certificate(found_certificate, found_key, sizeof(found_certificate))) {

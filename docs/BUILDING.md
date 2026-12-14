@@ -145,7 +145,7 @@ python3 tools/setup_shdc.py            # the pinned sokol-shdc, downloaded once 
 Its certificate is `--cert` and `--key`, else the files the environment's `WGF_ECHO_CERT` and `WGF_ECHO_KEY` name (one from mkcert, say, which the machine's browsers trust), else the test certificate. It prints its addresses and the certificate's SHA-256, which a client pins it by (`wgf_webtransport_create`, a browser's `serverCertificateHashes`); with a certificate a browser trusts, a client doesn't pin it. Both listen on every address, so a phone or another machine reaches it. Its WebSocket is `ws://`, or with `--wss` `wss://` on the certificate: a browser accepts `wss://` only from a certificate it trusts (it can't pin one, as WebTransport's is). In a browser, a page from `http://localhost` (a phone's, through `adb reverse`) reaches both; a page from elsewhere requires a secure page for WebTransport, and `wss://` with a certificate it trusts.
 
 ```sh
-dist/bin/linux-x64/wgf-echo                       # serves until stopped (Ctrl-C); --port N, --cert/--key, --wss
+dist/bin/linux-x64/wgf-echo                       # serves until stopped (Ctrl-C); --port N, --cert/--key, --wss; --help
 dist/bin/linux-x64/wgf-echo --stdin               # until its standard input ends, as tools/check_features.py starts it
 python3 tools/setup_msquic.py                     # the pinned MsQuic, downloaded once into the per-user cache: Android's by default (--for: linux-x64, windows-x64, windows-x64-openssl)
 ```
