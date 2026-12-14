@@ -269,7 +269,7 @@ static void layer_free(wgf_actor_t layer, wgf_gfx_priv_actor_t *actor_ptr)
     if (actor_ptr->as.layer3d.background != 0) wgf_core_priv_resource_release(actor_ptr->as.layer3d.background);
 }
 
-static const wgf_gfx_priv_actor_kind_t actor_kind = {layer_free, NULL, NULL, NULL, NULL};
+static const wgf_gfx_priv_actor_kind_t actor_kind = {layer_free, NULL, NULL, NULL, NULL, NULL, NULL};
 
 wgf_actor_t wgf_layer3d_create(void)
 {

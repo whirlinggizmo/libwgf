@@ -14,8 +14,9 @@
 /* 2D layers: a 2D tree drawn depth first through the frame's immediate mode recording,
  * each actor's world transform computed on the way down, with a list rather than C
  * recursion so a deep tree can't run out of stack. Each type with something to draw
- * draws through its kind (wgf_gfx_actor_priv.h), so the layer doesn't name a part. libwgt's,
- * without picking or clip actors. */
+ * draws through its kind (wgf_gfx_actor_priv.h), so the layer doesn't name a part, and a kind
+ * that acts on its children's drawing (a clip, wgf_gfx_clip2d.c) is told as the walk enters and
+ * leaves them. libwgt's. */
 
 wgf_actor_t wgf_layer2d_create(void)
 {
@@ -130,6 +131,8 @@ static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_
     frames[*count].next = 0;
     frames[*count].placed = placed;
     (*count)++;
+    kind = wgf_gfx_priv_actor_get_kind(actor_ptr->type); /* visible or not: a hidden clip still clips */
+    if (kind != NULL && kind->enter_children_2d != NULL) kind->enter_children_2d(actor_ptr, &placed);
     return true;
 }
 
@@ -159,6 +162,8 @@ void wgf_layer2d_draw(wgf_actor_t layer)
         /* looked up once: drawing doesn't create an actor, so the record stays where it is */
         wgf_gfx_priv_actor_t *child_ptr;
         if (top->next == top->count) {
+            const wgf_gfx_priv_actor_kind_t *kind = wgf_gfx_priv_actor_get_kind(top->actor_ptr->type);
+            if (kind != NULL && kind->leave_children_2d != NULL) kind->leave_children_2d(top->actor_ptr);
             count--;
             continue;
         }

@@ -753,7 +753,8 @@ export declare const WGF_ACTOR_KIND_SHAPE3D: 12;
 export declare const WGF_ACTOR_KIND_EMITTER3D: 13;
 export declare const WGF_ACTOR_KIND_SPRITE_BATCH: 14;
 export declare const WGF_ACTOR_KIND_TILEMAP_LAYER: 15;
-export type wgf_actor_kind_t = typeof WGF_ACTOR_KIND_NONE | typeof WGF_ACTOR_KIND_PLAIN | typeof WGF_ACTOR_KIND_LAYER2D | typeof WGF_ACTOR_KIND_SPRITE | typeof WGF_ACTOR_KIND_CAMERA2D | typeof WGF_ACTOR_KIND_TEXT | typeof WGF_ACTOR_KIND_SHAPE2D | typeof WGF_ACTOR_KIND_EMITTER2D | typeof WGF_ACTOR_KIND_CAMERA3D | typeof WGF_ACTOR_KIND_LAYER3D | typeof WGF_ACTOR_KIND_LIGHT | typeof WGF_ACTOR_KIND_MODEL | typeof WGF_ACTOR_KIND_SHAPE3D | typeof WGF_ACTOR_KIND_EMITTER3D | typeof WGF_ACTOR_KIND_SPRITE_BATCH | typeof WGF_ACTOR_KIND_TILEMAP_LAYER;
+export declare const WGF_ACTOR_KIND_CLIP2D: 16;
+export type wgf_actor_kind_t = typeof WGF_ACTOR_KIND_NONE | typeof WGF_ACTOR_KIND_PLAIN | typeof WGF_ACTOR_KIND_LAYER2D | typeof WGF_ACTOR_KIND_SPRITE | typeof WGF_ACTOR_KIND_CAMERA2D | typeof WGF_ACTOR_KIND_TEXT | typeof WGF_ACTOR_KIND_SHAPE2D | typeof WGF_ACTOR_KIND_EMITTER2D | typeof WGF_ACTOR_KIND_CAMERA3D | typeof WGF_ACTOR_KIND_LAYER3D | typeof WGF_ACTOR_KIND_LIGHT | typeof WGF_ACTOR_KIND_MODEL | typeof WGF_ACTOR_KIND_SHAPE3D | typeof WGF_ACTOR_KIND_EMITTER3D | typeof WGF_ACTOR_KIND_SPRITE_BATCH | typeof WGF_ACTOR_KIND_TILEMAP_LAYER | typeof WGF_ACTOR_KIND_CLIP2D;
 
 /**
  * What wgf_actor_destroy does with the actor's children.
@@ -5361,6 +5362,28 @@ export declare function wgf_camera3d_screen_to_origin(camera: wgf_actor_t | 0, x
  */
 export declare function wgf_camera3d_screen_to_direction<T extends number[] | Float32Array | Float64Array>(camera: wgf_actor_t | 0, x: number, y: number, into: T): T;
 export declare function wgf_camera3d_screen_to_direction(camera: wgf_actor_t | 0, x: number, y: number, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Creates a clip of no size: everything under it is clipped away until it has one.
+ *
+ * Returns 0 if there isn't room for another actor.
+ */
+export declare function wgf_clip2d_create(): wgf_actor_t;
+
+/**
+ * Sets or gets its rectangle's size, in its own units. A size below 0 is 0.
+ *
+ * set_size returns false for an actor that isn't a clip; get_size returns 0, 0 for one.
+ */
+export declare function wgf_clip2d_set_size(clip: wgf_actor_t | 0, width: number, height: number): boolean;
+
+/**
+ * Sets or gets its rectangle's size, in its own units. A size below 0 is 0.
+ *
+ * See wgf_clip2d_set_size for the rest.
+ */
+export declare function wgf_clip2d_get_size<T extends number[] | Float32Array | Float64Array>(clip: wgf_actor_t | 0, into: T): T;
+export declare function wgf_clip2d_get_size(clip: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Returns the stock color `stock` names, or 0 (transparent) for a value that doesn't name one.

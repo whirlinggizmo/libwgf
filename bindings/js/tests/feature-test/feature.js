@@ -14,7 +14,7 @@ import { counted, missing } from "./reach.js";
 const {
     Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Asset, AssetCacheMode, AssetEnsureFlag, AssetTask, Audio, Behavior,
     BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus,
-    Effect, EffectKind, FilterKind, Camera2d, Camera3d, Collide2d, Collide3d,
+    Effect, EffectKind, FilterKind, Camera2d, Camera3d, Clip2d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Http, HttpTask, HttpTaskStatus, Identity, Image, Input, Joint2d, Joint2dType,
@@ -986,6 +986,12 @@ function gfx() {
         && !node.isPausedInTree(), "paused and resumed");
     expect(node.getKind() === ActorKind.PLAIN && node.setIndex(0) && node.getIndex() === 0, "its type and index");
     expect(node.moveToFront() && node.moveToBack() && node.getIndex() === 0, "to the front and the back");
+
+    const clip = Clip2d.create();
+    expect(clip.getKind() === ActorKind.CLIP2D && near(clip.getSize().x, 0) && clip.setSize(120, 40)
+        && near(clip.getSize().x, 120) && near(clip.getSize().y, 40) && clip.setSize(-1, 5) && near(clip.getSize().x, 0),
+        "a clip: no size at first, its size set, below 0 is 0");
+    clip.destroy(ActorDestroy.DESTROY_CHILDREN);
 
     const shape = Shape2d.create();
     shape.setParent(node);

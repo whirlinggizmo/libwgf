@@ -1838,6 +1838,16 @@ export class Camera3d extends Actor {
     screenToDirection(x, y, into) { return raw.wgf_camera3d_screen_to_direction(this.handle, x, y, into); }
 }
 actorKinds[8] = Camera3d;
+// wgf: class Clip2d extends Actor
+export class Clip2d extends Actor {
+    // wgf: member static create call calls wgf_clip2d_create wgf_actor_get_kind uses Actor
+    static create() { return wrapActor(raw.wgf_clip2d_create()); }
+    // wgf: member setSize call calls wgf_clip2d_set_size
+    setSize(width, height) { return raw.wgf_clip2d_set_size(this.handle, width, height); }
+    // wgf: member getSize call calls wgf_clip2d_get_size
+    getSize(into) { return raw.wgf_clip2d_get_size(this.handle, into); }
+}
+actorKinds[16] = Clip2d;
 // wgf: class Emitter2d extends Actor
 export class Emitter2d extends Actor {
     // wgf: member static create call calls wgf_emitter2d_create wgf_actor_get_kind uses Actor
@@ -4079,7 +4089,7 @@ raw.wrapBehaviorActors?.(wrapActor);
 // wgf: enum ActorDestroy
 export const ActorDestroy = Object.freeze({ DESTROY_CHILDREN: 0, KEEP_CHILDREN: 1 });
 // wgf: enum ActorKind
-export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15 });
+export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16 });
 // wgf: enum AlphaMode
 export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, MULTIPLY: 4, PREMULTIPLIED: 5 });
 // wgf: enum AssetCacheMode

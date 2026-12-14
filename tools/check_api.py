@@ -143,7 +143,7 @@ RESOURCE_TYPES = {'wgf_sound_t', 'wgf_scene_file_t', 'wgf_environment_t', 'wgf_t
 # Sections named for what an actor is, or has, whose calls accept the actor: wgf_sprite_*
 # on a sprite, wgf_motion_* on an actor with motion, wgf_layer2d_* on a 2D layer.
 ACTOR_FACETS = ('sprite', 'text', 'shape2d', 'shape3d', 'emitter2d', 'model', 'light', 'camera2d', 'camera3d',
-                'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'layer2d', 'layer3d', 'body', 'vehicle',
+                'clip2d', 'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'layer2d', 'layer3d', 'body', 'vehicle',
                 'tilemap_layer')
 
 # The calls that accept what they are made from, before what they act on: their first handle

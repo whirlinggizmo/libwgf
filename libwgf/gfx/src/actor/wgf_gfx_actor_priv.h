@@ -196,6 +196,7 @@ typedef struct wgf_gfx_priv_actor_t {
         wgf_gfx_priv_sprite_t sprite;
         wgf_gfx_priv_text_t text;
         float camera2d_zoom;
+        float clip2d_size[2]; /* a clip's rectangle, width then height (wgf_gfx_clip2d.c) */
         wgf_gfx_priv_camera3d_t camera3d;
         wgf_gfx_priv_layer3d_t layer3d;
         wgf_gfx_priv_light_t light;
@@ -345,6 +346,11 @@ typedef struct wgf_gfx_priv_actor_kind_t {
        without making its own world matrix. False, not having drawn anything, when it can't
        (turned, simulated, its quad not retained): the walk then draws it the usual way. */
     bool (*draw_leaf_2d)(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *parent);
+    /* a 2D layer's walk entering the actor's children, `placed` as draw's, and leaving them once
+       they are drawn (a clip's: pushed, then popped), whether or not the actor is visible; not
+       called for an actor without children */
+    void (*enter_children_2d)(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *placed);
+    void (*leave_children_2d)(const wgf_gfx_priv_actor_t *actor_ptr);
 } wgf_gfx_priv_actor_kind_t;
 void wgf_gfx_priv_actor_set_kind(wgf_actor_kind_t type, const wgf_gfx_priv_actor_kind_t *kind);
 const wgf_gfx_priv_actor_kind_t *wgf_gfx_priv_actor_get_kind(wgf_actor_kind_t type); /* NULL when unset */

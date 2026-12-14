@@ -315,6 +315,7 @@ model      a glTF file, path="path" (its nodes created under it once it loads; i
            a glTF file's root (which doesn't draw: set them in a node's block), a model
            without a mesh, and a custom material
 camera2d   zoom=z (wgf_camera2d.h): a 2D layer's camera, the layer naming it (camera=@<name>)
+clip2d     size=w,h (wgf_clip2d.h): what is under it clipped to its rectangle (a panel, a scrolling list)
 camera3d   fov=radians  clip=near,far  orthographic=true|false  ortho_height=h (wgf_camera3d.h)
 light      type=directional|point|spot (directional without it; what it is created as)
            color=#..  intensity=i  range=r  cone=inner,outer (a spot's, radians)

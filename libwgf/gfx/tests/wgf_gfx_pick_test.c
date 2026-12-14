@@ -5,6 +5,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_actor.h"
 #include "wgf_camera3d.h"
+#include "wgf_clip2d.h"
 #include "wgf_color.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
@@ -33,7 +34,8 @@
  * of several, what allows a ray through (not visible, not pickable, not enabled); a 3D shape's
  * sphere; a skinned glTF file hit where its animation has it, reported as its file's root;
  * a miss. 2D: sprites by their quads (the topmost of two), turned and scaled, and by their
- * texels' alpha once the texture's file is read; a rounded rectangle's corner. The pointer,
+ * texels' alpha once the texture's file is read; a rounded rectangle's corner; what is under a
+ * clip, inside its rectangle alone, scaled and nested with it, and hidden. The pointer,
  * frame by frame as the loop runs it, with mouse and touch events fed as the window's: hover
  * entered and left, the HUD over the world, a press on a 3D actor that doesn't capture and
  * a click, a press on a 2D actor that does, dragged off and let go (no click), the UI's
@@ -362,6 +364,38 @@ static void picking_2d(void)
                wgf_layer2d_pick(layer, 355, 300, NULL, 0) == 0 && wgf_layer2d_pick(layer, 300, 335, NULL, 0) == 0,
            "centered: hit about its actor's position");
     expect(wgf_layer2d_pick(back, 100, 100, NULL, 0) == 0, "not a layer: nothing");
+
+    { /* a clip: what is under it picked inside its rectangle alone, nested clips both */
+        const wgf_actor_t clip = wgf_clip2d_create(), inner = wgf_clip2d_create(), wide = wgf_shape2d_create();
+        wgf_actor_set_position(clip, 500, 500, 0);
+        wgf_actor_set_parent(clip, layer);
+        wgf_shape2d_set_rectangle(wide, 400, 400); /* centered on the clip's origin: 300 to 700 */
+        wgf_actor_set_parent(wide, clip);
+        expect(wgf_layer2d_pick(layer, 510, 510, NULL, 0) == 0, "a clip of no size: nothing under it");
+        expect(wgf_clip2d_set_size(clip, 100, 50) && near(wgf_clip2d_get_size(clip).x, 100) &&
+                   near(wgf_clip2d_get_size(clip).y, 50),
+               "its size set and read back");
+        expect(wgf_layer2d_pick(layer, 510, 510, NULL, 0) == wide && wgf_layer2d_pick(layer, 490, 510, NULL, 0) == 0 &&
+                   wgf_layer2d_pick(layer, 510, 560, NULL, 0) == 0,
+               "inside its rectangle hit; left of it and below it missed, where the shape is");
+        wgf_actor_set_scale(clip, 2, 2, 1);
+        expect(wgf_layer2d_pick(layer, 690, 590, NULL, 0) == wide && wgf_layer2d_pick(layer, 705, 590, NULL, 0) == 0,
+               "scaled with it: 200 by 100 on the layer");
+        wgf_actor_set_scale(clip, 1, 1, 1);
+        wgf_actor_set_position(inner, 50, 0, 0);
+        wgf_clip2d_set_size(inner, 100, 100);
+        wgf_actor_set_parent(inner, clip);
+        wgf_actor_set_parent(wide, inner);
+        expect(wgf_layer2d_pick(layer, 560, 510, NULL, 0) == wide && wgf_layer2d_pick(layer, 520, 510, NULL, 0) == 0 &&
+                   wgf_layer2d_pick(layer, 560, 555, NULL, 0) == 0,
+               "nested: inside both hit, inside one alone missed");
+        wgf_actor_set_visible(clip, false);
+        expect(wgf_layer2d_pick(layer, 620, 510, NULL, 0) == 0,
+               "hidden, it still clips: inside the inner clip alone, missed");
+        expect(!wgf_clip2d_set_size(wide, 1, 1) && wgf_clip2d_get_size(wide).x == 0.0f &&
+                   wgf_clip2d_set_size(clip, -5, 10) && wgf_clip2d_get_size(clip).x == 0.0f,
+               "refused for an actor that isn't a clip; a size below 0 is 0");
+    }
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(texture);
 }

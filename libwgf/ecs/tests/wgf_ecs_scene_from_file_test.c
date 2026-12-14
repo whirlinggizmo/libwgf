@@ -7,6 +7,7 @@
 #include "wgf_asset.h"
 #include "wgf_behavior.h"
 #include "wgf_camera2d.h"
+#include "wgf_clip2d.h"
 #include "wgf_camera3d.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
@@ -115,6 +116,10 @@ static const char pause_text[] =
     "end\n"
     "actor hud/label\n"
     "  text string=\"paused\"\n"
+    "end\n"
+    "actor hud/panel\n"
+    "  clip2d size=120,40\n"
+    "  behavior name=Shake\n"
     "end\n";
 
 /* saved again: the scene opaque, the lamp a point light, a layer new between the two, the hud's
@@ -257,14 +262,18 @@ int main(void)
            "its shadow's keys");
     expect(cam != 0 && wgf_layer2d_get_camera(hud) == cam && near(wgf_camera2d_get_zoom(cam), 2),
            "the 2D layer's camera, and its zoom");
+    expect(wgf_actor_get_kind(wgf_layer2d_find_actor(hud, "panel")) == WGF_ACTOR_KIND_CLIP2D &&
+               near(wgf_clip2d_get_size(wgf_layer2d_find_actor(hud, "panel")).x, 120) &&
+               near(wgf_clip2d_get_size(wgf_layer2d_find_actor(hud, "panel")).y, 40),
+           "a clip, and its size");
     {
         const char *dumped = wgf_world_dump();
         expect(strstr(dumped, "camera3d fov=1 clip=0.5,200 orthographic=true ortho_height=4") != NULL &&
-                   strstr(dumped, "camera2d zoom=2") != NULL &&
+                   strstr(dumped, "camera2d zoom=2") != NULL && strstr(dumped, "clip2d size=120,40") != NULL &&
                    strstr(dumped, "light type=spot color=#FF8000FF intensity=2 range=10 cone=0.25,0.5 shadows=true "
                                   "shadow_distance=20 shadow_map_size=1024 shadow_strength=0.5 shadow_filter=hard "
                                   "shadow_color=#000080FF shadow_bias=2,3") != NULL,
-               "cameras and a light dumped as written");
+               "cameras, a clip, and a light dumped as written");
     }
 
     /* a second scene of the same file: its own layers */

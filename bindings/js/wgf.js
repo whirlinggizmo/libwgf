@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b5cc0d22d63c27b2" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "d551c0cc9b883d6e" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1059,6 +1059,7 @@ export const WGF_ACTOR_KIND_SHAPE3D = 12;
 export const WGF_ACTOR_KIND_EMITTER3D = 13;
 export const WGF_ACTOR_KIND_SPRITE_BATCH = 14;
 export const WGF_ACTOR_KIND_TILEMAP_LAYER = 15;
+export const WGF_ACTOR_KIND_CLIP2D = 16;
 
 /**
  * What wgf_actor_destroy does with the actor's children.
@@ -7504,6 +7505,40 @@ export function wgf_camera3d_screen_to_direction(camera, x, y, into) {
     const ret = result(12);
     host["_wgf_camera3d_screen_to_direction"](ret, camera, x, y);
     return vector(ret, 3, into);
+}
+
+// wgf: call wgf_clip2d_create
+/**
+ * Creates a clip of no size: everything under it is clipped away until it has one.
+ *
+ * Returns 0 if there isn't room for another actor.
+ */
+export function wgf_clip2d_create() {
+    const value = host["_wgf_clip2d_create"]();
+    return value >>> 0;
+}
+
+// wgf: call wgf_clip2d_set_size
+/**
+ * Sets or gets its rectangle's size, in its own units. A size below 0 is 0.
+ *
+ * set_size returns false for an actor that isn't a clip; get_size returns 0, 0 for one.
+ */
+export function wgf_clip2d_set_size(clip, width, height) {
+    const value = host["_wgf_clip2d_set_size"](clip, width, height);
+    return value !== 0;
+}
+
+// wgf: call wgf_clip2d_get_size
+/**
+ * Sets or gets its rectangle's size, in its own units. A size below 0 is 0.
+ *
+ * See wgf_clip2d_set_size for the rest.
+ */
+export function wgf_clip2d_get_size(clip, into) {
+    const ret = result(8);
+    host["_wgf_clip2d_get_size"](ret, clip);
+    return vector(ret, 2, into);
 }
 
 // wgf: local color

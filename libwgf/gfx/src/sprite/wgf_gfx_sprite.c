@@ -278,7 +278,7 @@ static bool draw_leaf_sprite(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_ma
     }
 }
 
-static const wgf_gfx_priv_actor_kind_t kind = {free_sprite, draw_sprite, NULL, NULL, draw_leaf_sprite};
+static const wgf_gfx_priv_actor_kind_t kind = {free_sprite, draw_sprite, NULL, NULL, draw_leaf_sprite, NULL, NULL};
 
 static bool is_texture(wgf_texture_t texture)
 {

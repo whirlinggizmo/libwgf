@@ -20,7 +20,8 @@
  * through its camera, then into each actor's own units through its world transform, and
  * tested against what the actor draws -- a sprite's quad (and its texels' alpha, with a
  * threshold), a 2D shape's rectangle, circle, or polygon, a text's block. The layer is
- * walked as it is drawn, so the last hit is the topmost. A sprite's texels come from an
+ * walked as it is drawn, so the last hit is the topmost, and a point outside a clip's rectangle
+ * (wgf_clip2d.h) doesn't reach anything under it. A sprite's texels come from an
  * image (wgf_image.h) of its texture's file, created the first time a pick requires them and retained
  * here, one a texture, while the texture lives: a part of its own, which lets them go at
  * gfx's stop, before the images. Its own file, so an application that never picks doesn't link any of
@@ -212,6 +213,14 @@ wgf_actor_t wgf_layer2d_pick(wgf_actor_t layer, float x, float y, float *hit, in
                 /* an image created doesn't move an actor, but all the same */
                 actor_ptr = wgf_gfx_priv_actor_of_silently(next);
                 if (actor_ptr == NULL) continue;
+            }
+            if (actor_ptr->type == WGF_ACTOR_KIND_CLIP2D) { /* a point outside its rectangle hits nothing under it */
+                const wgf_mat4_t inverse = wgf_mat4_invert(wgf_gfx_priv_actor_world_of(next, actor_ptr));
+                const wgf_vec3_t local = wgf_mat4_transform_point(inverse, wgf_vec3_make(at.x, at.y, 0.0f));
+                if (!(local.x >= 0.0f && local.y >= 0.0f && local.x <= actor_ptr->as.clip2d_size[0] &&
+                      local.y <= actor_ptr->as.clip2d_size[1])) {
+                    continue;
+                }
             }
             dense = wgf_gfx_priv_actor_children_of(actor_ptr, &dense_count);
             for (i = dense_count - 1; i >= 0; i--) {

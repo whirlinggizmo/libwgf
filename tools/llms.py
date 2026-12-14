@@ -70,7 +70,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
                                                          'play_state']),
     ('Draw in 2D: sprites, shapes, text, tile maps, particles',
      ['sprite', 'sprite_batch', 'sheet', 'shape2d', 'draw', 'text', 'font', 'tilemap', 'tilemap_layer', 'camera2d',
-      'emitter2d', 'color', 'image']),
+      'clip2d', 'emitter2d', 'color', 'image']),
     ('Draw in 3D: models, materials, lights, shadows',
      ['model', 'mesh', 'material', 'shader', 'light', 'environment', 'cubemap', 'camera3d', 'shape3d', 'emitter3d']),
     ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'easing', 'spline']),

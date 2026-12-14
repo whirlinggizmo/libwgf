@@ -39,6 +39,7 @@ wgf_layer(gfx
         src/mesh/wgf_gfx_mesh_merge.c
         src/mesh/wgf_gfx_mesh_shapes.c
         src/actor/wgf_gfx_camera2d.c
+        src/actor/wgf_gfx_clip2d.c
         src/actor/wgf_gfx_camera3d.c
         src/actor/wgf_gfx_layer2d.c
         src/actor/wgf_gfx_pick2d.c
@@ -182,6 +183,7 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_mesh_window_test)
     wgf_window_test(gfx wgf_gfx_cubemap_window_test)
     wgf_window_test(gfx wgf_gfx_rounded_window_test)
+    wgf_window_test(gfx wgf_gfx_clip2d_window_test)
     foreach(test wgf_gfx_shader_window_test wgf_gfx_effect_window_test wgf_gfx_cubemap_window_test)
         if(TARGET ${test}) # the tests' packed shaders, from where they are
             target_compile_definitions(${test} PRIVATE WGF_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/tests")
