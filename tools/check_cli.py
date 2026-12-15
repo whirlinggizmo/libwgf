@@ -16,7 +16,10 @@ what it printed:
               and why; one named without its folder found in the game's autopilot
               folder, and a missing one named, not a traceback;
               --web saving an autopilot's two named screenshots
-  dump        the ship, as a scene file's text; flown by --autopilot to its end, turned on
+  dump        the ship, as a scene file's text; flown by --autopilot to its end, turned on;
+              inspect showing the ship at a frame; watch its turn changing over frames,
+              --until finding the first frame past a turn, and an actor that isn't there
+              refused, the actors there named
   screenshot  a PNG of frame 30, from a browser, and one flown there by --autopilot
   serve       the page reached in a browser, its module edited while it runs: the page
               loads again, the new code saying so, its frame count from the start; then a
@@ -248,7 +251,19 @@ def step_dump(game):
     late = turned(out) if code == 0 else None
     if late is None or early is None or not late > early:
         return problem(f'wgf dump --autopilot: not the ship turned on to frame 90 ({early} at 20, {late} after)', out)
-    print(f'check_cli: dump: the ship, as a scene file\'s text; flown on by an autopilot, turned {early:.2f} -> {late:.2f}')
+    code, out = wgf(game, 'inspect', 'ship', '--frame', '20', '--no-build')
+    if code != 0 or 'frame 20: 1 of' not in out or 'actor "ship"' not in out or 'transform ' not in out:
+        return problem('wgf inspect ship: not the ship at frame 20', out)
+    code, out = wgf(game, 'watch', 'ship', 'transform.rotation.z', '--from', '10', '--frames', '40', '--every', '10',
+                    '--until', f'transform.rotation.z > {early + 0.01:.6g}', '--no-build')
+    if code != 0 or 'changed 3 time(s)' not in out or 'first at frame 30' not in out or 'actor "ship"' not in out:
+        return problem('wgf watch ship: not its turn changing at 20, 30, and 40, first past frame 20\'s at 30', out)
+    code, out = wgf(game, 'watch', 'nothing_here', 'transform.position.x', '--frames', '5', '--no-build')
+    if code == 0 or 'no actor matches' not in out or 'ship' not in out:
+        return problem('wgf watch of an actor that isn\'t there: not refused, naming the actors there', out)
+    print(f'check_cli: dump: the ship, as a scene file\'s text; flown on by an autopilot, turned {early:.2f} -> {late:.2f}; '
+          'inspected at a frame; its turn watched over frames, --until finding when it passed frame 20\'s; an actor '
+          'that isn\'t there refused')
     return True
 
 

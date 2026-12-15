@@ -1,0 +1,243 @@
+"""What `wgf inspect` and `wgf watch` read: an autopilot's dumps of the ecs's world, a scene file's
+text for each frame dumped, parsed into actors and their components' values, selected, and
+summed up as text an agent reads in one call.
+
+A selector names actors as the dump has them:
+  _0, world/player   the actor at that path (its name, and its parents' names, as a scene file
+                     writes them); a path with * or ? is a pattern (world/goblin*)
+  @Rock              every actor with the behavior Rock
+  *                  every actor
+A key names a value: <component>.<field>, as a scene file's line has it (transform.position,
+motion.velocity, collider.radius, behavior.size), a number of a list by .x .y .z .w or its
+index (transform.position.x, shape2d.polygon.3), or `count`, how many actors the selector
+matched. A truth is 1 or 0; a value that isn't a number (a color, a name) is compared as text.
+
+Standard library only.
+"""
+import fnmatch
+import shlex
+
+DUMP = 'wgf_autopilot: DUMP ecs'
+AXES = {'x': 0, 'y': 1, 'z': 2, 'w': 3}
+OPS = {'==': lambda a, b: a == b, '!=': lambda a, b: a != b, '<': lambda a, b: a < b,
+       '<=': lambda a, b: a <= b, '>': lambda a, b: a > b, '>=': lambda a, b: a >= b}
+
+
+def autopilot(base, frames):
+    """An autopilot that flies `base` (an autopilot's text, or None) with a dump after each of
+    `frames`, and ends after the last. The base's own end, dumps, and screenshots are left out."""
+    lines = ['wgf-autopilot 1']
+    for line in (base or '').splitlines()[1:]:
+        words = line.split('#', 1)[0].split()
+        if len(words) >= 3 and words[0] == 'at' and words[2] in ('end', 'dump', 'screenshot'):
+            continue
+        lines.append(line)
+    lines += [f'at {frame} dump' for frame in frames]
+    lines.append(f'at {frames[-1] + 1} end')
+    return '\n'.join(lines) + '\n'
+
+
+def value_of(text):
+    """A scene file's value: a list of numbers, a truth as 1 or 0, else the text itself."""
+    if text in ('true', 'false'):
+        return [1.0 if text == 'true' else 0.0]
+    try:
+        return [float(part) for part in text.split(',')]
+    except ValueError:
+        return text
+
+
+def worlds(output):
+    """Each dump in a run's output: {frame: [actor, ...]}, an actor {'path', 'lines',
+    'values': {'component.field': value}, 'behaviors': [names]}."""
+    found, frame, actor = {}, None, None
+    for line in output.splitlines():
+        if DUMP + ' BEGIN at frame ' in line:
+            frame = int(line.rsplit(' ', 1)[1])
+            found[frame] = []
+            continue
+        if frame is None or DUMP + '| ' not in line:
+            continue
+        text = line.split(DUMP + '| ', 1)[1]
+        if text.startswith('actor'):
+            words = shlex.split(text)
+            actor = {'path': words[1] if len(words) > 1 else '', 'lines': [text], 'values': {}, 'behaviors': []}
+            found[frame].append(actor)
+            continue
+        if actor is None or not text.startswith('    '):
+            if text.strip() == 'end':
+                actor = None
+            continue
+        actor['lines'].append(text)
+        try:
+            words = shlex.split(text.strip())
+        except ValueError:
+            continue
+        component = words[0]
+        for word in words[1:]:
+            if '=' not in word:
+                continue
+            field, raw = word.split('=', 1)
+            actor['values'][f'{component}.{field}'] = value_of(raw)
+            if component == 'behavior' and field == 'name':
+                actor['behaviors'].append(raw)
+    return found
+
+
+def matches(actor, selector):
+    if selector == '*':
+        return True
+    if selector.startswith('@'):
+        return selector[1:] in actor['behaviors']
+    if any(c in selector for c in '*?['):
+        return fnmatch.fnmatchcase(actor['path'], selector)
+    return actor['path'] == selector
+
+
+def select(world, selector):
+    return [actor for actor in world if matches(actor, selector)]
+
+
+def read(actor, key):
+    """The actor's value for `key`: a number, a text, or None where it doesn't have one."""
+    parts = key.split('.')
+    if len(parts) < 2:
+        return None
+    index = None
+    if len(parts) >= 3:
+        last = parts[-1]
+        index = AXES.get(last, int(last) if last.isdigit() else None)
+        if index is not None:
+            parts = parts[:-1]
+    value = actor['values'].get('.'.join(parts))
+    if value is None or isinstance(value, str):
+        return value
+    if index is None:
+        return value[0] if len(value) == 1 else tuple(value)
+    return value[index] if index < len(value) else None
+
+
+def series(found, selector, key):
+    """{frame: [value of each matched actor]} (count: [how many matched])."""
+    out = {}
+    for frame in sorted(found):
+        actors = select(found[frame], selector)
+        out[frame] = [len(actors)] if key == 'count' else [read(a, key) for a in actors]
+    return out
+
+
+def number(text):
+    try:
+        return float(text)
+    except ValueError:
+        return text.strip('"')
+
+
+def condition(text):
+    """`<key> <op> <value>` as (key, op, value)."""
+    words = text.split()
+    if len(words) != 3 or words[1] not in OPS:
+        raise ValueError(f'a condition is "<key> <op> <value>", the op one of {" ".join(OPS)}: {text!r}')
+    return words[0], words[1], number(words[2])
+
+
+def holds(value, op, wanted):
+    if value is None:
+        return False
+    if isinstance(value, tuple):
+        return False
+    if isinstance(wanted, float) != isinstance(value, float):
+        return OPS[op](str(value), str(wanted))
+    return OPS[op](value, wanted)
+
+
+def fmt(value):
+    if value is None:
+        return '-'
+    if isinstance(value, float):
+        return f'{value:.6g}'
+    if isinstance(value, tuple):
+        return '(' + ', '.join(f'{v:.6g}' for v in value) + ')'
+    return str(value)
+
+
+def summary(frames_values, single):
+    """Lines describing one key's series: per actor when `single`, else across the matched ones."""
+    frames = sorted(frames_values)
+    lines = []
+    if single:
+        points = [(f, frames_values[f][0] if frames_values[f] else None) for f in frames]
+        present = [(f, v) for f, v in points if v is not None]
+        lines.append(f'  present in {len(present)} of {len(points)} frame(s) sampled ({frames[0]} to {frames[-1]})')
+        if not present:
+            return lines
+        numbers = [(f, v) for f, v in present if isinstance(v, float)]
+        lines.append(f'  first {fmt(present[0][1])} at {present[0][0]}, last {fmt(present[-1][1])} at {present[-1][0]}')
+        if numbers:
+            low = min(numbers, key=lambda p: p[1])
+            high = max(numbers, key=lambda p: p[1])
+            mean = sum(v for _, v in numbers) / len(numbers)
+            lines.append(f'  min {fmt(low[1])} at {low[0]}, max {fmt(high[1])} at {high[0]}, mean {fmt(mean)}')
+        changes = [(f, prev, v) for (_, prev), (f, v) in zip(present, present[1:]) if v != prev]
+        shown = ', '.join(f'{f}: {fmt(a)} -> {fmt(b)}' for f, a, b in changes[:6])
+        more = f' (and {len(changes) - 6} more)' if len(changes) > 6 else ''
+        lines.append(f'  changed {len(changes)} time(s)' + (f': {shown}{more}' if changes else ''))
+        return lines
+    counts = [len(frames_values[f]) for f in frames]
+    lines.append(f'  matched {min(counts)} to {max(counts)} actor(s) a frame, over {len(frames)} frame(s) '
+                 f'({frames[0]} to {frames[-1]})')
+    numbers = [(f, v) for f in frames for v in frames_values[f] if isinstance(v, float)]
+    if numbers:
+        low = min(numbers, key=lambda p: p[1])
+        high = max(numbers, key=lambda p: p[1])
+        lines.append(f'  across them: min {fmt(low[1])} at {low[0]}, max {fmt(high[1])} at {high[0]}, '
+                     f'mean {fmt(sum(v for _, v in numbers) / len(numbers))}')
+    return lines
+
+
+def table(found, selector, keys, rows):
+    """Up to `rows` frames, evenly spread, a line each: the frame, then each key's value
+    (one actor) or mean (several)."""
+    frames = sorted(found)
+    if len(frames) > rows:
+        step = (len(frames) - 1) / (rows - 1)
+        frames = sorted({frames[round(i * step)] for i in range(rows)})
+    out = ['  frame  ' + '  '.join(keys)]
+    for frame in frames:
+        actors = select(found[frame], selector)
+        cells = []
+        for key in keys:
+            if key == 'count':
+                cells.append(str(len(actors)))
+                continue
+            values = [read(a, key) for a in actors]
+            if len(values) == 1:
+                cells.append(fmt(values[0]))
+            else:
+                numbers = [v for v in values if isinstance(v, float)]
+                cells.append(f'mean {fmt(sum(numbers) / len(numbers))}' if numbers else '-')
+        out.append(f'  {frame:>5}  ' + '  '.join(cells))
+    return out
+
+
+def until(found, selector, text):
+    """The first frame at which the condition holds for one of the matched actors, and that
+    actor (None for `count`), or (None, None)."""
+    key, op, wanted = condition(text)
+    for frame in sorted(found):
+        actors = select(found[frame], selector)
+        if key == 'count':
+            if holds(float(len(actors)), op, wanted):
+                return frame, None
+            continue
+        for actor in actors:
+            if holds(read(actor, key), op, wanted):
+                return frame, actor
+    return None, None
+
+
+if __name__ == '__main__':
+    import argparse
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                            epilog='A module the wgf tool imports: there isn\'t anything to run.').parse_args()
+    raise SystemExit('dumps.py: a module the wgf tool imports (wgf inspect, wgf watch): there isn\'t anything to run')

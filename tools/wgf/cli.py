@@ -28,6 +28,17 @@
                                          from a headless run
   (screenshot's and dump's --autopilot flies the game there first: the file's inputs up
   to the frame, which is the file's end when --frame isn't given)
+    wgf inspect SELECTOR [--frame N] [--limit N] [--autopilot FILE] [--no-build]
+                                         the actors SELECTOR matches at frame N (default 60),
+                                         their components' values, from a headless run
+    wgf watch SELECTOR KEY... [--from F] [--frames N] [--every K] [--until COND] [--rows N]
+              [--autopilot FILE] [--no-build]
+                                         KEY's values for the actors SELECTOR matches, over
+                                         N frames from F, summed up (first, last, min, max,
+                                         mean, when they changed) with a table of frames;
+                                         --until "<key> <op> <value>" the first frame it
+                                         holds, and that actor's values (tools/wgf/dumps.py
+                                         states selectors and keys)
     wgf serve [--port N] [--no-reload]
                                          the game in a browser, rebuilt as a module, a
                                          shader, or an asset is saved, and the page loaded
@@ -58,6 +69,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import devserver  # noqa: E402
+import dumps  # noqa: E402
 import game as games  # noqa: E402  (which places tools/ on the path, for the two below)
 import webhost  # noqa: E402
 
@@ -286,6 +298,68 @@ def cmd_dump(args):
     return 0
 
 
+def watched_run(args, frames):
+    """The game run headless with a dump after each of `frames`, flown by its --autopilot if
+    given: the worlds dumped ({frame: actors})."""
+    game = games.find()
+    path = autopilot_file(game, args.autopilot)
+    base = Path(path).read_text(encoding='utf-8') if path else None
+    code, output = run_headless(game, not args.no_build, dumps.autopilot(base, frames), echo=False, query=args.query)
+    found = dumps.worlds(output)
+    if not found:
+        if code != 0:
+            print(output)
+        raise games.GameError('nothing dumped: the run ended early, or the game doesn\'t have entities (an ecs '
+                              'to dump)' if code == 0 else f'the run failed (exit {code})')
+    return found
+
+
+def cmd_inspect(args):
+    frame = args.frame if args.frame is not None else 60
+    found = watched_run(args, [frame])
+    world = found.get(frame, [])
+    actors = dumps.select(world, args.selector)
+    print(f'frame {frame}: {len(actors)} of {len(world)} actor(s) match {args.selector}')
+    for actor in actors[:args.limit]:
+        print('\n'.join(actor['lines']))
+    if len(actors) > args.limit:
+        print(f'(and {len(actors) - args.limit} more: --limit)')
+    return 0
+
+
+def cmd_watch(args):
+    if args.every < 1 or args.frames < 1:
+        raise games.GameError('--frames and --every are at least 1')
+    frames = list(range(args.start, args.start + args.frames, args.every))
+    if args.until:
+        dumps.condition(args.until)  # refused before anything runs
+    found = watched_run(args, frames)
+    first = found[min(found)]
+    single = not args.selector.startswith('@') and not any(c in args.selector for c in '*?[')
+    if not any(dumps.select(found[f], args.selector) for f in found):
+        print(f'{args.selector}: no actor matches in any frame sampled ({min(found)} to {max(found)}); at frame '
+              f'{min(found)}: ' + (', '.join(sorted({a["path"] or "(unnamed)" for a in first})[:20]) or 'none'))
+        return 1
+    print(f'{args.selector}, frames {min(found)} to {max(found)}'
+          + (f', every {args.every}' if args.every > 1 else '') + f' ({len(found)} sampled)')
+    for key in args.keys:
+        print(f'{key}:')
+        print('\n'.join(dumps.summary(dumps.series(found, args.selector, key), single or key == 'count')))
+    if args.rows:
+        print('\n'.join(dumps.table(found, args.selector, args.keys, args.rows)))
+    if args.until:
+        frame, who = dumps.until(found, args.selector, args.until)
+        if frame is None:
+            print(f'until {args.until}: never, in the frames sampled')
+            return 1
+        print(f'until {args.until}: first at frame {frame}' + (f' ({who["path"] or "an unnamed actor"}):' if who else ''))
+        if who:
+            print('\n'.join(who['lines']))
+        print(f'(its picture: wgf screenshot --frame {frame}'
+              + (f' --autopilot {args.autopilot}' if args.autopilot else '') + ')')
+    return 0
+
+
 def cmd_serve(args):
     game = games.find()
     return devserver.Server(game, args.port, 'none' if args.no_reload else 'reload').run()
@@ -422,6 +496,29 @@ def parser():
                    'what App.getOption reads, and location.search')
     p.add_argument('--no-build', action='store_true')
     p.set_defaults(run=cmd_dump)
+    p = sub.add_parser('inspect', help='the actors a selector matches at a frame, their components\' values')
+    p.add_argument('selector', help='an actor\'s path (world/player), a pattern (goblin*), @<behavior>, or *')
+    p.add_argument('--frame', type=int, help='the frame (default 60)')
+    p.add_argument('--limit', type=int, default=20, help='the most actors shown (default 20)')
+    p.add_argument('--autopilot', help='an autopilot file to fly it there')
+    p.add_argument('--query', help='the page\'s query to run with, as a page has it ("enemies=200&seed=1"): '
+                   'what App.getOption reads, and location.search')
+    p.add_argument('--no-build', action='store_true')
+    p.set_defaults(run=cmd_inspect)
+    p = sub.add_parser('watch', help='values of the actors a selector matches over frames, summed up')
+    p.add_argument('selector', help='an actor\'s path (world/player), a pattern (goblin*), @<behavior>, or *')
+    p.add_argument('keys', nargs='+', help='<component>.<field>[.x|.y|.z|.w|.<n>] (transform.position.x), or count')
+    p.add_argument('--from', dest='start', type=int, default=0, help='the first frame (default 0)')
+    p.add_argument('--frames', type=int, default=120, help='how many frames from it (default 120)')
+    p.add_argument('--every', type=int, default=1, help='one frame of every N sampled (default 1)')
+    p.add_argument('--until', help='"<key> <op> <value>": the first frame it holds for a matched actor, with '
+                   'that actor\'s values')
+    p.add_argument('--rows', type=int, default=10, help='frames shown as a table (default 10; 0 for none)')
+    p.add_argument('--autopilot', help='an autopilot file to fly it meanwhile')
+    p.add_argument('--query', help='the page\'s query to run with, as a page has it ("enemies=200&seed=1"): '
+                   'what App.getOption reads, and location.search')
+    p.add_argument('--no-build', action='store_true')
+    p.set_defaults(run=cmd_watch)
     p = sub.add_parser('serve', help='in a browser, rebuilt as a module, a shader, or an asset is saved')
     p.add_argument('--port', type=int, default=8080)
     p.add_argument('--no-reload', action='store_true', help='rebuild only: the page is left as it is')

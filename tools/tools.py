@@ -6,7 +6,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ['tools/*.py', 'tools/bench/*.py', 'tools/wgf/*.py', 'bindings/*/tools/*.py']
 MODULES = {'tools/android.py', 'tools/apijson.py', 'tools/bench/machine.py', 'tools/browser.py', 'tools/examples.py', 'tools/gltf.py', 'tools/headers.py', 'tools/hostlink.py', 'tools/jsbinding.py', 'tools/jstyped.py', 'tools/llms.py', 'tools/mapping.py',
            'tools/msquic.py', 'tools/server.py', 'tools/shdc.py', 'tools/tools.py', 'tools/usercache.py', 'tools/variants.py', 'tools/webhost.py',
-           'tools/wine.py', 'tools/wgf/cli.py', 'tools/wgf/devserver.py', 'tools/wgf/game.py'}
+           'tools/wine.py', 'tools/wgf/cli.py', 'tools/wgf/devserver.py', 'tools/wgf/dumps.py',
+           'tools/wgf/game.py'}
 
 
 def tool_files():
