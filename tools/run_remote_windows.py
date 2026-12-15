@@ -21,7 +21,9 @@ requires CMake, Ninja, and Python 3.12 or later (`python` resolving to it first)
 Visual Studio with its C++ tools. MinGW-w64 comes from tools/setup_mingw.py, run by the
 toolchain file, which sets up the pinned release in the remote user's cache the first
 time (about 270 MB). --path places directories at the front of PATH for the run, for tools
-the machine stores elsewhere, as %USERPROFILE%\\... paths. Exits 0 when every variant
+the machine stores elsewhere, as %USERPROFILE%\\... paths. The pinned MsQuic, OpenSSL's
+(tools/msquic.py), which reads the PEM certificate the WebTransport test's echo server starts
+with, is sent with the tree and is on PATH. Exits 0 when every variant
 built and passed. Standard library only.
 """
 import argparse
@@ -33,6 +35,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import msquic  # noqa: E402
 DEFAULT_VARIANTS = ('windows-x64-mingw-debug-headless', 'windows-x64-mingw-debug')
 MSVC_VARIANTS = ('windows-x64-msvc-debug-headless', 'windows-x64-msvc-debug')
 
@@ -49,7 +53,7 @@ def script(folder, archive, variants, paths, keep, then=()):
     lines = ['@echo off',
              'rem written by libwgf tools/run_remote_windows.py; it deletes itself',
              f'set ROOT=%USERPROFILE%\\{folder}',
-             f'set PATH={";".join(paths + ["%PATH%"])}',
+             f'set PATH={";".join(paths + ["%ROOT%\\msquic", "%PATH%"])}',
              'set FAILED=0',
              'if exist "%ROOT%" rmdir /s /q "%ROOT%"',
              'mkdir "%ROOT%"',
@@ -100,6 +104,9 @@ def main():
         with tarfile.open(local_archive, 'w:gz') as tar:
             for name in working_tree():
                 tar.add(ROOT / name, arcname=name)
+            library = msquic.fetch('windows-x64-openssl')  # for the WebTransport test; without it, it skips
+            if library is not None:
+                tar.add(library, arcname='msquic/msquic.dll')
         local_bat.write_bytes(script(tag, archive, variants, args.paths, args.keep, args.then).encode())
         print(f'run_remote_windows: {", ".join(variants)} on {args.host}', flush=True)
         copied = subprocess.run(['scp', '-q', str(local_archive), str(local_bat), f'{args.host}:'])
