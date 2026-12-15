@@ -228,7 +228,8 @@ screenshot <name>               "wgf_autopilot: SCREENSHOT <name>" logged, for a
                                 build/screenshots/<name>.png (--screenshots another folder), as
                                 near its frame as the browser's capture allows
 dump                            after the frame, each optional part's state as text (the ecs's
-                                world, as a scene file), logged a line at a time
+                                world, as a scene file), logged a line at a time, then the
+                                probes, a line each
 rotate                          the device turned: the window's width and height swapped (on the
                                 web the canvas's size on the page), and the run a phone's, so a
                                 game made for one orientation (wgf_presentation_set_orientation)

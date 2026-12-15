@@ -31,14 +31,16 @@
     wgf inspect SELECTOR [--frame N] [--limit N] [--autopilot FILE] [--no-build]
                                          the actors SELECTOR matches at frame N (default 60),
                                          their components' values, from a headless run
-    wgf watch SELECTOR KEY... [--from F] [--frames N] [--every K] [--until COND] [--rows N]
-              [--autopilot FILE] [--no-build]
+    wgf watch SELECTOR KEY... [--from F] [--frames N] [--every K] [--until COND]
+              [--around COND [--window B,A]] [--rows N] [--autopilot FILE] [--no-build]
                                          KEY's values for the actors SELECTOR matches, over
                                          N frames from F, summed up (first, last, min, max,
                                          mean, when they changed) with a table of frames;
                                          --until "<key> <op> <value>" the first frame it
-                                         holds, and that actor's values (tools/wgf/dumps.py
-                                         states selectors and keys)
+                                         holds, and that actor's values; --around COND
+                                         the same found every K, then every frame around it
+                                         (tools/wgf/dumps.py states selectors and keys: a
+                                         component's field, up, tilt, speed, probe.<name>)
     wgf serve [--port N] [--no-reload]
                                          the game in a browser, rebuilt as a module, a
                                          shader, or an asset is saved, and the page loaded
@@ -314,6 +316,16 @@ def watched_run(args, frames):
     return found
 
 
+def window_pair(text):
+    try:
+        before, after = (int(part) for part in text.split(','))
+    except ValueError:
+        raise argparse.ArgumentTypeError('BEFORE,AFTER: two whole numbers of frames') from None
+    if before < 0 or after < 0:
+        raise argparse.ArgumentTypeError('BEFORE,AFTER: not below 0')
+    return before, after
+
+
 def cmd_inspect(args):
     frame = args.frame if args.frame is not None else 60
     found = watched_run(args, [frame])
@@ -331,12 +343,25 @@ def cmd_watch(args):
     if args.every < 1 or args.frames < 1:
         raise games.GameError('--frames and --every are at least 1')
     frames = list(range(args.start, args.start + args.frames, args.every))
-    if args.until:
-        dumps.condition(args.until)  # refused before anything runs
+    for given in (args.until, args.around):
+        if given:
+            dumps.condition(given)  # refused before anything runs
     found = watched_run(args, frames)
+    if args.around:
+        frame, _ = dumps.until(found, args.selector, args.around)
+        if frame is None:
+            print(f'around {args.around}: never, in frames {min(found)} to {max(found)} every {args.every}')
+            return 1
+        before, after = args.window
+        start = max(0, frame - args.every - before)
+        print(f'around {args.around}: first at frame {frame} of every {args.every}; frames {start} to '
+              f'{frame + after} sampled each')
+        args.start, args.every = start, 1
+        found = watched_run(args, list(range(start, frame + after + 1)))
     first = found[min(found)]
     single = not args.selector.startswith('@') and not any(c in args.selector for c in '*?[')
-    if not any(dumps.select(found[f], args.selector) for f in found):
+    probes_only = all(k.startswith('probe.') for k in args.keys)
+    if not probes_only and not any(dumps.select(found[f], args.selector) for f in found):
         print(f'{args.selector}: no actor matches in any frame sampled ({min(found)} to {max(found)}); at frame '
               f'{min(found)}: ' + (', '.join(sorted({a["path"] or "(unnamed)" for a in first})[:20]) or 'none'))
         return 1
@@ -344,7 +369,8 @@ def cmd_watch(args):
           + (f', every {args.every}' if args.every > 1 else '') + f' ({len(found)} sampled)')
     for key in args.keys:
         print(f'{key}:')
-        print('\n'.join(dumps.summary(dumps.series(found, args.selector, key), single or key == 'count')))
+        alone = single or key == 'count' or key.startswith('probe.')
+        print('\n'.join(dumps.summary(dumps.series(found, args.selector, key), alone)))
     if args.rows:
         print('\n'.join(dumps.table(found, args.selector, args.keys, args.rows)))
     if args.until:
@@ -507,12 +533,17 @@ def parser():
     p.set_defaults(run=cmd_inspect)
     p = sub.add_parser('watch', help='values of the actors a selector matches over frames, summed up')
     p.add_argument('selector', help='an actor\'s path (world/player), a pattern (goblin*), @<behavior>, or *')
-    p.add_argument('keys', nargs='+', help='<component>.<field>[.x|.y|.z|.w|.<n>] (transform.position.x), or count')
+    p.add_argument('keys', nargs='+', help='<component>.<field>[.x|.y|.z|.w|.<n>] (transform.position.x), count, '
+                   'up[.x|.y|.z], tilt, speed, or probe.<name>')
     p.add_argument('--from', dest='start', type=int, default=0, help='the first frame (default 0)')
     p.add_argument('--frames', type=int, default=120, help='how many frames from it (default 120)')
     p.add_argument('--every', type=int, default=1, help='one frame of every N sampled (default 1)')
     p.add_argument('--until', help='"<key> <op> <value>": the first frame it holds for a matched actor, with '
                    'that actor\'s values')
+    p.add_argument('--around', help='"<key> <op> <value>": the range scanned (--every) for the first frame it holds, '
+                   'then sampled every frame around it (--window), and that summed up')
+    p.add_argument('--window', type=window_pair, default=(30, 60), metavar='BEFORE,AFTER',
+                   help='with --around: frames before and after it (default 30,60)')
     p.add_argument('--rows', type=int, default=10, help='frames shown as a table (default 10; 0 for none)')
     p.add_argument('--autopilot', help='an autopilot file to fly it meanwhile')
     p.add_argument('--query', help='the page\'s query to run with, as a page has it ("enemies=200&seed=1"): '

@@ -11,10 +11,18 @@ A key names a value: <component>.<field>, as a scene file's line has it (transfo
 motion.velocity, collider.radius, behavior.size), a number of a list by .x .y .z .w or its
 index (transform.position.x, shape2d.polygon.3), or `count`, how many actors the selector
 matched. A truth is 1 or 0; a value that isn't a number (a color, a name) is compared as text.
+Worked out from those:
+  up, up.x, up.y, up.z  the actor's up direction from its rotation (up.y 1 upright, 0 on its side,
+                        -1 upside down), which doesn't wrap as the rotation's angles do
+  tilt                  degrees between its up and the world's (0 upright)
+  speed                 how fast it moves, in units a second, between samples, an autopilot's frames
+                        being 60 a second (one actor; a jump, such as a reset, reads as a spike)
+And the probes the game publishes, whatever the selector: probe.<name> (probe.racer.speed).
 
 Standard library only.
 """
 import fnmatch
+import math
 import shlex
 
 DUMP = 'wgf_autopilot: DUMP ecs'
@@ -47,14 +55,34 @@ def value_of(text):
         return text
 
 
+class World(list):
+    """A frame's actors, with the probes then ({name: number or text})."""
+    probes = None
+
+
+PROBES = 'wgf_autopilot: DUMP probes'
+
+
 def worlds(output):
-    """Each dump in a run's output: {frame: [actor, ...]}, an actor {'path', 'lines',
+    """Each dump in a run's output: {frame: World of actors}, an actor {'path', 'lines',
     'values': {'component.field': value}, 'behaviors': [names]}."""
     found, frame, actor = {}, None, None
     for line in output.splitlines():
         if DUMP + ' BEGIN at frame ' in line:
             frame = int(line.rsplit(' ', 1)[1])
-            found[frame] = []
+            found.setdefault(frame, World())
+            continue
+        if PROBES + ' BEGIN at frame ' in line:
+            words = line.split(PROBES + ' BEGIN at frame ', 1)[1].split()
+            world = found.setdefault(int(words[0]), World())
+            world.probes = {}
+            frame = None
+            continue
+        if PROBES + '| ' in line and found:
+            name, _, raw = line.split(PROBES + '| ', 1)[1].partition(' ')
+            world = found[max(found)]
+            if world.probes is not None:
+                world.probes[name] = raw.strip('"') if raw.startswith('"') else float(raw)
             continue
         if frame is None or DUMP + '| ' not in line:
             continue
@@ -98,8 +126,31 @@ def select(world, selector):
     return [actor for actor in world if matches(actor, selector)]
 
 
+def up_of(actor):
+    """The actor's up direction, from its rotation as wgf_quat_from_euler makes it, or None."""
+    rotation = actor['values'].get('transform.rotation')
+    if not isinstance(rotation, list) or len(rotation) < 3:
+        return None
+    cx, sx = math.cos(rotation[0] / 2), math.sin(rotation[0] / 2)
+    cy, sy = math.cos(rotation[1] / 2), math.sin(rotation[1] / 2)
+    cz, sz = math.cos(rotation[2] / 2), math.sin(rotation[2] / 2)
+    x = sx * cy * cz - cx * sy * sz
+    y = cx * sy * cz + sx * cy * sz
+    z = cx * cy * sz - sx * sy * cz
+    w = cx * cy * cz + sx * sy * sz
+    # (0, 1, 0) turned by the quaternion: the matrix's second column
+    return (2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x))
+
+
 def read(actor, key):
     """The actor's value for `key`: a number, a text, or None where it doesn't have one."""
+    if key == 'up' or key.startswith('up.') or key == 'tilt':
+        up = up_of(actor)
+        if up is None:
+            return None
+        if key == 'tilt':
+            return math.degrees(math.acos(max(-1.0, min(1.0, up[1]))))
+        return up if key == 'up' else up[AXES.get(key[3:], 0)]
     parts = key.split('.')
     if len(parts) < 2:
         return None
@@ -117,10 +168,37 @@ def read(actor, key):
     return value[index] if index < len(value) else None
 
 
+def probe(world, key):
+    return (world.probes or {}).get(key[len('probe.'):])
+
+
+def speeds(found, selector):
+    """{frame: [speed]} for one actor: distance from its place at the sample before, over the time
+    between them, an autopilot's frames being 60 a second (its fixed step)."""
+    out, last = {}, None
+    for frame in sorted(found):
+        actors = select(found[frame], selector)
+        place = actors[0]['values'].get('transform.position') if len(actors) == 1 else None
+        here = (frame, place) if isinstance(place, list) else None
+        value = None
+        if here and last:
+            seconds = (frame - last[0]) / 60
+            if seconds > 0:
+                value = math.dist(here[1][:3], last[1][:3]) / seconds
+        out[frame] = [value] if actors else []
+        last = here
+    return out
+
+
 def series(found, selector, key):
-    """{frame: [value of each matched actor]} (count: [how many matched])."""
+    """{frame: [value of each matched actor]} (count: [how many matched]; a probe: [its value])."""
+    if key == 'speed':
+        return speeds(found, selector)
     out = {}
     for frame in sorted(found):
+        if key.startswith('probe.'):
+            out[frame] = [probe(found[frame], key)]
+            continue
         actors = select(found[frame], selector)
         out[frame] = [len(actors)] if key == 'count' else [read(a, key) for a in actors]
     return out
@@ -203,6 +281,7 @@ def table(found, selector, keys, rows):
         step = (len(frames) - 1) / (rows - 1)
         frames = sorted({frames[round(i * step)] for i in range(rows)})
     out = ['  frame  ' + '  '.join(keys)]
+    every = {key: series(found, selector, key) for key in keys if key == 'speed'}
     for frame in frames:
         actors = select(found[frame], selector)
         cells = []
@@ -210,7 +289,10 @@ def table(found, selector, keys, rows):
             if key == 'count':
                 cells.append(str(len(actors)))
                 continue
-            values = [read(a, key) for a in actors]
+            if key.startswith('probe.'):
+                cells.append(fmt(probe(found[frame], key)))
+                continue
+            values = every[key][frame] if key in every else [read(a, key) for a in actors]
             if len(values) == 1:
                 cells.append(fmt(values[0]))
             else:
@@ -224,8 +306,14 @@ def until(found, selector, text):
     """The first frame at which the condition holds for one of the matched actors, and that
     actor (None for `count`), or (None, None)."""
     key, op, wanted = condition(text)
+    speed = speeds(found, selector) if key == 'speed' else None
     for frame in sorted(found):
         actors = select(found[frame], selector)
+        if key.startswith('probe.') or key == 'speed':
+            value = probe(found[frame], key) if speed is None else (speed[frame] or [None])[0]
+            if holds(value, op, wanted):
+                return frame, None
+            continue
         if key == 'count':
             if holds(float(len(actors)), op, wanted):
                 return frame, None
