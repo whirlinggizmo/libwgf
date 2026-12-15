@@ -18,6 +18,7 @@ export type Color = number;
 export type AnyHandle = raw.wgf_handle_t;
 export type ActorHandle = raw.wgf_actor_t;
 export type AssetTaskHandle = raw.wgf_asset_task_t;
+export type BlendSpaceHandle = raw.wgf_blend_space_t;
 export type BusHandle = raw.wgf_bus_t;
 export type CubemapHandle = raw.wgf_cubemap_t;
 export type DocumentHandle = raw.wgf_document_t;
@@ -1156,6 +1157,79 @@ export declare class BehaviorComponent {
      * how many there are, and getParamKey returns each one's key, or "" past the end.
      */
     getParamKey(behavior: number, index: number): string;
+}
+
+// type BlendSpace
+/**
+ * A blend space: animations placed at points of a plane, blended by a position on it. A resource
+ * handle of kind "gfx.blend_space".
+ *
+ * Blend spaces: a model's animations blended by where a position is among them, as Godot's 2D
+ * blend space. A character's runs forward, back, left, and right are placed around its idle, and
+ * blended by the way it moves relative to the way it faces.
+ *
+ * A model plays one on its base, under its layers (Model.playBlendSpace), and sets the
+ * position (Model.setBlendPosition):
+ *
+ *     BlendSpace running = BlendSpace.create();
+ *     BlendSpace.add(running, "Idle", 0, 0);
+ *     BlendSpace.add(running, "Run", 0, 1);
+ *     BlendSpace.add(running, "Run_Back", 0, -1);
+ *     BlendSpace.add(running, "Run_Left", -1, 0);
+ *     BlendSpace.add(running, "Run_Right", 1, 0);
+ *     Model.playBlendSpace(hero, running, 0.2f);
+ *     Model.setBlendPosition(hero, right * speed, ahead * speed);
+ *
+ * - It names its animations, not a file's numbers, so one space serves every model whose file
+ *   has clips of those names, and a horde shares it.
+ * - Its points are joined into triangles (Delaunay's). A position is blended from the three
+ *   animations at the corners of the triangle it is in, each weighted by how near the position
+ *   is to it. A position outside the points is moved to the nearest place on their outline.
+ * - Points that all lie on one line blend the two either side of the position. A single point
+ *   plays its animation alone.
+ * - Its animations play in step: each at the same fraction of its own length, so two runs'
+ *   footfalls stay together. The blend's length is their lengths averaged by their weights.
+ * - An animation may be placed at several points. A model's file without an animation it
+ *   names leaves that point out.
+ *
+ * A blend space is a resource (Resource), READY as it is created, and released with
+ * Resource.release. A model playing one retains a reference to it.
+ */
+export declare class BlendSpace extends Handle {
+    /** The blend space's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: BlendSpaceHandle;
+    /** Returns the object of a blend space `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): BlendSpace | null;
+    /**
+     * Creates a blend space without any point. Returns null when there isn't room for another.
+     */
+    static create(): BlendSpace | null;
+    /**
+     * Places `animation`, a clip's name, at the point (`x`, `y`). Adding changes what each model
+     * playing the space blends, from its next frame.
+     *
+     * Returns false if:
+     * - `space` isn't a blend space.
+     * - `animation` is NULL or "", or longer than 63 bytes.
+     * - `x` or `y` isn't finite.
+     * - The space has 32 points already.
+     */
+    add(animation: string | null, x: number, y: number): boolean;
+    /**
+     * Returns how many points the space has; 0 for a handle that isn't a blend space.
+     */
+    getCount(): number;
+    /**
+     * Returns the `index`th point's animation, a clip's name, and its place, in the order they were
+     * added; "" and (0, 0) outside them.
+     */
+    getAnimation(index: number): string;
+    /**
+     * Returns the `index`th point's animation, a clip's name, and its place, in the order they were
+     * added; "" and (0, 0) outside them.
+     */
+    getPoint<T extends number[] | Float32Array | Float64Array>(index: number, into: T): T;
+    getPoint(index: number, into?: Vec2 | null): Vec2;
 }
 
 // type Body2d
@@ -4325,6 +4399,32 @@ export declare class Mesh extends Handle {
      */
     getBoundsMax<T extends number[] | Float32Array | Float64Array>(into: T): T;
     getBoundsMax(into?: Vec3 | null): Vec3;
+    /**
+     * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
+     * hits. The game numbers its events.
+     *
+     * - `animation` is the clip's number in the file (Model.findAnimation), and `time` is in
+     *   seconds from its start.
+     * - `event` (above 0) is passed each time a model playing the clip passes `time`
+     *   (Model.popAnimationEvents). An `event` of 0 removes the event at `time`.
+     * - The events are the file's, so each model playing its clips, or obtaining them from it
+     *   (Model.setAnimations), passes them.
+     * - They are stored by the clip's name, so a file loaded again (Asset.reload) keeps them on the
+     *   clip of that name.
+     *
+     * get returns the event at exactly `time`, or 0.
+     *
+     * set returns false if `mesh` isn't READY, if `animation` isn't one of its clips or is a clip without
+     * a name, if `time` is outside the clip's length, or if `event` is below 0.
+     */
+    setAnimationEvent(animation: number, time: number, event: number): boolean;
+    /**
+     * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
+     * hits. The game numbers its events.
+     *
+     * See setAnimationEvent for the rest.
+     */
+    getAnimationEvent(animation: number, time: number): number;
 }
 
 // type Motion
@@ -9693,6 +9793,67 @@ export declare class Model extends ActorKindBase {
      * See setAnimations for the rest.
      */
     getAnimations(): Mesh | null;
+    /**
+     * Plays a blend space on the model's base (BlendSpace): its clips blended by a position,
+     * under the model's layers, as playAnimation plays one clip.
+     *
+     * - The blend fades in over `fade` seconds from the pose that shows now. Playing a clip
+     *   (playAnimation) fades back from it the same way.
+     * - The model retains a reference to the space until it plays something else.
+     * - setBlendPosition places the blend: each frame, as the character turns or speeds up. It
+     *   starts at (0, 0).
+     * - Its clips play in step, the blend moving through its length (its clips' lengths averaged by
+     *   their weights) at the model's speed. Pause, resume, stop, loop, and state work as they do for
+     *   a clip. The time (setAnimationTime, getAnimationTime) is the blend's, in seconds of that
+     *   length.
+     * - getAnimation returns the clip weighed most now.
+     * - syncAnimation copies the space, its position, and its phase, so a modular character's parts
+     *   blend as one.
+     *
+     * playBlendSpace returns false if the model isn't a file's root, if its file FAILED, if `space`
+     * isn't a blend space, or if `fade` isn't finite.
+     */
+    playBlendSpace(space: BlendSpace | null, fade: number): boolean;
+    /**
+     * Plays a blend space on the model's base (BlendSpace): its clips blended by a position,
+     * under the model's layers, as playAnimation plays one clip.
+     *
+     * See playBlendSpace for the rest.
+     */
+    getBlendSpace(): BlendSpace | null;
+    /**
+     * Plays a blend space on the model's base (BlendSpace): its clips blended by a position,
+     * under the model's layers, as playAnimation plays one clip.
+     *
+     * See playBlendSpace for the rest.
+     */
+    setBlendPosition(x: number, y: number): boolean;
+    /**
+     * Plays a blend space on the model's base (BlendSpace): its clips blended by a position,
+     * under the model's layers, as playAnimation plays one clip.
+     *
+     * See playBlendSpace for the rest.
+     */
+    getBlendPosition<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getBlendPosition(into?: Vec2 | null): Vec2;
+    /**
+     * Pops the events the model's clips passed as they played (Mesh.setAnimationEvent).
+     *
+     * - The events are written into `out`, oldest first, as many as fit in `count`. Popped events
+     *   are removed; the rest wait for the next call. A model keeps 32 at most: past it, the newest
+     *   are dropped.
+     * - The base clip's events and each layer's are passed, in the order they were reached. A layer
+     *   fading out doesn't pass its events.
+     * - In a blend space, the events of the clip weighed most alone are passed, so two runs blended
+     *   don't both pass a footstep.
+     * - An event at a clip's start is passed as it starts to play, and each loop's events again.
+     *   Setting the time (setAnimationTime) doesn't pass the events it skips.
+     *
+     * Returns how many events it wrote, or 0 for a model that isn't a file's root.
+     *
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    popAnimationEvents(out: number[] | Int32Array | null): number;
     /**
      * Returns the box around every model at and under `actor`: its least and greatest corner.
      *

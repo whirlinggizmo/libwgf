@@ -355,6 +355,21 @@ export class BehaviorComponent {
     // wgf: member getParamKey call calls wgf_behavior_get_param_key
     getParamKey(behavior, index) { return raw.wgf_behavior_get_param_key(this.handle, behavior, index); }
 }
+// wgf: class BlendSpace extends Handle
+export class BlendSpace extends Handle {
+    static from(handle) { return wrap(handle >>> 0, BlendSpace); }
+    // wgf: member static create call calls wgf_blend_space_create uses BlendSpace
+    static create() { return wrap(raw.wgf_blend_space_create(), BlendSpace); }
+    // wgf: member add call calls wgf_blend_space_add
+    add(animation, x, y) { return raw.wgf_blend_space_add(this.handle, animation, x, y); }
+    // wgf: member getCount call calls wgf_blend_space_get_count
+    getCount() { return raw.wgf_blend_space_get_count(this.handle); }
+    // wgf: member getAnimation call calls wgf_blend_space_get_animation
+    getAnimation(index) { return raw.wgf_blend_space_get_animation(this.handle, index); }
+    // wgf: member getPoint call calls wgf_blend_space_get_point
+    getPoint(index, into) { return raw.wgf_blend_space_get_point(this.handle, index, into); }
+}
+handleKinds.set("gfx.blend_space", BlendSpace);
 // wgf: class Body2d
 export class Body2d {
     constructor(actor) { this.actor = actor; this.handle = actor.handle; }
@@ -1099,6 +1114,10 @@ export class Mesh extends Handle {
     getBoundsMin(into) { return raw.wgf_mesh_get_bounds_min(this.handle, into); }
     // wgf: member getBoundsMax call calls wgf_mesh_get_bounds_max
     getBoundsMax(into) { return raw.wgf_mesh_get_bounds_max(this.handle, into); }
+    // wgf: member setAnimationEvent call calls wgf_mesh_set_animation_event
+    setAnimationEvent(animation, time, event) { return raw.wgf_mesh_set_animation_event(this.handle, animation, time, event); }
+    // wgf: member getAnimationEvent call calls wgf_mesh_get_animation_event
+    getAnimationEvent(animation, time) { return raw.wgf_mesh_get_animation_event(this.handle, animation, time); }
 }
 handleKinds.set("gfx.mesh", Mesh);
 // wgf: class Motion
@@ -2402,6 +2421,16 @@ export class Model extends Actor {
     setAnimations(clips) { return raw.wgf_model_set_animations(this.handle, unwrap(clips)); }
     // wgf: member getAnimations call calls wgf_model_get_animations uses Mesh
     getAnimations() { return wrap(raw.wgf_model_get_animations(this.handle), Mesh); }
+    // wgf: member playBlendSpace call calls wgf_model_play_blend_space
+    playBlendSpace(space, fade) { return raw.wgf_model_play_blend_space(this.handle, unwrap(space), fade); }
+    // wgf: member getBlendSpace call calls wgf_model_get_blend_space uses BlendSpace
+    getBlendSpace() { return wrap(raw.wgf_model_get_blend_space(this.handle), BlendSpace); }
+    // wgf: member setBlendPosition call calls wgf_model_set_blend_position
+    setBlendPosition(x, y) { return raw.wgf_model_set_blend_position(this.handle, x, y); }
+    // wgf: member getBlendPosition call calls wgf_model_get_blend_position
+    getBlendPosition(into) { return raw.wgf_model_get_blend_position(this.handle, into); }
+    // wgf: member popAnimationEvents call calls wgf_model_pop_animation_events
+    popAnimationEvents(out) { return raw.wgf_model_pop_animation_events(this.handle, out); }
     // wgf: member getBoundsMin call calls wgf_model_get_bounds_min
     getBoundsMin(into) { return raw.wgf_model_get_bounds_min(this.handle, into); }
     // wgf: member getBoundsMax call calls wgf_model_get_bounds_max

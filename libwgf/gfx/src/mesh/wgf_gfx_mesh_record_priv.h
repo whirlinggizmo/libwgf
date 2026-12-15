@@ -116,6 +116,14 @@ typedef struct wgf_gfx_priv_mesh_animation_t {
     int channel_count;
 } wgf_gfx_priv_mesh_animation_t;
 
+/* An event at a time of a file's clip (wgf_mesh_set_animation_event), stored by the clip's name, so
+ * a file loaded again keeps it on the clip of that name. */
+typedef struct wgf_gfx_priv_mesh_event_t {
+    char clip[64];
+    float time;
+    int event;
+} wgf_gfx_priv_mesh_event_t;
+
 typedef struct wgf_gfx_priv_mesh_record_t {
     wgf_core_priv_resource_t resource; /* first: the resource core's (status, path, references) */
     char key[WGF_GFX_PRIV_MESH_KEY_MAX]; /* a generated mesh's parameters, which find it again; "" for any other */
@@ -141,6 +149,10 @@ typedef struct wgf_gfx_priv_mesh_record_t {
     wgf_gfx_priv_mesh_animation_t *animations;
     int animation_count;
     unsigned char *animated; /* a node at a time, whether any animation moves it; NULL with none */
+    /* its clips' events, set in code: retained when the file loads again (not freed with what the
+       file made), freed with the mesh */
+    wgf_gfx_priv_mesh_event_t *events;
+    int event_count, event_capacity;
     /* A file's images, made textures, by their place in the file (0 for one not made), not
      * referenced (its materials retain them): what a GPU context restored reads again. */
     wgf_texture_t *images;

@@ -5,8 +5,10 @@
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
+#include "layer/wgf_gfx_blend_space_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_actor.h"
+#include "wgf_blend_space.h"
 #include "wgf_asset.h"
 #include "wgf_camera3d.h"
 #include "wgf_color.h"
@@ -731,6 +733,136 @@ int main(void)
     expect(!wgf_model_play_animation(root, 0, NAN) && !wgf_model_set_animation_speed(root, INFINITY) &&
                !wgf_model_set_animation_time(root, NAN),
            "numbers that aren't refused");
+    { /* a blend space's weights: Idle at the middle, four runs around it */
+        const wgf_blend_space_t cross = wgf_blend_space_create();
+        const wgf_blend_space_t line = wgf_blend_space_create();
+        int points[3], n, i;
+        float weights[3], idle, run, right;
+        wgf_blend_space_add(cross, "Idle", 0, 0);
+        wgf_blend_space_add(cross, "Run", 0, 1);
+        wgf_blend_space_add(cross, "Run_Back", 0, -1);
+        wgf_blend_space_add(cross, "Run_Left", -1, 0);
+        wgf_blend_space_add(cross, "Run_Right", 1, 0);
+        expect(wgf_blend_space_get_count(cross) == 5 &&
+                   strcmp(wgf_blend_space_get_animation(cross, 4), "Run_Right") == 0 &&
+                   near(wgf_blend_space_get_point(cross, 2).y, -1.0f) &&
+                   strcmp(wgf_blend_space_get_animation(cross, 5), "") == 0,
+               "a blend space's points, in the order added");
+        n = wgf_gfx_priv_blend_space_weights(cross, 0.25f, 0.5f, points, weights);
+        idle = run = right = 0.0f;
+        for (i = 0; i < n; i++) {
+            if (points[i] == 0) idle = weights[i];
+            if (points[i] == 1) run = weights[i];
+            if (points[i] == 4) right = weights[i];
+        }
+        expect(n == 3 && near(idle, 0.25f) && near(run, 0.5f) && near(right, 0.25f),
+               "inside a triangle: its three corners, weighted by how near");
+        n = wgf_gfx_priv_blend_space_weights(cross, 0.0f, 3.0f, points, weights);
+        expect(n == 2 && ((points[0] == 1 && near(weights[0], 1.0f)) || (points[1] == 1 && near(weights[1], 1.0f))),
+               "outside: moved to the nearest place on the outline, Run's point");
+        wgf_blend_space_add(line, "a", 0, 0);
+        n = wgf_gfx_priv_blend_space_weights(line, 5.0f, 5.0f, points, weights);
+        expect(n == 1 && points[0] == 0 && near(weights[0], 1.0f), "a single point plays alone");
+        wgf_blend_space_add(line, "c", 2, 0);
+        wgf_blend_space_add(line, "b", 1, 0);
+        n = wgf_gfx_priv_blend_space_weights(line, 1.5f, 3.0f, points, weights);
+        expect(n == 2 && ((points[0] == 2 && points[1] == 1) || (points[0] == 1 && points[1] == 2)) &&
+                   near(weights[0], 0.5f) && near(weights[1], 0.5f),
+               "points on one line: the two either side, in their order along it");
+        expect(!wgf_blend_space_add(line, "", 0, 0) && !wgf_blend_space_add(line, NULL, 0, 0) &&
+                   !wgf_blend_space_add(line, "x", NAN, 0) && !wgf_blend_space_add(12345, "x", 0, 0) &&
+                   !wgf_blend_space_add(line, "sixty-four bytes, over the most a point's animation name has....", 0, 0),
+               "an empty, long, or missing name, a number that isn't, a handle that isn't one refused");
+        for (i = wgf_blend_space_get_count(line); i < WGF_GFX_PRIV_BLEND_SPACE_POINTS; i++) {
+            wgf_blend_space_add(line, "a", (float)i, (float)(i * i));
+        }
+        expect(wgf_blend_space_get_count(line) == 32 && !wgf_blend_space_add(line, "a", 99, 99),
+               "32 points at most");
+        wgf_resource_release(cross);
+        wgf_resource_release(line);
+    }
+
+    { /* a model playing a blend space of raise (arm 1 to 3 over 2 s) and spline (1 to 9 over 1 s) */
+        const wgf_blend_space_t space = wgf_blend_space_create();
+        const wgf_actor_t blended = wgf_model_create(mesh), part = wgf_model_create(mesh);
+        const int raise = wgf_model_find_animation(root, "raise"), spline = wgf_model_find_animation(root, "spline");
+        wgf_actor_set_parent(blended, layer);
+        wgf_actor_set_parent(part, layer);
+        wgf_blend_space_add(space, "raise", 0, 0);
+        wgf_blend_space_add(space, "spline", 1, 0);
+        expect(wgf_model_play_blend_space(blended, space, 0.0f) && wgf_model_get_blend_space(blended) == space &&
+                   state_of(blended) == WGF_PLAY_STATE_PLAYING,
+               "a blend space played");
+        wgf_resource_release(space); /* the model retains it */
+        expect(wgf_model_set_blend_position(blended, 0.5f, 0.0f) && near(wgf_model_get_blend_position(blended).x, 0.5f),
+               "its position set");
+        expect(wgf_model_set_animation_time(blended, 0.75f) && near(arm_y(blended), 3.5f),
+               "halfway through its 1.5 s: raise's 2 and spline's 5, half each");
+        wgf_model_set_animation_time(blended, 0.0f);
+        wgf_core_priv_part_update(0.75f);
+        expect(near(time_of(blended), 0.75f) && near(arm_y(blended), 3.5f), "moved on in step: the same place");
+        wgf_core_priv_part_update(0.75f);
+        expect(near(arm_y(blended), 1.0f) && state_of(blended) == WGF_PLAY_STATE_PLAYING, "looping: back at the start");
+        wgf_model_set_blend_position(blended, 0.25f, 0.0f);
+        expect(wgf_model_get_animation(blended) == raise, "the clip weighed most: raise");
+        wgf_model_set_blend_position(blended, 3.0f, 0.0f);
+        expect(wgf_model_get_animation(blended) == spline && wgf_model_set_animation_time(blended, 0.5f) &&
+                   near(arm_y(blended), 5.0f),
+               "past spline's point: spline alone, its length the blend's");
+        expect(wgf_model_sync_animation(part, blended) && wgf_model_get_blend_space(part) == space &&
+                   near(wgf_model_get_blend_position(part).x, 3.0f) && near(arm_y(part), 5.0f),
+               "a part synced to it: the same space, position, and place");
+
+        /* events: raise's at 0 and 1 s, the blend passing its heaviest clip's alone */
+        {
+            int events[8], n;
+            expect(wgf_mesh_set_animation_event(mesh, raise, 0.0f, 3) &&
+                       wgf_mesh_set_animation_event(mesh, raise, 1.0f, 7) &&
+                       wgf_mesh_set_animation_event(mesh, spline, 0.5f, 9) &&
+                       wgf_mesh_get_animation_event(mesh, raise, 1.0f) == 7 &&
+                       wgf_mesh_get_animation_event(mesh, raise, 0.5f) == 0,
+                   "events set on the clips");
+            expect(!wgf_mesh_set_animation_event(mesh, raise, 2.5f, 1) &&
+                       !wgf_mesh_set_animation_event(mesh, raise, 0.5f, -1) &&
+                       !wgf_mesh_set_animation_event(mesh, 99, 0.0f, 1) &&
+                       !wgf_mesh_set_animation_event(mesh, raise, NAN, 1),
+                   "a time past the clip, an event below 0, a clip it hasn't, a number that isn't refused");
+            wgf_model_pop_animation_events(blended, events, 8);
+            wgf_model_set_blend_position(blended, 0.25f, 0.0f); /* raise weighs most; a length of 1.75 s */
+            wgf_model_play_blend_space(blended, wgf_model_get_blend_space(blended), 0.0f);
+            wgf_core_priv_part_update(0.875f); /* half through: raise from 0 to 1 s */
+            n = wgf_model_pop_animation_events(blended, events, 8);
+            expect(n == 2 && events[0] == 3 && events[1] == 7,
+                   "the blend passed raise's start and its 1 s, not spline's");
+            expect(wgf_model_play_animation(blended, raise, 0.0f), "raise played alone");
+            wgf_core_priv_part_update(0.5f);
+            wgf_core_priv_part_update(0.6f);
+            wgf_core_priv_part_update(1.0f); /* 2.1 s: through its end, and its start again */
+            n = wgf_model_pop_animation_events(blended, events, 2);
+            expect(n == 2 && events[0] == 3 && events[1] == 7 &&
+                       wgf_model_pop_animation_events(blended, events, 8) == 1 &&
+                       events[0] == 3,
+                   "a clip's events in order, each loop's again, as many as fit and the rest after");
+            wgf_model_set_animation_time(blended, 0.0f);
+            expect(wgf_model_pop_animation_events(blended, events, 8) == 0, "setting the time passes none");
+            expect(wgf_model_play_layer_animation(blended, 0, raise, "arm", 0.0f, false), "raise on a layer");
+            wgf_core_priv_part_update(0.1f);
+            n = wgf_model_pop_animation_events(blended, events, 8);
+            expect(n == 1 && events[0] == 3, "the layer passed its clip's start too");
+            wgf_model_stop_layer_animation(blended, 0, 0.0f);
+            expect(wgf_mesh_set_animation_event(mesh, raise, 1.0f, 0) &&
+                       wgf_mesh_get_animation_event(mesh, raise, 1.0f) == 0,
+                   "an event removed");
+        }
+        expect(!wgf_model_play_blend_space(blended, 12345, 0.0f) && !wgf_model_play_blend_space(plain, space, 0.0f) &&
+                   !wgf_model_set_blend_position(blended, NAN, 0.0f),
+               "a space that isn't one, a model that isn't a file's root, a position that isn't refused");
+        expect(wgf_model_play_animation(blended, raise, 0.0f) && wgf_model_get_blend_space(blended) == 0,
+               "a clip played: the blend space let go of");
+        wgf_actor_destroy(blended, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(part, WGF_ACTOR_DESTROY_CHILDREN);
+    }
+
     wgf_actor_destroy(root, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_core_priv_part_update(0.5f); /* a destroyed player leaves the list */
     expect(state_of(root) == WGF_PLAY_STATE_STOPPED, "a destroyed model reads STOPPED");

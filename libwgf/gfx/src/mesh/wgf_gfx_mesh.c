@@ -135,8 +135,12 @@ void wgf_gfx_priv_mesh_swap(wgf_mesh_t a, wgf_mesh_t b)
 /* What a mesh contains: its primitives (CPU and GPU), its materials, and a file's tree. */
 static void free_mesh(wgf_handle_t mesh, void *record)
 {
+    mesh_t *mesh_ptr = (mesh_t *)record;
     (void)mesh;
-    wgf_gfx_priv_mesh_free_data((mesh_t *)record);
+    wgf_gfx_priv_mesh_free_data(mesh_ptr);
+    free(mesh_ptr->events); /* set in code, and retained across loads: not the file's data */
+    mesh_ptr->events = NULL;
+    mesh_ptr->event_count = mesh_ptr->event_capacity = 0;
 }
 
 /* Its file side (the loader) is set by wgf_mesh_create, glTF's: a kind naming the loader

@@ -8,6 +8,7 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
+#include "layer/wgf_gfx_blend_space_priv.h"
 #include "layer/wgf_gfx_model_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
@@ -30,6 +31,8 @@
  * file loaded again in place (wgf_asset_reload) may have its clips in another order, and a
  * player goes on in the clip of the name it played. */
 
+#define EVENTS 32 /* a model's events not popped yet: past it, the newest are dropped */
+
 typedef struct trs_t {
     wgf_vec3_t position;
     wgf_quat_t rotation;
@@ -44,6 +47,7 @@ typedef struct layer_t {
     int state;
     float time, weight, target, fade;
     bool loop;
+    bool fresh; /* played, not moved since: an event at its start is passed as it moves */
     char bone[64]; /* its mask's bone, by name: made again on another file's tree */
     char clip[64]; /* its clip's name, "" unknown or unnamed: found again when the file loads again */
     unsigned char *mask;
@@ -78,6 +82,21 @@ struct wgf_gfx_priv_animation_t {
     const wgf_gfx_priv_mesh_record_t *wanted_from;
     int node_count;
     bool listed, posed;
+    /* a blend space played on the base (wgf_model_play_blend_space), its reference retained; 0
+       none. Its points' clips (`blend_clips`, -1 where the file hasn't one), found again when the
+       space or the clips' file changes; its position; and `phase`, how far through the blend's
+       length it is, 0 to 1, each clip at that fraction of its own length */
+    wgf_blend_space_t blend;
+    int blend_version;
+    const wgf_gfx_priv_mesh_record_t *blend_from;
+    int blend_clips[WGF_GFX_PRIV_BLEND_SPACE_POINTS];
+    float blend_x, blend_y, phase;
+    trs_t *blended; /* a node at a time: a clip of the blend, evaluated before it is added in */
+    int blended_count;
+    /* the clips' events passed and not popped yet (wgf_model_pop_animation_events), oldest first */
+    int events[EVENTS];
+    int event_count;
+    bool begun; /* played, not moved on since: an event at its start is passed as it moves */
     layer_t layers[WGF_MODEL_LAYERS]; /* over it, in order: each blended over what is under it */
     /* clips from another file (wgf_model_set_animations): its channels applied to this file's
        nodes of the same names (`map`, a source node at a time; -1 none), and the nodes they move */
@@ -95,6 +114,15 @@ static struct {
 } playing;
 
 static bool installed;
+
+/* The blend space let go of: the base plays a clip, or nothing, from here. */
+static void leave_blend(animation_t *anim)
+{
+    if (anim->blend != 0) wgf_core_priv_resource_release(anim->blend);
+    anim->blend = 0;
+    anim->blend_from = NULL;
+    anim->phase = 0.0f;
+}
 
 /* ------------------------------------------------------------- the model ---- */
 
@@ -204,7 +232,9 @@ static void free_animation(animation_t *anim)
     }
     free(anim->map);
     free(anim->moved);
+    free(anim->blended);
     if (anim->source != 0) wgf_core_priv_resource_release(anim->source);
+    if (anim->blend != 0) wgf_core_priv_resource_release(anim->blend);
     free(anim);
 }
 
@@ -340,6 +370,116 @@ static float wrap(float t, float duration, bool loop)
         return t < 0.0f ? t + duration : t;
     }
     return t < 0.0f ? 0.0f : (t > duration ? duration : t);
+}
+
+/* ------------------------------------------------------ the blend space ---- */
+
+/* Each point's clip in `clips`, by its animation's name: found again when the space gained a point
+ * or the clips' file is another (or loaded again). */
+static void blend_found(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips)
+{
+    const int version = wgf_gfx_priv_blend_space_version(anim->blend);
+    int i, count;
+    if (anim->blend_from == clips && anim->blend_version == version) return;
+    count = wgf_blend_space_get_count(anim->blend);
+    for (i = 0; i < count; i++) anim->blend_clips[i] = clip_named(clips, wgf_blend_space_get_animation(anim->blend, i));
+    anim->blend_from = clips;
+    anim->blend_version = version;
+}
+
+/* The clips the blend plays now, at its position: up to three, each its clip and its weight, the
+ * weights summing to 1 (a point whose clip the file hasn't left out). The heaviest first. */
+static int blend_now(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, int clip[3], float weight[3])
+{
+    int points[3], i, n = 0, count;
+    float weights[3], sum = 0.0f;
+    if (anim->blend == 0 || clips == NULL) return 0;
+    blend_found(anim, clips);
+    count = wgf_gfx_priv_blend_space_weights(anim->blend, anim->blend_x, anim->blend_y, points, weights);
+    for (i = 0; i < count; i++) {
+        const int c = anim->blend_clips[points[i]];
+        if (c < 0 || clip_of(clips, c) == NULL || weights[i] <= 0.0f) continue;
+        clip[n] = c;
+        weight[n++] = weights[i];
+        sum += weights[i];
+    }
+    for (i = 0; i < n; i++) weight[i] /= sum;
+    for (i = 1; i < n; i++) { /* the heaviest first */
+        if (weight[i] > weight[0]) {
+            const int c = clip[0];
+            const float w = weight[0];
+            clip[0] = clip[i];
+            weight[0] = weight[i];
+            clip[i] = c;
+            weight[i] = w;
+        }
+    }
+    return n;
+}
+
+/* The blend's length: its clips' lengths averaged by their weights; 0 without a clip. */
+static float blend_length(const wgf_gfx_priv_mesh_record_t *clips, const int clip[3], const float weight[3], int n)
+{
+    float length = 0.0f;
+    int i;
+    for (i = 0; i < n; i++) length += duration_of(clips, clip[i]) * weight[i];
+    return length;
+}
+
+/* ------------------------------------------------------------- events ---- */
+
+/* An event passed, queued for wgf_model_pop_animation_events; past the most, dropped. */
+static void queue_event(animation_t *anim, int event)
+{
+    if (anim->event_count < EVENTS) anim->events[anim->event_count++] = event;
+}
+
+/* The events of clip `animation` of `clips` from `lo` to `hi` seconds, `lo` included only when
+ * `with_lo` and `hi` only when `with_hi`, queued in the order they were passed: `forward`, or
+ * from `hi` down. */
+static void events_between(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, int animation, float lo,
+                           float hi, bool with_lo, bool with_hi, bool forward)
+{
+    const wgf_gfx_priv_mesh_animation_t *clip = clip_of(clips, animation);
+    int found[EVENTS], i, j, n = 0;
+    if (clip == NULL || clip->name == NULL || clips->event_count == 0) return;
+    for (i = 0; i < clips->event_count && n < EVENTS; i++) {
+        const wgf_gfx_priv_mesh_event_t *e = &clips->events[i];
+        if (strcmp(e->clip, clip->name) != 0) continue;
+        if ((e->time > lo || (with_lo && e->time == lo)) && (e->time < hi || (with_hi && e->time == hi))) {
+            found[n++] = i;
+        }
+    }
+    for (i = 1; i < n; i++) { /* by time: a clip's events are few */
+        const int held = found[i];
+        for (j = i - 1; j >= 0 && clips->events[found[j]].time > clips->events[held].time; j--) found[j + 1] = found[j];
+        found[j + 1] = held;
+    }
+    for (i = 0; i < n; i++) queue_event(anim, clips->events[found[forward ? i : n - 1 - i]].event);
+}
+
+/* The events a clip passed moving from `from` to `to` seconds (not wrapped: past its length when it
+ * looped), its length `duration`: each loop's again. `first`: play just started, so an event at its
+ * start is passed too. */
+static void events_passed(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, int animation, float from,
+                          float to, float duration, bool loop, bool first)
+{
+    if (duration <= 0.0f || clips == NULL || clips->event_count == 0) return;
+    if (to >= from) {
+        if (!loop || to <= duration) {
+            events_between(anim, clips, animation, from, to, first, true, true);
+        } else { /* through its end, and from its start again */
+            events_between(anim, clips, animation, from, duration, first, true, true);
+            events_between(anim, clips, animation, 0.0f, fminf(to - duration, duration), true, true, true);
+        }
+    } else {
+        if (!loop || to >= 0.0f) {
+            events_between(anim, clips, animation, to, from, true, first, false);
+        } else { /* back through its start, and from its end again */
+            events_between(anim, clips, animation, 0.0f, from, true, first, false);
+            events_between(anim, clips, animation, fmaxf(duration + to, 0.0f), duration, true, true, false);
+        }
+    }
 }
 
 /* The player's buffers for `count` nodes: false out of memory. A crossfade from a pose held
@@ -566,6 +706,51 @@ static const wgf_mat4_t *space_of(wgf_actor_t root, int *count)
 /* The root's tree posed where its player is, written into its actors: the clip at its time,
  * blended from what it fades from by the fade's weight. Nothing while the file loads, or
  * without a clip. */
+/* The blend space's clips at its position, each at the blend's phase of its own length, added into
+ * the pose by their weights, the heaviest first (each nlerped in by its share of what is added so
+ * far). Its rest pose where none of its points has a clip in the file. False out of memory. */
+static bool blend_pose(animation_t *anim, const wgf_gfx_priv_mesh_record_t *record, const unsigned char *moved,
+                       const int *map, const wgf_gfx_priv_mesh_record_t *clips)
+{
+    int clip[3], i, n, k;
+    float weight[3], added;
+    if (anim->fresh) {
+        anim->phase = anim->speed < 0.0f ? 1.0f : 0.0f;
+        anim->fresh = false;
+    }
+    n = blend_now(anim, clips, clip, weight);
+    if (n == 0) {
+        evaluate(record, moved, map, NULL, 0.0f, anim->pose);
+        return true;
+    }
+    if (n > 1 && anim->blended_count != record->node_count) {
+        trs_t *blended = (trs_t *)calloc((size_t)record->node_count + 1, sizeof(trs_t));
+        if (blended == NULL) {
+            wgf_log_error("wgf_model: out of memory blending a blend space's clips");
+            return false;
+        }
+        free(anim->blended);
+        anim->blended = blended;
+        anim->blended_count = record->node_count;
+    }
+    evaluate(record, moved, map, clip_of(clips, clip[0]), anim->phase * duration_of(clips, clip[0]), anim->pose);
+    added = weight[0];
+    for (i = 1; i < n; i++) {
+        const float w = weight[i] / (added + weight[i]);
+        evaluate(record, moved, map, clip_of(clips, clip[i]), anim->phase * duration_of(clips, clip[i]),
+                 anim->blended);
+        for (k = 0; k < record->node_count; k++) {
+            trs_t *to = &anim->pose[k];
+            if (!moved[k]) continue;
+            to->position = wgf_vec3_lerp(to->position, anim->blended[k].position, w);
+            to->scale = wgf_vec3_lerp(to->scale, anim->blended[k].scale, w);
+            to->rotation = wgf_quat_nlerp(to->rotation, anim->blended[k].rotation, w);
+        }
+        added += weight[i];
+    }
+    return true;
+}
+
 static void pose(wgf_actor_t model)
 {
     wgf_gfx_priv_actor_t *root_ptr = root_of(model);
@@ -581,12 +766,16 @@ static void pose(wgf_actor_t model)
     moved = moved_of(anim, record, clips);
     map = anim->source != 0 ? anim->map : NULL;
     clip = clip_of(clips, anim->animation);
-    if (moved == NULL || clip == NULL || !fit(anim, record->node_count)) return;
-    if (anim->fresh) {
-        anim->time = start_of(anim, clips);
-        anim->fresh = false;
+    if (moved == NULL || (clip == NULL && anim->blend == 0) || !fit(anim, record->node_count)) return;
+    if (anim->blend != 0) {
+        if (!blend_pose(anim, record, moved, map, clips)) return;
+    } else {
+        if (anim->fresh) {
+            anim->time = start_of(anim, clips);
+            anim->fresh = false;
+        }
+        evaluate(record, moved, map, clip, anim->time, anim->pose);
     }
-    evaluate(record, moved, map, clip, anim->time, anim->pose);
     if (anim->fading) {
         const float w = anim->fade > 0.0f ? anim->faded / anim->fade : 1.0f;
         const trs_t *from = anim->held;
@@ -621,6 +810,38 @@ static void pose(wgf_actor_t model)
     place_tree(model, anim, tree, record, moved);
 }
 
+/* The blend moved on by `dt` seconds times its speed, through its length (its clips' averaged by
+ * their weights now): wrapped when looping, COMPLETE at the end it runs toward when not. The events
+ * passed are its heaviest clip's alone, so two runs blended don't both report a footstep. */
+static void blend_advance(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, float dt)
+{
+    int clip[3];
+    float weight[3], length, before, phase, heaviest;
+    const bool first = anim->begun;
+    const int n = blend_now(anim, clips, clip, weight);
+    anim->begun = false;
+    if (anim->fresh) {
+        anim->phase = anim->speed < 0.0f ? 1.0f : 0.0f;
+        anim->fresh = false;
+    }
+    length = blend_length(clips, clip, weight, n);
+    if (n == 0 || length <= 0.0f) return;
+    heaviest = duration_of(clips, clip[0]);
+    before = anim->phase;
+    phase = before + dt * anim->speed / length;
+    events_passed(anim, clips, clip[0], before * heaviest, phase * heaviest, heaviest, anim->loop, first);
+    if (!anim->loop && anim->speed > 0.0f && phase >= 1.0f) {
+        phase = 1.0f;
+        anim->state = WGF_PLAY_STATE_COMPLETE;
+    } else if (!anim->loop && anim->speed < 0.0f && phase <= 0.0f) {
+        phase = 0.0f;
+        anim->state = WGF_PLAY_STATE_COMPLETE;
+    } else if (anim->loop) {
+        phase -= floorf(phase);
+    }
+    anim->phase = phase;
+}
+
 /* `model` moved on by `dt` seconds times its speed: wrapped when looping, COMPLETE at the end
  * it runs toward when not; its crossfade moved on by `dt` (and what it fades from by its
  * speed), ending when it is through. A model whose file FAILED is COMPLETE, as a voice whose
@@ -637,22 +858,31 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
         }
         return;
     }
-    if (clip_of(record, anim->animation) == NULL) {
-        anim->state = WGF_PLAY_STATE_STOPPED;
-        return;
+    if (anim->blend != 0) {
+        blend_advance(anim, record, dt);
+    } else {
+        const bool first = anim->begun;
+        float before;
+        anim->begun = false;
+        if (clip_of(record, anim->animation) == NULL) {
+            anim->state = WGF_PLAY_STATE_STOPPED;
+            return;
+        }
+        duration = duration_of(record, anim->animation);
+        if (anim->fresh) anim->time = start_of(anim, record);
+        anim->fresh = false;
+        before = anim->time;
+        anim->time += dt * anim->speed;
+        events_passed(anim, record, anim->animation, before, anim->time, duration, anim->loop, first);
+        if (!anim->loop && anim->speed > 0.0f && anim->time >= duration) {
+            anim->time = duration;
+            anim->state = WGF_PLAY_STATE_COMPLETE;
+        } else if (!anim->loop && anim->speed < 0.0f && anim->time <= 0.0f) {
+            anim->time = 0.0f;
+            anim->state = WGF_PLAY_STATE_COMPLETE;
+        }
+        anim->time = wrap(anim->time, duration, anim->loop);
     }
-    duration = duration_of(record, anim->animation);
-    if (anim->fresh) anim->time = start_of(anim, record);
-    anim->fresh = false;
-    anim->time += dt * anim->speed;
-    if (!anim->loop && anim->speed > 0.0f && anim->time >= duration) {
-        anim->time = duration;
-        anim->state = WGF_PLAY_STATE_COMPLETE;
-    } else if (!anim->loop && anim->speed < 0.0f && anim->time <= 0.0f) {
-        anim->time = 0.0f;
-        anim->state = WGF_PLAY_STATE_COMPLETE;
-    }
-    anim->time = wrap(anim->time, duration, anim->loop);
     if (anim->fading) {
         anim->faded += dt;
         if (!anim->from_held) {
@@ -662,11 +892,17 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
     }
     for (l = 0; l < WGF_MODEL_LAYERS; l++) { /* each layer: on in its time, its weight toward its target */
         layer_t *layer = &anim->layers[l];
-        float layer_duration, step;
+        float layer_duration, step, before;
         if (layer->animation < 0) continue;
         layer_duration = duration_of(record, layer->animation);
         step = layer->fade > 0.0f ? dt / layer->fade : 1.0f;
+        before = layer->time;
         layer->time += dt * (anim->speed > 0.0f ? anim->speed : -anim->speed);
+        if (layer->target > 0.0f) { /* one fading out doesn't report what it passes */
+            events_passed(anim, record, layer->animation, before, layer->time, layer_duration, layer->loop,
+                          layer->fresh);
+        }
+        layer->fresh = false;
         if (!layer->loop && layer->time >= layer_duration) {
             layer->time = layer_duration;
             layer->state = WGF_PLAY_STATE_COMPLETE;
@@ -934,21 +1170,99 @@ bool wgf_model_play_animation(wgf_actor_t model, int animation, float fade)
     } else {
         anim->fading = false;
     }
+    leave_blend(anim);
     anim->animation = animation;
     anim->clip[0] = '\0';
     keep_name(anim->clip, record, animation);
     anim->state = WGF_PLAY_STATE_PLAYING;
     anim->time = 0.0f;
-    anim->fresh = true;
+    anim->fresh = anim->begun = true;
     pose(model);
     listen(model, anim);
     return true;
 }
 
-int wgf_model_get_animation(wgf_actor_t model)
+bool wgf_model_play_blend_space(wgf_actor_t model, wgf_blend_space_t space, float fade)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = root_of(model);
+    animation_t *anim;
+    if (root_ptr == NULL || !isfinite(fade) || wgf_gfx_priv_blend_space_version(space) == 0 ||
+        wgf_resource_get_status(root_ptr->as.model.mesh) == WGF_RESOURCE_STATUS_FAILED) {
+        return false;
+    }
+    anim = player_of(model);
+    if (anim == NULL) return false;
+    if (fade > 0.0f && anim->posed && anim->pose != NULL) { /* from what shows now, held */
+        memcpy(anim->held, anim->pose, sizeof(trs_t) * (size_t)anim->node_count);
+        anim->from_held = true;
+        anim->fading = true;
+        anim->fade = fade;
+        anim->faded = 0.0f;
+    } else {
+        anim->fading = false;
+    }
+    if (space != anim->blend) {
+        wgf_core_priv_resource_retain(space);
+        leave_blend(anim);
+        anim->blend = space;
+    }
+    anim->animation = -1;
+    anim->clip[0] = '\0';
+    anim->state = WGF_PLAY_STATE_PLAYING;
+    anim->time = 0.0f;
+    anim->fresh = anim->begun = true;
+    pose(model);
+    listen(model, anim);
+    return true;
+}
+
+wgf_blend_space_t wgf_model_get_blend_space(wgf_actor_t model)
 {
     const animation_t *anim = existing(model);
-    return anim != NULL ? anim->animation : -1;
+    return anim != NULL ? anim->blend : 0;
+}
+
+bool wgf_model_set_blend_position(wgf_actor_t model, float x, float y)
+{
+    animation_t *anim;
+    if (root_of(model) == NULL || !isfinite(x) || !isfinite(y) || (anim = player_of(model)) == NULL) return false;
+    anim->blend_x = x;
+    anim->blend_y = y;
+    return true;
+}
+
+wgf_vec2_t wgf_model_get_blend_position(wgf_actor_t model)
+{
+    const animation_t *anim = existing(model);
+    wgf_vec2_t out = {0.0f, 0.0f};
+    if (anim != NULL) {
+        out.x = anim->blend_x;
+        out.y = anim->blend_y;
+    }
+    return out;
+}
+
+int wgf_model_pop_animation_events(wgf_actor_t model, int *out, int count)
+{
+    animation_t *anim = existing(model);
+    int n;
+    if (anim == NULL || out == NULL || count <= 0) return 0;
+    n = anim->event_count < count ? anim->event_count : count;
+    memcpy(out, anim->events, sizeof(int) * (size_t)n);
+    memmove(anim->events, anim->events + n, sizeof(int) * (size_t)(anim->event_count - n));
+    anim->event_count -= n;
+    return n;
+}
+
+int wgf_model_get_animation(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = root_of(model);
+    animation_t *anim = root_ptr != NULL ? root_ptr->as.model.animation : NULL;
+    int clip[3];
+    float weight[3];
+    if (anim == NULL) return -1;
+    if (anim->blend != 0) return blend_now(anim, clips_of(root_ptr), clip, weight) > 0 ? clip[0] : -1;
+    return anim->animation;
 }
 
 float wgf_model_get_animation_weight(wgf_actor_t model)
@@ -982,7 +1296,7 @@ bool wgf_model_stop_animation(wgf_actor_t model)
     if (root_of(model) == NULL) return false;
     if (anim == NULL) return true; /* never played: stopped already */
     anim->state = WGF_PLAY_STATE_STOPPED;
-    anim->time = 0.0f;
+    anim->time = anim->phase = 0.0f;
     anim->fresh = anim->fading = false;
     pose(model);
     return true;
@@ -1030,7 +1344,15 @@ bool wgf_model_set_animation_time(wgf_actor_t model, float seconds)
     animation_t *anim;
     if (root_ptr == NULL || !isfinite(seconds) || (anim = player_of(model)) == NULL) return false;
     anim->fresh = false;
-    anim->time = record != NULL ? wrap(seconds, duration_of(record, anim->animation), anim->loop) : seconds;
+    if (anim->blend != 0) { /* its phase, at the blend's length now */
+        int clip[3];
+        float weight[3];
+        const int n = blend_now(anim, record, clip, weight);
+        const float length = blend_length(record, clip, weight, n);
+        anim->phase = length > 0.0f ? wrap(seconds, length, anim->loop) / length : 0.0f;
+    } else {
+        anim->time = record != NULL ? wrap(seconds, duration_of(record, anim->animation), anim->loop) : seconds;
+    }
     pose(model);
     return true;
 }
@@ -1040,6 +1362,14 @@ float wgf_model_get_animation_time(wgf_actor_t model)
     const wgf_gfx_priv_actor_t *root_ptr = root_of(model);
     const animation_t *anim = existing(model);
     if (root_ptr == NULL || anim == NULL) return 0.0f;
+    if (anim->blend != 0) {
+        int clip[3];
+        float weight[3];
+        animation_t *player = root_ptr->as.model.animation;
+        const int n = blend_now(player, clips_of(root_ptr), clip, weight);
+        const float length = blend_length(clips_of(root_ptr), clip, weight, n);
+        return (anim->fresh ? (anim->speed < 0.0f ? 1.0f : 0.0f) : anim->phase) * length;
+    }
     return anim->fresh ? start_of(anim, clips_of(root_ptr)) : anim->time;
 }
 
@@ -1102,6 +1432,7 @@ bool wgf_model_play_layer_animation(wgf_actor_t model, int index, int animation,
     layer->animation = animation;
     keep_name(layer->clip, clips, animation);
     layer->time = 0.0f;
+    layer->fresh = true;
     layer->loop = loop;
     wgf_core_priv_format(layer->bone, sizeof(layer->bone), "%s", bone);
     layer->fade = fade > 0.0f ? fade : 0.0f;
@@ -1162,6 +1493,7 @@ bool wgf_model_set_animations(wgf_actor_t model, wgf_mesh_t clips)
     anim->moved = NULL;
     anim->map_count = 0;
     anim->animation = -1; /* another file's clips: what played is gone */
+    leave_blend(anim);
     for (n = 0; n < WGF_MODEL_LAYERS; n++) anim->layers[n].animation = -1;
     anim->state = WGF_PLAY_STATE_STOPPED;
     anim->fading = false;
@@ -1183,16 +1515,30 @@ bool wgf_model_sync_animation(wgf_actor_t model, wgf_actor_t from)
     wgf_gfx_priv_actor_t *root_ptr = root_of(model);
     const wgf_gfx_priv_mesh_record_t *clips = root_ptr != NULL ? clips_of(root_ptr) : NULL;
     animation_t *anim;
-    if (src == NULL || root_ptr == NULL || model == from || src->animation < 0 || clips == NULL ||
-        clip_of(clips, src->animation) == NULL) {
+    if (src == NULL || root_ptr == NULL || model == from || clips == NULL ||
+        (src->blend == 0 && (src->animation < 0 || clip_of(clips, src->animation) == NULL))) {
         return false;
     }
     anim = player_of(model);
     if (anim == NULL) return false;
-    anim->animation = src->animation;
-    keep_name(anim->clip, clips, src->animation);
+    if (src->blend != 0) { /* its blend space, at the same position and phase */
+        if (anim->blend != src->blend) {
+            wgf_core_priv_resource_retain(src->blend);
+            leave_blend(anim);
+            anim->blend = src->blend;
+        }
+        anim->blend_x = src->blend_x;
+        anim->blend_y = src->blend_y;
+        anim->phase = src->fresh ? (src->speed < 0.0f ? 1.0f : 0.0f) : src->phase;
+        anim->animation = -1;
+        anim->clip[0] = '\0';
+    } else {
+        leave_blend(anim);
+        anim->animation = src->animation;
+        keep_name(anim->clip, clips, src->animation);
+    }
     anim->state = src->state;
-    anim->time = src->fresh ? start_of(src, clips) : src->time;
+    anim->time = src->blend != 0 ? 0.0f : (src->fresh ? start_of(src, clips) : src->time);
     anim->speed = src->speed;
     anim->loop = src->loop;
     anim->fresh = false;
@@ -1237,4 +1583,65 @@ wgf_actor_t wgf_model_find_node(wgf_actor_t model, const char *name)
 {
     if (root_of(model) == NULL || name == NULL || name[0] == '\0') return 0;
     return find_named(model, name);
+}
+
+/* ------------------------------------------------------- a clip's events ---- */
+
+bool wgf_mesh_set_animation_event(wgf_mesh_t mesh, int animation, float time, int event)
+{
+    wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
+    const wgf_gfx_priv_mesh_animation_t *clip;
+    int i;
+    if (record == NULL || wgf_resource_get_status(mesh) != WGF_RESOURCE_STATUS_READY) return false;
+    clip = clip_of(record, animation);
+    if (clip == NULL || clip->name == NULL || clip->name[0] == '\0' || strlen(clip->name) >= 64) {
+        wgf_log_warn("wgf_mesh_set_animation_event: animation %d isn't a named clip of the file", animation);
+        return false;
+    }
+    if (!isfinite(time) || time < 0.0f || time > clip->duration || event < 0) {
+        wgf_log_warn("wgf_mesh_set_animation_event: %s: an event above 0, at a time in [0, %g]", clip->name,
+                     (double)clip->duration);
+        return false;
+    }
+    for (i = 0; i < record->event_count; i++) {
+        wgf_gfx_priv_mesh_event_t *e = &record->events[i];
+        if (e->time != time || strcmp(e->clip, clip->name) != 0) continue;
+        if (event == 0) { /* removed */
+            record->events[i] = record->events[--record->event_count];
+        } else {
+            e->event = event;
+        }
+        return true;
+    }
+    if (event == 0) return true;
+    if (record->event_count == record->event_capacity) {
+        const int capacity = record->event_capacity > 0 ? record->event_capacity * 2 : 8;
+        wgf_gfx_priv_mesh_event_t *events =
+            (wgf_gfx_priv_mesh_event_t *)realloc(record->events, sizeof(*events) * (size_t)capacity);
+        if (events == NULL) {
+            wgf_log_error("wgf_mesh_set_animation_event: out of memory");
+            return false;
+        }
+        record->events = events;
+        record->event_capacity = capacity;
+    }
+    wgf_core_priv_format(record->events[record->event_count].clip, sizeof(record->events[0].clip), "%s", clip->name);
+    record->events[record->event_count].time = time;
+    record->events[record->event_count].event = event;
+    record->event_count++;
+    return true;
+}
+
+int wgf_mesh_get_animation_event(wgf_mesh_t mesh, int animation, float time)
+{
+    const wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
+    const wgf_gfx_priv_mesh_animation_t *clip = record != NULL ? clip_of(record, animation) : NULL;
+    int i;
+    if (clip == NULL || clip->name == NULL) return 0;
+    for (i = 0; i < record->event_count; i++) {
+        if (record->events[i].time == time && strcmp(record->events[i].clip, clip->name) == 0) {
+            return record->events[i].event;
+        }
+    }
+    return 0;
 }

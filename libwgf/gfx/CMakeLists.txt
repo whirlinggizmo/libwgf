@@ -65,6 +65,7 @@ wgf_layer(gfx
         src/sprite/wgf_gfx_sprite_run.c
         src/sprite/wgf_gfx_sheet.c
         src/layer/wgf_gfx_animation.c
+        src/layer/wgf_gfx_blend_space.c
         src/layer/wgf_gfx_light.c
         src/layer/wgf_gfx_model.c
         src/layer/wgf_gfx_model_file.c

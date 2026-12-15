@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "005ad530c619cc4a" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "57918b7fd3e79f77" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -7325,6 +7325,63 @@ export function wgf_actor_is_pickable(actor) {
     return value !== 0;
 }
 
+// wgf: call wgf_blend_space_create
+/**
+ * Creates a blend space without any point. Returns 0 when there isn't room for another.
+ */
+export function wgf_blend_space_create() {
+    const value = host["_wgf_blend_space_create"]();
+    return value >>> 0;
+}
+
+// wgf: call wgf_blend_space_add
+/**
+ * Places `animation`, a clip's name, at the point (`x`, `y`). Adding changes what each model
+ * playing the space blends, from its next frame.
+ *
+ * Returns false if:
+ * - `space` isn't a blend space.
+ * - `animation` is NULL or "", or longer than 63 bytes.
+ * - `x` or `y` isn't finite.
+ * - The space has 32 points already.
+ */
+export function wgf_blend_space_add(space, animation, x, y) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_blend_space_add"](space, cstr(animation), x, y);
+    host["stackRestore"](mark);
+    return value !== 0;
+}
+
+// wgf: call wgf_blend_space_get_count
+/**
+ * Returns how many points the space has; 0 for a handle that isn't a blend space.
+ */
+export function wgf_blend_space_get_count(space) {
+    const value = host["_wgf_blend_space_get_count"](space);
+    return value;
+}
+
+// wgf: call wgf_blend_space_get_animation
+/**
+ * Returns the `index`th point's animation, a clip's name, and its place, in the order they were
+ * added; "" and (0, 0) outside them.
+ */
+export function wgf_blend_space_get_animation(space, index) {
+    const value = host["_wgf_blend_space_get_animation"](space, index);
+    return str(value);
+}
+
+// wgf: call wgf_blend_space_get_point
+/**
+ * Returns the `index`th point's animation, a clip's name, and its place, in the order they were
+ * added; "" and (0, 0) outside them.
+ */
+export function wgf_blend_space_get_point(space, index, into) {
+    const ret = result(8);
+    host["_wgf_blend_space_get_point"](ret, space, index);
+    return vector(ret, 2, into);
+}
+
 // wgf: call wgf_camera2d_create
 /**
  * Creates a 2D camera, at zoom 1.
@@ -14209,6 +14266,42 @@ export function wgf_mesh_get_bounds_max(mesh, into) {
     return vector(ret, 3, into);
 }
 
+// wgf: call wgf_mesh_set_animation_event
+/**
+ * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
+ * hits. The game numbers its events.
+ *
+ * - `animation` is the clip's number in the file (wgf_model_find_animation), and `time` is in
+ *   seconds from its start.
+ * - `event` (above 0) is passed each time a model playing the clip passes `time`
+ *   (wgf_model_pop_animation_events). An `event` of 0 removes the event at `time`.
+ * - The events are the file's, so each model playing its clips, or obtaining them from it
+ *   (wgf_model_set_animations), passes them.
+ * - They are stored by the clip's name, so a file loaded again (wgf_asset_reload) keeps them on the
+ *   clip of that name.
+ *
+ * get returns the event at exactly `time`, or 0.
+ *
+ * set returns false if `mesh` isn't READY, if `animation` isn't one of its clips or is a clip without
+ * a name, if `time` is outside the clip's length, or if `event` is below 0.
+ */
+export function wgf_mesh_set_animation_event(mesh, animation, time, event) {
+    const value = host["_wgf_mesh_set_animation_event"](mesh, animation, time, event);
+    return value !== 0;
+}
+
+// wgf: call wgf_mesh_get_animation_event
+/**
+ * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
+ * hits. The game numbers its events.
+ *
+ * See wgf_mesh_set_animation_event for the rest.
+ */
+export function wgf_mesh_get_animation_event(mesh, animation, time) {
+    const value = host["_wgf_mesh_get_animation_event"](mesh, animation, time);
+    return value;
+}
+
 // wgf: call wgf_model_create
 /**
  * Creates a model of `mesh`. A `mesh` of 0 means none yet.
@@ -14803,6 +14896,94 @@ export function wgf_model_set_animations(model, clips) {
 export function wgf_model_get_animations(model) {
     const value = host["_wgf_model_get_animations"](model);
     return value >>> 0;
+}
+
+// wgf: call wgf_model_play_blend_space
+/**
+ * Plays a blend space on the model's base (wgf_blend_space.h): its clips blended by a position,
+ * under the model's layers, as play_animation plays one clip.
+ *
+ * - The blend fades in over `fade` seconds from the pose that shows now. Playing a clip
+ *   (play_animation) fades back from it the same way.
+ * - The model retains a reference to the space until it plays something else.
+ * - set_blend_position places the blend: each frame, as the character turns or speeds up. It
+ *   starts at (0, 0).
+ * - Its clips play in step, the blend moving through its length (its clips' lengths averaged by
+ *   their weights) at the model's speed. Pause, resume, stop, loop, and state work as they do for
+ *   a clip. The time (set_animation_time, get_animation_time) is the blend's, in seconds of that
+ *   length.
+ * - get_animation returns the clip weighed most now.
+ * - sync_animation copies the space, its position, and its phase, so a modular character's parts
+ *   blend as one.
+ *
+ * play_blend_space returns false if the model isn't a file's root, if its file FAILED, if `space`
+ * isn't a blend space, or if `fade` isn't finite.
+ */
+export function wgf_model_play_blend_space(model, space, fade) {
+    const value = host["_wgf_model_play_blend_space"](model, space, fade);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_blend_space
+/**
+ * Plays a blend space on the model's base (wgf_blend_space.h): its clips blended by a position,
+ * under the model's layers, as play_animation plays one clip.
+ *
+ * See wgf_model_play_blend_space for the rest.
+ */
+export function wgf_model_get_blend_space(model) {
+    const value = host["_wgf_model_get_blend_space"](model);
+    return value >>> 0;
+}
+
+// wgf: call wgf_model_set_blend_position
+/**
+ * Plays a blend space on the model's base (wgf_blend_space.h): its clips blended by a position,
+ * under the model's layers, as play_animation plays one clip.
+ *
+ * See wgf_model_play_blend_space for the rest.
+ */
+export function wgf_model_set_blend_position(model, x, y) {
+    const value = host["_wgf_model_set_blend_position"](model, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_blend_position
+/**
+ * Plays a blend space on the model's base (wgf_blend_space.h): its clips blended by a position,
+ * under the model's layers, as play_animation plays one clip.
+ *
+ * See wgf_model_play_blend_space for the rest.
+ */
+export function wgf_model_get_blend_position(model, into) {
+    const ret = result(8);
+    host["_wgf_model_get_blend_position"](ret, model);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_model_pop_animation_events
+/**
+ * Pops the events the model's clips passed as they played (wgf_mesh_set_animation_event).
+ *
+ * - The events are written into `out`, oldest first, as many as fit in `count`. Popped events
+ *   are removed; the rest wait for the next call. A model keeps 32 at most: past it, the newest
+ *   are dropped.
+ * - The base clip's events and each layer's are passed, in the order they were reached. A layer
+ *   fading out doesn't pass its events.
+ * - In a blend space, the events of the clip weighed most alone are passed, so two runs blended
+ *   don't both pass a footstep.
+ * - An event at a clip's start is passed as it starts to play, and each loop's events again.
+ *   Setting the time (set_animation_time) doesn't pass the events it skips.
+ *
+ * Returns how many events it wrote, or 0 for a model that isn't a file's root.
+ *
+ * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_model_pop_animation_events(model, out) {
+    const outPointer = arrayOut(out, 0);
+    const value = host["_wgf_model_pop_animation_events"](model, outPointer, lengthOf(out));
+    arrayBack(outPointer, out, "HEAP32");
+    return value;
 }
 
 // wgf: call wgf_model_get_bounds_min

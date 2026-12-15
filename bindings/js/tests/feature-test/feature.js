@@ -13,7 +13,7 @@ import { counted, missing } from "./reach.js";
 // the typed layer, its calls counted: those the binding works in JS too (reach.js)
 const {
     Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Asset, AssetCacheMode, AssetEnsureFlag, AssetTask, Audio, Behavior,
-    BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus,
+    BehaviorComponent, BlendSpace, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus,
     Effect, EffectKind, FilterKind, Camera2d, Camera3d, Clip2d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
@@ -2019,6 +2019,20 @@ function skinning() {
         && robot.stopAnimation() && robot.getAnimationState() === PlayState.STOPPED, "paused, resumed, stopped");
     expect(robot.setAnimations(robot.getMesh()) && robot.getAnimations() === robot.getMesh()
         && robot.getAnimationCount() === 14 && robot.setAnimations(0), "clips from a file by its nodes' names, and its own again");
+    {   // a blend space of two of its clips, and an event on one
+        const dance = robot.findAnimation("Robot_Dance"), wave = robot.findAnimation("Robot_Wave");
+        const space = BlendSpace.create(), passed = [0, 0, 0, 0];
+        expect(space !== null && space.add("Robot_Dance", 0, 0) && space.add("Robot_Wave", 1, 0) && space.getCount() === 2
+            && space.getAnimation(1) === "Robot_Wave" && space.getPoint(1).x === 1, "a blend space's two points");
+        expect(robot.playBlendSpace(space, 0) && robot.getBlendSpace() === space && robot.setBlendPosition(0.75, 0)
+            && robot.getBlendPosition().x === 0.75 && robot.getAnimation() === wave, "played, wave weighed most");
+        Resource.release(space); // the model retains it
+        const file = robot.getMesh();
+        expect(file.setAnimationEvent(dance, 0, 4) && file.getAnimationEvent(dance, 0) === 4
+            && robot.playAnimation(dance, 0) && robot.getBlendSpace() === null, "an event at dance's start; dance alone");
+        expect(robot.popAnimationEvents(passed) === 0 && file.setAnimationEvent(dance, 0, 0),
+            "none passed before the frame moves it on (the C test checks the passing); removed");
+    }
 }
 
 function finish() {

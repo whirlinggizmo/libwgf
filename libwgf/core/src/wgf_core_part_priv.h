@@ -30,6 +30,7 @@ typedef enum wgf_core_priv_part_order_t {
                                      physics */
     WGF_CORE_PRIV_PART_SCENES,   /* the scene stack's changes (libwgf/ecs/src/wgf_ecs_scene.c), on real time */
     WGF_CORE_PRIV_PART_ANIMATION, /* models' animations (libwgf/gfx/src/layer/wgf_gfx_animation.c): before follow */
+    WGF_CORE_PRIV_PART_BLEND_SPACES, /* blend spaces (libwgf/gfx/src/layer/wgf_gfx_blend_space.c), after the players */
     WGF_CORE_PRIV_PART_FOLLOW,    /* cameras that follow (libwgf/gfx/src/actor/wgf_gfx_follow.c): after what moves
                                      their targets */
     WGF_CORE_PRIV_PART_FLY,       /* cameras flown by input (libwgf/gfx/src/actor/wgf_gfx_fly.c) */
