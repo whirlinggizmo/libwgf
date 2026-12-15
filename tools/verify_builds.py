@@ -95,6 +95,7 @@ from variants import names, native, web  # noqa: E402
 from usercache import cache_dir  # noqa: E402
 from wine import find_wine, stop_server  # noqa: E402
 import android  # noqa: E402
+import msquic  # noqa: E402
 
 QUIET_LOAD = 3.0      # the 1-minute load average --wait-quiet waits under
 QUIET_SECONDS = 120   # for this long on end, unless --wait-quiet names another
@@ -268,6 +269,22 @@ def why_skipped(preset, tests):
     return [line.split(': ', 1)[1] for line in done.stdout.splitlines() if 'SKIPPING' in line and ': ' in line]
 
 
+def pinned_msquic():
+    """On Linux, the pinned MsQuic's folder put first on LD_LIBRARY_PATH, for every step run
+    after: the WebTransport tests load the MsQuic a native variant stages and an application
+    ships (tools/msquic.py), not only a system one, which a machine may not have. Reported, the
+    tests skipping, where it can't be had."""
+    if sys.platform != 'linux':
+        return
+    library = msquic.fetch('linux-x64')
+    if library is None:
+        print('verify_builds: the pinned MsQuic can\'t be had; the WebTransport tests skip without a system one',
+              flush=True)
+        return
+    paths = [str(library.parent)] + [p for p in os.environ.get('LD_LIBRARY_PATH', '').split(os.pathsep) if p]
+    os.environ['LD_LIBRARY_PATH'] = os.pathsep.join(paths)
+
+
 def run(*cmd, skipped=None):
     """Run a command, its output shown as it comes; True when it succeeds. `skipped`, a
     list, collects the tests ctest reports it skipped (exit 77: a tool missing)."""
@@ -337,6 +354,7 @@ def main():
         return
     if args.wait_quiet is not None:
         wait_quiet(args.wait_quiet)
+    pinned_msquic()
     start_all = time.monotonic()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # a stopped run cleans up as a failed one does
     try:
