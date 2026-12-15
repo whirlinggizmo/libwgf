@@ -18,8 +18,9 @@ what it printed:
               --web saving an autopilot's two named screenshots
   dump        the ship, as a scene file's text; flown by --autopilot to its end, turned on;
               inspect showing the ship at a frame; watch its turn changing over frames,
-              --until finding the first frame past a turn, and an actor that isn't there
-              refused, the actors there named
+              --until finding the first frame past a turn, a js: key's value at each frame
+              (the template's wgfInspect.frames) and a throwing one's error, and an actor
+              that isn't there refused, the actors there named
   screenshot  a PNG of frame 30, from a browser, and one flown there by --autopilot
   serve       the page reached in a browser, its module edited while it runs: the page
               loads again, the new code saying so, its frame count from the start; then a
@@ -258,11 +259,17 @@ def step_dump(game):
                     '--until', f'transform.rotation.z > {early + 0.01:.6g}', '--no-build')
     if code != 0 or 'changed 3 time(s)' not in out or 'first at frame 30' not in out or 'actor "ship"' not in out:
         return problem('wgf watch ship: not its turn changing at 20, 30, and 40, first past frame 20\'s at 30', out)
+    code, out = wgf(game, 'watch', '*', 'js:wgfInspect.frames', 'js:no_such_name', '--from', '10', '--frames', '3',
+                    '--no-build')
+    if code != 0 or 'js:wgfInspect.frames:\n  present in 3 of 3' not in out or '!no_such_name is not defined' not in out:
+        return problem('wgf watch js:: not the template\'s frames at each frame, and a name that isn\'t there '
+                       'as its error', out)
     code, out = wgf(game, 'watch', 'nothing_here', 'transform.position.x', '--frames', '5', '--no-build')
     if code == 0 or 'no actor matches' not in out or 'ship' not in out:
         return problem('wgf watch of an actor that isn\'t there: not refused, naming the actors there', out)
     print(f'check_cli: dump: the ship, as a scene file\'s text; flown on by an autopilot, turned {early:.2f} -> {late:.2f}; '
-          'inspected at a frame; its turn watched over frames, --until finding when it passed frame 20\'s; an actor '
+          'inspected at a frame; its turn watched over frames, --until finding when it passed frame 20\'s; js: keys '
+          'read; an actor '
           'that isn\'t there refused')
     return True
 

@@ -224,10 +224,11 @@ def build_js_headless(game, out=None):
     return out
 
 
-def run_js_node(out, game, autopilot=None, timeout=600, echo=True, query=None):
+def run_js_node(out, game, autopilot=None, timeout=600, echo=True, query=None, watch_js=None):
     """A JS application's headless build in `out`, run under node, flown by `autopilot` (its text) if
     given, with `query` its page's query if given ("enemies=200&seed=1": node_run.mjs's
-    WGF_QUERY): (exit code, what it printed)."""
+    WGF_QUERY), and `watch_js`'s expressions evaluated at each dump (node_host.mjs's
+    WGF_WATCH_JS): (exit code, what it printed)."""
     node = shutil.which('node')
     if node is None:
         raise GameError('no node on PATH: a JS application runs headless under node')
@@ -237,7 +238,11 @@ def run_js_node(out, game, autopilot=None, timeout=600, echo=True, query=None):
             path = Path(scratch) / 'run.autopilot'
             path.write_text(autopilot, encoding='utf-8')
             command.append(str(path))
-        env = dict(os.environ, WGF_QUERY=query) if query else None
+        env = dict(os.environ)
+        if query:
+            env['WGF_QUERY'] = query
+        if watch_js:
+            env['WGF_WATCH_JS'] = json.dumps(watch_js)
         done = subprocess.run(command, cwd=out, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                               errors='replace', timeout=timeout, env=env)
     if echo:

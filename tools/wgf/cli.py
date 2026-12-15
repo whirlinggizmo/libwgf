@@ -40,7 +40,8 @@
                                          holds, and that actor's values; --around COND
                                          the same found every K, then every frame around it
                                          (tools/wgf/dumps.py states selectors and keys: a
-                                         component's field, up, tilt, speed, probe.<name>)
+                                         component's field, up, tilt, speed, probe.<name>,
+                                         js:<expression>, a JS game's state at each frame)
     wgf serve [--port N] [--no-reload]
                                          the game in a browser, rebuilt as a module, a
                                          shader, or an asset is saved, and the page loaded
@@ -146,15 +147,16 @@ def cmd_build(args):
     return 0
 
 
-def run_headless(game, build, autopilot=None, timeout=600, echo=True, query=None):
+def run_headless(game, build, autopilot=None, timeout=600, echo=True, query=None, watch_js=None):
     """The game run headless under node on the headless web host, flown by `autopilot` (its
-    text) if given, `query` its page's query. (Exit code, what it printed.)"""
+    text) if given, `query` its page's query, `watch_js`'s expressions evaluated at each dump.
+    (Exit code, what it printed.)"""
     out = game.build_dir('headless')
     if build:
         out = games.build_js_headless(game)
     elif not (out / 'wgf-host-headless.js').exists():
         raise games.GameError(f'no headless build ({out}): run without --no-build')
-    return games.run_js_node(out, game, autopilot, timeout=timeout, echo=echo, query=query)
+    return games.run_js_node(out, game, autopilot, timeout=timeout, echo=echo, query=query, watch_js=watch_js)
 
 
 def verdict(output, flown):
@@ -306,8 +308,12 @@ def watched_run(args, frames):
     game = games.find()
     path = autopilot_file(game, args.autopilot)
     base = Path(path).read_text(encoding='utf-8') if path else None
-    code, output = run_headless(game, not args.no_build, dumps.autopilot(base, frames), echo=False, query=args.query)
-    found = dumps.worlds(output)
+    keys = list(getattr(args, 'keys', None) or [])
+    keys += [dumps.condition(c)[0] for c in (getattr(args, 'until', None), getattr(args, 'around', None)) if c]
+    expressions = list(dict.fromkeys(k[3:] for k in keys if k.startswith('js:')))
+    code, output = run_headless(game, not args.no_build, dumps.autopilot(base, frames), echo=False, query=args.query,
+                                watch_js=expressions)
+    found = dumps.worlds(output, expressions)
     if not found:
         if code != 0:
             print(output)
@@ -360,7 +366,7 @@ def cmd_watch(args):
         found = watched_run(args, list(range(start, frame + after + 1)))
     first = found[min(found)]
     single = not args.selector.startswith('@') and not any(c in args.selector for c in '*?[')
-    probes_only = all(k.startswith('probe.') for k in args.keys)
+    probes_only = all(dumps.global_key(k) for k in args.keys)
     if not probes_only and not any(dumps.select(found[f], args.selector) for f in found):
         print(f'{args.selector}: no actor matches in any frame sampled ({min(found)} to {max(found)}); at frame '
               f'{min(found)}: ' + (', '.join(sorted({a["path"] or "(unnamed)" for a in first})[:20]) or 'none'))
@@ -369,7 +375,7 @@ def cmd_watch(args):
           + (f', every {args.every}' if args.every > 1 else '') + f' ({len(found)} sampled)')
     for key in args.keys:
         print(f'{key}:')
-        alone = single or key == 'count' or key.startswith('probe.')
+        alone = single or key == 'count' or dumps.global_key(key)
         print('\n'.join(dumps.summary(dumps.series(found, args.selector, key), alone)))
     if args.rows:
         print('\n'.join(dumps.table(found, args.selector, args.keys, args.rows)))
@@ -534,7 +540,7 @@ def parser():
     p = sub.add_parser('watch', help='values of the actors a selector matches over frames, summed up')
     p.add_argument('selector', help='an actor\'s path (world/player), a pattern (goblin*), @<behavior>, or *')
     p.add_argument('keys', nargs='+', help='<component>.<field>[.x|.y|.z|.w|.<n>] (transform.position.x), count, '
-                   'up[.x|.y|.z], tilt, speed, or probe.<name>')
+                   'up[.x|.y|.z], tilt, speed, probe.<name>, or js:<expression> (a JS game\'s globals)')
     p.add_argument('--from', dest='start', type=int, default=0, help='the first frame (default 0)')
     p.add_argument('--frames', type=int, default=120, help='how many frames from it (default 120)')
     p.add_argument('--every', type=int, default=1, help='one frame of every N sampled (default 1)')

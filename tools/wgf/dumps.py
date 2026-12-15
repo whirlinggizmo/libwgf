@@ -17,11 +17,15 @@ Worked out from those:
   tilt                  degrees between its up and the world's (0 upright)
   speed                 how fast it moves, in units a second, between samples, an autopilot's frames
                         being 60 a second (one actor; a jump, such as a reset, reads as a spike)
-And the probes the game publishes, whatever the selector: probe.<name> (probe.racer.speed).
+And the probes the game publishes, whatever the selector: probe.<name> (probe.racer.speed); and in
+a JS game run headless, any JavaScript expression, evaluated at each frame dumped: js:<expression>
+(js:wgfInspect.hp, js:wgfInspect.enemies.length). It sees what is global, so a game puts its state
+there (the template's globalThis.wgfInspect); a Haxe game's is its generated JavaScript's.
 
 Standard library only.
 """
 import fnmatch
+import json
 import math
 import shlex
 
@@ -56,14 +60,35 @@ def value_of(text):
 
 
 class World(list):
-    """A frame's actors, with the probes then ({name: number or text})."""
+    """A frame's actors, with the probes then ({name: number or text}) and the JS expressions'
+    values ({expression: value})."""
     probes = None
+    js = None
 
 
 PROBES = 'wgf_autopilot: DUMP probes'
+JS = 'wgf_autopilot: DUMP js| '
 
 
-def worlds(output):
+def js_value(text):
+    """A JS expression's value from its dump line: a number, a tuple of numbers, a text, or its
+    JSON as text; an exception as '!<why>'."""
+    if text.startswith('!'):
+        return text
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return text
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, list) and value and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value):
+        return tuple(float(v) for v in value)
+    return value if isinstance(value, str) else json.dumps(value)
+
+
+def worlds(output, expressions=()):
     """Each dump in a run's output: {frame: World of actors}, an actor {'path', 'lines',
     'values': {'component.field': value}, 'behaviors': [names]}."""
     found, frame, actor = {}, None, None
@@ -77,6 +102,14 @@ def worlds(output):
             world = found.setdefault(int(words[0]), World())
             world.probes = {}
             frame = None
+            continue
+        if JS in line and found:
+            index, _, raw = line.split(JS, 1)[1].partition(' ')
+            world = found[max(found)]
+            if world.js is None:
+                world.js = {}
+            if index.isdigit() and int(index) < len(expressions):
+                world.js[expressions[int(index)]] = js_value(raw)
             continue
         if PROBES + '| ' in line and found:
             name, _, raw = line.split(PROBES + '| ', 1)[1].partition(' ')
@@ -169,7 +202,15 @@ def read(actor, key):
 
 
 def probe(world, key):
+    """A probe's value (probe.<name>), or a JS expression's (js:<expression>)."""
+    if key.startswith('js:'):
+        return (world.js or {}).get(key[3:])
     return (world.probes or {}).get(key[len('probe.'):])
+
+
+def global_key(key):
+    """Whether a key is the run's, not an actor's: a probe or a JS expression."""
+    return key.startswith('probe.') or key.startswith('js:')
 
 
 def speeds(found, selector):
@@ -196,7 +237,7 @@ def series(found, selector, key):
         return speeds(found, selector)
     out = {}
     for frame in sorted(found):
-        if key.startswith('probe.'):
+        if global_key(key):
             out[frame] = [probe(found[frame], key)]
             continue
         actors = select(found[frame], selector)
@@ -212,8 +253,8 @@ def number(text):
 
 
 def condition(text):
-    """`<key> <op> <value>` as (key, op, value)."""
-    words = text.split()
+    """`<key> <op> <value>` as (key, op, value); the key may have spaces (a js: expression)."""
+    words = text.rsplit(None, 2)
     if len(words) != 3 or words[1] not in OPS:
         raise ValueError(f'a condition is "<key> <op> <value>", the op one of {" ".join(OPS)}: {text!r}')
     return words[0], words[1], number(words[2])
@@ -289,7 +330,7 @@ def table(found, selector, keys, rows):
             if key == 'count':
                 cells.append(str(len(actors)))
                 continue
-            if key.startswith('probe.'):
+            if global_key(key):
                 cells.append(fmt(probe(found[frame], key)))
                 continue
             values = every[key][frame] if key in every else [read(a, key) for a in actors]
@@ -309,7 +350,7 @@ def until(found, selector, text):
     speed = speeds(found, selector) if key == 'speed' else None
     for frame in sorted(found):
         actors = select(found[frame], selector)
-        if key.startswith('probe.') or key == 'speed':
+        if global_key(key) or key == 'speed':
             value = probe(found[frame], key) if speed is None else (speed[frame] or [None])[0]
             if holds(value, op, wanted):
                 return frame, None
