@@ -211,10 +211,41 @@ function(wgf_window_test layer name)
     wgf_test_data_home(${name})
 endfunction()
 
-# wgf_test(<layer> <name>) builds <layer>/tests/<name>.c against the library, with
+if(ANDROID AND NOT WGF_HEADLESS)
+    include("${PROJECT_SOURCE_DIR}/cmake/wgf_apk.cmake")
+endif()
+
+# wgf_test(<layer> <name> [ACTIVITY]) builds <layer>/tests/<name>.c against the library, with
 # the layer's private headers reachable, and registers it. On the web it runs under
-# node (the toolchain's emulator), and exits with main's return code.
+# node (the toolchain's emulator), and exits with main's return code. ACTIVITY: on Android with a
+# window it is an APK's library, run by the activity as a game's main is, so it has the Java VM a
+# program over adb doesn't (the system's HTTP client and sockets), its main on a thread of its own
+# (libwgf/platform/tests/wgf_test_activity.c); tools/run_adb.py --apk installs
+# and starts it and reads main's return code from the log, and the test is labelled "activity"
+# (android-arm64-debug's test preset runs those alone). Headless, on Android, it is built but disabled.
 function(wgf_test layer name)
+    if(ANDROID AND NOT WGF_HEADLESS AND "ACTIVITY" IN_LIST ARGN)
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        # its main on a thread of its own (the activity's refuses the network): renamed, and called there
+        add_library(${name} SHARED "${CMAKE_CURRENT_SOURCE_DIR}/tests/${name}.c"
+                    "${PROJECT_SOURCE_DIR}/libwgf/platform/tests/wgf_test_activity.c")
+        set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/tests/${name}.c" PROPERTIES
+                                    COMPILE_DEFINITIONS main=wgf_test_main
+                                    COMPILE_OPTIONS -Wno-missing-prototypes) # main's, renamed
+        set_target_properties(${name} PROPERTIES WGF_TEST ON)
+        target_link_libraries(${name} PRIVATE wgf wgf_${layer}_priv)
+        target_link_options(${name} PRIVATE -u ANativeActivity_onCreate)
+        wgf_target_defaults(${name})
+        string(MAKE_C_IDENTIFIER "${name}" id)
+        wgf_apk(${name} ID "org.libwgf.test.${id}")
+        add_test(NAME ${name} COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/run_adb.py"
+                 --apk "${CMAKE_CURRENT_BINARY_DIR}/${name}.apk" --id "org.libwgf.test.${id}")
+        set_tests_properties(${name} PROPERTIES LABELS activity TIMEOUT 180)
+        return()
+    endif()
+    if(ANDROID AND "ACTIVITY" IN_LIST ARGN)
+        set(covered ON) # headless, without an activity: run in the build with a window, as an APK
+    endif()
     add_executable(${name} "${CMAKE_CURRENT_SOURCE_DIR}/tests/${name}.c")
     set_target_properties(${name} PROPERTIES WGF_TEST ON) # not a page: no release page flags (platform)
     target_link_libraries(${name} PRIVATE wgf wgf_${layer}_priv)
@@ -236,5 +267,8 @@ function(wgf_test layer name)
     endif()
     if(NOT EMSCRIPTEN)
         wgf_test_data_home(${name})
+    endif()
+    if(covered)
+        set_tests_properties(${name} PROPERTIES DISABLED ON)
     endif()
 endfunction()

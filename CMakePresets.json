@@ -156,7 +156,7 @@
     },
     {
       "name": "android-arm64-debug",
-      "displayName": "Android arm64, debug: OpenGL ES 3, an application packaged as an APK",
+      "displayName": "Android arm64, debug: OpenGL ES 3, an application packaged as an APK; the tests that require an activity run as APKs on a device",
       "inherits": "android-arm64",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
@@ -424,6 +424,18 @@
       "configurePreset": "android-arm64-debug-headless",
       "output": {
         "outputOnFailure": true
+      }
+    },
+    {
+      "name": "android-arm64-debug",
+      "configurePreset": "android-arm64-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "include": {
+          "label": "activity"
+        }
       }
     }
   ]

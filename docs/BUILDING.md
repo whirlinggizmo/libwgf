@@ -42,8 +42,8 @@ Every build is a preset in `CMakePresets.json`, named `<platform>-<config>[-<fea
 | Windows | `windows-x64-msvc-debug`, `-debug-headless`, `-release` | Windows with MSVC, through Visual Studio's generator |
 | Linux, Windows | `wasm32-debug`, `wasm32-release` | the web, WebGL2 and wasm SIMD (a browser of 2023 or later: Safari 16.4, Chrome 91, Firefox 89); tests under node, and in a browser where they require one |
 | Linux, Windows | `wasm32-debug-headless` | the web without a canvas, Web Audio, or fetch: the native mixer (no device), asset layer, and file storage, in the wasm's own file system; every headless test, the binding's, and the feature test, under node |
-| Linux | `android-arm64-debug`, `-release` | Android on 64-bit ARM, 8.0 (API 26) or later, OpenGL ES 3: an application is a shared library an APK's activity loads (`cmake/wgf_apk.cmake`) |
-| Linux | `android-arm64-debug-headless` | Android without a window or GPU: every headless test, run on a device over adb |
+| Linux | `android-arm64-debug`, `-release` | Android on 64-bit ARM, 8.0 (API 26) or later, OpenGL ES 3: an application is a shared library an APK's activity loads (`cmake/wgf_apk.cmake`); `-debug`'s tests are those that require an activity, each an APK, run on a device |
+| Linux | `android-arm64-debug-headless` | Android without a window or GPU: every headless test, run on a device over adb, but those that require an activity |
 
 A preset's CMake work goes to `build/<preset>/`. What it builds for others goes to `dist/` when it is staged (`python3 tools/stage_variant.py <preset>`), so an application or a binding doesn't require a libwgf checkout.
 
@@ -487,9 +487,11 @@ From Linux, with the Android NDK (Requirements):
 ```sh
 cmake --preset android-arm64-debug-headless && cmake --build --preset android-arm64-debug-headless
 ctest --preset android-arm64-debug-headless   # on the device, over adb
+cmake --preset android-arm64-debug && cmake --build --preset android-arm64-debug
+ctest --preset android-arm64-debug            # the tests that require an activity, each as an APK
 ```
 
-The tests run through `tools/run_adb.py`, on the one device `adb devices` lists, or `$ANDROID_SERIAL`'s. It pushes each test to `/data/local/tmp/libwgf/bin/` and runs it there with a data directory of its own, and first pushes what changed of the files tests read from the tree (`examples/assets`, each layer's `tests/`) to `/data/local/tmp/libwgf/source/`, where an Android test build names them. Without adb or a device each test is skipped.
+The tests run through `tools/run_adb.py`, on the one device `adb devices` lists, or `$ANDROID_SERIAL`'s. It pushes each test to `/data/local/tmp/libwgf/bin/` and runs it there with a data directory of its own, and first pushes what changed of the files tests read from the tree (`examples/assets`, each layer's `tests/`) to `/data/local/tmp/libwgf/source/`, where an Android test build names them. Without adb or a device each test is skipped. A test that requires Android's Java VM, which a program over adb doesn't have (the system's HTTP client and its sockets: `wgf_net_http_test`, `wgf_net_websocket_test`, `wgf_asset_download_test`), is `wgf_test`'s `ACTIVITY` (`cmake/wgf_library.cmake`): with a window it is an APK's library, its main called by the activity as a game's is, on a thread of its own as the activity's refuses the network (`libwgf/platform/tests/wgf_test_activity.c`), and `run_adb.py --apk` installs and starts it and reads main's return code from the log; headless it is built and disabled. `tools/verify_builds.py` runs both presets' tests on the device.
 
 With a window, an application is `lib<name>.so` (`wgf_app` and `wgf_example` make a shared library there), built with the staged toolchain, `$WGF_HOME/cmake/android.cmake`, and packed as an APK. `<build>/<name>.apk` is packed by a `wgf_app` build itself, signed with a debug key, or with a release key named at configure (`-DWGF_ANDROID_KEYSTORE=... -DWGF_ANDROID_KEY_ALIAS=...`, its passwords read from `WGF_APK_STORE_PASSWORD` and `WGF_APK_KEY_PASSWORD`; `cmake/wgf_apk.cmake`), and installed and started by its `<name>_start` target (`cmake/wgf_apk.cmake`; shown in `wgf new --lang c`'s README). Anything else, such as a C example, is packed by the same packer through `tools/pack_apk.py`:
 

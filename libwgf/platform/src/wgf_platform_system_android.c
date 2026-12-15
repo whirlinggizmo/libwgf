@@ -284,7 +284,7 @@ sapp_desc sokol_main(int argc, char *argv[])
 {
     static char name[] = "libwgf";
     static char *args[ARGS_MAX + 2] = {name, NULL};
-    int count = 1;
+    int count = 1, code;
     const ANativeActivity *activity = sapp_android_get_native_activity();
     (void)argc, (void)argv; /* sokol passes none */
     if (activity != NULL) {
@@ -315,9 +315,9 @@ sapp_desc sokol_main(int argc, char *argv[])
         }
         args[count] = NULL;
     }
-    main(count, args);
-    if (!has_started) {
-        wgf_log_error("wgf_platform: the application's main returned without calling wgf_app_run");
+    code = main(count, args);
+    if (!has_started) { /* a test's main returns, its code read from here (tools/run_adb.py --apk) */
+        wgf_log_error("wgf_platform: the application's main returned %d without calling wgf_app_run", code);
         started = (sapp_desc){0};
         started.init_cb = quit_at_once;
         started.frame_cb = quit_at_once;

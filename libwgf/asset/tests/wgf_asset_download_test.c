@@ -190,7 +190,11 @@ int main(void)
     char exe_dir[1024], host[128], url[160], why[256] = "";
     wgf_core_priv_thread_t server;
     wgf_asset_task_t task;
-    if (wgf_core_priv_os_executable_dir(exe_dir, sizeof(exe_dir))) wgf_core_priv_os_chdir(exe_dir);
+    bool placed = false;
+#if defined(__ANDROID__) /* in an APK (wgf_test ACTIVITY), its own files directory: its executable's isn't written */
+    placed = wgf_core_priv_os_android_dir(false, exe_dir, sizeof(exe_dir)) && wgf_core_priv_os_chdir(exe_dir);
+#endif
+    if (!placed && wgf_core_priv_os_executable_dir(exe_dir, sizeof(exe_dir))) wgf_core_priv_os_chdir(exe_dir);
     wgf_core_priv_mutex_init(&lock);
     if (!start_server() || !wgf_core_priv_thread_create(&server, serve, NULL)) {
         printf("wgf_asset_download_test: SKIP (a server couldn't be started on 127.0.0.1)\n");

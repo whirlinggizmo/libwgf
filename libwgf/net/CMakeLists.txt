@@ -118,7 +118,7 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
     # against a server of the test's own on this machine; skipped (77) where the system doesn't
     # have a client
     foreach(test wgf_net_http_test wgf_net_websocket_test)
-        wgf_test(net ${test})
+        wgf_test(net ${test} ACTIVITY)
         set_tests_properties(${test} PROPERTIES SKIP_RETURN_CODE 77)
         if(WIN32)
             target_link_libraries(${test} PRIVATE ws2_32)

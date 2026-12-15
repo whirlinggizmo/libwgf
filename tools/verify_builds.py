@@ -17,7 +17,9 @@ header checks, tools/check_api.py, and tools/check_tools.py too), fastest first:
                   when there is one (tools/wine.py)
   android-arm64-debug-headless, -debug, -release
                   on Linux, when the pinned NDK is installed (tools/android.py): built, and
-                  the headless one's tests run on a device over adb when there is one, the
+                  the headless one's tests run on a device over adb when there is one (and
+                  -debug's that require an activity, each as an APK: HTTP, WebSockets,
+                  downloads, Android's through its Java VM), the
                   WebTransport test against wgf-echo here (the phone on Wi-Fi, this machine
                   on its network), Android not having a listener for the test's own server
 then the checks of what is built on them (CHECKS below; each names what it requires):
@@ -240,7 +242,8 @@ def steps(with_web, windows):
         if android.ndk() is not None:
             adb = android.find_adb()
             device = adb is not None and android.device_ready(adb)
-            out += [(p, device and p.endswith('-headless')) for p in ANDROID]  # the tests run on a device
+            # the tests run on a device: the headless build's, and the window build's that require an activity
+            out += [(p, device and p != 'android-arm64-release') for p in ANDROID]
             if not device:
                 notes.append('the Android presets\' tests (no device over adb)')
         else:
@@ -421,7 +424,7 @@ def run_plan(plan, args, notes):
             ok = run(sys.executable, *what)
         else:
             echo = None
-            if what and name in ANDROID:  # the WebTransport test's server, which the phone can't run
+            if what and name == 'android-arm64-debug-headless':  # the WebTransport test's server, which the phone can't run
                 echo, url = echo_for_phone()
                 if echo is None:
                     print(f'verify_builds: the WebTransport test skips on the phone: {url}', flush=True)
