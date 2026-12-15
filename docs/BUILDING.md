@@ -77,10 +77,11 @@ dist/                       ($WGF_HOME)
                            cmake/wgf_apk.cmake beside it)
   tools/watch_run.py       values over frames from a binding's run, read from its log: an autopilot
                            that dumps the world and probes at the frames watched, then their
-                           summary or an inspection (with dumps.py; BINDINGS.md, `wgf watch`'s)
+                           summary or an inspection (with dumps.py; docs/watching-runs.md)
   web/page.html            the page a web application is shown in
-  docs/                    the guides to libwgf's file formats, the same in every language:
-                           scene-files.md and autopilot-files.md, cut from this file at staging
+  docs/                    the guides the same in every language, cut from the docs at staging:
+                           scene-files.md and autopilot-files.md (this file's), watching-runs.md
+                           (this file's: watch_run.py)
   libwgf-api.json          the API as JSON, for a binding's generator
   VERSION  LICENSE  THIRD_PARTY_NOTICES.md
 ```
@@ -259,6 +260,10 @@ at 120 end
 **Recording one** (natively): a build made to record (`wgf_app_record_native.c`, which isn't installed by a public call yet: ROADMAP.md, "Recording autopilots"; the only build with the recorder in it: an application that writes keystrokes to a file is what antivirus takes for a keylogger, so it isn't included in any other build, or in an export), run in a window with `LIBWGF_AUTOPILOT_RECORD` naming the file, played by hand, every input written as it reaches the application -- keys, typing, the pointer where it ended up each frame, its buttons and scroll, each finger (where it landed, ended up each frame, and lifted), and each pad's buttons and axes (to a hundredth) at each frame's start -- with the seed first, an `end` at the last frame, and the probes' last values as comments to write its expectations from. The run maintains the autopilot's time while it records (a sixtieth of a second a frame, paced to 60 a second), so flown back it provides the application the same inputs at the same ticks, and the same run, as long as the application draws its randomness from the global generator, `WGF_RNG_GLOBAL` (the seed is the autopilot's). Then add its `expect` lines, and fly it with `wgf autopilot`. A page isn't recorded this way: a page records its own input with `wgf_replay.h` (below). The pads connected are recorded too, a worn stick's drift included, and flown back in place of the real ones: give a stick's binding a threshold above its drift. When the application's init has loads in flight as the recording starts, the recording waits for them (`at 0 wait core.loading == 0`), counts its frames from the frame they ended, and writes what was received during them at 0, so a replay holds it through its own load and every later input lands at the same point after the load, however long that takes; a game whose play starts on its own when its load ends still starts at a different frame than an input would, so start play on an input (a key, a button) where you can.
 
 **Recorded by the application itself** (`wgf_replay.h`): an application records its own input as it runs, into text in this format, on every platform, the web included, and plays any autopilot back as a replay (its inputs; the rest of its lines are an autopilot run's). Its recordings start with `wgf-autopilot 1` and the pointer where it was, count frames from the frame after recording started, and end with an `end` at their last frame; they don't have a `seed` (the application seeds the global generator itself), so one flown as an autopilot provides the application the same input from its start.
+
+### Watching a run
+
+A binding's run is watched as `wgf watch` watches a JS game's: an application's values over frames, for an agent finding out why something happened, from the run's own log. `$WGF_HOME/tools/watch_run.py autopilot [--base FILE] --from F --frames N [--every K]` prints an autopilot that flies the binding's own (if given) and dumps the world and the probes after each frame watched; the binding runs its application with it, natively or on the web, through its own runner, and saves what it logged; `watch_run.py summary OUTPUT SELECTOR KEY...` sums up each key over the frames dumped (first, last, min, max, mean, when it changed, a table, `--until` the first frame a condition holds), and `inspect OUTPUT SELECTOR --frame N` shows actors then (`tools/dumps.py`: selectors, and keys from a component's fields, probes, an actor's up, tilt, and speed). A JS runner adds the application's own state as `js:<expression>` keys: it evaluates each expression whenever a logged line contains `wgf_autopilot: DUMP probes BEGIN at frame `, and logs `wgf_autopilot: DUMP js| <expression as a JSON string> <value as JSON>` (`tools/wgf/node_host.mjs` is libwgf's), over what the application puts on the global object. It is Python because it reads text alone and is the same for every binding, native or web; a binding that would rather it be in its own language ports `dumps.py`.
 
 ### Scene files
 
