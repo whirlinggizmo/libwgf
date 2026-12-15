@@ -20,7 +20,8 @@ what it printed:
               inspect showing the ship at a frame; watch its turn changing over frames,
               --until finding the first frame past a turn, a js: key's value at each frame
               (the template's wgfInspect.frames) and a throwing one's error, and an actor
-              that isn't there refused, the actors there named
+              that isn't there refused, the actors there named; the staged watch_run.py's
+              autopilot flown by `wgf run`, and its summary of what that logged
   screenshot  a PNG of frame 30, from a browser, and one flown there by --autopilot
   serve       the page reached in a browser, its module edited while it runs: the page
               loads again, the new code saying so, its frame count from the start; then a
@@ -264,12 +265,25 @@ def step_dump(game):
     if code != 0 or 'js:wgfInspect.frames:\n  present in 3 of 3' not in out or '!no_such_name is not defined' not in out:
         return problem('wgf watch js:: not the template\'s frames at each frame, and a name that isn\'t there '
                        'as its error', out)
+    # the staged watcher, as a binding uses it: its autopilot flown by a run, its log summed up
+    watcher = ROOT / 'tools' / 'watch_run.py'
+    done = subprocess.run([sys.executable, str(watcher), 'autopilot', '--from', '10', '--frames', '30', '--every', '10'],
+                          stdout=subprocess.PIPE, text=True)
+    (game / 'autopilot' / 'watched.autopilot').write_text(done.stdout, encoding='utf-8')
+    code, log = wgf(game, 'run', '--autopilot', 'autopilot/watched.autopilot', '--no-build')
+    (game / 'build' / 'watched.log').write_text(log, encoding='utf-8')
+    done = subprocess.run([sys.executable, str(watcher), 'summary', str(game / 'build' / 'watched.log'), 'ship',
+                           'transform.rotation.z', '--rows', '0'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True)
+    if done.returncode != 0 or code != 0 or 'changed 2 time(s)' not in done.stdout:
+        return problem('watch_run.py: not the ship\'s turn changing at 20 and 30, from its autopilot\'s run',
+                       done.stdout + log)
     code, out = wgf(game, 'watch', 'nothing_here', 'transform.position.x', '--frames', '5', '--no-build')
     if code == 0 or 'no actor matches' not in out or 'ship' not in out:
         return problem('wgf watch of an actor that isn\'t there: not refused, naming the actors there', out)
     print(f'check_cli: dump: the ship, as a scene file\'s text; flown on by an autopilot, turned {early:.2f} -> {late:.2f}; '
           'inspected at a frame; its turn watched over frames, --until finding when it passed frame 20\'s; js: keys '
-          'read; an actor '
+          'read; watch_run.py\'s autopilot run and its log summed up; an actor '
           'that isn\'t there refused')
     return True
 

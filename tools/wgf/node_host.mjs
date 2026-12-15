@@ -4,7 +4,8 @@
 // host's storage at /assets, and the autopilot, if any, named by LIBWGF_AUTOPILOT. WGF_WATCH_JS, when
 // set, is a JSON list of JavaScript expressions (`wgf watch`'s js: keys): each is evaluated as an
 // autopilot's dump writes a frame's probes, so at that frame, and written as a dump line,
-// "wgf_autopilot: DUMP js| <index> <JSON value>" ("!<why>" where it threw). It sees what is global:
+// "wgf_autopilot: DUMP js| <the expression as a JSON string> <JSON value>" ("!<why>" where it threw),
+// which tools/dumps.py reads, here or from another runner that writes the same lines. It sees what is global:
 // the game's state is what it puts there (globalThis.wgfInspect in the template).
 import createRealHost from "./wgf-host-headless.js";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -42,13 +43,14 @@ function watching(printErr) {
         printErr(text);
         if (!text.includes(FRAME)) return;
         evaluators.forEach((evaluate, index) => {
+            const named = JSON.stringify(WATCHED[index]);
             let line;
             try {
                 line = shown(evaluate());
             } catch (error) {
                 line = "!" + String(error && error.message ? error.message : error).replace(/\s+/g, " ");
             }
-            printErr(`wgf_autopilot: DUMP js| ${index} ${line}`);
+            printErr(`wgf_autopilot: DUMP js| ${named} ${line}`);
         });
     };
 }

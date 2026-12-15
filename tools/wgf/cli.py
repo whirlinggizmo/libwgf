@@ -39,7 +39,7 @@
                                          --until "<key> <op> <value>" the first frame it
                                          holds, and that actor's values; --around COND
                                          the same found every K, then every frame around it
-                                         (tools/wgf/dumps.py states selectors and keys: a
+                                         (tools/dumps.py states selectors and keys: a
                                          component's field, up, tilt, speed, probe.<name>,
                                          js:<expression>, a JS game's state at each frame)
     wgf serve [--port N] [--no-reload]
@@ -71,6 +71,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
+sys.path.insert(1, str(Path(__file__).resolve().parent.parent))  # tools/, for what wgf shares with staged tools
 import devserver  # noqa: E402
 import dumps  # noqa: E402
 import game as games  # noqa: E402  (which places tools/ on the path, for the two below)
@@ -308,12 +309,11 @@ def watched_run(args, frames):
     game = games.find()
     path = autopilot_file(game, args.autopilot)
     base = Path(path).read_text(encoding='utf-8') if path else None
-    keys = list(getattr(args, 'keys', None) or [])
-    keys += [dumps.condition(c)[0] for c in (getattr(args, 'until', None), getattr(args, 'around', None)) if c]
-    expressions = list(dict.fromkeys(k[3:] for k in keys if k.startswith('js:')))
+    expressions = dumps.expressions_of(getattr(args, 'keys', None) or [],
+                                       (getattr(args, 'until', None), getattr(args, 'around', None)))
     code, output = run_headless(game, not args.no_build, dumps.autopilot(base, frames), echo=False, query=args.query,
                                 watch_js=expressions)
-    found = dumps.worlds(output, expressions)
+    found = dumps.worlds(output)
     if not found:
         if code != 0:
             print(output)
@@ -334,15 +334,9 @@ def window_pair(text):
 
 def cmd_inspect(args):
     frame = args.frame if args.frame is not None else 60
-    found = watched_run(args, [frame])
-    world = found.get(frame, [])
-    actors = dumps.select(world, args.selector)
-    print(f'frame {frame}: {len(actors)} of {len(world)} actor(s) match {args.selector}')
-    for actor in actors[:args.limit]:
-        print('\n'.join(actor['lines']))
-    if len(actors) > args.limit:
-        print(f'(and {len(actors) - args.limit} more: --limit)')
-    return 0
+    lines, code = dumps.inspect_report(watched_run(args, [frame]), args.selector, frame, args.limit)
+    print('\n'.join(lines))
+    return code
 
 
 def cmd_watch(args):
@@ -364,32 +358,12 @@ def cmd_watch(args):
               f'{frame + after} sampled each')
         args.start, args.every = start, 1
         found = watched_run(args, list(range(start, frame + after + 1)))
-    first = found[min(found)]
-    single = not args.selector.startswith('@') and not any(c in args.selector for c in '*?[')
-    probes_only = all(dumps.global_key(k) for k in args.keys)
-    if not probes_only and not any(dumps.select(found[f], args.selector) for f in found):
-        print(f'{args.selector}: no actor matches in any frame sampled ({min(found)} to {max(found)}); at frame '
-              f'{min(found)}: ' + (', '.join(sorted({a["path"] or "(unnamed)" for a in first})[:20]) or 'none'))
-        return 1
-    print(f'{args.selector}, frames {min(found)} to {max(found)}'
-          + (f', every {args.every}' if args.every > 1 else '') + f' ({len(found)} sampled)')
-    for key in args.keys:
-        print(f'{key}:')
-        alone = single or key == 'count' or dumps.global_key(key)
-        print('\n'.join(dumps.summary(dumps.series(found, args.selector, key), alone)))
-    if args.rows:
-        print('\n'.join(dumps.table(found, args.selector, args.keys, args.rows)))
-    if args.until:
-        frame, who = dumps.until(found, args.selector, args.until)
-        if frame is None:
-            print(f'until {args.until}: never, in the frames sampled')
-            return 1
-        print(f'until {args.until}: first at frame {frame}' + (f' ({who["path"] or "an unnamed actor"}):' if who else ''))
-        if who:
-            print('\n'.join(who['lines']))
+    lines, code, frame = dumps.watch_report(found, args.selector, args.keys, args.rows, args.until, args.every)
+    print('\n'.join(lines))
+    if frame is not None:
         print(f'(its picture: wgf screenshot --frame {frame}'
               + (f' --autopilot {args.autopilot}' if args.autopilot else '') + ')')
-    return 0
+    return code
 
 
 def cmd_serve(args):

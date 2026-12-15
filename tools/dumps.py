@@ -1,6 +1,7 @@
-"""What `wgf inspect` and `wgf watch` read: an autopilot's dumps of the ecs's world, a scene file's
-text for each frame dumped, parsed into actors and their components' values, selected, and
-summed up as text an agent reads in one call.
+"""What `wgf inspect` and `wgf watch` read, and the staged `tools/watch_run.py` for a binding's runs:
+an autopilot's dumps of the ecs's world, a scene file's text for each frame dumped, with the probes
+and any JS expressions evaluated then, parsed into actors and their components' values, selected,
+and summed up as text an agent reads in one call.
 
 A selector names actors as the dump has them:
   _0, world/player   the actor at that path (its name, and its parents' names, as a scene file
@@ -67,7 +68,7 @@ class World(list):
 
 
 PROBES = 'wgf_autopilot: DUMP probes'
-JS = 'wgf_autopilot: DUMP js| '
+JS = 'wgf_autopilot: DUMP js| '  # then the expression as a JSON string, a space, and its value
 
 
 def js_value(text):
@@ -88,7 +89,7 @@ def js_value(text):
     return value if isinstance(value, str) else json.dumps(value)
 
 
-def worlds(output, expressions=()):
+def worlds(output):
     """Each dump in a run's output: {frame: World of actors}, an actor {'path', 'lines',
     'values': {'component.field': value}, 'behaviors': [names]}."""
     found, frame, actor = {}, None, None
@@ -104,12 +105,15 @@ def worlds(output, expressions=()):
             frame = None
             continue
         if JS in line and found:
-            index, _, raw = line.split(JS, 1)[1].partition(' ')
+            text = line.split(JS, 1)[1]
+            try:
+                expression, end = json.JSONDecoder().raw_decode(text)
+            except ValueError:
+                continue
             world = found[max(found)]
             if world.js is None:
                 world.js = {}
-            if index.isdigit() and int(index) < len(expressions):
-                world.js[expressions[int(index)]] = js_value(raw)
+            world.js[expression] = js_value(text[end:].strip())
             continue
         if PROBES + '| ' in line and found:
             name, _, raw = line.split(PROBES + '| ', 1)[1].partition(' ')
@@ -365,8 +369,54 @@ def until(found, selector, text):
     return None, None
 
 
+
+def expressions_of(keys, conditions=()):
+    """The JS expressions a run evaluates for these keys and conditions (js:<expression>), once each."""
+    named = list(keys) + [condition(c)[0] for c in conditions if c]
+    return list(dict.fromkeys(k[3:] for k in named if k.startswith('js:')))
+
+
+def inspect_report(found, selector, frame, limit):
+    """(lines, exit code): the actors `selector` matches at `frame`, their dump's lines."""
+    world = found.get(frame, [])
+    actors = select(world, selector)
+    lines = [f'frame {frame}: {len(actors)} of {len(world)} actor(s) match {selector}']
+    for actor in actors[:limit]:
+        lines += actor['lines']
+    if len(actors) > limit:
+        lines.append(f'(and {len(actors) - limit} more: --limit)')
+    return lines, 0
+
+
+def watch_report(found, selector, keys, rows=10, until_text=None, every=1):
+    """(lines, exit code, the frame `until_text` first held or None): each key summed up over the
+    frames dumped, a table of `rows` of them, and the first frame the condition holds."""
+    first = found[min(found)]
+    single = not selector.startswith('@') and not any(c in selector for c in '*?[')
+    if not all(global_key(k) for k in keys) and not any(select(found[f], selector) for f in found):
+        named = ', '.join(sorted({a['path'] or '(unnamed)' for a in first})[:20]) or 'none'
+        return [f'{selector}: no actor matches in any frame sampled ({min(found)} to {max(found)}); at frame '
+                f'{min(found)}: {named}'], 1, None
+    lines = [f'{selector}, frames {min(found)} to {max(found)}' + (f', every {every}' if every > 1 else '')
+             + f' ({len(found)} sampled)']
+    for key in keys:
+        lines.append(f'{key}:')
+        lines += summary(series(found, selector, key), single or key == 'count' or global_key(key))
+    if rows:
+        lines += table(found, selector, keys, rows)
+    if not until_text:
+        return lines, 0, None
+    frame, who = until(found, selector, until_text)
+    if frame is None:
+        return lines + [f'until {until_text}: never, in the frames sampled'], 1, None
+    lines.append(f'until {until_text}: first at frame {frame}' + (f' ({who["path"] or "an unnamed actor"}):' if who else ''))
+    if who:
+        lines += who['lines']
+    return lines, 0, frame
+
+
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the wgf tool imports: there isn\'t anything to run.').parse_args()
-    raise SystemExit('dumps.py: a module the wgf tool imports (wgf inspect, wgf watch): there isn\'t anything to run')
+                            epilog='A module that wgf and watch_run.py import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('dumps.py: a module that wgf and watch_run.py import: there isn\'t anything to run')
