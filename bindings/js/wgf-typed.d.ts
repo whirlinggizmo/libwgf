@@ -13896,8 +13896,8 @@ export declare const Mouse: {
  *   that frames them so, exchanges them; a WebSocket's are its own frames, text or bytes. Its
  *   WebSockets are pinged every 2 seconds, their round trip measured, and one that doesn't answer
  *   for 10 is CLOSED, lost.
- * - Native systems alone (Linux, Windows): on the web and Android, create returns 0, logged with
- *   why. Every call is made from one thread.
+ * - Native systems alone (Linux, Windows, Android): on the web, create returns 0, logged with why.
+ *   Every call is made from one thread.
  *
  * The network layer is in libwgf, and in a library of its own, for a program that doesn't run
  * libwgf's frame, a server's or a client's (beside libwgf.a in the staged tree): shared, libwgf-net.so

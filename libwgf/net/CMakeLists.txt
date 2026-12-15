@@ -18,8 +18,9 @@ if(NOT EMSCRIPTEN)
     else()
         list(APPEND net_platform_sources src/wgf_net_http_none.c src/wgf_net_websocket_none.c)
     endif()
-    # a network listener (wgf_net.h) on the desktop alone: the server's side, its wss:// on mbedTLS
-    if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
+    # a network listener (wgf_net.h): the server's side, its wss:// on mbedTLS; on Android too, where a
+    # game may serve the others on its network
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
         list(APPEND net_platform_sources src/wgf_net_listener_websocket.c src/wgf_net_listener_webtransport.c)
         set(net_mbedtls ON)
     else()
@@ -124,9 +125,9 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
             target_link_libraries(${test} PRIVATE ws2_32)
         endif()
     endforeach()
-    if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
         # a network listener and libwgf's own clients, in one process
-        wgf_test(net wgf_net_listener_test)
+        wgf_test(net wgf_net_listener_test ACTIVITY)
         set_tests_properties(wgf_net_listener_test PROPERTIES SKIP_RETURN_CODE 77)
         target_compile_definitions(wgf_net_listener_test PRIVATE
                                    WGF_NET_TEST_DIR="${WGF_TEST_SOURCE_DIR}/libwgf/net/tests")

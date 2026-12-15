@@ -52,11 +52,12 @@ set(wgf_apk_target_sdk 35)
 set(wgf_apk_script "${CMAKE_CURRENT_LIST_FILE}")
 
 # wgf_apk(<target> [ID id] [LABEL text] [ASSETS dir] [ORIENTATION any|landscape|portrait]
-#         [HTTP allow|refuse] [VERSION_CODE n] [VERSION_NAME text] [KEYSTORE path KEY_ALIAS alias]): <target>'s APK,
-# <build>/<target>.apk, made with the build; and <target>_start, a target by which it is installed on
-# the device adb sees, and started.
+#         [HTTP allow|refuse] [VERSION_CODE n] [VERSION_NAME text] [KEYSTORE path KEY_ALIAS alias] [MSQUIC path]):
+# <target>'s APK, <build>/<target>.apk, made with the build; and <target>_start, a target by which it
+# is installed on the device adb sees, and started. MSQUIC: the MsQuic packed where the library names it
+# (default: the staged tree's).
 function(wgf_apk target)
-    set(one ID LABEL ASSETS ORIENTATION HTTP VERSION_CODE VERSION_NAME KEYSTORE KEY_ALIAS)
+    set(one ID LABEL ASSETS ORIENTATION HTTP VERSION_CODE VERSION_NAME KEYSTORE KEY_ALIAS MSQUIC)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "${one}" "")
     set(apk "${CMAKE_CURRENT_BINARY_DIR}/${target}.apk")
     set(id "${arg_ID}")
@@ -73,6 +74,9 @@ function(wgf_apk target)
     endif()
     if(arg_HTTP)
         list(APPEND options "-DWGF_APK_HTTP=${arg_HTTP}")
+    endif()
+    if(arg_MSQUIC)
+        list(APPEND options "-DWGF_APK_MSQUIC=${arg_MSQUIC}")
     endif()
     if(arg_VERSION_CODE)
         list(APPEND options "-DWGF_APK_VERSION_CODE=${arg_VERSION_CODE}")

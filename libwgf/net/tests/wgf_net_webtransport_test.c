@@ -16,10 +16,7 @@
  * Datagrams and messages back, messages in order and of each length the framing's size has its
  * own form for; ended by the server, with its code and reason, and by the client, which the
  * server is told of at once; a pin that doesn't match; a server that isn't there; and the calls
- * refused. The framing's integers are RFC 9000's own examples. Skipped (77) without MsQuic.
- * WGF_TEST_ECHO_URL, an echo server's https URL elsewhere (wgf-echo's, on the test certificate),
- * tests against it in place of its own: on Android, which doesn't have a listener, from the phone
- * to another machine (tools/run_adb.py passes it); what requires its own server is left out. */
+ * refused. The framing's integers are RFC 9000's own examples. Skipped (77) without MsQuic. */
 
 #define CERT WGF_NET_TEST_DIR "/wgf_net_webtransport_test_cert.pem"
 #define KEY WGF_NET_TEST_DIR "/wgf_net_webtransport_test_key.pem"
@@ -127,7 +124,6 @@ int main(void)
     unsigned char datagram[64], *bytes;
     int other;
     char url[64];
-    const char *elsewhere = getenv("WGF_TEST_ECHO_URL");
     int port, i;
     framing();
     wgf_core_priv_init();
@@ -141,19 +137,13 @@ int main(void)
           !wgf_webtransport_send_message(0, NULL, 0));
 
     port = 40000 + (int)(time(NULL) % 20000);
-    if (elsewhere != NULL && elsewhere[0] == '\0') elsewhere = NULL;
-    if (elsewhere != NULL) {
-        snprintf(url, sizeof(url), "%s", elsewhere);
-        printf("wgf_net_webtransport_test: against %s\n", url);
-    } else if (wgf_net_echo_wt_start(port, CERT, KEY)) {
-        snprintf(url, sizeof(url), "https://127.0.0.1:%d/play", port);
-    } else {
-        printf("wgf_net_webtransport_test: SKIP (an echo server couldn't be started here: %s; "
-               "WGF_TEST_ECHO_URL names one elsewhere)\n",
+    if (!wgf_net_echo_wt_start(port, CERT, KEY)) {
+        printf("wgf_net_webtransport_test: SKIP (an echo server couldn't be started: %s)\n",
                wgf_net_priv_quic_why()[0] != '\0' ? wgf_net_priv_quic_why() : "the error above says why");
         wgf_core_priv_shutdown();
         return failures == 0 ? 77 : 1;
     }
+    snprintf(url, sizeof(url), "https://127.0.0.1:%d/play", port);
 
     /* connected, pinned */
     client = wgf_webtransport_create(url, HASH);
@@ -202,12 +192,12 @@ int main(void)
     CHECK(wgf_webtransport_destroy(client) && wgf_webtransport_get_status(client) == WGF_WEBTRANSPORT_STATUS_NONE);
 
     /* ended by the client: the server is told at once (libwtf's server reports the connection's
-       close, its code HTTP/3's for 0); a server elsewhere isn't asked */
+       close, its code HTTP/3's for 0) */
     client = wgf_webtransport_create(url, HASH);
     CHECK(wait_until(client_settled, NULL) && wgf_webtransport_get_status(client) == WGF_WEBTRANSPORT_STATUS_OPEN);
     other = wgf_net_echo_wt_disconnects();
     CHECK(wgf_webtransport_destroy(client));
-    CHECK(elsewhere != NULL || wait_until(disconnected_once_more, &other));
+    CHECK(wait_until(disconnected_once_more, &other));
 
     /* a pin that doesn't match: CLOSED, never OPEN */
     client = wgf_webtransport_create(url, "00000000000000000000000000000000000000000000000000000000000000ff");
@@ -215,12 +205,8 @@ int main(void)
           wgf_webtransport_get_close_code(client) == -1);
     CHECK(wgf_webtransport_destroy(client));
 
-    /* no server: CLOSED with -1 and why (one elsewhere: a port nothing listens on there) */
-    if (elsewhere == NULL) {
-        wgf_net_echo_wt_stop();
-    } else {
-        snprintf(url, sizeof(url), "https://127.0.0.1:%d/play", port);
-    }
+    /* no server: CLOSED with -1 and why */
+    wgf_net_echo_wt_stop();
     client = wgf_webtransport_create(url, HASH);
     CHECK(wait_until(client_settled, NULL) && wgf_webtransport_get_status(client) == WGF_WEBTRANSPORT_STATUS_CLOSED &&
           wgf_webtransport_get_close_code(client) == -1 && wgf_webtransport_get_close_reason(client)[0] != '\0');

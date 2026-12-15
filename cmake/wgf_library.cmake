@@ -237,7 +237,11 @@ function(wgf_test layer name)
         target_link_options(${name} PRIVATE -u ANativeActivity_onCreate)
         wgf_target_defaults(${name})
         string(MAKE_C_IDENTIFIER "${name}" id)
-        wgf_apk(${name} ID "org.libwgf.test.${id}")
+        # the pinned MsQuic where the per-user cache has it (tools/msquic.py; the build doesn't fetch)
+        execute_process(COMMAND ${Python3_EXECUTABLE} -c "import msquic; print(msquic.cached('android-arm64') or '')"
+                        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/tools" OUTPUT_VARIABLE msquic
+                        OUTPUT_STRIP_TRAILING_WHITESPACE)
+        wgf_apk(${name} ID "org.libwgf.test.${id}" MSQUIC "${msquic}")
         add_test(NAME ${name} COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/run_adb.py"
                  --apk "${CMAKE_CURRENT_BINARY_DIR}/${name}.apk" --id "org.libwgf.test.${id}")
         set_tests_properties(${name} PROPERTIES LABELS activity TIMEOUT 180)

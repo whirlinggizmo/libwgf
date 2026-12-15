@@ -8,8 +8,7 @@ through it (it is their CMAKE_CROSSCOMPILING_EMULATOR).
 The executable is pushed to /data/local/tmp/libwgf/bin/ and run there, from that directory,
 with HOME and XDG_DATA_HOME a directory of its own under /data/local/tmp/libwgf/data/, emptied
 first, with the pinned MsQuic beside it where the per-user cache has it (tools/setup_msquic.py),
-which the WebTransport test loads, and each WGF_TEST_* variable set here (WGF_TEST_ECHO_URL: the
-WebTransport test's echo server on another machine, as Android doesn't have a listener). The files tests read from the source tree (examples/assets, each layer's tests/) are
+which the WebTransport test loads. The files tests read from the source tree (examples/assets, each layer's tests/) are
 pushed beside it to /data/local/tmp/libwgf/source/ first, only what changed, where the test
 build names them (cmake/wgf_library.cmake's WGF_TEST_SOURCE_DIR). Which device: $ANDROID_SERIAL
 if set, else the only one adb lists. Which adb: $ADB, else adb on PATH, else the SDK's
@@ -21,7 +20,6 @@ the one the activity logs as main returns ("main returned N"); stopped after, or
 a failure. Standard library only.
 """
 import argparse
-import os
 import shlex
 import subprocess
 import sys
@@ -102,9 +100,7 @@ def main():
     if library is not None:
         subprocess.run([adb, 'push', '--sync', str(library), f'{DEVICE}/bin/libmsquic.so'], check=True,
                        capture_output=True)
-    passed = ''.join(f'{key}={shlex.quote(value)} ' for key, value in sorted(os.environ.items())
-                     if key.startswith('WGF_TEST_'))  # a test's own settings, as WGF_TEST_ECHO_URL
-    command = (f'cd {DEVICE}/bin && HOME={data} XDG_DATA_HOME={data} LD_LIBRARY_PATH={DEVICE}/bin {passed}'
+    command = (f'cd {DEVICE}/bin && HOME={data} XDG_DATA_HOME={data} LD_LIBRARY_PATH={DEVICE}/bin '
                f'./{shlex.quote(name)} '
                + ' '.join(shlex.quote(a) for a in opts.args) + '; echo "run_adb: exit $?"')
     done = subprocess.run([adb, 'shell', command], capture_output=True, text=True)

@@ -1,5 +1,5 @@
 /* A network listener's backends where there isn't a listener (wgf_net_listener_priv.h): the web,
- * whose page can't listen, and Android. */
+ * whose page can't listen. */
 
 #include "wgf_core_format_priv.h"
 #include "wgf_net_listener_priv.h"
@@ -11,7 +11,7 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_websocket(int port, const char *certi
     (void)certificate_path;
     (void)key_path;
     (void)port_out;
-    wgf_core_priv_format(why, why_size, "this system doesn't have a network listener (Linux and Windows do)");
+    wgf_core_priv_format(why, why_size, "this system doesn't have a network listener (Linux, Windows, and Android do)");
     return NULL;
 }
 
