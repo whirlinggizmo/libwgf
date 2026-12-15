@@ -17,7 +17,9 @@ header checks, tools/check_api.py, and tools/check_tools.py too), fastest first:
                   when there is one (tools/wine.py)
   android-arm64-debug-headless, -debug, -release
                   on Linux, when the pinned NDK is installed (tools/android.py): built, and
-                  the headless one's tests run on a device over adb when there is one
+                  the headless one's tests run on a device over adb when there is one, the
+                  WebTransport test against wgf-echo here (the phone on Wi-Fi, this machine
+                  on its network), Android not having a listener for the test's own server
 then the checks of what is built on them (CHECKS below; each names what it requires):
   smoke           every example headless (tools/run_smoke.py)
   smoke-mingw     the same built with MinGW-w64, under Wine
@@ -84,8 +86,10 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -285,6 +289,40 @@ def pinned_msquic():
     os.environ['LD_LIBRARY_PATH'] = os.pathsep.join(paths)
 
 
+def echo_for_phone():
+    """wgf-echo on this machine for the phone's WebTransport test, as Android doesn't have a
+    listener for the test's own server: started from linux-x64-debug-headless's build on the
+    test certificate, at this machine's address on the phone's Wi-Fi network, serving until its
+    standard input ends. (the process, the URL the test is given), or (None, why) where there
+    isn't one: the test then skips."""
+    echo = ROOT / 'build' / 'linux-x64-debug-headless' / 'libwgf' / 'net' / 'wgf-echo'
+    if sys.platform != 'linux' or not echo.is_file():
+        return None, 'no wgf-echo (linux-x64-debug-headless\'s build)'
+    adb = android.find_adb()
+    shown = subprocess.run([adb, 'shell', 'ip -4 -o addr show wlan0'], capture_output=True, text=True).stdout.split()
+    phone = shown[shown.index('inet') + 1].split('/')[0] if 'inet' in shown else None
+    if phone is None:
+        return None, 'the phone isn\'t on Wi-Fi (no wlan0 address)'
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:  # the address a reply to the phone leaves from
+        probe.connect((phone, 9))
+        here = probe.getsockname()[0]
+    tests = ROOT / 'libwgf' / 'net' / 'tests'
+    process = subprocess.Popen([str(echo), '--stdin', '--cert', str(tests / 'wgf_net_webtransport_test_cert.pem'),
+                                '--key', str(tests / 'wgf_net_webtransport_test_key.pem')],
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in process.stdout:  # "wgf-echo: ws://127.0.0.1:<port>/ https://127.0.0.1:<port>/", or "... none"
+        if line.startswith('wgf-echo: '):
+            break
+    else:
+        line = ''
+    if 'https://' not in line:
+        process.stdin.close()
+        process.wait(timeout=10)
+        return None, 'wgf-echo doesn\'t serve WebTransport here (no MsQuic?)'
+    threading.Thread(target=process.stdout.read, daemon=True).start()  # its log drained, never blocking it
+    return process, f'https://{here}:{line.rsplit(":", 1)[1].strip("/" + chr(10))}/play'
+
+
 def run(*cmd, skipped=None):
     """Run a command, its output shown as it comes; True when it succeeds. `skipped`, a
     list, collects the tests ctest reports it skipped (exit 77: a tool missing)."""
@@ -382,8 +420,22 @@ def run_plan(plan, args, notes):
         elif name in CHECKS:
             ok = run(sys.executable, *what)
         else:
-            ok = (run('cmake', '--preset', name) and run('cmake', '--build', '--preset', name)
-                  and (not what or run('ctest', '--preset', name, '--output-on-failure', skipped=tests_skipped)))
+            echo = None
+            if what and name in ANDROID:  # the WebTransport test's server, which the phone can't run
+                echo, url = echo_for_phone()
+                if echo is None:
+                    print(f'verify_builds: the WebTransport test skips on the phone: {url}', flush=True)
+                else:
+                    os.environ['WGF_TEST_ECHO_URL'] = url
+                    print(f'verify_builds: the phone\'s WebTransport test against {url}', flush=True)
+            try:
+                ok = (run('cmake', '--preset', name) and run('cmake', '--build', '--preset', name)
+                      and (not what or run('ctest', '--preset', name, '--output-on-failure', skipped=tests_skipped)))
+            finally:
+                if echo is not None:
+                    os.environ.pop('WGF_TEST_ECHO_URL', None)
+                    echo.stdin.close()
+                    echo.wait(timeout=10)
             if tests_skipped:
                 notes.append(f'{len(tests_skipped)} of {name}\'s tests ({", ".join(tests_skipped)})')
                 print(f'verify_builds: SKIPPED {notes[-1]}; why, from each:', flush=True)
