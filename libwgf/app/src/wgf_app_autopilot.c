@@ -918,13 +918,10 @@ void wgf_app_priv_autopilot_begin_frame(long frame)
 }
 
 /* Each part's state that has one, as text (wgf_core_part_priv.h's dump), logged a line
- * at a time, each line "wgf_autopilot: DUMP <part>| <line>", between a BEGIN and an END; then
- * the probes, "DUMP probes| <name> <number>" or "<name> \"<text>\"", so a tool reads the values
- * the application publishes beside its actors'. */
+ * at a time, each line "wgf_autopilot: DUMP <part>| <line>", between a BEGIN and an END. */
 static void dump(long frame)
 {
     const wgf_core_priv_part_t *part;
-    int i, count;
     for (part = wgf_core_priv_part_list(); part != NULL; part = part->next) {
         const char *text = part->dump != NULL ? part->dump() : NULL, *line;
         if (text == NULL) continue;
@@ -937,19 +934,6 @@ static void dump(long frame)
         }
         wgf_log_info("wgf_autopilot: DUMP %s END", part->name);
     }
-    count = wgf_probe_get_count();
-    wgf_log_info("wgf_autopilot: DUMP probes BEGIN at frame %ld", frame);
-    for (i = 0; i < count; i++) {
-        const char *name = wgf_probe_get_name(i);
-        if (name == NULL) continue;
-        if (wgf_probe_has_value(name)) {
-            wgf_log_info("wgf_autopilot: DUMP probes| %s %.9g", name, wgf_probe_get_value(name));
-        } else {
-            const char *text = wgf_probe_get_text(name);
-            wgf_log_info("wgf_autopilot: DUMP probes| %s \"%s\"", name, text != NULL ? text : "");
-        }
-    }
-    wgf_log_info("wgf_autopilot: DUMP probes END");
 }
 
 /* A wait at the autopilot's frame: true once its probe holds, so the autopilot goes on;

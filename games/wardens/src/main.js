@@ -101,7 +101,6 @@ function init() {
 
     buildArena();
     game = new Game(layer, enemies, seed);
-    globalThis.wgfInspect = game; // what `wgf watch`'s js: keys read (js:wgfInspect.hp)
     game.reset();
     bindControls();
     Probe.setValue("wardens.ready", 0);

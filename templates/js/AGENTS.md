@@ -19,7 +19,6 @@ Twelve of libwgf's parts are off until the game enables them, before `App.run`: 
 
 - `wgf autopilot autopilot/smoke.autopilot` flies it headless and reports PASS or FAIL. Publish what matters as probes (`Probe.setValue`) and expect on them in the autopilot file.
 - `wgf screenshot` saves a frame of the web build as a PNG; `wgf dump` writes its actors as a scene file's text.
-- `wgf inspect <actor>` shows an actor's values at a frame, and `wgf watch <actor> <key>...` how they change over frames (first, last, min, max, when they changed), `--until "<key> <op> <value>"` the first frame a condition holds: `wgf watch player transform.position.x motion.velocity.x --from 60 --frames 300 --autopilot smoke.autopilot`. An actor is its path, a pattern, or `@<Behavior>` for every actor with that behavior. A key is a component's field, `up`, `tilt`, `speed`, `probe.<name>`, or `js:<expression>`, any JavaScript evaluated at each frame: `src/main.js` puts the game's state in `globalThis.wgfInspect`, so `js:wgfInspect.frames`; add what you need to see there. Use them to see why something happened before guessing from a screenshot.
 - A change isn't done until the autopilot passes.
 
 ## Skills

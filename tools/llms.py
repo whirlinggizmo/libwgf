@@ -378,8 +378,7 @@ def section(text, heading):
 
 FORMATS = [  # what staging writes to docs/: (its file, the file cut from, a `### ` section there, its title)
     ('scene-files.md', 'docs/BUILDING.md', 'Scene files', 'Scene files: the `wgf-scene` format'),
-    ('autopilot-files.md', 'docs/BUILDING.md', 'Autopilot files', 'Autopilot files: the `wgf-autopilot` format'),
-    ('watching-runs.md', 'docs/BUILDING.md', 'Watching a run', 'Watching a run: values over frames from its log')]
+    ('autopilot-files.md', 'docs/BUILDING.md', 'Autopilot files', 'Autopilot files: the `wgf-autopilot` format')]
 
 
 def subsection(text, heading):
@@ -400,10 +399,10 @@ def subsection(text, heading):
 
 
 def formats(version, root=ROOT):
-    """The guides to libwgf's file formats and to watching a run, which are the same in every
-    language a game is written in: {file name: its text}, each a section cut whole from libwgf's
-    docs (FORMATS), for the staged tree's docs/, where a binding outside libwgf reads them at the
-    version it is pinned to. Fails naming a file or a section that is gone."""
+    """The guides to libwgf's file formats, which are the same in every language a game is
+    written in: {file name: its text}, each a section cut whole from libwgf's docs (FORMATS), for
+    the staged tree's docs/, where a binding outside libwgf reads them at the version it is
+    pinned to. Fails naming a file or a section that is gone."""
     out = {}
     for name, file, heading, title in FORMATS:
         path = root / file

@@ -19,8 +19,6 @@ let frames = 0;
 let flips = 0;
 let world = null;
 let ship = null;
-// What `wgf watch`'s js: keys read (js:wgfInspect.frames): the game's state, put where they see it.
-globalThis.wgfInspect = { get frames() { return frames; }, get flips() { return flips; } };
 
 function init() {
     Asset.setHost("assets"); // the application's files, beside it everywhere
