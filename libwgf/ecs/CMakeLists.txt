@@ -12,6 +12,7 @@ wgf_layer(ecs
         src/wgf_ecs_query.c
         src/wgf_ecs_actor.c
         src/wgf_ecs_store.c
+        src/wgf_ecs_trimesh.c
         src/wgf_ecs_scene_file.c
         src/wgf_ecs_scene_file_objects.c
         src/wgf_ecs_scene_file_reload.c
@@ -32,6 +33,7 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ecs wgf_ecs_actor_test)
     wgf_test(ecs wgf_ecs_tween_test)
     wgf_test(ecs wgf_ecs_systems_test)
+    wgf_test(ecs wgf_ecs_capsule_test)
     wgf_test(ecs wgf_ecs_scene_file_test)
     wgf_test(ecs wgf_ecs_scene_test)
     wgf_test(ecs wgf_ecs_scene_from_file_test)

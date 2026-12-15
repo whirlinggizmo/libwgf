@@ -897,6 +897,77 @@ export declare class Arcade3d {
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
     getSize(into?: Vec3 | null): Vec3;
     /**
+     * Sets the body to a capsule, `radius` around an upright line, `height` from its bottom to its top
+     * (at least twice its radius), centered on the actor's position. Its radius is scaled by the
+     * actor's x and z scale, the greater of them, and its height by the y scale. setSize sets it
+     * back to a box.
+     *
+     * A capsule body walks a level as a character does, Godot's CharacterBody3D or Gyre's Body3d:
+     * - It is stopped by mesh colliders (Collider.setMesh), box colliders, and the parent's grid
+     *   of solid cells, each met as triangles, and it slides along them.
+     * - Ground no steeper than its max slope holds it, and it walks up and down it without sliding.
+     *   Anything steeper is a wall.
+     * - It steps up onto a ledge no higher than its step height as it walks into it, and steps down
+     *   off one as it walks on, staying grounded on stairs.
+     * - It is carried by the box collider it stood on, as a box body is.
+     *
+     * Its move depends only on what is solid and its own place and velocity, not on other bodies,
+     * which don't stop it.
+     *
+     * getCapsule returns its radius and height, or 0, 0 for a box. setCapsule returns false for a
+     * radius not above 0, a height under twice it, or a number that isn't finite.
+     */
+    setCapsule(radius: number, height: number): boolean;
+    /**
+     * Sets the body to a capsule, `radius` around an upright line, `height` from its bottom to its top
+     * (at least twice its radius), centered on the actor's position. Its radius is scaled by the
+     * actor's x and z scale, the greater of them, and its height by the y scale. setSize sets it
+     * back to a box.
+     *
+     * See setCapsule for the rest.
+     */
+    getCapsule<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getCapsule(into?: Vec2 | null): Vec2;
+    /**
+     * Sets the body to a capsule, `radius` around an upright line, `height` from its bottom to its top
+     * (at least twice its radius), centered on the actor's position. Its radius is scaled by the
+     * actor's x and z scale, the greater of them, and its height by the y scale. setSize sets it
+     * back to a box.
+     *
+     * See setCapsule for the rest.
+     */
+    getShape(): Arcade3dShape;
+    /**
+     * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
+     * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+     * below 0, or one that isn't finite.
+     */
+    setStepHeight(height: number): boolean;
+    /**
+     * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
+     * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+     * below 0, or one that isn't finite.
+     */
+    getStepHeight(): number;
+    /**
+     * Sets or gets the steepest ground a capsule body stands and walks on, in radians from level
+     * (default: 45 degrees, about 0.785). Steeper ground is a wall. Returns false for an angle outside
+     * 0 to a quarter turn, or one that isn't finite.
+     */
+    setMaxSlope(radians: number): boolean;
+    /**
+     * Sets or gets the steepest ground a capsule body stands and walks on, in radians from level
+     * (default: 45 degrees, about 0.785). Steeper ground is a wall. Returns false for an angle outside
+     * 0 to a quarter turn, or one that isn't finite.
+     */
+    getMaxSlope(): number;
+    /**
+     * Returns the way the ground under a capsule body faces, a unit vector, as it stood at its last
+     * tick: 0, 1, 0 on level ground. Returns 0, 0, 0 while it isn't grounded, and for a box body.
+     */
+    getGroundNormal<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getGroundNormal(into?: Vec3 | null): Vec3;
+    /**
      * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
      * numbers that aren't finite.
      */
@@ -1659,9 +1730,11 @@ export declare class Body3d {
     /**
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
-     * - `x`, `y`, `z` mean what the shape specifies (see Body3dShape). Each is at least 0.01.
-     * - CONVEX and MESH don't accept a size. Their models' meshes are read when the body is created,
-     *   and a model not yet loaded is left out.
+     * - `x`, `y`, `z` mean what the shape specifies (see Body3dShape). One below 0.01 is
+     *   raised to 0.01.
+     * - CONVEX and MESH ignore `x`, `y`, and `z`: 0 may be passed. Their models' meshes are read when
+     *   the body is created. While a model's file is still loading, the body isn't created; it is
+     *   created at the first tick after every model under it has loaded.
      * - A mesh can only be static. On another type it is its convex hull.
      *
      * getSize returns `x`, `y`, `z` as set.
@@ -2141,6 +2214,21 @@ export declare class Collider {
      */
     getBox<T extends number[] | Float32Array | Float64Array>(into: T): T;
     getBox(into?: Vec3 | null): Vec3;
+    /**
+     * Sets the collider to a mesh: the triangles of the models at and under its actor, such as a level
+     * made of a kit's pieces. A 3D arcade body with a capsule (Arcade3d.setCapsule) walks on it
+     * and is stopped by it, and castRay and overlapSphere meet it.
+     *
+     * - The triangles are placed in the parent's space where the models are when they are made, and
+     *   don't move after: a mesh collider is static. Set it again after moving its actor.
+     * - They are made again, once a tick at most, while a model's file is still loading, and when the
+     *   models under it change (a file loaded again). A game doesn't wait for the files to load
+     *   before setting it.
+     * - It doesn't meet other colliders as a trigger, and a box arcade body isn't stopped by it.
+     *
+     * Returns false for an actor without a collider.
+     */
+    setMesh(): boolean;
     /**
      * Sets the shape to a convex polygon of `points`, about the actor's position.
      *
@@ -17156,6 +17244,10 @@ export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: Acto
 export type AlphaMode = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const AlphaMode: { readonly OPAQUE: AlphaMode; readonly MASK: AlphaMode; readonly BLEND: AlphaMode; readonly ADD: AlphaMode; readonly MULTIPLY: AlphaMode; readonly PREMULTIPLIED: AlphaMode; };
 
+// type Arcade3dShape
+export type Arcade3dShape = 0 | 1;
+export declare const Arcade3dShape: { readonly BOX: Arcade3dShape; readonly CAPSULE: Arcade3dShape; };
+
 // type AssetCacheMode
 export type AssetCacheMode = 0 | 1 | 2;
 export declare const AssetCacheMode: { readonly REVALIDATE: AssetCacheMode; readonly TRUST: AssetCacheMode; readonly OFF: AssetCacheMode; };
@@ -17189,8 +17281,8 @@ export type BoundsMode = 0 | 1 | 2 | 3;
 export declare const BoundsMode: { readonly WRAP: BoundsMode; readonly CLAMP: BoundsMode; readonly DESTROY: BoundsMode; readonly BOUNCE: BoundsMode; };
 
 // type ColliderShape
-export type ColliderShape = 0 | 1 | 2 | 3 | 4;
-export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly RECTANGLE: ColliderShape; readonly POLYGON: ColliderShape; readonly SEGMENT: ColliderShape; readonly BOX: ColliderShape; };
+export type ColliderShape = 0 | 1 | 2 | 3 | 4 | 5;
+export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly RECTANGLE: ColliderShape; readonly POLYGON: ColliderShape; readonly SEGMENT: ColliderShape; readonly BOX: ColliderShape; readonly MESH: ColliderShape; };
 
 // type ColorStock
 export type ColorStock = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25;

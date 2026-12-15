@@ -8,6 +8,7 @@
 #include "wgf_collide2d.h"
 #include "wgf_collide3d.h"
 #include "wgf_ecs_priv.h"
+#include "wgf_ecs_trimesh_priv.h"
 
 /* The colliders' query (wgf_collider.h: overlap_sphere and cast_ray), a file of its own, which
  * only an application calling it links (wgf_ecs_unlinked_check): each collider under the parent
@@ -32,6 +33,40 @@ static void each_collider(wgf_actor_t parent, int mask, visit_t visit, void *sta
         if (actor_ptr == NULL || !c->enabled || actor_ptr->parent != parent || (c->layer & mask) == 0) continue;
         if (wgf_ecs_priv_collider_shape(c, actor_ptr, &shape)) visit(ref->actor, &shape, state);
     }
+}
+
+/* Each mesh collider (wgf_collider_set_mesh) switched on under `parent` whose layer is in `mask`,
+ * with its triangles, to `visit`. */
+typedef void (*mesh_visit_t)(wgf_actor_t actor, wgf_ecs_priv_trimesh_t *mesh, void *state);
+
+static void each_mesh(wgf_actor_t parent, int mask, mesh_visit_t visit, void *state)
+{
+    wgf_ecs_priv_query_t *colliders;
+    void *fields[2];
+    wgf_ecs_priv_id_t entity;
+    if (!wgf_ecs_priv_started()) return;
+    colliders = wgf_ecs_priv_colliders();
+    wgf_ecs_priv_store_walk(colliders);
+    while (wgf_ecs_priv_store_next(colliders, fields, &entity)) {
+        const wgf_ecs_priv_collider_t *c = (const wgf_ecs_priv_collider_t *)fields[0];
+        const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
+        const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
+        wgf_ecs_priv_trimesh_t *mesh;
+        if (actor_ptr == NULL || !c->enabled || c->shape != WGF_COLLIDER_SHAPE_MESH || actor_ptr->parent != parent ||
+            (c->layer & mask) == 0) {
+            continue;
+        }
+        mesh = wgf_ecs_priv_trimesh_of(ref->actor);
+        if (mesh != NULL) visit(ref->actor, mesh, state);
+    }
+}
+
+/* The triangles of `mesh` near `lo` to `hi`, into a buffer made to hold them all (freed by the
+ * caller): how many. */
+static int near_triangles(wgf_ecs_priv_trimesh_t *mesh, const float lo[3], const float hi[3], int **found)
+{
+    *found = (int *)malloc(sizeof(int) * (size_t)(mesh->count + 1));
+    return *found != NULL ? wgf_ecs_priv_trimesh_near(mesh, lo, hi, *found, mesh->count) : 0;
 }
 
 /* ---- overlap_sphere ------------------------------------------------------------------- */
@@ -80,6 +115,28 @@ static void reach_visit(wgf_actor_t actor, const wgf_ecs_priv_shape_t *shape, vo
     if (q->found < q->count && sphere_meets(q, shape)) q->actors[q->found++] = actor;
 }
 
+/* A mesh collider within the sphere: any of its triangles nearer than its radius. */
+static void reach_mesh(wgf_actor_t actor, wgf_ecs_priv_trimesh_t *mesh, void *state)
+{
+    reach_t *q = (reach_t *)state;
+    const float p[3] = {q->x, q->y, q->z};
+    const float lo[3] = {q->x - q->r, q->y - q->r, q->z - q->r}, hi[3] = {q->x + q->r, q->y + q->r, q->z + q->r};
+    int *found = NULL, n, i;
+    if (q->found == q->count) return;
+    n = near_triangles(mesh, lo, hi, &found);
+    for (i = 0; i < n; i++) {
+        const float *v = mesh->tri + (size_t)found[i] * 9;
+        float on[3], dx, dy, dz;
+        wgf_ecs_priv_closest_on_triangle(p, v, v + 3, v + 6, on);
+        dx = on[0] - p[0], dy = on[1] - p[1], dz = on[2] - p[2];
+        if (dx * dx + dy * dy + dz * dz <= q->r * q->r) {
+            q->actors[q->found++] = actor;
+            break;
+        }
+    }
+    free(found);
+}
+
 int wgf_collider_overlap_sphere(wgf_actor_t parent, float x, float y, float z, float radius, int mask,
                                 wgf_actor_t *actors, int count)
 {
@@ -91,6 +148,7 @@ int wgf_collider_overlap_sphere(wgf_actor_t parent, float x, float y, float z, f
     q.x = x, q.y = y, q.z = z, q.r = radius;
     q.actors = actors, q.count = count, q.found = 0;
     each_collider(parent, mask, reach_visit, &q);
+    each_mesh(parent, mask, reach_mesh, &q);
     return q.found;
 }
 
@@ -209,6 +267,38 @@ static int by_time(const void *a, const void *b)
     return x < y ? -1 : (x > y ? 1 : 0);
 }
 
+/* A mesh collider's nearest triangle on the ray, as one hit. */
+static void ray_mesh(wgf_actor_t actor, wgf_ecs_priv_trimesh_t *mesh, void *state)
+{
+    ray_t *r = (ray_t *)state;
+    float lo[3], hi[3], best = INFINITY, normal[3] = {0, 0, 0};
+    int *found = NULL, n, i, k;
+    for (k = 0; k < 3; k++) lo[k] = fminf(r->o[k], r->o[k] + r->d[k]), hi[k] = fmaxf(r->o[k], r->o[k] + r->d[k]);
+    n = near_triangles(mesh, lo, hi, &found);
+    for (i = 0; i < n; i++) {
+        float hit[8];
+        if (wgf_collide3d_ray_triangle(r->o[0], r->o[1], r->o[2], r->d[0], r->d[1], r->d[2],
+                                       mesh->tri + (size_t)found[i] * 9, 9, hit, 8) &&
+            hit[7] <= 1.0f && hit[7] < best) {
+            best = hit[7];
+            normal[0] = hit[0], normal[1] = hit[1], normal[2] = hit[2];
+        }
+    }
+    free(found);
+    if (best == INFINITY) return;
+    if (r->count == r->capacity) {
+        const int capacity = r->capacity > 0 ? r->capacity * 2 : 16;
+        hit_t *grown = (hit_t *)realloc(r->hits, sizeof(hit_t) * (size_t)capacity);
+        if (grown == NULL) return;
+        r->hits = grown;
+        r->capacity = capacity;
+    }
+    r->hits[r->count].actor = actor;
+    r->hits[r->count].time = best;
+    memcpy(r->hits[r->count].normal, normal, sizeof(normal));
+    r->count++;
+}
+
 int wgf_collider_cast_ray(wgf_actor_t parent, float x, float y, float z, float dx, float dy, float dz, float distance,
                           int mask, wgf_actor_t *actors, int count, float *hits, int hits_count)
 {
@@ -223,6 +313,7 @@ int wgf_collider_cast_ray(wgf_actor_t parent, float x, float y, float z, float d
     r.o[0] = x, r.o[1] = y, r.o[2] = z;
     r.d[0] = dx / length * distance, r.d[1] = dy / length * distance, r.d[2] = dz / length * distance;
     each_collider(parent, mask, ray_visit, &r);
+    each_mesh(parent, mask, ray_mesh, &r);
     if (r.count > 1) qsort(r.hits, (size_t)r.count, sizeof(hit_t), by_time);
     n = r.count < count ? r.count : count;
     for (i = 0; i < n; i++) {

@@ -74,6 +74,10 @@ typedef struct wgf_ecs_priv_arcade3d_t {
     float air_time;
     int8_t blocked[3];  /* what it touched at its last tick, along x, y, z: -1, 0, or 1 */
     wgf_actor_t ground; /* the box collider it stood on at its last tick, or 0: it carries it */
+    int8_t shape;       /* wgf_arcade3d_shape_t */
+    float radius;       /* a capsule's; its height is `height` */
+    float step_height, max_slope;
+    float ground_normal[3]; /* a capsule's ground at its last tick, or 0, 0, 0 */
 } wgf_ecs_priv_arcade3d_t;
 
 /* The store's ids of the components, made as it starts. */
@@ -235,6 +239,10 @@ bool wgf_ecs_priv_collider_shape(const wgf_ecs_priv_collider_t *c, const struct 
                                  wgf_ecs_priv_shape_t *out);
 /* The colliders' query: each row a collider and its ref. */
 wgf_ecs_priv_query_t *wgf_ecs_priv_colliders(void);
+
+/* What frees mesh colliders' triangles as the ecs stops (wgf_ecs_trimesh.c), set by the first mesh
+ * collider. */
+void wgf_ecs_priv_set_trimesh_stop(void (*stop)(void));
 
 /* The arcade bodies' systems (wgf_ecs_arcade2d.c, wgf_ecs_arcade3d.c), each reached through its
  * hook, which its enable installs (wgf_app_enable_arcade2d, _arcade3d), so an application that

@@ -64,9 +64,11 @@ WGF_API wgf_body3d_type_t wgf_body3d_get_type(wgf_actor_t actor);
 
 /* Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
  *
- * - `x`, `y`, `z` mean what the shape specifies (see wgf_body3d_shape_t). Each is at least 0.01.
- * - CONVEX and MESH don't accept a size. Their models' meshes are read when the body is created,
- *   and a model not yet loaded is left out.
+ * - `x`, `y`, `z` mean what the shape specifies (see wgf_body3d_shape_t). One below 0.01 is
+ *   raised to 0.01.
+ * - CONVEX and MESH ignore `x`, `y`, and `z`: 0 may be passed. Their models' meshes are read when
+ *   the body is created. While a model's file is still loading, the body isn't created; it is
+ *   created at the first tick after every model under it has loaded.
  * - A mesh can only be static. On another type it is its convex hull.
  *
  * get_size returns `x`, `y`, `z` as set. */

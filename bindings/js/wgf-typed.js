@@ -283,6 +283,22 @@ export class Arcade3d {
     setSize(width, height, depth) { return raw.wgf_arcade3d_set_size(this.handle, width, height, depth); }
     // wgf: member getSize call calls wgf_arcade3d_get_size
     getSize(into) { return raw.wgf_arcade3d_get_size(this.handle, into); }
+    // wgf: member setCapsule call calls wgf_arcade3d_set_capsule
+    setCapsule(radius, height) { return raw.wgf_arcade3d_set_capsule(this.handle, radius, height); }
+    // wgf: member getCapsule call calls wgf_arcade3d_get_capsule
+    getCapsule(into) { return raw.wgf_arcade3d_get_capsule(this.handle, into); }
+    // wgf: member getShape call calls wgf_arcade3d_get_shape
+    getShape() { return raw.wgf_arcade3d_get_shape(this.handle); }
+    // wgf: member setStepHeight call calls wgf_arcade3d_set_step_height
+    setStepHeight(height) { return raw.wgf_arcade3d_set_step_height(this.handle, height); }
+    // wgf: member getStepHeight call calls wgf_arcade3d_get_step_height
+    getStepHeight() { return raw.wgf_arcade3d_get_step_height(this.handle); }
+    // wgf: member setMaxSlope call calls wgf_arcade3d_set_max_slope
+    setMaxSlope(radians) { return raw.wgf_arcade3d_set_max_slope(this.handle, radians); }
+    // wgf: member getMaxSlope call calls wgf_arcade3d_get_max_slope
+    getMaxSlope() { return raw.wgf_arcade3d_get_max_slope(this.handle); }
+    // wgf: member getGroundNormal call calls wgf_arcade3d_get_ground_normal
+    getGroundNormal(into) { return raw.wgf_arcade3d_get_ground_normal(this.handle, into); }
     // wgf: member setVelocity call calls wgf_arcade3d_set_velocity
     setVelocity(x, y, z) { return raw.wgf_arcade3d_set_velocity(this.handle, x, y, z); }
     // wgf: member getVelocity call calls wgf_arcade3d_get_velocity
@@ -596,6 +612,8 @@ export class Collider {
     setBox(width, height, depth) { return raw.wgf_collider_set_box(this.handle, width, height, depth); }
     // wgf: member getBox call calls wgf_collider_get_box
     getBox(into) { return raw.wgf_collider_get_box(this.handle, into); }
+    // wgf: member setMesh call calls wgf_collider_set_mesh
+    setMesh() { return raw.wgf_collider_set_mesh(this.handle); }
     // wgf: member setPolygon call calls wgf_collider_set_polygon
     setPolygon(points) { return raw.wgf_collider_set_polygon(this.handle, points); }
     // wgf: member setSegment call calls wgf_collider_set_segment
@@ -4135,6 +4153,8 @@ export const ActorDestroy = Object.freeze({ DESTROY_CHILDREN: 0, KEEP_CHILDREN: 
 export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16 });
 // wgf: enum AlphaMode
 export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, MULTIPLY: 4, PREMULTIPLIED: 5 });
+// wgf: enum Arcade3dShape
+export const Arcade3dShape = Object.freeze({ BOX: 0, CAPSULE: 1 });
 // wgf: enum AssetCacheMode
 export const AssetCacheMode = Object.freeze({ REVALIDATE: 0, TRUST: 1, OFF: 2 });
 // wgf: enum AssetEnsureFlag
@@ -4152,7 +4172,7 @@ export const Body3dType = Object.freeze({ STATIC: 0, DYNAMIC: 1, KINEMATIC: 2, S
 // wgf: enum BoundsMode
 export const BoundsMode = Object.freeze({ WRAP: 0, CLAMP: 1, DESTROY: 2, BOUNCE: 3 });
 // wgf: enum ColliderShape
-export const ColliderShape = Object.freeze({ CIRCLE: 0, RECTANGLE: 1, POLYGON: 2, SEGMENT: 3, BOX: 4 });
+export const ColliderShape = Object.freeze({ CIRCLE: 0, RECTANGLE: 1, POLYGON: 2, SEGMENT: 3, BOX: 4, MESH: 5 });
 // wgf: enum ColorStock
 export const ColorStock = Object.freeze({ BLANK: 0, WHITE: 1, BLACK: 2, LIGHTGRAY: 3, GRAY: 4, DARKGRAY: 5, YELLOW: 6, GOLD: 7, ORANGE: 8, PINK: 9, RED: 10, MAROON: 11, GREEN: 12, LIME: 13, DARKGREEN: 14, SKYBLUE: 15, BLUE: 16, DARKBLUE: 17, PURPLE: 18, VIOLET: 19, DARKPURPLE: 20, BEIGE: 21, BROWN: 22, DARKBROWN: 23, MAGENTA: 24, RAYWHITE: 25 });
 // wgf: enum Component

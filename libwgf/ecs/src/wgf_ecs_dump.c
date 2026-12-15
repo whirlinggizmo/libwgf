@@ -8,6 +8,7 @@
 #include "wgf_bounds.h"
 #include "wgf_camera2d.h"
 #include "wgf_camera3d.h"
+#include "wgf_arcade3d.h"
 #include "wgf_collider.h"
 #include "wgf_component.h"
 #include "wgf_core_handle_priv.h"
@@ -362,6 +363,7 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
             for (k = 0; k < n; k++) put(out, k > 0 ? ",%.9g" : "%.9g", points[k]);
             break;
         }
+        case WGF_COLLIDER_SHAPE_MESH: put(out, " mesh=true"); break;
         default: put(out, " radius=%.9g", wgf_collider_get_radius(e)); break;
         }
         if (offset.x != 0.0f || offset.y != 0.0f) put(out, " offset=%.9g,%.9g", offset.x, offset.y);
@@ -380,7 +382,13 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
     {
         const wgf_ecs_priv_arcade3d_t *body3d =
             (const wgf_ecs_priv_arcade3d_t *)wgf_ecs_priv_get(e, wgf_ecs_priv_ids()->arcade3d);
-        if (body3d != NULL) {
+        if (body3d != NULL && body3d->shape == WGF_ARCADE3D_SHAPE_CAPSULE) {
+            put(out,
+                "%s    arcade3d capsule=%.9g,%.9g velocity=%.9g,%.9g,%.9g gravity=%.9g max_fall=%.9g solid_mask=%d "
+                "step_height=%.9g max_slope=%.9g\n",
+                pad, body3d->radius, body3d->height, body3d->vx, body3d->vy, body3d->vz, body3d->gravity,
+                body3d->max_fall, body3d->solid_mask, body3d->step_height, body3d->max_slope);
+        } else if (body3d != NULL) {
             put(out,
                 "%s    arcade3d size=%.9g,%.9g,%.9g velocity=%.9g,%.9g,%.9g gravity=%.9g max_fall=%.9g solid_mask=%d\n",
                 pad, body3d->width, body3d->height, body3d->depth, body3d->vx, body3d->vy, body3d->vz,

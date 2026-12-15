@@ -11,6 +11,7 @@
 #include "wgf_component.h"
 #include "wgf_ecs_enable_priv.h"
 #include "wgf_ecs_priv.h"
+#include "wgf_ecs_trimesh_priv.h"
 #include "wgf_log.h"
 
 /* 3D arcade bodies (wgf_arcade3d.h), the 2D arcade body's system (wgf_ecs_arcade2d.c) in 3D: its
@@ -46,6 +47,16 @@ static struct {
     int previous_count, previous_capacity;
     float *boxes; /* a body's boxes near its way, six floats each */
     int box_capacity;
+    /* the mesh colliders this tick (each one's actor, parent, and layer), and a capsule's
+       triangles near its way: nine floats each, with the actor each is from (a box collider's, to
+       carry it; 0 for a mesh's or the grid's) */
+    solid_t *meshes;
+    int mesh_count, mesh_capacity;
+    float *tri;
+    wgf_actor_t *tri_actor;
+    int tri_count, tri_capacity;
+    int *near;
+    int near_capacity;
 } bodies;
 
 static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *colliders);
@@ -70,7 +81,70 @@ bool wgf_arcade3d_set_size(wgf_actor_t actor, float width, float height, float d
     b->width = width;
     b->height = height;
     b->depth = depth;
+    b->shape = WGF_ARCADE3D_SHAPE_BOX;
     return true;
+}
+
+bool wgf_arcade3d_set_capsule(wgf_actor_t actor, float radius, float height)
+{
+    wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    if (b == NULL || !isfinite(radius) || !isfinite(height) || !(radius > 0.0f) || height < radius * 2.0f) {
+        return false;
+    }
+    b->shape = WGF_ARCADE3D_SHAPE_CAPSULE;
+    b->radius = radius;
+    b->height = height;
+    b->width = b->depth = radius * 2.0f;
+    return true;
+}
+
+wgf_vec2_t wgf_arcade3d_get_capsule(wgf_actor_t actor)
+{
+    const wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    wgf_vec2_t out = {0.0f, 0.0f};
+    if (b != NULL && b->shape == WGF_ARCADE3D_SHAPE_CAPSULE) out.x = b->radius, out.y = b->height;
+    return out;
+}
+
+wgf_arcade3d_shape_t wgf_arcade3d_get_shape(wgf_actor_t actor)
+{
+    const wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    return b != NULL ? (wgf_arcade3d_shape_t)b->shape : WGF_ARCADE3D_SHAPE_BOX;
+}
+
+bool wgf_arcade3d_set_step_height(wgf_actor_t actor, float height)
+{
+    wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    if (b == NULL || !isfinite(height) || height < 0.0f) return false;
+    b->step_height = height;
+    return true;
+}
+
+float wgf_arcade3d_get_step_height(wgf_actor_t actor)
+{
+    const wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    return b != NULL ? b->step_height : 0.0f;
+}
+
+bool wgf_arcade3d_set_max_slope(wgf_actor_t actor, float radians)
+{
+    wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    if (b == NULL || !isfinite(radians) || radians < 0.0f || radians > 1.5707964f) return false;
+    b->max_slope = radians;
+    return true;
+}
+
+float wgf_arcade3d_get_max_slope(wgf_actor_t actor)
+{
+    const wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    return b != NULL ? b->max_slope : 0.0f;
+}
+
+wgf_vec3_t wgf_arcade3d_get_ground_normal(wgf_actor_t actor)
+{
+    const wgf_ecs_priv_arcade3d_t *b = body_of(actor);
+    return b != NULL ? wgf_vec3_make(b->ground_normal[0], b->ground_normal[1], b->ground_normal[2])
+                     : wgf_vec3_make(0.0f, 0.0f, 0.0f);
 }
 
 wgf_vec3_t wgf_arcade3d_get_size(wgf_actor_t actor)
@@ -334,12 +408,27 @@ static int gather_solids(wgf_ecs_priv_query_t *colliders)
         bodies.solids = swap;
         bodies.solid_capacity = capacity;
     }
+    bodies.mesh_count = 0;
     wgf_ecs_priv_store_walk(colliders);
     while (wgf_ecs_priv_store_next(colliders, fields, &entity)) {
         const wgf_ecs_priv_collider_t *c = (const wgf_ecs_priv_collider_t *)fields[0];
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
         float box[6];
+        if (actor_ptr != NULL && c->enabled && c->shape == WGF_COLLIDER_SHAPE_MESH) { /* a capsule's to meet */
+            if (bodies.mesh_count == bodies.mesh_capacity) {
+                const int capacity = bodies.mesh_capacity > 0 ? bodies.mesh_capacity * 2 : 8;
+                solid_t *grown = (solid_t *)realloc(bodies.meshes, sizeof(solid_t) * (size_t)capacity);
+                if (grown == NULL) continue;
+                bodies.meshes = grown;
+                bodies.mesh_capacity = capacity;
+            }
+            memset(&bodies.meshes[bodies.mesh_count], 0, sizeof(solid_t));
+            bodies.meshes[bodies.mesh_count].actor = ref->actor;
+            bodies.meshes[bodies.mesh_count].parent = actor_ptr->parent;
+            bodies.meshes[bodies.mesh_count++].layer = c->layer;
+            continue;
+        }
         if (actor_ptr == NULL || !c->enabled || c->shape != WGF_COLLIDER_SHAPE_BOX ||
             wgf_actor_has_component(ref->actor, WGF_COMPONENT_ARCADE3D)) {
             continue;
@@ -506,12 +595,312 @@ static wgf_actor_t ground_of(const wgf_ecs_priv_arcade3d_t *b, const wgf_gfx_pri
     return best;
 }
 
+/* ---- a capsule's move ------------------------------------------------------------------ */
+
+/* A triangle a capsule meets, from `actor` (0 for a mesh's or the grid's). */
+static void add_tri(const float v[9], wgf_actor_t actor)
+{
+    if (bodies.tri_count == bodies.tri_capacity) {
+        const int capacity = bodies.tri_capacity > 0 ? bodies.tri_capacity * 2 : 256;
+        float *tri = (float *)realloc(bodies.tri, sizeof(float) * 9 * (size_t)capacity);
+        wgf_actor_t *from;
+        if (tri == NULL) return;
+        bodies.tri = tri;
+        from = (wgf_actor_t *)realloc(bodies.tri_actor, sizeof(wgf_actor_t) * (size_t)capacity);
+        if (from == NULL) return;
+        bodies.tri_actor = from;
+        bodies.tri_capacity = capacity;
+    }
+    memcpy(bodies.tri + (size_t)bodies.tri_count * 9, v, sizeof(float) * 9);
+    bodies.tri_actor[bodies.tri_count++] = actor;
+}
+
+/* A box's faces as twelve triangles. */
+static void add_box_tris(const float lo[3], const float hi[3], wgf_actor_t actor)
+{
+    static const int faces[6][4] = {{0, 2, 6, 4}, {1, 5, 7, 3}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 6, 7, 5}};
+    float corner[8][3];
+    int i, f;
+    for (i = 0; i < 8; i++) {
+        corner[i][0] = (i & 1) ? hi[0] : lo[0];
+        corner[i][1] = (i & 2) ? hi[1] : lo[1];
+        corner[i][2] = (i & 4) ? hi[2] : lo[2];
+    }
+    for (f = 0; f < 6; f++) {
+        const float *a = corner[faces[f][0]], *b = corner[faces[f][1]];
+        const float *c = corner[faces[f][2]], *d = corner[faces[f][3]];
+        const float t0[9] = {a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]};
+        const float t1[9] = {a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]};
+        add_tri(t0, actor);
+        add_tri(t1, actor);
+    }
+}
+
+/* What is solid to a capsule within lo..hi, as triangles in bodies.tri: its mesh colliders',
+ * its box colliders', and its grid's cells'. */
+static void collect(const wgf_gfx_priv_actor_t *actor_ptr, int32_t mask, int solid_count, const float lo[3],
+                    const float hi[3])
+{
+    const grid_t *grid = grid_of(actor_ptr->parent);
+    int i, j, box_count = 0;
+    bodies.tri_count = 0;
+    for (i = 0; i < solid_count; i++) {
+        const solid_t *s = &bodies.solids[i];
+        if (!solid_to(s, actor_ptr, mask) || s->hi[0] < lo[0] || s->lo[0] > hi[0] || s->hi[1] < lo[1] ||
+            s->lo[1] > hi[1] || s->hi[2] < lo[2] || s->lo[2] > hi[2]) {
+            continue;
+        }
+        add_box_tris(s->lo, s->hi, s->actor);
+    }
+    if (grid != NULL) {
+        grid_boxes(grid, lo, hi, &box_count);
+        for (i = 0; i < box_count; i++) add_box_tris(bodies.boxes + i * 6, bodies.boxes + i * 6 + 3, 0);
+    }
+    for (i = 0; i < bodies.mesh_count; i++) {
+        const solid_t *m = &bodies.meshes[i];
+        wgf_ecs_priv_trimesh_t *mesh;
+        int n;
+        if (!solid_to(m, actor_ptr, mask) || (mesh = wgf_ecs_priv_trimesh_of(m->actor)) == NULL) continue;
+        if (bodies.near_capacity < mesh->count + 1) {
+            int *grown = (int *)realloc(bodies.near, sizeof(int) * (size_t)(mesh->count + 1));
+            if (grown == NULL) continue;
+            bodies.near = grown;
+            bodies.near_capacity = mesh->count + 1;
+        }
+        n = wgf_ecs_priv_trimesh_near(mesh, lo, hi, bodies.near, mesh->count);
+        for (j = 0; j < n; j++) add_tri(mesh->tri + (size_t)bodies.near[j] * 9, 0);
+    }
+}
+
+/* A capsule: its radius, the half of its upright line between its ends' centres, and the cosine of
+ * its steepest ground. */
+typedef struct capsule_t {
+    float r, line, slope;
+    float lift; /* its step height: an edge of walkable ground no higher above its bottom lifts it */
+} capsule_t;
+
+/* What a capsule met as it was pushed out. */
+typedef struct contact_t {
+    bool ground, ceiling;
+    float ground_sum[3];
+    wgf_actor_t ground_actor;
+    float walls[8][3]; /* the walls' ways out, level */
+    int wall_count;
+} contact_t;
+
+/* A triangle's face, the way up (the way that has y of 0 or more), a unit vector; false for one
+ * of no area. */
+static bool face_of(const float *v, float n[3])
+{
+    const float e1[3] = {v[3] - v[0], v[4] - v[1], v[5] - v[2]}, e2[3] = {v[6] - v[0], v[7] - v[1], v[8] - v[2]};
+    float length;
+    int k;
+    n[0] = e1[1] * e2[2] - e1[2] * e2[1], n[1] = e1[2] * e2[0] - e1[0] * e2[2], n[2] = e1[0] * e2[1] - e1[1] * e2[0];
+    length = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    if (length < 1e-12f) return false;
+    for (k = 0; k < 3; k++) n[k] /= n[1] < 0.0f ? -length : length;
+    return true;
+}
+
+/* The capsule at `pos` pushed out of triangle `i`, if it is inside it; false if it isn't. Ground
+ * pushes it straight up (so it doesn't slide down a slope it may stand on), and so does the edge
+ * of walkable ground under its bottom's centre no higher than its step height (so it rides up a
+ * step's edge, where the way out of the edge alone would read as a wall); a wall pushes it level
+ * (so it doesn't climb one); a ceiling down. */
+static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
+{
+    const float *v = bodies.tri + (size_t)i * 9;
+    const float p0[3] = {pos[0], pos[1] - c->line, pos[2]}, p1[3] = {pos[0], pos[1] + c->line, pos[2]};
+    float s[3], q[3], n[3], face[3], dist, depth;
+    const float d2 = wgf_ecs_priv_segment_triangle(p0, p1, v, s, q);
+    int k;
+    if (d2 >= c->r * c->r - 1e-8f || !face_of(v, face)) return false;
+    dist = sqrtf(d2);
+    if (dist > 1e-5f) {
+        for (k = 0; k < 3; k++) n[k] = (s[k] - q[k]) / dist;
+    } else { /* its line in the triangle: out along the face */
+        memcpy(n, face, sizeof(n));
+    }
+    depth = c->r - dist;
+    if (n[1] < c->slope && face[1] >= c->slope && q[1] < p0[1] && q[1] <= p0[1] - c->r + c->lift + 1e-4f) {
+        const float dx = p0[0] - q[0], dz = p0[2] - q[2], level = dx * dx + dz * dz; /* an edge to ride up */
+        if (level < c->r * c->r) {
+            pos[1] += q[1] + sqrtf(c->r * c->r - level) - p0[1];
+            hit->ground = true;
+            for (k = 0; k < 3; k++) hit->ground_sum[k] += face[k];
+            if (bodies.tri_actor[i] != 0) hit->ground_actor = bodies.tri_actor[i];
+            return true;
+        }
+    }
+    if (n[1] >= c->slope) { /* ground it may stand on */
+        pos[1] += depth / n[1];
+        hit->ground = true;
+        for (k = 0; k < 3; k++) hit->ground_sum[k] += n[k];
+        if (bodies.tri_actor[i] != 0) hit->ground_actor = bodies.tri_actor[i];
+    } else if (n[1] <= -0.7f) { /* a ceiling */
+        for (k = 0; k < 3; k++) pos[k] += n[k] * depth;
+        hit->ceiling = true;
+    } else { /* a wall: out level */
+        const float level = sqrtf(n[0] * n[0] + n[2] * n[2]);
+        if (level < 1e-5f) return false;
+        const float top = fmaxf(v[1], fmaxf(v[4], v[7]));
+        const bool ledge = top <= p0[1] - c->r + c->lift + 1e-4f; /* its top low enough to step onto: not a wall */
+        pos[0] += n[0] / level * (depth / level);
+        pos[2] += n[2] / level * (depth / level);
+        if (!ledge && hit->wall_count < 8) {
+            hit->walls[hit->wall_count][0] = n[0] / level;
+            hit->walls[hit->wall_count][1] = 0.0f;
+            hit->walls[hit->wall_count++][2] = n[2] / level;
+        }
+    }
+    return true;
+}
+
+/* The capsule at `pos` pushed out of every triangle it is inside: walkable faces first, so a step's
+ * top lifts it before its side pushes it back. A few rounds, until nothing pushes it. */
+static void resolve(const capsule_t *c, float pos[3], contact_t *hit)
+{
+    int round, i, pass;
+    for (round = 0; round < 4; round++) {
+        bool pushed = false;
+        for (pass = 0; pass < 2; pass++) {
+            for (i = 0; i < bodies.tri_count; i++) {
+                float face[3];
+                const bool walkable = face_of(bodies.tri + (size_t)i * 9, face) && face[1] >= c->slope;
+                if (walkable == (pass == 0) && push_out(c, pos, i, hit)) pushed = true;
+            }
+        }
+        if (!pushed) break;
+    }
+}
+
+/* The capsule moved from `pos` by `d`, in steps no longer than half its radius, pushed out after
+ * each. */
+static void slide(const capsule_t *c, float pos[3], const float d[3], contact_t *hit)
+{
+    const float length = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    int steps = (int)ceilf(length / (c->r * 0.5f)), s, k;
+    if (steps < 1) steps = 1;
+    if (steps > 32) steps = 32;
+    for (s = 0; s < steps; s++) {
+        for (k = 0; k < 3; k++) pos[k] += d[k] / (float)steps;
+        resolve(c, pos, hit);
+    }
+}
+
+static float level_way(const float from[3], const float to[3])
+{
+    const float dx = to[0] - from[0], dz = to[2] - from[2];
+    return dx * dx + dz * dz;
+}
+
+/* A capsule body moved through a tick: carried by the box it stood on, its velocity's way slid
+ * along what is solid, stepping up a ledge it walks into and down one it walks off. */
+static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor_ptr, wgf_actor_t actor,
+                         int solid_count, float dt)
+{
+    const float sx = fabsf(actor_ptr->scale.x), sz = fabsf(actor_ptr->scale.z);
+    const bool was_grounded = b->air_time == 0.0f && b->ground_normal[1] > 0.0f;
+    capsule_t c;
+    contact_t hit;
+    float pos[3], start[3], d[3], lo[3], hi[3], half, reach;
+    int i, k;
+    c.r = b->radius * (sx > sz ? sx : sz);
+    half = b->height * fabsf(actor_ptr->scale.y) * 0.5f;
+    c.line = half - c.r > 0.0f ? half - c.r : 0.0f;
+    c.slope = cosf(b->max_slope) - 1e-4f;
+    c.lift = b->step_height;
+    pos[0] = actor_ptr->position.x, pos[1] = actor_ptr->position.y, pos[2] = actor_ptr->position.z;
+    for (i = 0; b->ground != 0 && i < solid_count; i++) { /* carried by the box it stood on */
+        if (bodies.solids[i].actor == b->ground) {
+            for (k = 0; k < 3; k++) pos[k] += bodies.solids[i].moved[k];
+            break;
+        }
+    }
+    b->vy -= b->gravity * dt;
+    if (b->max_fall > 0.0f && b->vy < -b->max_fall) b->vy = -b->max_fall;
+    if (was_grounded && b->vy < 0.0f) b->vy = -b->gravity * dt; /* pressed to the ground, not falling through it */
+    d[0] = b->vx * dt, d[1] = b->vy * dt, d[2] = b->vz * dt;
+    reach = b->step_height + c.r + 0.1f;
+    for (k = 0; k < 3; k++) {
+        lo[k] = fminf(pos[k], pos[k] + d[k]) - reach - (k == 1 ? half : c.r);
+        hi[k] = fmaxf(pos[k], pos[k] + d[k]) + reach + (k == 1 ? half : c.r);
+    }
+    collect(actor_ptr, b->solid_mask, solid_count, lo, hi);
+    memcpy(start, pos, sizeof(pos));
+    memset(&hit, 0, sizeof(hit));
+    resolve(&c, pos, &hit);
+    slide(&c, pos, d, &hit);
+    if (b->step_height > 0.0f && hit.wall_count > 0 && (was_grounded || hit.ground)) { /* a ledge: over it? */
+        contact_t up;
+        float tried[3], level[3] = {d[0], 0.0f, d[2]}, rise[3] = {0.0f, b->step_height, 0.0f};
+        float drop[3] = {0.0f, -b->step_height - 0.01f, 0.0f};
+        memcpy(tried, start, sizeof(tried));
+        memset(&up, 0, sizeof(up));
+        slide(&c, tried, rise, &up);
+        if (!up.ceiling) {
+            memset(&up, 0, sizeof(up));
+            slide(&c, tried, level, &up);
+            up.ground = false;
+            slide(&c, tried, drop, &up);
+            if (up.ground && level_way(start, tried) > level_way(start, pos) + 1e-6f) {
+                memcpy(pos, tried, sizeof(pos));
+                hit = up;
+            }
+        }
+    }
+    if (b->step_height > 0.0f && was_grounded && !hit.ground && b->vy <= 0.0f) { /* off a ledge: down onto it */
+        contact_t down;
+        float tried[3], drop[3] = {0.0f, -b->step_height, 0.0f};
+        memcpy(tried, pos, sizeof(tried));
+        memset(&down, 0, sizeof(down));
+        slide(&c, tried, drop, &down);
+        if (down.ground) {
+            memcpy(pos, tried, sizeof(pos));
+            hit.ground = true;
+            memcpy(hit.ground_sum, down.ground_sum, sizeof(hit.ground_sum));
+            hit.ground_actor = down.ground_actor;
+        }
+    }
+    actor_ptr->position.x = pos[0];
+    actor_ptr->position.y = pos[1];
+    actor_ptr->position.z = pos[2];
+    wgf_gfx_priv_actor_transform_changed(actor);
+    b->blocked[0] = b->blocked[1] = b->blocked[2] = 0;
+    for (i = 0; i < hit.wall_count; i++) { /* what it walked into: its velocity that way stopped */
+        const float *n = hit.walls[i];
+        const float into = b->vx * n[0] + b->vz * n[2];
+        if (n[0] > 0.3f) b->blocked[0] = -1;
+        if (n[0] < -0.3f) b->blocked[0] = 1;
+        if (n[2] > 0.3f) b->blocked[2] = -1;
+        if (n[2] < -0.3f) b->blocked[2] = 1;
+        if (into < 0.0f) b->vx -= into * n[0], b->vz -= into * n[2];
+    }
+    if (hit.ceiling) {
+        b->blocked[1] = 1;
+        if (b->vy > 0.0f) b->vy = 0.0f;
+    }
+    if (hit.ground) {
+        const float length = sqrtf(hit.ground_sum[0] * hit.ground_sum[0] + hit.ground_sum[1] * hit.ground_sum[1] +
+                                   hit.ground_sum[2] * hit.ground_sum[2]);
+        b->blocked[1] = -1;
+        if (b->vy < 0.0f) b->vy = 0.0f;
+        for (k = 0; k < 3; k++) b->ground_normal[k] = length > 0.0f ? hit.ground_sum[k] / length : (k == 1);
+        b->air_time = 0.0f;
+    } else {
+        b->ground_normal[0] = b->ground_normal[1] = b->ground_normal[2] = 0.0f;
+        b->air_time += dt;
+    }
+    b->ground = hit.ground ? hit.ground_actor : 0;
+}
+
 static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *colliders)
 {
     void *fields[2];
     wgf_ecs_priv_id_t entity;
     int solid_count = -1; /* gathered once there is a body */
     if (!(dt > 0.0f)) return;
+    wgf_ecs_priv_trimesh_tick();
     wgf_ecs_priv_store_walk(query);
     while (wgf_ecs_priv_store_next(query, fields, &entity)) {
         wgf_ecs_priv_arcade3d_t *b = (wgf_ecs_priv_arcade3d_t *)fields[0];
@@ -522,6 +911,10 @@ static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *co
         int k;
         if (actor_ptr == NULL || wgf_gfx_priv_actor_is_paused_in_tree(ref->actor)) continue; /* paused: left as it is */
         if (solid_count < 0) solid_count = gather_solids(colliders);
+        if (b->shape == WGF_ARCADE3D_SHAPE_CAPSULE) {
+            capsule_step(b, actor_ptr, ref->actor, solid_count, dt);
+            continue;
+        }
         b->vy -= b->gravity * dt; /* y up: gravity pulls toward -y */
         if (b->max_fall > 0.0f && b->vy < -b->max_fall) b->vy = -b->max_fall;
         half[0] = b->width * fabsf(actor_ptr->scale.x) * 0.5f;
@@ -554,6 +947,10 @@ static void stop(void)
     free(bodies.solids);
     free(bodies.previous);
     free(bodies.boxes);
+    free(bodies.meshes);
+    free(bodies.tri);
+    free(bodies.tri_actor);
+    free(bodies.near);
     memset(&bodies, 0, sizeof(bodies));
 }
 
@@ -566,6 +963,9 @@ static void set_from_scene_file(wgf_actor_t actor, wgf_component_t component, co
     const float x = (float)n[0], y = (float)n[1], z = (float)n[2];
     if (component == WGF_COMPONENT_COLLIDER) wgf_collider_set_box(actor, x, y, z);
     else if (strcmp(key, "size") == 0) wgf_arcade3d_set_size(actor, x, y, z);
+    else if (strcmp(key, "capsule") == 0) wgf_arcade3d_set_capsule(actor, x, y);
+    else if (strcmp(key, "step_height") == 0) wgf_arcade3d_set_step_height(actor, x);
+    else if (strcmp(key, "max_slope") == 0) wgf_arcade3d_set_max_slope(actor, x);
     else if (strcmp(key, "velocity") == 0) wgf_arcade3d_set_velocity(actor, x, y, z);
     else if (strcmp(key, "gravity") == 0) wgf_arcade3d_set_gravity(actor, x);
     else if (strcmp(key, "max_fall") == 0) wgf_arcade3d_set_max_fall_speed(actor, x);

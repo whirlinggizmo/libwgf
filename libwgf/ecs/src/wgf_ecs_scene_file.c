@@ -136,6 +136,7 @@ static const kind_t kinds[] = {
       {"box", V_NUM3},
       {"polygon", V_POINTS},
       {"segment", V_NUM4},
+      {"mesh", V_BOOL},
       {"offset", V_NUM2},
       {"collision_layer", V_INT},
       {"collision_mask", V_INT},
@@ -149,7 +150,14 @@ static const kind_t kinds[] = {
     {"arcade3d",
      ROLE_COMPONENT,
      WGF_COMPONENT_ARCADE3D,
-     {{"size", V_NUM3}, {"velocity", V_NUM3}, {"gravity", V_NUM}, {"max_fall", V_NUM}, {"solid_mask", V_INT}},
+     {{"size", V_NUM3},
+      {"capsule", V_NUM2},
+      {"velocity", V_NUM3},
+      {"gravity", V_NUM},
+      {"max_fall", V_NUM},
+      {"solid_mask", V_INT},
+      {"step_height", V_NUM},
+      {"max_slope", V_NUM}},
      false},
     {"behavior", ROLE_BEHAVIOR, 0, {{"name", V_TEXT}}, true},
     /* physics3d's (wgf_body3d.h, wgf_vehicle.h): any key, its text passed to physics, which
@@ -1143,7 +1151,9 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
                     wgf_log_warn("wgf_scene_file: a collider's polygon has 3 to %d points", WGF_COLLIDER_POLYGON_MAX);
                 }
             } else if (strcmp(key, "segment") == 0) wgf_collider_set_segment(e, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
-            else if (strcmp(key, "offset") == 0) wgf_collider_set_offset(e, f(v, 0), f(v, 1));
+            else if (strcmp(key, "mesh") == 0) {
+                if (v->truth) wgf_collider_set_mesh(e);
+            } else if (strcmp(key, "offset") == 0) wgf_collider_set_offset(e, f(v, 0), f(v, 1));
             else if (strcmp(key, "collision_layer") == 0) wgf_collider_set_collision_layer(e, (int)v->n[0]);
             else if (strcmp(key, "collidable") == 0) wgf_actor_set_collidable(e, v->truth);
             else wgf_collider_set_collision_mask(e, (int)v->n[0]);

@@ -298,6 +298,7 @@ static bool make_body(const wgf_ecs_priv_collider_t *c, const wgf_gfx_priv_actor
 #define PLACE_X(lx, ly) (px + cs * ((lx) * sx) - sn * ((ly) * sy))
 #define PLACE_Y(lx, ly) (py + sn * ((lx) * sx) + cs * ((ly) * sy))
     body->z = actor_ptr->position.z;
+    if (c->shape == WGF_COLLIDER_SHAPE_MESH) return false; /* its triangles are queried (wgf_ecs_trimesh.c) */
     if (c->shape == WGF_COLLIDER_SHAPE_CIRCLE) {
         const float ax = fabsf(sx), ay = fabsf(sy);
         body->kind = BODY_CIRCLE;
@@ -795,6 +796,15 @@ typedef struct bodies_system_t {
 } bodies_system_t;
 static bodies_system_t arcade2d, arcade3d;
 
+/* What frees mesh colliders' triangles at the stop: set by the first mesh collider
+ * (wgf_ecs_trimesh.c), so an application without one doesn't link that file. */
+static void (*trimesh_stop)(void);
+
+void wgf_ecs_priv_set_trimesh_stop(void (*stop)(void))
+{
+    trimesh_stop = stop;
+}
+
 void wgf_ecs_priv_set_arcade2d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void))
 {
     arcade2d.step = step;
@@ -915,6 +925,7 @@ static void stop(void)
     wgf_ecs_priv_store_query_free(ecs.q_arcade3d);
     if (arcade2d.stop != NULL) arcade2d.stop();
     if (arcade3d.stop != NULL) arcade3d.stop();
+    if (trimesh_stop != NULL) trimesh_stop(); /* mesh colliders' triangles, where there were any */
     wgf_ecs_priv_store_stop();
     wgf_core_priv_handle_pool_destroy(&ecs.pool);
     free(ecs.events);

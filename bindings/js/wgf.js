@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "57918b7fd3e79f77" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8c930e2867797e47" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1494,6 +1494,12 @@ export const WGF_COMPONENT_JOINT2D = 10;
 export const WGF_COMPONENT_ARCADE3D = 11;
 
 /**
+ * An arcade body's shape: a box (the default), or a capsule, which walks a mesh.
+ */
+export const WGF_ARCADE3D_SHAPE_BOX = 0;
+export const WGF_ARCADE3D_SHAPE_CAPSULE = 1;
+
+/**
  * Bounds (WGF_COMPONENT_BOUNDS): a rectangle that an actor's position is maintained within.
  *
  * The rectangle is in the actor's parent's space, at x and y. Each tick, after motion, an
@@ -1560,6 +1566,7 @@ export const WGF_COLLIDER_SHAPE_RECTANGLE = 1;
 export const WGF_COLLIDER_SHAPE_POLYGON = 2;
 export const WGF_COLLIDER_SHAPE_SEGMENT = 3;
 export const WGF_COLLIDER_SHAPE_BOX = 4;
+export const WGF_COLLIDER_SHAPE_MESH = 5;
 
 /**
  * The stage: the one stack of scenes (wgf_scene.h) a game is shown as, and the change from one
@@ -19023,6 +19030,117 @@ export function wgf_arcade3d_get_size(actor, into) {
     return vector(ret, 3, into);
 }
 
+// wgf: call wgf_arcade3d_set_capsule
+/**
+ * Sets the body to a capsule, `radius` around an upright line, `height` from its bottom to its top
+ * (at least twice its radius), centered on the actor's position. Its radius is scaled by the
+ * actor's x and z scale, the greater of them, and its height by the y scale. set_size sets it
+ * back to a box.
+ *
+ * A capsule body walks a level as a character does, Godot's CharacterBody3D or Gyre's Body3d:
+ * - It is stopped by mesh colliders (wgf_collider_set_mesh), box colliders, and the parent's grid
+ *   of solid cells, each met as triangles, and it slides along them.
+ * - Ground no steeper than its max slope holds it, and it walks up and down it without sliding.
+ *   Anything steeper is a wall.
+ * - It steps up onto a ledge no higher than its step height as it walks into it, and steps down
+ *   off one as it walks on, staying grounded on stairs.
+ * - It is carried by the box collider it stood on, as a box body is.
+ *
+ * Its move depends only on what is solid and its own place and velocity, not on other bodies,
+ * which don't stop it.
+ *
+ * get_capsule returns its radius and height, or 0, 0 for a box. set_capsule returns false for a
+ * radius not above 0, a height under twice it, or a number that isn't finite.
+ */
+export function wgf_arcade3d_set_capsule(actor, radius, height) {
+    const value = host["_wgf_arcade3d_set_capsule"](actor, radius, height);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_capsule
+/**
+ * Sets the body to a capsule, `radius` around an upright line, `height` from its bottom to its top
+ * (at least twice its radius), centered on the actor's position. Its radius is scaled by the
+ * actor's x and z scale, the greater of them, and its height by the y scale. set_size sets it
+ * back to a box.
+ *
+ * See wgf_arcade3d_set_capsule for the rest.
+ */
+export function wgf_arcade3d_get_capsule(actor, into) {
+    const ret = result(8);
+    host["_wgf_arcade3d_get_capsule"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_arcade3d_get_shape
+/**
+ * Sets the body to a capsule, `radius` around an upright line, `height` from its bottom to its top
+ * (at least twice its radius), centered on the actor's position. Its radius is scaled by the
+ * actor's x and z scale, the greater of them, and its height by the y scale. set_size sets it
+ * back to a box.
+ *
+ * See wgf_arcade3d_set_capsule for the rest.
+ */
+export function wgf_arcade3d_get_shape(actor) {
+    const value = host["_wgf_arcade3d_get_shape"](actor);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_set_step_height
+/**
+ * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
+ * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+ * below 0, or one that isn't finite.
+ */
+export function wgf_arcade3d_set_step_height(actor, height) {
+    const value = host["_wgf_arcade3d_set_step_height"](actor, height);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_step_height
+/**
+ * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
+ * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+ * below 0, or one that isn't finite.
+ */
+export function wgf_arcade3d_get_step_height(actor) {
+    const value = host["_wgf_arcade3d_get_step_height"](actor);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_set_max_slope
+/**
+ * Sets or gets the steepest ground a capsule body stands and walks on, in radians from level
+ * (default: 45 degrees, about 0.785). Steeper ground is a wall. Returns false for an angle outside
+ * 0 to a quarter turn, or one that isn't finite.
+ */
+export function wgf_arcade3d_set_max_slope(actor, radians) {
+    const value = host["_wgf_arcade3d_set_max_slope"](actor, radians);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_max_slope
+/**
+ * Sets or gets the steepest ground a capsule body stands and walks on, in radians from level
+ * (default: 45 degrees, about 0.785). Steeper ground is a wall. Returns false for an angle outside
+ * 0 to a quarter turn, or one that isn't finite.
+ */
+export function wgf_arcade3d_get_max_slope(actor) {
+    const value = host["_wgf_arcade3d_get_max_slope"](actor);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_get_ground_normal
+/**
+ * Returns the way the ground under a capsule body faces, a unit vector, as it stood at its last
+ * tick: 0, 1, 0 on level ground. Returns 0, 0, 0 while it isn't grounded, and for a box body.
+ */
+export function wgf_arcade3d_get_ground_normal(actor, into) {
+    const ret = result(12);
+    host["_wgf_arcade3d_get_ground_normal"](ret, actor);
+    return vector(ret, 3, into);
+}
+
 // wgf: call wgf_arcade3d_set_velocity
 /**
  * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
@@ -19584,6 +19702,26 @@ export function wgf_collider_get_box(actor, into) {
     const ret = result(12);
     host["_wgf_collider_get_box"](ret, actor);
     return vector(ret, 3, into);
+}
+
+// wgf: call wgf_collider_set_mesh
+/**
+ * Sets the collider to a mesh: the triangles of the models at and under its actor, such as a level
+ * made of a kit's pieces. A 3D arcade body with a capsule (wgf_arcade3d_set_capsule) walks on it
+ * and is stopped by it, and cast_ray and overlap_sphere meet it.
+ *
+ * - The triangles are placed in the parent's space where the models are when they are made, and
+ *   don't move after: a mesh collider is static. Set it again after moving its actor.
+ * - They are made again, once a tick at most, while a model's file is still loading, and when the
+ *   models under it change (a file loaded again). A game doesn't wait for the files to load
+ *   before setting it.
+ * - It doesn't meet other colliders as a trigger, and a box arcade body isn't stopped by it.
+ *
+ * Returns false for an actor without a collider.
+ */
+export function wgf_collider_set_mesh(actor) {
+    const value = host["_wgf_collider_set_mesh"](actor);
+    return value !== 0;
 }
 
 // wgf: call wgf_collider_set_polygon
@@ -21996,9 +22134,11 @@ export function wgf_body3d_get_type(actor) {
 /**
  * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
  *
- * - `x`, `y`, `z` mean what the shape specifies (see wgf_body3d_shape_t). Each is at least 0.01.
- * - CONVEX and MESH don't accept a size. Their models' meshes are read when the body is created,
- *   and a model not yet loaded is left out.
+ * - `x`, `y`, `z` mean what the shape specifies (see wgf_body3d_shape_t). One below 0.01 is
+ *   raised to 0.01.
+ * - CONVEX and MESH ignore `x`, `y`, and `z`: 0 may be passed. Their models' meshes are read when
+ *   the body is created. While a model's file is still loading, the body isn't created; it is
+ *   created at the first tick after every model under it has loaded.
  * - A mesh can only be static. On another type it is its convex hull.
  *
  * get_size returns `x`, `y`, `z` as set.

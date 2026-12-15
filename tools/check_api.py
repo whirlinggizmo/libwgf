@@ -57,6 +57,7 @@ SKIP = 77
 # Setters without a getter on purpose, and why. A decision, not a backlog.
 UI_OPEN_BOX = 'immediate mode: it describes the open box for this frame alone, and it isn\'t retained to read back'
 GETTERS_EXEMPT = {
+    'wgf_collider_set_mesh': 'a mesh has no settings of its own: wgf_collider_get_shape reads MESH',
     'wgf_vehicle_set_input': 'the driver\'s intent, a tick\'s: what it did is read back (speed, rpm, gear, slip)',
     'wgf_window_set_icon': 'pixels passed to the window or page, which doesn\'t retain them for reading back',
     'wgf_ui_set_width': UI_OPEN_BOX,

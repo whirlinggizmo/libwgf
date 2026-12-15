@@ -179,6 +179,8 @@ bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component)
             memset(&b, 0, sizeof(b));
             b.width = b.height = b.depth = 1.0f;
             b.solid_mask = -1;
+            b.radius = 0.5f;
+            b.max_slope = 0.78539816f; /* 45 degrees */
             wgf_ecs_priv_store_set(record->id, ids()->arcade3d, &b);
             return true;
         }

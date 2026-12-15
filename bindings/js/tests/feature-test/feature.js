@@ -12,7 +12,7 @@ import { counted, missing } from "./reach.js";
 
 // the typed layer, its calls counted: those the binding works in JS too (reach.js)
 const {
-    Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Asset, AssetCacheMode, AssetEnsureFlag, AssetTask, Audio, Behavior,
+    Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Arcade3dShape, Asset, AssetCacheMode, AssetEnsureFlag, AssetTask, Audio, Behavior,
     BehaviorComponent, BlendSpace, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus,
     Effect, EffectKind, FilterKind, Camera2d, Camera3d, Clip2d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
@@ -1268,6 +1268,16 @@ function ecs() {
             "its gravity, fall, mask");
         expect(!body.arcade3d.isGrounded() && body.arcade3d.getBlocked().y === 0 && body.arcade3d.getAirTime() === 0,
             "not touching anything yet");
+        expect(body.arcade3d.setCapsule(0.35, 1.8) && body.arcade3d.getShape() === Arcade3dShape.CAPSULE
+            && near(body.arcade3d.getCapsule().y, 1.8) && body.arcade3d.setStepHeight(0.4)
+            && near(body.arcade3d.getStepHeight(), 0.4) && body.arcade3d.setMaxSlope(0.5) && near(body.arcade3d.getMaxSlope(), 0.5)
+            && body.arcade3d.getGroundNormal().y === 0, "a capsule, its step and slope; no ground yet");
+        {
+            const level = Actor.create();
+            level.addComponent(Component.COLLIDER);
+            expect(level.collider.setMesh() && level.collider.getShape() === ColliderShape.MESH, "a mesh collider");
+            level.destroy(ActorDestroy.DESTROY_CHILDREN);
+        }
         const ground = Actor.create();
         expect(ground.arcade3d.setGrid([1, 1, 1, 1], 2, 2, 1, 0, 0, 0) && ground.arcade3d.getGridCell(1, 1, 0) === 1
             && ground.arcade3d.setGridCell(0, 0, 0, 0) && ground.arcade3d.setGridFromHeights([1, 2], 2, 1, 0, 0, 0)
