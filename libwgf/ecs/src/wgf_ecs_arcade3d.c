@@ -618,7 +618,8 @@ static void add_tri(const float v[9], wgf_actor_t actor)
 /* A box's faces as twelve triangles. */
 static void add_box_tris(const float lo[3], const float hi[3], wgf_actor_t actor)
 {
-    static const int faces[6][4] = {{0, 2, 6, 4}, {1, 5, 7, 3}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 6, 7, 5}};
+    /* each face wound counter-clockwise seen from outside, as a model's are: its winding is its way out */
+    static const int faces[6][4] = {{4, 6, 2, 0}, {3, 7, 5, 1}, {1, 5, 4, 0}, {6, 7, 3, 2}, {2, 3, 1, 0}, {5, 7, 6, 4}};
     float corner[8][3];
     int i, f;
     for (i = 0; i < 8; i++) {
@@ -688,8 +689,9 @@ typedef struct contact_t {
     int wall_count;
 } contact_t;
 
-/* A triangle's face, the way up (the way that has y of 0 or more), a unit vector; false for one
- * of no area. */
+/* A triangle's face, the way its winding faces (counter-clockwise seen from that side, as glTF's
+ * fronts are), a unit vector; false for one of no area. A board's underside faces down, so it isn't
+ * ground. */
 static bool face_of(const float *v, float n[3])
 {
     const float e1[3] = {v[3] - v[0], v[4] - v[1], v[5] - v[2]}, e2[3] = {v[6] - v[0], v[7] - v[1], v[8] - v[2]};
@@ -698,7 +700,7 @@ static bool face_of(const float *v, float n[3])
     n[0] = e1[1] * e2[2] - e1[2] * e2[1], n[1] = e1[2] * e2[0] - e1[0] * e2[2], n[2] = e1[0] * e2[1] - e1[1] * e2[0];
     length = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
     if (length < 1e-12f) return false;
-    for (k = 0; k < 3; k++) n[k] /= n[1] < 0.0f ? -length : length;
+    for (k = 0; k < 3; k++) n[k] /= length;
     return true;
 }
 
@@ -712,6 +714,7 @@ static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
     const float *v = bodies.tri + (size_t)i * 9;
     const float p0[3] = {pos[0], pos[1] - c->line, pos[2]}, p1[3] = {pos[0], pos[1] + c->line, pos[2]};
     float s[3], q[3], n[3], face[3], dist, depth;
+    bool low;
     const float d2 = wgf_ecs_priv_segment_triangle(p0, p1, v, s, q);
     int k;
     if (d2 >= c->r * c->r - 1e-8f || !face_of(v, face)) return false;
@@ -722,6 +725,7 @@ static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
         memcpy(n, face, sizeof(n));
     }
     depth = c->r - dist;
+    low = fmaxf(v[1], fmaxf(v[4], v[7])) <= p0[1] - c->r + c->lift + 1e-4f; /* its top within a step */
     if (n[1] < c->slope && face[1] >= c->slope && q[1] < p0[1] && q[1] <= p0[1] - c->r + c->lift + 1e-4f) {
         const float dx = p0[0] - q[0], dz = p0[2] - q[2], level = dx * dx + dz * dz; /* an edge to ride up */
         if (level < c->r * c->r) {
@@ -732,7 +736,7 @@ static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
             return true;
         }
     }
-    if (n[1] >= c->slope) { /* ground it may stand on */
+    if (n[1] >= c->slope || (low && n[1] > 0.05f)) { /* ground it may stand on, or a step's chamfer or lip */
         pos[1] += depth / n[1];
         hit->ground = true;
         for (k = 0; k < 3; k++) hit->ground_sum[k] += n[k];
@@ -743,8 +747,7 @@ static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
     } else { /* a wall: out level */
         const float level = sqrtf(n[0] * n[0] + n[2] * n[2]);
         if (level < 1e-5f) return false;
-        const float top = fmaxf(v[1], fmaxf(v[4], v[7]));
-        const bool ledge = top <= p0[1] - c->r + c->lift + 1e-4f; /* its top low enough to step onto: not a wall */
+        const bool ledge = low; /* its top low enough to step onto: not a wall */
         pos[0] += n[0] / level * (depth / level);
         pos[2] += n[2] / level * (depth / level);
         if (!ledge && hit->wall_count < 8) {
@@ -831,7 +834,9 @@ static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor
     memset(&hit, 0, sizeof(hit));
     resolve(&c, pos, &hit);
     slide(&c, pos, d, &hit);
-    if (b->step_height > 0.0f && hit.wall_count > 0 && (was_grounded || hit.ground)) { /* a ledge: over it? */
+    /* held back (a wall, a riser's chamfer, the board above an open riser): over it, as a ledge? */
+    if (b->step_height > 0.0f && (was_grounded || hit.ground) && d[0] * d[0] + d[2] * d[2] > 1e-10f &&
+        (hit.wall_count > 0 || level_way(start, pos) < (d[0] * d[0] + d[2] * d[2]) * 0.25f)) {
         contact_t up;
         float tried[3], level[3] = {d[0], 0.0f, d[2]}, rise[3] = {0.0f, b->step_height, 0.0f};
         float drop[3] = {0.0f, -b->step_height - 0.01f, 0.0f};

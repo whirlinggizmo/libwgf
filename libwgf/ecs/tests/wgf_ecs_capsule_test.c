@@ -21,8 +21,11 @@
  * a low step and a high one, a 30 degree ramp, a 60 degree slope, and a wall) under one actor whose
  * collider is a mesh. The capsule (radius 0.35, height 1.8, step height 0.4) lands and stands; steps
  * up the low step and stays off the high one; walks up the ramp and is stopped by the slope; walks
- * off the step staying grounded; slides along the wall. cast_ray and overlap_sphere meet the mesh,
- * and the settings and their refusals. */
+ * off the step staying grounded; slides along the wall. Two stairs of the ARPG suite's kit, in
+ * their shapes: one of boards with open risers (a board's underside over the next riser, which reads
+ * as a ceiling), and one of chamfered risers (a riser's top bevelled steeper than the max slope), each
+ * of 0.375 steps, climbed to the top. cast_ray and overlap_sphere meet the mesh, and the settings and
+ * their refusals. */
 
 static int failures;
 
@@ -54,6 +57,29 @@ static void piece(wgf_actor_t level, wgf_mesh_t mesh, float x, float y, float z)
     wgf_actor_set_parent(model, level);
 }
 
+/* A quad of two triangles, a to b to c to d counter-clockwise seen from its front, both faces. */
+static void quad(wgf_actor_t level, const float a[3], const float b[3], const float c[3], const float d[3])
+{
+    const float p[12] = {a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]};
+    const int i[12] = {0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2};
+    piece(level, wgf_mesh_create_triangles(p, 12, NULL, 0, NULL, 0, i, 12), 0, 0, 0);
+}
+
+/* The hero walking along +z from z0 at x for `ticks` ticks: the highest its centre rose. */
+static float climb(wgf_actor_t hero, float x, float z0, int count)
+{
+    float top = 0.0f;
+    int i;
+    wgf_actor_set_position(hero, x, 0.9f, z0);
+    wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+    for (i = 0; i < count; i++) {
+        wgf_arcade3d_set_velocity(hero, 0, wgf_arcade3d_get_velocity(hero).y, 3);
+        ticks(1);
+        if (wgf_actor_get_position(hero).y > top) top = wgf_actor_get_position(hero).y;
+    }
+    return top;
+}
+
 /* A slope of two triangles, its low edge from (x0, 0, z0) to (x1, 0, z1), rising by `rise` over
  * `run` along (dx, dz). */
 static void slope(wgf_actor_t level, float x0, float z0, float x1, float z1, float dx, float dz, float run, float rise)
@@ -83,6 +109,21 @@ int main(void)
     piece(level, wgf_mesh_create_cube(1, 4, 12), -12, 2, 10);      /* a wall along z at x = -12 */
     slope(level, -2, -1, -2, 1, -1, 0, 4, 4 * tanf(0.5235988f));   /* 30 degrees, rising along -x */
     slope(level, -1, -3, 1, -3, 0, -1, 2, 2 * tanf(1.0471976f));   /* 60 degrees, rising along -z */
+    for (i = 0; i < 4; i++) { /* boards, 0.1875 thick, open risers of 0.375, along +z at x = 12 */
+        const float top = 0.375f * (float)(i + 1);
+        piece(level, wgf_mesh_create_cube(2, 0.1875f, 0.6f), 12, top - 0.09375f, 2 + 0.5f * (float)i);
+    }
+    piece(level, wgf_mesh_create_cube(2, 1.5f, 3), 12, 0.75f, 5.2f); /* the landing at the top */
+    for (i = 0; i < 4; i++) { /* chamfered risers at x = 16: 0.3 up, then 0.075 more over 0.0675 */
+        const float y = 0.375f * (float)i, z = 2 + 0.5f * (float)i;
+        const float r0[3] = {15, y, z}, r1[3] = {17, y, z}, r2[3] = {17, y + 0.3f, z}, r3[3] = {15, y + 0.3f, z};
+        const float c2[3] = {17, y + 0.375f, z + 0.0675f}, c3[3] = {15, y + 0.375f, z + 0.0675f};
+        const float t2[3] = {17, y + 0.375f, z + 0.5f}, t3[3] = {15, y + 0.375f, z + 0.5f};
+        quad(level, r0, r1, r2, r3);  /* the riser, facing -z */
+        quad(level, r3, r2, c2, c3);  /* its chamfer */
+        quad(level, c3, c2, t2, t3);  /* the tread */
+    }
+    piece(level, wgf_mesh_create_cube(2, 1.5f, 3), 16, 0.75f, 5.5f); /* the landing at the top */
     wgf_actor_add_component(level, WGF_COMPONENT_COLLIDER);
     expect(wgf_collider_set_mesh(level) && wgf_collider_get_shape(level) == WGF_COLLIDER_SHAPE_MESH, "a mesh collider");
 
@@ -162,6 +203,10 @@ int main(void)
     expect(near(wgf_actor_get_position(hero).x, -11.15f, 0.03f) && wgf_actor_get_position(hero).z > 8.5f &&
                wgf_arcade3d_get_blocked(hero).x == -1,
            "slid along the wall, held off it by its radius");
+
+    /* the kit's two awkward stairs */
+    expect(climb(hero, 12, 0.5f, 150) > 1.5f + 0.9f - 0.02f, "up the stair of boards with open risers to its landing");
+    expect(climb(hero, 16, 0.5f, 150) > 1.5f + 0.9f - 0.02f, "up the stair of chamfered risers to its landing");
 
     /* the queries meet the mesh */
     expect(wgf_collider_cast_ray(layer, 5, 5, 0, 0, -1, 0, 10, -1, met, 4, hits, 7) == 1 && met[0] == level &&
