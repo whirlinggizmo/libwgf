@@ -139,7 +139,7 @@ ANY_HANDLE = {
 # private function). A new resource kind's type is added here.
 RESOURCE_TYPES = {'wgf_sound_t', 'wgf_scene_file_t', 'wgf_environment_t', 'wgf_tilemap_t', 'wgf_mesh_t',
                   'wgf_material_t', 'wgf_sheet_t', 'wgf_shader_t', 'wgf_cubemap_t', 'wgf_texture_t', 'wgf_image_t',
-                  'wgf_font_t', 'wgf_document_t', 'wgf_text_buffer_t', 'wgf_blend_space_t'}
+                  'wgf_font_t', 'wgf_document_t', 'wgf_text_buffer_t', 'wgf_blend_space_t', 'wgf_navmesh_t'}
 
 # Sections named for what an actor is, or has, whose calls accept the actor: wgf_sprite_*
 # on a sprite, wgf_motion_* on an actor with motion, wgf_layer2d_* on a 2D layer.

@@ -22,6 +22,10 @@ typedef struct wgf_gfx_priv_soup_t {
  * still loading. */
 void wgf_gfx_priv_soup_gather(wgf_actor_t actor, wgf_mat4_t into, wgf_gfx_priv_soup_t *soup);
 
+/* The models at and under `actor`, their handles and whether each is READY, folded into one
+ * number: a soup made from them is made again when it changes. */
+uint32_t wgf_gfx_priv_soup_signature(wgf_actor_t actor);
+
 /* The soup's arrays freed, and it zeroed. */
 void wgf_gfx_priv_soup_free(wgf_gfx_priv_soup_t *soup);
 

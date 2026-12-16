@@ -1158,6 +1158,21 @@ export class Motion {
     // wgf: member getMaxSpeed call calls wgf_motion_get_max_speed
     getMaxSpeed() { return raw.wgf_motion_get_max_speed(this.handle); }
 }
+// wgf: class Navmesh extends Handle
+export class Navmesh extends Handle {
+    static from(handle) { return wrap(handle >>> 0, Navmesh); }
+    // wgf: member static create call calls wgf_navmesh_create uses Navmesh
+    static create() { return wrap(raw.wgf_navmesh_create(), Navmesh); }
+    // wgf: member setAgent call calls wgf_navmesh_set_agent
+    setAgent(radius, height, step_height, max_slope) { return raw.wgf_navmesh_set_agent(this.handle, radius, height, step_height, max_slope); }
+    // wgf: member getAgent call calls wgf_navmesh_get_agent
+    getAgent(into) { return raw.wgf_navmesh_get_agent(this.handle, into); }
+    // wgf: member addActor call calls wgf_navmesh_add_actor
+    addActor(actor) { return raw.wgf_navmesh_add_actor(this.handle, unwrap(actor)); }
+    // wgf: member findPath call calls wgf_navmesh_find_path
+    findPath(from_x, from_y, from_z, to_x, to_y, to_z, points) { return raw.wgf_navmesh_find_path(this.handle, from_x, from_y, from_z, to_x, to_y, to_z, points); }
+}
+handleKinds.set("nav.navmesh", Navmesh);
 // wgf: class NetListener extends Handle
 export class NetListener extends Handle {
     static from(handle) { return wrap(handle >>> 0, NetListener); }

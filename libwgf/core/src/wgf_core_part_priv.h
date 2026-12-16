@@ -28,6 +28,7 @@ typedef enum wgf_core_priv_part_order_t {
     WGF_CORE_PRIV_PART_PHYSICS3D, /* bodies and vehicles (physics3d/): ticked after the ecs's systems */
     WGF_CORE_PRIV_PART_TWEENS,    /* tweens (libwgf/ecs/src/wgf_ecs_tween.c): ticked after the ecs's systems and
                                      physics */
+    WGF_CORE_PRIV_PART_NAVMESHES, /* navmeshes (nav/), built again as their levels' models load or change */
     WGF_CORE_PRIV_PART_SCENES,   /* the scene stack's changes (libwgf/ecs/src/wgf_ecs_scene.c), on real time */
     WGF_CORE_PRIV_PART_ANIMATION, /* models' animations (libwgf/gfx/src/layer/wgf_gfx_animation.c): before follow */
     WGF_CORE_PRIV_PART_BLEND_SPACES, /* blend spaces (libwgf/gfx/src/layer/wgf_gfx_blend_space.c), after the players */

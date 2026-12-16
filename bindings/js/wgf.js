@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8c930e2867797e47" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "89be11c151aa833f" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -22957,6 +22957,81 @@ export function wgf_vehicle_get_wheel_slip(actor, index) {
 export function wgf_vehicle_reset(actor) {
     const value = host["_wgf_vehicle_reset"](actor);
     return value !== 0;
+}
+
+// wgf: call wgf_navmesh_create
+/**
+ * Creates a navmesh without any actor, for an agent of radius 0.4, height 1.8, step height 0.4,
+ * and max slope 45 degrees. Returns 0 when there isn't room for another.
+ */
+export function wgf_navmesh_create() {
+    const value = host["_wgf_navmesh_create"]();
+    return value >>> 0;
+}
+
+// wgf: call wgf_navmesh_set_agent
+/**
+ * Sets the agent the navmesh is for: its `radius`, its `height`, the `step_height` it climbs, and
+ * the `max_slope` it walks up, in degrees. A navmesh already built is built again.
+ *
+ * Returns false if:
+ * - `nav` isn't a navmesh.
+ * - `radius`, `height`, or `step_height` isn't finite, or `radius` or `height` isn't above 0, or
+ *   `step_height` is below 0.
+ * - `max_slope` isn't from 0 up to 90.
+ */
+export function wgf_navmesh_set_agent(nav, radius, height, step_height, max_slope) {
+    const value = host["_wgf_navmesh_set_agent"](nav, radius, height, step_height, max_slope);
+    return value !== 0;
+}
+
+// wgf: call wgf_navmesh_get_agent
+/**
+ * Returns the agent the navmesh is for: radius, height, step height, and max slope in x, y, z,
+ * and w; (0, 0, 0, 0) for a handle that isn't a navmesh.
+ */
+export function wgf_navmesh_get_agent(nav, into) {
+    const ret = result(16);
+    host["_wgf_navmesh_get_agent"](ret, nav);
+    return vector(ret, 4, into);
+}
+
+// wgf: call wgf_navmesh_add_actor
+/**
+ * Adds the models at and under `actor` to what the navmesh is built from. The navmesh is PENDING
+ * until their models are loaded, then built. An actor destroyed is left out at the next build.
+ *
+ * Returns false if:
+ * - `nav` isn't a navmesh, or `actor` isn't an actor.
+ * - The navmesh has 16 actors already. Adding one it has does nothing, and returns true.
+ */
+export function wgf_navmesh_add_actor(nav, actor) {
+    const value = host["_wgf_navmesh_add_actor"](nav, actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_navmesh_find_path
+/**
+ * Finds a path from (`from_x`, `from_y`, `from_z`) to (`to_x`, `to_y`, `to_z`), and writes its
+ * corners into `points`, three floats each, as many as fit in `count` floats. The first corner is
+ * the start, moved onto the navmesh, and the last is the end.
+ *
+ * Each end is moved to the nearest place on the navmesh within the agent's height above or below
+ * it, and twice its radius across. An end that can't be reached (beyond a wall without a way
+ * around, or off the navmesh) ends the path at the place nearest it that can be.
+ *
+ * Returns how many corners were written. Returns 0 if:
+ * - `nav` isn't a navmesh, or isn't built.
+ * - The start isn't near the navmesh.
+ * - `points` is NULL, or `count` is below 3.
+ *
+ * Here `points` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_navmesh_find_path(nav, from_x, from_y, from_z, to_x, to_y, to_z, points) {
+    const pointsPointer = arrayOut(points, 0);
+    const value = host["_wgf_navmesh_find_path"](nav, from_x, from_y, from_z, to_x, to_y, to_z, pointsPointer, lengthOf(points));
+    arrayBack(pointsPointer, points, "HEAPF32");
+    return value;
 }
 
 // wgf: call wgf_ui_begin

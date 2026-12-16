@@ -79,3 +79,24 @@ void wgf_gfx_priv_soup_free(wgf_gfx_priv_soup_t *soup)
     free(soup->indices);
     memset(soup, 0, sizeof(*soup));
 }
+
+/* The models at and under `actor`: their handles and whether each is READY, folded into one number. */
+static uint32_t signature_of(wgf_actor_t actor, int depth)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of_silently(actor);
+    uint32_t s = 2166136261u;
+    int i, n;
+    if (actor_ptr == NULL || depth > 32) return s;
+    if (actor_ptr->type == WGF_ACTOR_KIND_MODEL) {
+        s = (s ^ (uint32_t)actor_ptr->as.model.mesh) * 16777619u;
+        s = (s ^ (uint32_t)wgf_resource_get_status(actor_ptr->as.model.mesh)) * 16777619u;
+    }
+    n = wgf_actor_get_child_count(actor);
+    for (i = 0; i < n; i++) s = (s ^ signature_of(wgf_actor_get_child(actor, i), depth + 1)) * 16777619u;
+    return s;
+}
+
+uint32_t wgf_gfx_priv_soup_signature(wgf_actor_t actor)
+{
+    return signature_of(actor, 0);
+}

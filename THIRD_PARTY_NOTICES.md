@@ -41,6 +41,9 @@ are altered, each stating so at its top and marking each change [libwgf]:
   Andre Weissflog
 - **fontstash** (`deps/fontstash/`): Copyright (c) 2009-2013 Mikko Mononen
 - **Clay** (`deps/clay/`): Copyright (c) 2024 Nic Barker
+- **Recast and Detour** (`deps/recast/`): Copyright (c) 2009 Mikko Mononen; Detour in an application
+  that creates a navmesh (wgf_navmesh_create), Recast in one that builds it from a level
+  (wgf_navmesh_add_actor), and both in the web host that has every call
 - **TinyCThread** (`deps/libwtf/deps/tinycthreads/`): Copyright (c) 2012 Marcus Geelnard, Copyright
   (c) 2013-2016 Evan Nemerson; with libwtf, in a native application that makes a WebTransport session
 

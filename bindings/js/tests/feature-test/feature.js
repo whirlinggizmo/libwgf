@@ -19,7 +19,7 @@ const {
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Http, HttpTask, HttpTaskStatus, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
-    Model, Motion, Mouse, MouseButton, MouseCursor, Net, NetEventType, NetListener, NetSession, NetSessionKind, NetStat,
+    Model, Motion, Mouse, MouseButton, MouseCursor, Navmesh, Net, NetEventType, NetListener, NetSession, NetSessionKind, NetStat,
     Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     PresentationMode, Probe, Rng, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
@@ -1460,6 +1460,29 @@ let targetRead = 0;
 let screenRead = 0;
 
 /** A render target: drawn into with the layer through another camera, then on the screen. */
+// A navmesh built from a floor the frame after its actor is added, and a path found across it.
+let navmesh = null, navFloor = null;
+function navigation() {
+    if (frames === 4) {
+        navFloor = Actor.create();
+        const slab = Mesh.createCube(10, 1, 10), floor = Model.create(slab);
+        Resource.release(slab);
+        floor.setPosition(0, -0.5, 0);
+        floor.setParent(navFloor);
+        navmesh = Navmesh.create();
+        expect(navmesh !== null && navmesh.setAgent(0.4, 1.8, 0.4, 45) && near(navmesh.getAgent().y, 1.8)
+            && navmesh.addActor(navFloor) && Resource.getStatus(navmesh) === ResourceStatus.PENDING,
+            "a navmesh for an agent, PENDING once its floor is added");
+    }
+    if (frames === 6) {
+        const corners = zeros(3 * 8);
+        expect(Resource.getStatus(navmesh) === ResourceStatus.READY && navmesh.findPath(-3, 0, -3, 3, 0, 3, corners) === 2
+            && near(corners[3], 3) && near(corners[5], 3), "built, and a straight path across it");
+        Resource.release(navmesh);
+        navFloor.destroy(ActorDestroy.DESTROY_CHILDREN);
+    }
+}
+
 function renderTarget() {
     target = Texture.createTarget(64, 48);
     expect(target !== null && target.getWidth() === 64, "a render target");
@@ -1631,6 +1654,7 @@ function frame() {
     Render.clearDepth(); /* under the clip */
     Render.popClip();
     threeD();
+    navigation();
     ui();
     documentSection();
     input();

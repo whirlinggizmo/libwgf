@@ -46,6 +46,7 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | ecs (module) | components and behaviors on actors, systems, scene files | gfx, audio, platform, asset, core, math |
 | physics2d (module) | bodies, sensors, joints, and characters in 2D, on Box2D | ecs, gfx, core, math |
 | physics3d (module) | bodies, sensors, and wheeled vehicles, on Jolt | ecs, gfx, core, math |
+| nav (module) | navmeshes built from a level, and paths found on them, on Recast and Detour | gfx, core, math |
 | ui (module) | layout and widgets | gfx, platform, asset, core, math |
 | app | the runtime: run, the loop, ticks | any other |
 

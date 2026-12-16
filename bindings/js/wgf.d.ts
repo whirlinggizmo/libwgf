@@ -178,6 +178,8 @@ export type wgf_scene_file_t = number & { readonly [kind]: "wgf_scene_file_t" };
 export type wgf_prefab_t = number & { readonly [kind]: "wgf_prefab_t" };
 /** A handle of kind wgf_tween_t; 0 is none. */
 export type wgf_tween_t = number & { readonly [kind]: "wgf_tween_t" };
+/** A handle of kind wgf_navmesh_t; 0 is none. */
+export type wgf_navmesh_t = number & { readonly [kind]: "wgf_navmesh_t" };
 /** A handle of kind wgf_document_t; 0 is none. */
 export type wgf_document_t = number & { readonly [kind]: "wgf_document_t" };
 /** A handle of kind wgf_element_t; 0 is none. */
@@ -15982,6 +15984,59 @@ export declare function wgf_vehicle_get_wheel_slip(actor: wgf_actor_t | 0, index
  * reset it.
  */
 export declare function wgf_vehicle_reset(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Creates a navmesh without any actor, for an agent of radius 0.4, height 1.8, step height 0.4,
+ * and max slope 45 degrees. Returns 0 when there isn't room for another.
+ */
+export declare function wgf_navmesh_create(): wgf_navmesh_t;
+
+/**
+ * Sets the agent the navmesh is for: its `radius`, its `height`, the `step_height` it climbs, and
+ * the `max_slope` it walks up, in degrees. A navmesh already built is built again.
+ *
+ * Returns false if:
+ * - `nav` isn't a navmesh.
+ * - `radius`, `height`, or `step_height` isn't finite, or `radius` or `height` isn't above 0, or
+ *   `step_height` is below 0.
+ * - `max_slope` isn't from 0 up to 90.
+ */
+export declare function wgf_navmesh_set_agent(nav: wgf_navmesh_t | 0, radius: number, height: number, step_height: number, max_slope: number): boolean;
+
+/**
+ * Returns the agent the navmesh is for: radius, height, step height, and max slope in x, y, z,
+ * and w; (0, 0, 0, 0) for a handle that isn't a navmesh.
+ */
+export declare function wgf_navmesh_get_agent<T extends number[] | Float32Array | Float64Array>(nav: wgf_navmesh_t | 0, into: T): T;
+export declare function wgf_navmesh_get_agent(nav: wgf_navmesh_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
+
+/**
+ * Adds the models at and under `actor` to what the navmesh is built from. The navmesh is PENDING
+ * until their models are loaded, then built. An actor destroyed is left out at the next build.
+ *
+ * Returns false if:
+ * - `nav` isn't a navmesh, or `actor` isn't an actor.
+ * - The navmesh has 16 actors already. Adding one it has does nothing, and returns true.
+ */
+export declare function wgf_navmesh_add_actor(nav: wgf_navmesh_t | 0, actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Finds a path from (`from_x`, `from_y`, `from_z`) to (`to_x`, `to_y`, `to_z`), and writes its
+ * corners into `points`, three floats each, as many as fit in `count` floats. The first corner is
+ * the start, moved onto the navmesh, and the last is the end.
+ *
+ * Each end is moved to the nearest place on the navmesh within the agent's height above or below
+ * it, and twice its radius across. An end that can't be reached (beyond a wall without a way
+ * around, or off the navmesh) ends the path at the place nearest it that can be.
+ *
+ * Returns how many corners were written. Returns 0 if:
+ * - `nav` isn't a navmesh, or isn't built.
+ * - The start isn't near the navmesh.
+ * - `points` is NULL, or `count` is below 3.
+ *
+ * Here `points` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export declare function wgf_navmesh_find_path(nav: wgf_navmesh_t | 0, from_x: number, from_y: number, from_z: number, to_x: number, to_y: number, to_z: number, points: number[] | Float32Array | Float64Array | null): number;
 
 /**
  * Begins the frame's UI, with the screen's safe area at its logical size as the root. Returns false when

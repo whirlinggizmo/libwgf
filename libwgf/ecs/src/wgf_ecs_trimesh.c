@@ -46,22 +46,6 @@ static void free_mesh(wgf_ecs_priv_trimesh_t *m)
     memset(m, 0, sizeof(*m));
 }
 
-/* The models at and under `actor`: their handles and whether each is READY, folded into one number. */
-static uint32_t signature_of(wgf_actor_t actor, int depth)
-{
-    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of_silently(actor);
-    uint32_t s = 2166136261u;
-    int i, n;
-    if (actor_ptr == NULL || depth > 32) return s;
-    if (actor_ptr->type == WGF_ACTOR_KIND_MODEL) {
-        s = (s ^ (uint32_t)actor_ptr->as.model.mesh) * 16777619u;
-        s = (s ^ (uint32_t)wgf_resource_get_status(actor_ptr->as.model.mesh)) * 16777619u;
-    }
-    n = wgf_actor_get_child_count(actor);
-    for (i = 0; i < n; i++) s = (s ^ signature_of(wgf_actor_get_child(actor, i), depth + 1)) * 16777619u;
-    return s;
-}
-
 /* A triangle's cells: the columns and rows its box in x and z covers. */
 static void cells_of(const wgf_ecs_priv_trimesh_t *m, const float *v, int *c0, int *c1, int *r0, int *r1)
 {
@@ -181,7 +165,7 @@ wgf_ecs_priv_trimesh_t *wgf_ecs_priv_trimesh_of(wgf_actor_t actor)
     entry_t *e = entry_of(actor, true);
     if (e == NULL) return NULL;
     if (e->looked != meshes.tick) {
-        const uint32_t signature = signature_of(actor, 0);
+        const uint32_t signature = wgf_gfx_priv_soup_signature(actor);
         e->looked = meshes.tick;
         if (!e->made || !e->mesh.whole || signature != e->signature) {
             make(e);

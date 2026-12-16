@@ -25,6 +25,7 @@ static const char *const kind_names[WGF_CORE_PRIV_HANDLE_KIND_MASK + 1] = {
     [WGF_CORE_PRIV_HANDLE_KIND_IMAGE] = "gfx.image",
     [WGF_CORE_PRIV_HANDLE_KIND_CUBEMAP] = "gfx.cubemap",
     [WGF_CORE_PRIV_HANDLE_KIND_BLEND_SPACE] = "gfx.blend_space",
+    [WGF_CORE_PRIV_HANDLE_KIND_NAVMESH] = "nav.navmesh",
     [WGF_CORE_PRIV_HANDLE_KIND_COMPONENTS] = "ecs.components",
     [WGF_CORE_PRIV_HANDLE_KIND_SCENE_FILE] = "ecs.scene",
     [WGF_CORE_PRIV_HANDLE_KIND_PREFAB] = "ecs.prefab",

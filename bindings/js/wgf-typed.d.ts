@@ -31,6 +31,7 @@ export type HttpTaskHandle = raw.wgf_http_task_t;
 export type ImageHandle = raw.wgf_image_t;
 export type MaterialHandle = raw.wgf_material_t;
 export type MeshHandle = raw.wgf_mesh_t;
+export type NavmeshHandle = raw.wgf_navmesh_t;
 export type NetListenerHandle = raw.wgf_net_listener_t;
 export type NetSessionHandle = raw.wgf_net_session_t;
 export type PrefabHandle = raw.wgf_prefab_t;
@@ -4575,6 +4576,95 @@ export declare class Motion {
      * It is clamped to 0 or more.
      */
     getMaxSpeed(): number;
+}
+
+// type Navmesh
+/**
+ * A navmesh: where an agent of one size may walk in a level. A resource handle of kind
+ * "nav.navmesh".
+ *
+ * Navmeshes: the floors, ramps, and stairs of a level that an agent may walk, and paths found
+ * on them, as a click-to-move hero or a monster chasing it requires. A navmesh is built from the
+ * triangles of a level's models, and a path is found from one place to another around its walls:
+ *
+ *     Navmesh nav = Navmesh.create();
+ *     Navmesh.setAgent(nav, 0.4f, 1.8f, 0.4f, 45);
+ *     Navmesh.addActor(nav, level);
+ *     ...
+ *     float corners[3 * 32];
+ *     int count = Navmesh.findPath(nav, from.x, from.y, from.z, to.x, to.y, to.z, corners, 3 * 32);
+ *
+ * - The agent is a cylinder: its radius keeps it that far from walls, its height keeps it out
+ *   from under what is lower, and it climbs steps up to its step height and slopes up to its
+ *   max slope, in degrees.
+ * - It is built from every model at and under each actor added, wherever they are in the world,
+ *   as a mesh collider is (Collider). It is built as their models load, and built again when
+ *   one of them is added, removed, or loaded again. Moving one after it is built doesn't build it
+ *   again: a level's walls stay put.
+ * - A path's corners are where it turns: walking straight from each to the next follows it. They
+ *   are places on the navmesh, in the world's coordinates.
+ *
+ * It is built during a frame, on the main thread, the frame after its models are in: a room takes a few
+ * milliseconds.
+ *
+ * A navmesh is a resource (Resource), released with Resource.release. Its status is
+ * READY while it doesn't have an actor and once it is built, PENDING while an actor's models are
+ * loading, and FAILED where the build fails (logged). An application that never adds an actor
+ * doesn't link what builds one.
+ */
+export declare class Navmesh extends Handle {
+    /** The navmesh's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: NavmeshHandle;
+    /** Returns the object of a navmesh `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): Navmesh | null;
+    /**
+     * Creates a navmesh without any actor, for an agent of radius 0.4, height 1.8, step height 0.4,
+     * and max slope 45 degrees. Returns null when there isn't room for another.
+     */
+    static create(): Navmesh | null;
+    /**
+     * Sets the agent the navmesh is for: its `radius`, its `height`, the `step_height` it climbs, and
+     * the `max_slope` it walks up, in degrees. A navmesh already built is built again.
+     *
+     * Returns false if:
+     * - `nav` isn't a navmesh.
+     * - `radius`, `height`, or `step_height` isn't finite, or `radius` or `height` isn't above 0, or
+     *   `step_height` is below 0.
+     * - `max_slope` isn't from 0 up to 90.
+     */
+    setAgent(radius: number, height: number, step_height: number, max_slope: number): boolean;
+    /**
+     * Returns the agent the navmesh is for: radius, height, step height, and max slope in x, y, z,
+     * and w; (0, 0, 0, 0) for a handle that isn't a navmesh.
+     */
+    getAgent<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getAgent(into?: Vec4 | null): Vec4;
+    /**
+     * Adds the models at and under `actor` to what the navmesh is built from. The navmesh is PENDING
+     * until their models are loaded, then built. An actor destroyed is left out at the next build.
+     *
+     * Returns false if:
+     * - `nav` isn't a navmesh, or `actor` isn't an actor.
+     * - The navmesh has 16 actors already. Adding one it has does nothing, and returns true.
+     */
+    addActor(actor: Actor | null): boolean;
+    /**
+     * Finds a path from (`from_x`, `from_y`, `from_z`) to (`to_x`, `to_y`, `to_z`), and writes its
+     * corners into `points`, three floats each, as many as fit in `count` floats. The first corner is
+     * the start, moved onto the navmesh, and the last is the end.
+     *
+     * Each end is moved to the nearest place on the navmesh within the agent's height above or below
+     * it, and twice its radius across. An end that can't be reached (beyond a wall without a way
+     * around, or off the navmesh) ends the path at the place nearest it that can be.
+     *
+     * Returns how many corners were written. Returns 0 if:
+     * - `nav` isn't a navmesh, or isn't built.
+     * - The start isn't near the navmesh.
+     * - `points` is NULL, or `count` is below 3.
+     *
+     * Here `points` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    findPath(from_x: number, from_y: number, from_z: number, to_x: number, to_y: number, to_z: number, points: number[] | Float32Array | Float64Array | null): number;
 }
 
 // type NetListener

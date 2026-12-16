@@ -67,11 +67,12 @@ def link(archive, exports, out, work, release, headless):
     out.mkdir(parents=True, exist_ok=True)
     work.mkdir(parents=True, exist_ok=True)
     (work / 'exports.txt').write_text('\n'.join(exports) + '\n', encoding='utf-8')
-    # C++'s runtime, linked only for a host with physics in it (Jolt): em++ costs a host
-    # without it 2 KB gzip of the runtime's own
-    physics = any(e.lstrip('_').startswith(('wgf_physics3d_', 'wgf_body3d_', 'wgf_vehicle_')) for e in exports)
+    # C++'s runtime, linked only for a host with physics (Jolt) or a navmesh (Recast and Detour) in
+    # it: em++ costs a host without them 2 KB gzip of the runtime's own
+    cpp = any(e.lstrip('_').startswith(('wgf_physics3d_', 'wgf_body3d_', 'wgf_vehicle_', 'wgf_navmesh_'))
+              for e in exports)
     compiler = Path(emcc())
-    linker = compiler.with_name('em++' + compiler.suffix) if physics else compiler
+    linker = compiler.with_name('em++' + compiler.suffix) if cpp else compiler
     command = [str(linker), str(archive), '-o', str(out / 'wgf-host.js'), '--no-entry',
                '-sMODULARIZE=1', '-sEXPORT_ES6=1', '-sEXPORT_NAME=createWgfHost',
                f'-sEXPORTED_FUNCTIONS=@{(work / "exports.txt").as_posix()}',
