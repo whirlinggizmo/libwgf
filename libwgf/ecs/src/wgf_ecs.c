@@ -819,19 +819,18 @@ void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_bodies_step_t step, void (*stop)(voi
 
 static void tick(float dt)
 {
-    const bool timed = wgf_core_priv_timing_is_on();
-    double started = 0.0;
+    wgf_core_priv_timing_span_t span;
     count_down(dt);
     move(dt);
     /* the arcade bodies' moves and the colliders' contacts: the physics of a frame's parts */
-    if (timed) started = wgf_core_priv_timing_now();
+    span = wgf_core_priv_timing_begin();
     if (arcade2d.step != NULL) arcade2d.step(dt, ecs.q_arcade2d, ecs.q_collider);
     if (arcade3d.step != NULL) arcade3d.step(dt, ecs.q_arcade3d, ecs.q_collider);
-    if (timed) wgf_core_priv_timing_add(WGF_CORE_PRIV_TIMED_PHYSICS, wgf_core_priv_timing_now() - started);
+    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_PHYSICS);
     bound();
-    if (timed) started = wgf_core_priv_timing_now();
+    span = wgf_core_priv_timing_begin();
     collide();
-    if (timed) wgf_core_priv_timing_add(WGF_CORE_PRIV_TIMED_PHYSICS, wgf_core_priv_timing_now() - started);
+    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_PHYSICS);
     publish();
 }
 

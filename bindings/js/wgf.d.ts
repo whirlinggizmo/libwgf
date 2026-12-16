@@ -1825,8 +1825,10 @@ export type wgf_frame_stat_t = typeof WGF_FRAME_STAT_FRAMES | typeof WGF_FRAME_S
 
 /**
  * The parts of a frame's work that are timed, on the main thread, as a benchmark reports them.
- * Each is a share of the frame's cost (wgf_loop_get_frame_cost); what isn't in a part (the other
- * components' systems, the UI, sounds) is counted in the cost alone.
+ * Each is a share of the frame's cost (wgf_loop_get_frame_cost), and no time is counted in two: a
+ * part run inside another (a layer drawn in the frame callback, a skin placed as a layer is drawn)
+ * counts in its own, and is taken out of the other. What isn't in a part (the other components'
+ * systems, the UI, sounds) is counted in the cost alone.
  */
 export declare const WGF_FRAME_PART_PHYSICS: 0;
 export declare const WGF_FRAME_PART_ANIMATION: 1;

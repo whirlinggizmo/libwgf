@@ -16,6 +16,7 @@ static struct {
     bool on;
     double frame[WGF_CORE_PRIV_TIMED_COUNT]; /* this frame's, so far */
     double last[WGF_CORE_PRIV_TIMED_COUNT];  /* the last frame's */
+    double counted;                          /* the time counted in every part since timing began */
 } timing;
 
 void wgf_core_priv_timing_start(void)
@@ -23,24 +24,25 @@ void wgf_core_priv_timing_start(void)
     timing.wanted = true;
 }
 
-bool wgf_core_priv_timing_is_on(void)
+wgf_core_priv_timing_span_t wgf_core_priv_timing_begin(void)
 {
-    return timing.on;
+    wgf_core_priv_timing_span_t span = {false, 0.0, 0.0};
+    if (timing.on) {
+        span.on = true;
+        span.started = wgf_core_priv_time_monotonic();
+        span.counted = timing.counted;
+    }
+    return span;
 }
 
-double wgf_core_priv_timing_now(void)
+void wgf_core_priv_timing_end(wgf_core_priv_timing_span_t span, wgf_core_priv_timed_t timed)
 {
-    return wgf_core_priv_time_monotonic();
-}
-
-void wgf_core_priv_timing_add(wgf_core_priv_timed_t timed, double seconds)
-{
-    if (timed > WGF_CORE_PRIV_TIMED_NONE && timed < WGF_CORE_PRIV_TIMED_COUNT) timing.frame[timed] += seconds;
-}
-
-double wgf_core_priv_timing_sum(wgf_core_priv_timed_t timed)
-{
-    return timed > WGF_CORE_PRIV_TIMED_NONE && timed < WGF_CORE_PRIV_TIMED_COUNT ? timing.frame[timed] : 0.0;
+    double elapsed;
+    if (!span.on || !timing.on || timed <= WGF_CORE_PRIV_TIMED_NONE || timed >= WGF_CORE_PRIV_TIMED_COUNT) return;
+    elapsed = wgf_core_priv_time_monotonic() - span.started;
+    /* the spans within it counted in their own parts: what is left is its own */
+    timing.frame[timed] += elapsed - (timing.counted - span.counted);
+    timing.counted = span.counted + elapsed;
 }
 
 void wgf_core_priv_timing_end_frame(void)
@@ -61,14 +63,14 @@ double wgf_core_priv_timing_get(wgf_core_priv_timed_t timed)
 /* A part's update or tick, counted in what it is timed in while parts are timed. */
 static void run(const wgf_core_priv_part_t *part, void (*step)(float), float dt)
 {
-    double started;
+    wgf_core_priv_timing_span_t span;
     if (!timing.on || part->timed == WGF_CORE_PRIV_TIMED_NONE) {
         step(dt);
         return;
     }
-    started = wgf_core_priv_time_monotonic();
+    span = wgf_core_priv_timing_begin();
     step(dt);
-    timing.frame[part->timed] += wgf_core_priv_time_monotonic() - started;
+    wgf_core_priv_timing_end(span, part->timed);
 }
 
 void wgf_core_priv_part_install(wgf_core_priv_part_t *part)

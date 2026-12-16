@@ -394,8 +394,6 @@ int main(void)
     wgf_core_priv_timing_end_frame(); /* timed from here, as from a frame's start */
     wgf_gfx_priv_begin_frame();
     wgf_layer3d_draw(layer);
-    expect(wgf_core_priv_timing_sum(WGF_CORE_PRIV_TIMED_SKINNING) > 0.0,
-           "its joint matrices counted in the frame's skinning");
     {
         wgf_mat4_t world, arm;
         expect(wgf_gfx_priv_layer3d_get_item_count() == 1, "the skinned part drawn");
@@ -410,7 +408,11 @@ int main(void)
     /* moved on by the part's update: wrapped looping, COMPLETE not */
     wgf_core_priv_part_update(1.0f);
     expect(near(time_of(root), 1.5f) && near(arm_y(root), 2.5f), "moved on 1 s, posed there");
-    expect(wgf_core_priv_timing_sum(WGF_CORE_PRIV_TIMED_ANIMATION) > 0.0,
+    wgf_core_priv_timing_end_frame();
+    expect(wgf_core_priv_timing_get(WGF_CORE_PRIV_TIMED_SKINNING) > 0.0 &&
+               wgf_core_priv_timing_get(WGF_CORE_PRIV_TIMED_DRAW) > 0.0,
+           "its joint matrices counted in the frame's skinning, the rest of its drawing in drawing's");
+    expect(wgf_core_priv_timing_get(WGF_CORE_PRIV_TIMED_ANIMATION) > 0.0,
            "the update counted in the frame's animation");
     wgf_core_priv_part_update(1.0f);
     expect(near(time_of(root), 0.5f) && state_of(root) == WGF_PLAY_STATE_PLAYING,

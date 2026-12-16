@@ -712,7 +712,7 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
     wgf_mat4_t to_root = wgf_mat4_identity();
     bool any = false;
     int j, space_count = 0;
-    double started = -1.0;
+    wgf_core_priv_timing_span_t span;
     if (record == NULL || skin < 0 || skin >= tree->skin_count || skin >= record->skin_count) return false;
     *root_world = wgf_gfx_priv_actor_get_world_matrix(root);
     if (tree->joint_serial[skin] == frame.serial) {
@@ -723,7 +723,7 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
     }
     tree->joint_serial[skin] = frame.serial;
     tree->joint_base[skin] = -1;
-    if (wgf_core_priv_timing_is_on()) started = wgf_core_priv_timing_now(); /* the skinning of a frame's parts */
+    span = wgf_core_priv_timing_begin(); /* the skinning of a frame's parts */
     sk = &record->skins[skin];
     if (sk->joint_count == 0 || !grow((void **)&frame.joints, &frame.joint_capacity,
                                       frame.joint_count + sk->joint_count, sizeof(float) * JOINT_FLOATS)) {
@@ -756,7 +756,7 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
     tree->skin_lo[skin] = *lo;
     tree->skin_hi[skin] = *hi;
     frame.joint_count += sk->joint_count;
-    if (started >= 0.0) wgf_core_priv_timing_add(WGF_CORE_PRIV_TIMED_SKINNING, wgf_core_priv_timing_now() - started);
+    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_SKINNING);
     return true;
 }
 
@@ -1443,16 +1443,20 @@ void wgf_layer3d_draw(wgf_actor_t layer)
 {
     wgf_gfx_priv_actor_t *layer_ptr;
     const wgf_actor_t camera = wgf_layer3d_get_camera(layer);
+    const wgf_core_priv_timing_span_t span = wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
     draw_view(layer, camera);
     layer_ptr = wgf_gfx_priv_actor_of_silently(layer);
     if (layer_ptr != NULL && layer_ptr->type == WGF_ACTOR_KIND_LAYER3D && camera != 0) {
         wgf_gfx_priv_render_note_drawn(&layer_ptr->as.layer3d.drawn_frame, &layer_ptr->as.layer3d.drawn_order);
     }
+    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_DRAW);
 }
 
 void wgf_layer3d_draw_with(wgf_actor_t layer, wgf_actor_t camera)
 {
+    const wgf_core_priv_timing_span_t span = wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
     draw_view(layer, camera);
+    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_DRAW);
 }
 
 /* ------------------------------------------------------------ the replay ---- */

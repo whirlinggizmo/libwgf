@@ -51308,7 +51308,7 @@
    ],
    "flags": false,
    "header": "libwgf/app/include/wgf_debug.h",
-   "doc": "The parts of a frame's work that are timed, on the main thread, as a benchmark reports them.\nEach is a share of the frame's cost (wgf_loop_get_frame_cost); what isn't in a part (the other\ncomponents' systems, the UI, sounds) is counted in the cost alone."
+   "doc": "The parts of a frame's work that are timed, on the main thread, as a benchmark reports them.\nEach is a share of the frame's cost (wgf_loop_get_frame_cost), and no time is counted in two: a\npart run inside another (a layer drawn in the frame callback, a skin placed as a layer is drawn)\ncounts in its own, and is taken out of the other. What isn't in a part (the other components'\nsystems, the UI, sounds) is counted in the cost alone."
   }
  ],
  "structs": [

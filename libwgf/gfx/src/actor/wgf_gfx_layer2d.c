@@ -1,3 +1,4 @@
+#include "wgf_core_part_priv.h"
 #include "wgf_layer2d.h"
 
 #include <stdlib.h>
@@ -136,7 +137,8 @@ static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_
     return true;
 }
 
-void wgf_layer2d_draw(wgf_actor_t layer)
+/* wgf_layer2d_draw's, timed by it */
+static void draw_layer(wgf_actor_t layer)
 {
     wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of(layer);
     wgf_mat4_t view;
@@ -179,6 +181,13 @@ void wgf_layer2d_draw(wgf_actor_t layer)
         enter(child, child_ptr, top->actor_ptr, &view, viewed, &count); /* may move `frames` */
     }
     wgf_gfx_priv_texture_hold_bindings(false);
+}
+
+void wgf_layer2d_draw(wgf_actor_t layer)
+{
+    const wgf_core_priv_timing_span_t span = wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
+    draw_layer(layer);
+    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_DRAW);
 }
 
 wgf_actor_t wgf_layer2d_find_actor(wgf_actor_t layer, const char *name)

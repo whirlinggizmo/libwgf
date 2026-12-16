@@ -122,18 +122,20 @@ void wgf_core_priv_part_install(wgf_core_priv_part_t *part);
 /* The frame's work timed by part (wgf_debug_get_frame_part_time). Timing is started at the first
  * query, on from the next frame's start, so every frame timed is timed whole, and lasts until core's
  * shutdown; while it is off, the clock isn't read. The main thread's.
- * - wgf_core_priv_timing_is_on: whether this frame is timed.
- * - wgf_core_priv_timing_now: the clock the spans are read on, in seconds.
- * - wgf_core_priv_timing_add: `seconds` counted in `timed` in this frame.
- * - wgf_core_priv_timing_sum: what this frame has counted in `timed` so far.
+ * - wgf_core_priv_timing_begin and _end: a span of work counted in `timed`, less the spans begun and
+ *   ended within it, which count in their own (a layer drawn in the frame callback counts in drawing,
+ *   not in the app's part). A span begun while timing is off doesn't count anything.
  * - wgf_core_priv_timing_end_frame: this frame's figures retained as the last frame's, and the
  *   next frame's counted from 0.
  * - wgf_core_priv_timing_get: the last frame's figure for `timed`, in seconds. */
+typedef struct wgf_core_priv_timing_span_t {
+    bool on;
+    double started; /* the clock as it began */
+    double counted; /* the time counted in every part as it began */
+} wgf_core_priv_timing_span_t;
 void wgf_core_priv_timing_start(void);
-bool wgf_core_priv_timing_is_on(void);
-double wgf_core_priv_timing_now(void);
-void wgf_core_priv_timing_add(wgf_core_priv_timed_t timed, double seconds);
-double wgf_core_priv_timing_sum(wgf_core_priv_timed_t timed);
+wgf_core_priv_timing_span_t wgf_core_priv_timing_begin(void);
+void wgf_core_priv_timing_end(wgf_core_priv_timing_span_t span, wgf_core_priv_timed_t timed);
 void wgf_core_priv_timing_end_frame(void);
 double wgf_core_priv_timing_get(wgf_core_priv_timed_t timed);
 
