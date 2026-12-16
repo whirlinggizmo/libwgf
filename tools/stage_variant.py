@@ -6,8 +6,8 @@ staging makes"), fresh.
 
 Reads PRESET's build directory from CMakePresets.json and runs `cmake --install` into
 dist/. Every variant is staged into the one tree: what is the same for all of them (include/,
-js/, shaders/, cmake/, web/, tools/, docs/, and libwgf-api.json, VERSION, and the licenses at
-its top) is emptied first and written again, so a header that was renamed or removed doesn't
+js/, shaders/, cmake/, web/, tools/, docs/, and libwgf-api.json, VERSION, COMMIT, and the licenses
+at its top) is emptied first and written again, so a header that was renamed or removed doesn't
 linger there; of what differs by variant, only this one's, lib/<platform>/<variant>/. Other
 variants' libraries, and the applications built against them (build/applications/), are retained. Build
 the preset first.
@@ -44,7 +44,18 @@ import webhost  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 # what every variant stages alike, emptied and written again by each
 SHARED = ('include', 'js', 'shaders', 'cmake', 'web', 'tools', 'docs',
-          'LICENSE', 'THIRD_PARTY_NOTICES.md', 'VERSION', 'libwgf-api.json')
+          'LICENSE', 'THIRD_PARTY_NOTICES.md', 'VERSION', 'COMMIT', 'libwgf-api.json')
+
+
+def commit():
+    """The commit the tree is staged from, with "-modified" where it has changes not committed (new
+    files git doesn't ignore among them); None outside a git checkout (a tree copied without its
+    history, as tools/run_remote_windows.py's)."""
+    head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True)
+    if head.returncode != 0:
+        return None
+    changes = subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, text=True)
+    return head.stdout.strip() + ('-modified' if changes.stdout.strip() else '')
 
 
 def remove(path):
@@ -68,7 +79,10 @@ def main():
         sys.exit(f'stage_variant: {build} isn\'t built; run cmake --preset {name} and build it first')
 
     lib = variants.lib(name)
+    staged = commit()
     for entry in (*SHARED, lib.relative_to(home)):
+        if entry == 'COMMIT' and staged is None:
+            continue  # outside a checkout the commit isn't known: the one staged here is retained
         remove(home / entry)
     config = variants.configuration(name)  # Visual Studio's builds several configurations: specify which
     result = subprocess.run(['cmake', '--install', str(build), '--prefix', str(home),
@@ -84,6 +98,8 @@ def main():
     # --install, so an application linked between the build and the staging wasn't relinked: the
     # staged archive was seen by its build tool as older than the application.
     os.utime(archive)
+    if staged is not None:
+        (home / 'COMMIT').write_text(staged + '\n', encoding='utf-8')
     # the guides to the file formats, cut from the docs as they are at this commit
     (home / 'docs').mkdir(exist_ok=True)
     for file, text in llms.formats((ROOT / 'VERSION').read_text(encoding='utf-8').strip()).items():

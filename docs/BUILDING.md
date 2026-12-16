@@ -79,6 +79,8 @@ dist/                       ($WGF_HOME)
   docs/                    the guides to libwgf's file formats, the same in every language:
                            scene-files.md and autopilot-files.md, cut from this file at staging
   libwgf-api.json          the API as JSON, for a binding's generator
+  COMMIT                   the commit it was staged from, "-modified" after it where the tree had
+                           changes not committed: what a binding reports as the engine's version
   VERSION  LICENSE  THIRD_PARTY_NOTICES.md
 ```
 
