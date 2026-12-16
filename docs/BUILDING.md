@@ -472,7 +472,7 @@ python3 tools/run_remote_windows.py HOST --msvc    # the MSVC debug presets
 python3 tools/run_remote_windows.py HOST --msvc --then "tools/run_smoke.py --variant windows-x64-msvc-debug-headless"
 ```
 
-It copies the working tree, committed or not, builds and tests there, runs what `--then` names, and deletes its copy afterwards (`--keep` retains it).
+The working tree, committed or not, is copied to `%USERPROFILE%\libwgf-remote`, built and tested there, and what `--then` names is run. The folder's `build/` is retained, so the next run compiles only what changed, a dependency's sources not among it; `--clean` deletes it first, for a build from nothing.
 
 ## Android
 

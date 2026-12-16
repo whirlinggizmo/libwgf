@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """Build and test this checkout on a Windows machine over SSH, as it is, committed
-or not, and don't leave anything behind there.
+or not.
 
-    tools/run_remote_windows.py HOST [--msvc] [--variant NAME ...] [--then TOOL ...] [--path DIR ...] [--keep]
+    tools/run_remote_windows.py HOST [--msvc] [--variant NAME ...] [--then TOOL ...] [--path DIR ...] [--clean]
 
 Packs the working tree (every tracked file, and new ones git doesn't ignore), copies
-it to HOST with scp into a scratch folder in the remote user's profile, configures,
+it to HOST with scp into the folder %USERPROFILE%\\libwgf-remote, configures,
 builds, and tests each variant there with its CMake preset (default: both
 windows-x64-mingw ones, or with --msvc both windows-x64-msvc ones), and prints how it
 went, every compile error of a variant, not the first. It doesn't set anything up first: the
 MSVC presets use Visual Studio's generator, which finds the compiler itself, and the
-MinGW ones' toolchain file sets up the pinned gcc. The scratch folder and the copied
-files are deleted afterwards, also when a step fails, unless --keep. --then runs a
-tool there after the presets, `python <tool and its arguments>` in the copied tree
-(tools/run_smoke.py, say), its failure the run's.
+MinGW ones' toolchain file sets up the pinned gcc. --then runs a tool there after the
+presets, `python <tool and its arguments>` in the copied tree (tools/run_smoke.py, or
+tools/stage_variant.py, whose dist/ is then copied back with scp), its failure the run's.
+
+The folder's build/ is retained from run to run, so a run compiles only what changed: everything
+else in the folder is deleted and unpacked again, each file with its time as it is here, and a
+dependency's sources, unchanged, aren't compiled again. --clean deletes build/ too, for a build
+from nothing. The archive and the script copied there are deleted afterwards, also when a step
+fails.
 
 HOST is an ssh destination, as `ssh HOST` accepts it (a Host from ~/.ssh/config); its ssh
 shell may be cmd.exe or PowerShell, as the script is run through cmd.exe either way. It
@@ -48,16 +53,22 @@ def working_tree():
     return [name for name in listed.split('\0') if name and (ROOT / name).is_file()]
 
 
-def script(folder, archive, variants, paths, keep, then=()):
+FOLDER = 'libwgf-remote'
+
+
+def script(archive, variants, paths, clean, then=()):
     """The .bat that runs on the remote machine."""
     lines = ['@echo off',
              'rem written by libwgf tools/run_remote_windows.py; it deletes itself',
-             f'set ROOT=%USERPROFILE%\\{folder}',
+             f'set ROOT=%USERPROFILE%\\{FOLDER}',
              f'set PATH={";".join(paths + ["%ROOT%\\msquic", "%PATH%"])}',
              'set FAILED=0',
-             'if exist "%ROOT%" rmdir /s /q "%ROOT%"',
-             'mkdir "%ROOT%"',
+             'if not exist "%ROOT%" mkdir "%ROOT%"',
              'cd /d "%ROOT%"',
+             # everything but build/ (all of it with --clean), hidden ones too: the tree is unpacked again
+             'for /f "delims=" %%D in (\'dir /b /ad /a 2^>nul\') do '
+             + ('rmdir /s /q "%%D"' if clean else 'if /i not "%%D"=="build" rmdir /s /q "%%D"'),
+             'del /q /f /a * 2>nul',
              f'tar -xzf "%USERPROFILE%\\{archive}"',
              'if errorlevel 1 (echo run_remote_windows: unpacking failed & set FAILED=1 & goto done)']
     # There isn't anything to set up first: MSVC's presets use Visual Studio's generator, which finds the
@@ -77,9 +88,7 @@ def script(folder, archive, variants, paths, keep, then=()):
                   f':next_{variant}']
     for command in then:  # a tool run in the tree after the presets, as `python <tool> <args>`
         lines += [f'echo run_remote_windows: python {command}', f'python {command}', 'if errorlevel 1 set FAILED=1']
-    lines += [':done', 'cd /d "%USERPROFILE%"']
-    if not keep:
-        lines += ['rmdir /s /q "%ROOT%"', f'del "%USERPROFILE%\\{archive}"']
+    lines += [':done', 'cd /d "%USERPROFILE%"', f'del "%USERPROFILE%\\{archive}"']
     lines += ['(goto) 2>nul & del "%~f0" & exit /b %FAILED%']  # delete this .bat as it ends
     return '\r\n'.join(lines) + '\r\n'
 
@@ -90,7 +99,7 @@ def main():
     parser.add_argument('--msvc', action='store_true', help='build with MSVC (default: MinGW-w64)')
     parser.add_argument('--variant', action='append', dest='variants')
     parser.add_argument('--path', action='append', dest='paths', default=[])
-    parser.add_argument('--keep', action='store_true', help='leave the scratch folder there, to look into it')
+    parser.add_argument('--clean', action='store_true', help='delete the retained build/ first, to build from nothing')
     parser.add_argument('--then', action='append', default=[], metavar='TOOL',
                         help='after the presets, run this tool there: "tools/run_smoke.py --variant ...", '
                              'its arguments in the same string; repeatable')
@@ -107,15 +116,14 @@ def main():
             library = msquic.fetch('windows-x64-openssl')  # for the WebTransport test; without it, it skips
             if library is not None:
                 tar.add(library, arcname='msquic/msquic.dll')
-        local_bat.write_bytes(script(tag, archive, variants, args.paths, args.keep, args.then).encode())
+        local_bat.write_bytes(script(archive, variants, args.paths, args.clean, args.then).encode())
         print(f'run_remote_windows: {", ".join(variants)} on {args.host}', flush=True)
         copied = subprocess.run(['scp', '-q', str(local_archive), str(local_bat), f'{args.host}:'])
         if copied.returncode != 0:
             print('run_remote_windows: copying to the host failed')
             return 1
     ran = subprocess.run(['ssh', args.host, 'cmd', '/d', '/c', bat])  # cmd.exe's, whatever ssh's shell is
-    if args.keep:
-        print(f'run_remote_windows: retained in %USERPROFILE%\\{tag} on {args.host}')
+    print(f'run_remote_windows: the tree and its build/ are retained in %USERPROFILE%\\{FOLDER} on {args.host}')
     print('run_remote_windows: ' + ('PASS' if ran.returncode == 0 else 'FAIL'))
     return 0 if ran.returncode == 0 else 1
 
