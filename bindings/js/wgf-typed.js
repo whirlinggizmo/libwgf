@@ -384,6 +384,10 @@ export class BlendSpace extends Handle {
     getAnimation(index) { return raw.wgf_blend_space_get_animation(this.handle, index); }
     // wgf: member getPoint call calls wgf_blend_space_get_point
     getPoint(index, into) { return raw.wgf_blend_space_get_point(this.handle, index, into); }
+    // wgf: member setOffset call calls wgf_blend_space_set_offset
+    setOffset(index, fraction) { return raw.wgf_blend_space_set_offset(this.handle, index, fraction); }
+    // wgf: member getOffset call calls wgf_blend_space_get_offset
+    getOffset(index) { return raw.wgf_blend_space_get_offset(this.handle, index); }
 }
 handleKinds.set("gfx.blend_space", BlendSpace);
 // wgf: class Body2d

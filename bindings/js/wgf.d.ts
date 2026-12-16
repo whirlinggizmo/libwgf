@@ -5303,6 +5303,26 @@ export declare function wgf_blend_space_get_point<T extends number[] | Float32Ar
 export declare function wgf_blend_space_get_point(space: wgf_blend_space_t | 0, index: number, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
+ * Sets how far the `index`th point's animation is ahead of the blend: `fraction` of its own
+ * length, at the blend's 0, so clips that don't start on the same foot step together (a run
+ * starting on the right foot is set 0.5 ahead of one starting on the left). It is wrapped into
+ * [0, 1), and is 0 as a point is added. The events passed are the heaviest clip's at its own
+ * place, so they wrap with it, also in a blend that doesn't loop. Setting it changes what each
+ * model playing the space poses, from its next frame.
+ *
+ * Returns false if:
+ * - `space` isn't a blend space.
+ * - `index` isn't one of its points.
+ * - `fraction` isn't finite.
+ */
+export declare function wgf_blend_space_set_offset(space: wgf_blend_space_t | 0, index: number, fraction: number): boolean;
+
+/**
+ * Returns the `index`th point's offset, in [0, 1); 0 outside them.
+ */
+export declare function wgf_blend_space_get_offset(space: wgf_blend_space_t | 0, index: number): number;
+
+/**
  * Creates a 2D camera, at zoom 1.
  *
  * Returns 0 if there isn't room for another actor.

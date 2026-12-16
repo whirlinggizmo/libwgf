@@ -813,6 +813,22 @@ int main(void)
         expect(near(time_of(blended), 0.75f) && near(arm_y(blended), 3.5f), "moved on in step: the same place");
         wgf_core_priv_part_update(0.75f);
         expect(near(arm_y(blended), 1.0f) && state_of(blended) == WGF_PLAY_STATE_PLAYING, "looping: back at the start");
+        /* raise alone, its 2 s, its point a quarter ahead */
+        wgf_model_set_blend_position(blended, 0.0f, 0.0f);
+        expect(wgf_blend_space_get_offset(space, 0) == 0.0f && wgf_blend_space_set_offset(space, 0, 1.25f) &&
+                   near(wgf_blend_space_get_offset(space, 0), 0.25f) && wgf_blend_space_set_offset(space, 1, -0.25f) &&
+                   near(wgf_blend_space_get_offset(space, 1), 0.75f),
+               "offsets set, wrapped into [0, 1)");
+        expect(wgf_model_set_animation_time(blended, 0.0f) && near(arm_y(blended), 1.5f),
+               "at the blend's 0, raise a quarter through: 0.5 s");
+        expect(wgf_model_set_animation_time(blended, 1.75f) && near(arm_y(blended), 1.25f),
+               "at its 1.75 s, raise past its end and from its start again: 0.25 s");
+        expect(!wgf_blend_space_set_offset(space, 2, 0.5f) && !wgf_blend_space_set_offset(space, -1, 0.5f) &&
+                   !wgf_blend_space_set_offset(space, 0, NAN) && !wgf_blend_space_set_offset(12345, 0, 0.5f) &&
+                   wgf_blend_space_get_offset(space, 2) == 0.0f && wgf_blend_space_get_offset(12345, 0) == 0.0f,
+               "a point it hasn't, a number that isn't, a handle that isn't one refused; 0 outside them");
+        wgf_blend_space_set_offset(space, 0, 0.0f);
+        wgf_blend_space_set_offset(space, 1, 0.0f);
         wgf_model_set_blend_position(blended, 0.25f, 0.0f);
         expect(wgf_model_get_animation(blended) == raise, "the clip weighed most: raise");
         wgf_model_set_blend_position(blended, 3.0f, 0.0f);

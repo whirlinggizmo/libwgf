@@ -39,7 +39,9 @@ typedef wgf_handle_t wgf_blend_space_t;
  * - Points that all lie on one line blend the two either side of the position. A single point
  *   plays its animation alone.
  * - Its animations play in step: each at the same fraction of its own length, so two runs'
- *   footfalls stay together. The blend's length is their lengths averaged by their weights.
+ *   footfalls stay together. The blend's length is their lengths averaged by their weights. A
+ *   point's offset (wgf_blend_space_set_offset) moves its animation ahead of the others, for clips
+ *   that don't start on the same foot.
  * - An animation may be placed at several points. A model's file without an animation it
  *   names leaves that point out.
  *
@@ -66,6 +68,22 @@ WGF_API int wgf_blend_space_get_count(wgf_blend_space_t space);
  * added; "" and (0, 0) outside them. */
 WGF_API const char *wgf_blend_space_get_animation(wgf_blend_space_t space, int index);
 WGF_API wgf_vec2_t wgf_blend_space_get_point(wgf_blend_space_t space, int index);
+
+/* Sets how far the `index`th point's animation is ahead of the blend: `fraction` of its own
+ * length, at the blend's 0, so clips that don't start on the same foot step together (a run
+ * starting on the right foot is set 0.5 ahead of one starting on the left). It is wrapped into
+ * [0, 1), and is 0 as a point is added. The events passed are the heaviest clip's at its own
+ * place, so they wrap with it, also in a blend that doesn't loop. Setting it changes what each
+ * model playing the space poses, from its next frame.
+ *
+ * Returns false if:
+ * - `space` isn't a blend space.
+ * - `index` isn't one of its points.
+ * - `fraction` isn't finite. */
+WGF_API bool wgf_blend_space_set_offset(wgf_blend_space_t space, int index, float fraction);
+
+/* Returns the `index`th point's offset, in [0, 1); 0 outside them. */
+WGF_API float wgf_blend_space_get_offset(wgf_blend_space_t space, int index);
 
 #ifdef __cplusplus
 }

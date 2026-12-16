@@ -25,6 +25,7 @@
 typedef struct point_t {
     char animation[64];
     float x, y;
+    float offset; /* the fraction of its animation's length it is ahead, 0 to 1 */
 } point_t;
 
 typedef struct space_t {
@@ -217,7 +218,7 @@ int wgf_gfx_priv_blend_space_weights(wgf_blend_space_t space, float x, float y, 
             const point_t *a = &s->points[s->triangles[i][0]], *b = &s->points[s->triangles[i][1]];
             const point_t *c = &s->points[s->triangles[i][2]];
             const float area = cross(a, b, c);
-            const point_t at = {"", x, y};
+            const point_t at = {"", x, y, 0.0f};
             const float wa = cross(&at, b, c) / area, wb = cross(a, &at, c) / area, wc = cross(a, b, &at) / area;
             if (wa >= -1e-5f && wb >= -1e-5f && wc >= -1e-5f) {
                 const float sum = fmaxf(wa, 0.0f) + fmaxf(wb, 0.0f) + fmaxf(wc, 0.0f);
@@ -284,6 +285,7 @@ bool wgf_blend_space_add(wgf_blend_space_t space, const char *animation, float x
     wgf_core_priv_format(p->animation, sizeof(p->animation), "%s", animation);
     p->x = x;
     p->y = y;
+    p->offset = 0.0f;
     triangulate(s);
     s->version++;
     return true;
@@ -310,6 +312,30 @@ wgf_vec2_t wgf_blend_space_get_point(wgf_blend_space_t space, int index)
         out.y = s->points[index].y;
     }
     return out;
+}
+
+bool wgf_blend_space_set_offset(wgf_blend_space_t space, int index, float fraction)
+{
+    space_t *s = space_of_at(space, "wgf_blend_space_set_offset");
+    float wrapped;
+    if (s == NULL) return false;
+    if (index < 0 || index >= s->count) {
+        wgf_log_warn("wgf_blend_space_set_offset: the space hasn't a point %d", index);
+        return false;
+    }
+    if (!isfinite(fraction)) {
+        wgf_log_warn("wgf_blend_space_set_offset: %s: its offset isn't finite", s->points[index].animation);
+        return false;
+    }
+    wrapped = fraction - floorf(fraction);
+    s->points[index].offset = wrapped < 1.0f ? wrapped : 0.0f; /* -1e-9 wraps to 1 in floats */
+    return true;
+}
+
+float wgf_blend_space_get_offset(wgf_blend_space_t space, int index)
+{
+    const space_t *s = space_of(space);
+    return s != NULL && index >= 0 && index < s->count ? s->points[index].offset : 0.0f;
 }
 
 /* ---- the application's create: its private function's result, its reference the resource

@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "11b766d9f5ffe019" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "bfbc99c83a645c98" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -7400,6 +7400,34 @@ export function wgf_blend_space_get_point(space, index, into) {
     const ret = result(8);
     host["_wgf_blend_space_get_point"](ret, space, index);
     return vector(ret, 2, into);
+}
+
+// wgf: call wgf_blend_space_set_offset
+/**
+ * Sets how far the `index`th point's animation is ahead of the blend: `fraction` of its own
+ * length, at the blend's 0, so clips that don't start on the same foot step together (a run
+ * starting on the right foot is set 0.5 ahead of one starting on the left). It is wrapped into
+ * [0, 1), and is 0 as a point is added. The events passed are the heaviest clip's at its own
+ * place, so they wrap with it, also in a blend that doesn't loop. Setting it changes what each
+ * model playing the space poses, from its next frame.
+ *
+ * Returns false if:
+ * - `space` isn't a blend space.
+ * - `index` isn't one of its points.
+ * - `fraction` isn't finite.
+ */
+export function wgf_blend_space_set_offset(space, index, fraction) {
+    const value = host["_wgf_blend_space_set_offset"](space, index, fraction);
+    return value !== 0;
+}
+
+// wgf: call wgf_blend_space_get_offset
+/**
+ * Returns the `index`th point's offset, in [0, 1); 0 outside them.
+ */
+export function wgf_blend_space_get_offset(space, index) {
+    const value = host["_wgf_blend_space_get_offset"](space, index);
+    return value;
 }
 
 // wgf: call wgf_camera2d_create

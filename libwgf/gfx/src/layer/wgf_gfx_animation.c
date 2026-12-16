@@ -387,12 +387,14 @@ static void blend_found(animation_t *anim, const wgf_gfx_priv_mesh_record_t *cli
     anim->blend_version = version;
 }
 
-/* The clips the blend plays now, at its position: up to three, each its clip and its weight, the
- * weights summing to 1 (a point whose clip the file hasn't left out). The heaviest first. */
-static int blend_now(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, int clip[3], float weight[3])
+/* The clips the blend plays now, at its position: up to three, each its clip, its weight, the
+ * weights summing to 1 (a point whose clip the file hasn't left out), and its point's offset, the
+ * fraction of its length it is ahead (`offset` may be NULL). The heaviest first. */
+static int blend_now(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, int clip[3], float weight[3],
+                     float offset[3])
 {
     int points[3], i, n = 0, count;
-    float weights[3], sum = 0.0f;
+    float weights[3], offsets[3], sum = 0.0f;
     if (anim->blend == 0 || clips == NULL) return 0;
     blend_found(anim, clips);
     count = wgf_gfx_priv_blend_space_weights(anim->blend, anim->blend_x, anim->blend_y, points, weights);
@@ -400,6 +402,7 @@ static int blend_now(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips,
         const int c = anim->blend_clips[points[i]];
         if (c < 0 || clip_of(clips, c) == NULL || weights[i] <= 0.0f) continue;
         clip[n] = c;
+        offsets[n] = wgf_blend_space_get_offset(anim->blend, points[i]);
         weight[n++] = weights[i];
         sum += weights[i];
     }
@@ -407,14 +410,25 @@ static int blend_now(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips,
     for (i = 1; i < n; i++) { /* the heaviest first */
         if (weight[i] > weight[0]) {
             const int c = clip[0];
-            const float w = weight[0];
+            const float w = weight[0], o = offsets[0];
             clip[0] = clip[i];
             weight[0] = weight[i];
+            offsets[0] = offsets[i];
             clip[i] = c;
             weight[i] = w;
+            offsets[i] = o;
         }
     }
+    for (i = 0; offset != NULL && i < n; i++) offset[i] = offsets[i];
     return n;
+}
+
+/* Where a clip `offset` ahead is at the blend's `phase`, as a fraction of its length: 0 to 1, past
+ * 1 from its start again, so a blend not looping ends each clip at 1 where its offset is 0. */
+static float ahead(float phase, float offset)
+{
+    const float at = phase + offset;
+    return at > 1.0f ? at - 1.0f : at;
 }
 
 /* The blend's length: its clips' lengths averaged by their weights; 0 without a clip. */
@@ -706,19 +720,20 @@ static const wgf_mat4_t *space_of(wgf_actor_t root, int *count)
 /* The root's tree posed where its player is, written into its actors: the clip at its time,
  * blended from what it fades from by the fade's weight. Nothing while the file loads, or
  * without a clip. */
-/* The blend space's clips at its position, each at the blend's phase of its own length, added into
+/* The blend space's clips at its position, each at the blend's phase of its own length (its point's
+ * offset ahead), added into
  * the pose by their weights, the heaviest first (each nlerped in by its share of what is added so
  * far). Its rest pose where none of its points has a clip in the file. False out of memory. */
 static bool blend_pose(animation_t *anim, const wgf_gfx_priv_mesh_record_t *record, const unsigned char *moved,
                        const int *map, const wgf_gfx_priv_mesh_record_t *clips)
 {
     int clip[3], i, n, k;
-    float weight[3], added;
+    float weight[3], offset[3], added;
     if (anim->fresh) {
         anim->phase = anim->speed < 0.0f ? 1.0f : 0.0f;
         anim->fresh = false;
     }
-    n = blend_now(anim, clips, clip, weight);
+    n = blend_now(anim, clips, clip, weight, offset);
     if (n == 0) {
         evaluate(record, moved, map, NULL, 0.0f, anim->pose);
         return true;
@@ -733,12 +748,13 @@ static bool blend_pose(animation_t *anim, const wgf_gfx_priv_mesh_record_t *reco
         anim->blended = blended;
         anim->blended_count = record->node_count;
     }
-    evaluate(record, moved, map, clip_of(clips, clip[0]), anim->phase * duration_of(clips, clip[0]), anim->pose);
+    evaluate(record, moved, map, clip_of(clips, clip[0]), ahead(anim->phase, offset[0]) * duration_of(clips, clip[0]),
+             anim->pose);
     added = weight[0];
     for (i = 1; i < n; i++) {
         const float w = weight[i] / (added + weight[i]);
-        evaluate(record, moved, map, clip_of(clips, clip[i]), anim->phase * duration_of(clips, clip[i]),
-                 anim->blended);
+        evaluate(record, moved, map, clip_of(clips, clip[i]),
+                 ahead(anim->phase, offset[i]) * duration_of(clips, clip[i]), anim->blended);
         for (k = 0; k < record->node_count; k++) {
             trs_t *to = &anim->pose[k];
             if (!moved[k]) continue;
@@ -816,9 +832,9 @@ static void pose(wgf_actor_t model)
 static void blend_advance(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, float dt)
 {
     int clip[3];
-    float weight[3], length, before, phase, heaviest;
+    float weight[3], offset[3], length, before, phase, heaviest, from;
     const bool first = anim->begun;
-    const int n = blend_now(anim, clips, clip, weight);
+    const int n = blend_now(anim, clips, clip, weight, offset);
     anim->begun = false;
     if (anim->fresh) {
         anim->phase = anim->speed < 0.0f ? 1.0f : 0.0f;
@@ -829,7 +845,9 @@ static void blend_advance(animation_t *anim, const wgf_gfx_priv_mesh_record_t *c
     heaviest = duration_of(clips, clip[0]);
     before = anim->phase;
     phase = before + dt * anim->speed / length;
-    events_passed(anim, clips, clip[0], before * heaviest, phase * heaviest, heaviest, anim->loop, first);
+    from = ahead(before, offset[0]); /* the heaviest clip's own place, its offset ahead, wrapping where offset */
+    events_passed(anim, clips, clip[0], from * heaviest, (from + phase - before) * heaviest, heaviest,
+                  anim->loop || offset[0] > 0.0f, first);
     if (!anim->loop && anim->speed > 0.0f && phase >= 1.0f) {
         phase = 1.0f;
         anim->state = WGF_PLAY_STATE_COMPLETE;
@@ -1262,7 +1280,7 @@ int wgf_model_get_animation(wgf_actor_t model)
     int clip[3];
     float weight[3];
     if (anim == NULL) return -1;
-    if (anim->blend != 0) return blend_now(anim, clips_of(root_ptr), clip, weight) > 0 ? clip[0] : -1;
+    if (anim->blend != 0) return blend_now(anim, clips_of(root_ptr), clip, weight, NULL) > 0 ? clip[0] : -1;
     return anim->animation;
 }
 
@@ -1348,7 +1366,7 @@ bool wgf_model_set_animation_time(wgf_actor_t model, float seconds)
     if (anim->blend != 0) { /* its phase, at the blend's length now */
         int clip[3];
         float weight[3];
-        const int n = blend_now(anim, record, clip, weight);
+        const int n = blend_now(anim, record, clip, weight, NULL);
         const float length = blend_length(record, clip, weight, n);
         anim->phase = length > 0.0f ? wrap(seconds, length, anim->loop) / length : 0.0f;
     } else {
@@ -1367,7 +1385,7 @@ float wgf_model_get_animation_time(wgf_actor_t model)
         int clip[3];
         float weight[3];
         animation_t *player = root_ptr->as.model.animation;
-        const int n = blend_now(player, clips_of(root_ptr), clip, weight);
+        const int n = blend_now(player, clips_of(root_ptr), clip, weight, NULL);
         const float length = blend_length(clips_of(root_ptr), clip, weight, n);
         return (anim->fresh ? (anim->speed < 0.0f ? 1.0f : 0.0f) : anim->phase) * length;
     }

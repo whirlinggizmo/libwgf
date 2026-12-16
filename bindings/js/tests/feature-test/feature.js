@@ -2065,6 +2065,8 @@ function skinning() {
         const space = BlendSpace.create(), passed = [0, 0, 0, 0];
         expect(space !== null && space.add("Robot_Dance", 0, 0) && space.add("Robot_Wave", 1, 0) && space.getCount() === 2
             && space.getAnimation(1) === "Robot_Wave" && space.getPoint(1).x === 1, "a blend space's two points");
+        expect(space.setOffset(1, 1.5) && space.getOffset(1) === 0.5 && space.getOffset(0) === 0 && space.setOffset(1, 0),
+            "an offset set, wrapped, and set back");
         expect(robot.playBlendSpace(space, 0) && robot.getBlendSpace() === space && robot.setBlendPosition(0.75, 0)
             && robot.getBlendPosition().x === 0.75 && robot.getAnimation() === wave, "played, wave weighed most");
         Resource.release(space); // the model retains it
