@@ -12,8 +12,8 @@
 extern "C" {
 #endif
 
-/* For an application under development: a frame-rate overlay, and each frame's stats, read as
- * they are or recorded over a run. */
+/* For an application under development: a frame-rate overlay, each frame's stats, read as
+ * they are or recorded over a run, and the parts of the last frame's work, timed. */
 
 /* Sets or gets whether the frame-rate overlay is shown, for an application under development
  * (default: false).
@@ -91,6 +91,32 @@ WGF_API float wgf_debug_get_recorded_frame_stat(wgf_frame_stat_t stat);
 /* Copies the stopped recording's frame times, or their costs if `costs` is true, into `out`,
  * oldest first. Writes at most `count`, and returns the number written. */
 WGF_API int wgf_debug_get_recorded_frame_times(float *out, int count, bool costs);
+
+/* The parts of a frame's work that are timed, on the main thread, as a benchmark reports them.
+ * Each is a share of the frame's cost (wgf_loop_get_frame_cost); what isn't in a part (the other
+ * components' systems, the UI, sounds) is counted in the cost alone. */
+typedef enum wgf_frame_part_t {
+    WGF_FRAME_PART_PHYSICS = 0,   /* bodies' collision and movement in the ticks: physics2d's and
+                                     physics3d's bodies, the arcade bodies, colliders' contacts */
+    WGF_FRAME_PART_ANIMATION = 1, /* models' animations and blend spaces: clips sampled and
+                                     blended, joints placed */
+    WGF_FRAME_PART_SKINNING = 2,  /* skins' joint matrices, worked out as their models are drawn */
+    WGF_FRAME_PART_DRAW = 3,      /* layers drawn on the CPU: culled, sorted, recorded, and
+                                     submitted, skinning not counted in it */
+    WGF_FRAME_PART_APP = 4        /* the application's tick and frame callbacks, a binding's
+                                     behaviors among them */
+} wgf_frame_part_t;
+
+/* Returns the seconds the last frame spent in `part`: read in a callback, the frame before's.
+ *
+ * Parts are timed from the frame after the first call of this, so an application that never calls
+ * it doesn't read the clock for them. Calls return 0 until a frame timed has ended: in the frame
+ * of the first call and the next. Returns 0 for a value of `part` that isn't a part. */
+WGF_API float wgf_debug_get_frame_part_time(wgf_frame_part_t part);
+
+/* Returns the ticks the last frame ran (wgf_loop_set_tick_rate): 0, 1, or more, as the frames'
+ * time requires. Read in a callback, the frame before's. */
+WGF_API int wgf_debug_get_frame_ticks(void);
 
 #ifdef __cplusplus
 }

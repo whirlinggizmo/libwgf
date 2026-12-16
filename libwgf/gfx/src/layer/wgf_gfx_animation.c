@@ -957,6 +957,7 @@ static void stop(void)
 static wgf_core_priv_part_t part = {.name = "animation",
                                     .layer = WGF_CORE_PRIV_PART_LAYER_GFX,
                                     .order = WGF_CORE_PRIV_PART_ANIMATION,
+                                    .timed = WGF_CORE_PRIV_TIMED_ANIMATION,
                                     .update = update,
                                     .stop = stop};
 

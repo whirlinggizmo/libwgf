@@ -1823,6 +1823,18 @@ export declare const WGF_FRAME_STAT_COST_P95: 8;
 export declare const WGF_FRAME_STAT_COST_SLOWEST: 9;
 export type wgf_frame_stat_t = typeof WGF_FRAME_STAT_FRAMES | typeof WGF_FRAME_STAT_FPS | typeof WGF_FRAME_STAT_TIME_MEAN | typeof WGF_FRAME_STAT_TIME_MEDIAN | typeof WGF_FRAME_STAT_TIME_P95 | typeof WGF_FRAME_STAT_TIME_P99 | typeof WGF_FRAME_STAT_TIME_SLOWEST | typeof WGF_FRAME_STAT_COST_MEAN | typeof WGF_FRAME_STAT_COST_P95 | typeof WGF_FRAME_STAT_COST_SLOWEST;
 
+/**
+ * The parts of a frame's work that are timed, on the main thread, as a benchmark reports them.
+ * Each is a share of the frame's cost (wgf_loop_get_frame_cost); what isn't in a part (the other
+ * components' systems, the UI, sounds) is counted in the cost alone.
+ */
+export declare const WGF_FRAME_PART_PHYSICS: 0;
+export declare const WGF_FRAME_PART_ANIMATION: 1;
+export declare const WGF_FRAME_PART_SKINNING: 2;
+export declare const WGF_FRAME_PART_DRAW: 3;
+export declare const WGF_FRAME_PART_APP: 4;
+export type wgf_frame_part_t = typeof WGF_FRAME_PART_PHYSICS | typeof WGF_FRAME_PART_ANIMATION | typeof WGF_FRAME_PART_SKINNING | typeof WGF_FRAME_PART_DRAW | typeof WGF_FRAME_PART_APP;
+
 export declare const WGF_LOG_FORMAT_MAX: 2048;
 export declare const WGF_NET_PORT_ANY: 0;
 export declare const WGF_NET_CLOSE_LOST: -1;
@@ -17693,6 +17705,21 @@ export declare function wgf_debug_get_recorded_frame_stat(stat: wgf_frame_stat_t
  * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
  */
 export declare function wgf_debug_get_recorded_frame_times(out: number[] | Float32Array | Float64Array | null, costs: boolean): number;
+
+/**
+ * Returns the seconds the last frame spent in `part`: read in a callback, the frame before's.
+ *
+ * Parts are timed from the frame after the first call of this, so an application that never calls
+ * it doesn't read the clock for them. Calls return 0 until a frame timed has ended: in the frame
+ * of the first call and the next. Returns 0 for a value of `part` that isn't a part.
+ */
+export declare function wgf_debug_get_frame_part_time(part: wgf_frame_part_t): number;
+
+/**
+ * Returns the ticks the last frame ran (wgf_loop_set_tick_rate): 0, 1, or more, as the frames'
+ * time requires. Read in a callback, the frame before's.
+ */
+export declare function wgf_debug_get_frame_ticks(): number;
 
 /**
  * Returns the seconds since the previous frame, at most 0.1.

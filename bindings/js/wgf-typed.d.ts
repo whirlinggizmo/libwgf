@@ -12748,8 +12748,8 @@ export declare const Color: {
 
 // type Debug
 /**
- * For an application under development: a frame-rate overlay, and each frame's stats, read as
- * they are or recorded over a run.
+ * For an application under development: a frame-rate overlay, each frame's stats, read as
+ * they are or recorded over a run, and the parts of the last frame's work, timed.
  */
 export declare const Debug: {
     /**
@@ -12855,6 +12855,19 @@ export declare const Debug: {
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getRecordedFrameTimes: (out: number[] | Float32Array | Float64Array | null, costs: boolean) => number;
+    /**
+     * Returns the seconds the last frame spent in `part`: read in a callback, the frame before's.
+     *
+     * Parts are timed from the frame after the first call of this, so an application that never calls
+     * it doesn't read the clock for them. Calls return 0 until a frame timed has ended: in the frame
+     * of the first call and the next. Returns 0 for a value of `part` that isn't a part.
+     */
+    readonly getFramePartTime: (part: FramePart) => number;
+    /**
+     * Returns the ticks the last frame ran (Loop.setTickRate): 0, 1, or more, as the frames'
+     * time requires. Read in a callback, the frame before's.
+     */
+    readonly getFrameTicks: () => number;
 };
 
 // type Draw
@@ -17410,6 +17423,10 @@ export declare const FlyMode: { readonly NONE: FlyMode; readonly FREE: FlyMode; 
 // type FollowMode
 export type FollowMode = 0 | 1 | 2;
 export declare const FollowMode: { readonly CHASE: FollowMode; readonly FIXED: FollowMode; readonly ORBIT: FollowMode; };
+
+// type FramePart
+export type FramePart = 0 | 1 | 2 | 3 | 4;
+export declare const FramePart: { readonly PHYSICS: FramePart; readonly ANIMATION: FramePart; readonly SKINNING: FramePart; readonly DRAW: FramePart; readonly APP: FramePart; };
 
 // type FrameStat
 export type FrameStat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;

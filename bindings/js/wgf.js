@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "89be11c151aa833f" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "11b766d9f5ffe019" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -2068,6 +2068,17 @@ export const WGF_FRAME_STAT_TIME_SLOWEST = 6;
 export const WGF_FRAME_STAT_COST_MEAN = 7;
 export const WGF_FRAME_STAT_COST_P95 = 8;
 export const WGF_FRAME_STAT_COST_SLOWEST = 9;
+
+/**
+ * The parts of a frame's work that are timed, on the main thread, as a benchmark reports them.
+ * Each is a share of the frame's cost (wgf_loop_get_frame_cost); what isn't in a part (the other
+ * components' systems, the UI, sounds) is counted in the cost alone.
+ */
+export const WGF_FRAME_PART_PHYSICS = 0;
+export const WGF_FRAME_PART_ANIMATION = 1;
+export const WGF_FRAME_PART_SKINNING = 2;
+export const WGF_FRAME_PART_DRAW = 3;
+export const WGF_FRAME_PART_APP = 4;
 
 export const WGF_LOG_FORMAT_MAX = 2048;
 export const WGF_NET_PORT_ANY = 0;
@@ -25463,6 +25474,29 @@ export function wgf_debug_get_recorded_frame_times(out, costs) {
     const outPointer = arrayOut(out, 0);
     const value = host["_wgf_debug_get_recorded_frame_times"](outPointer, lengthOf(out), (costs ? 1 : 0));
     arrayBack(outPointer, out, "HEAPF32");
+    return value;
+}
+
+// wgf: call wgf_debug_get_frame_part_time
+/**
+ * Returns the seconds the last frame spent in `part`: read in a callback, the frame before's.
+ *
+ * Parts are timed from the frame after the first call of this, so an application that never calls
+ * it doesn't read the clock for them. Calls return 0 until a frame timed has ended: in the frame
+ * of the first call and the next. Returns 0 for a value of `part` that isn't a part.
+ */
+export function wgf_debug_get_frame_part_time(part) {
+    const value = host["_wgf_debug_get_frame_part_time"](part);
+    return value;
+}
+
+// wgf: call wgf_debug_get_frame_ticks
+/**
+ * Returns the ticks the last frame ran (wgf_loop_set_tick_rate): 0, 1, or more, as the frames'
+ * time requires. Read in a callback, the frame before's.
+ */
+export function wgf_debug_get_frame_ticks() {
+    const value = host["_wgf_debug_get_frame_ticks"]();
     return value;
 }
 

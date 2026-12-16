@@ -3145,6 +3145,10 @@ export const Debug = Object.freeze({
     getRecordedFrameStat: raw.wgf_debug_get_recorded_frame_stat,
     // wgf: member getRecordedFrameTimes call calls wgf_debug_get_recorded_frame_times
     getRecordedFrameTimes: raw.wgf_debug_get_recorded_frame_times,
+    // wgf: member getFramePartTime call calls wgf_debug_get_frame_part_time
+    getFramePartTime: raw.wgf_debug_get_frame_part_time,
+    // wgf: member getFrameTicks call calls wgf_debug_get_frame_ticks
+    getFrameTicks: raw.wgf_debug_get_frame_ticks,
 });
 // wgf: namespace Draw
 export const Draw = Object.freeze({
@@ -4206,6 +4210,8 @@ export const FilterKind = Object.freeze({ LOW_PASS: 0, HIGH_PASS: 1, BAND_PASS: 
 export const FlyMode = Object.freeze({ NONE: 0, FREE: 1, FIRST_PERSON: 2 });
 // wgf: enum FollowMode
 export const FollowMode = Object.freeze({ CHASE: 0, FIXED: 1, ORBIT: 2 });
+// wgf: enum FramePart
+export const FramePart = Object.freeze({ PHYSICS: 0, ANIMATION: 1, SKINNING: 2, DRAW: 3, APP: 4 });
 // wgf: enum FrameStat
 export const FrameStat = Object.freeze({ FRAMES: 0, FPS: 1, TIME_MEAN: 2, TIME_MEDIAN: 3, TIME_P95: 4, TIME_P99: 5, TIME_SLOWEST: 6, COST_MEAN: 7, COST_P95: 8, COST_SLOWEST: 9 });
 // wgf: enum FsTaskStatus

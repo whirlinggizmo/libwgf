@@ -621,6 +621,7 @@ static void stop(void)
 static wgf_core_priv_part_t part = {.name = "physics3d",
                                     .layer = WGF_CORE_PRIV_PART_LAYER_GFX,
                                     .order = WGF_CORE_PRIV_PART_PHYSICS3D,
+                                    .timed = WGF_CORE_PRIV_TIMED_PHYSICS,
                                     .tick = tick,
                                     .stop = stop};
 

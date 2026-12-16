@@ -9,6 +9,7 @@
 #include "wgf_platform_input_priv.h"
 #include "wgf_platform_priv.h"
 #include "wgf_platform_tilt_priv.h"
+#include "wgf_debug.h"
 #include "wgf_loop.h"
 #include "wgf.h"
 #include "wgf_log.h"
@@ -48,6 +49,8 @@ static struct {
     float frame_delta;
     double fps_delta; /* frame deltas, smoothed, for the fps readout; 0 before the first */
     float frame_cost;  /* the last frame's own work in real time, seconds; 0 before the first */
+    int ticks;         /* the ticks this frame has run */
+    int frame_ticks;   /* the ticks the last frame ran (wgf_debug_get_frame_ticks) */
     wgf_app_priv_overlay_t overlay; /* drawn over the application's frame (wgf_app_priv.h); NULL for none */
     wgf_app_priv_frame_counted_t frame_counted; /* the frame stats' (wgf_app_priv.h); NULL before they're requested */
     double frame_ended; /* when the previous frame's drawing ended, for them; 0 before the first */
@@ -100,6 +103,44 @@ static void call(wgf_app_callback_t callback)
     if (callback != NULL) callback(app.user);
 }
 
+/* The application's tick or frame callback, counted in the app's part of the frame while parts
+ * are timed (wgf_debug_get_frame_part_time). */
+static void call_app(wgf_app_callback_t callback)
+{
+    double started;
+    if (callback == NULL) return;
+    if (!wgf_core_priv_timing_is_on()) {
+        callback(app.user);
+        return;
+    }
+    started = wgf_core_priv_timing_now();
+    callback(app.user);
+    wgf_core_priv_timing_add(WGF_CORE_PRIV_TIMED_APP, wgf_core_priv_timing_now() - started);
+}
+
+/* gfx's frame begun or ended (and the overlay drawn), counted in the drawing's part of the frame
+ * while parts are timed, the skins' joints placed as it draws counted in skinning's alone. */
+static void draw(void (*step)(void))
+{
+    double started, skinned, ended;
+    if (!wgf_core_priv_timing_is_on()) {
+        step();
+        return;
+    }
+    skinned = wgf_core_priv_timing_sum(WGF_CORE_PRIV_TIMED_SKINNING);
+    started = wgf_core_priv_timing_now();
+    step();
+    ended = wgf_core_priv_timing_now();
+    skinned = wgf_core_priv_timing_sum(WGF_CORE_PRIV_TIMED_SKINNING) - skinned;
+    wgf_core_priv_timing_add(WGF_CORE_PRIV_TIMED_DRAW, ended - started - skinned);
+}
+
+static void end_frame(void)
+{
+    if (app.overlay != NULL) app.overlay();
+    wgf_gfx_priv_end_frame();
+}
+
 static void on_init(void)
 {
     wgf_platform_priv_mark("wgf:init"); /* startup points: tools/measure_example_startup.py */
@@ -118,6 +159,8 @@ static void on_init(void)
     app.delta_time = 0.0f;
     app.fps_delta = 0.0;
     app.frame_cost = 0.0f;
+    app.ticks = 0;
+    app.frame_ticks = 0;
     app.frame_ended = 0.0;
     app.frames = 0;
     app.flown = app.autopilot != NULL && app.autopilot->start(); /* before the application's init: it sets the seed */
@@ -224,6 +267,7 @@ static void run_ticks(double elapsed)
             wgf_core_priv_part_tick_begin();
             wgf_core_priv_part_tick(wgf_loop_get_tick_delta_time());
         }
+        app.ticks = count;
         wgf_platform_priv_input_end_tick(); /* tick edges aren't read: don't let them pile up */
         wgf_platform_priv_pads_end_tick();
         return;
@@ -231,11 +275,12 @@ static void run_ticks(double elapsed)
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_TICK);
     for (i = 0; i < count && app.tick_rate_changes == changes && app.running; i++) {
         wgf_core_priv_part_tick_begin(); /* the parts' state as the tick begins (ecs) */
-        call(app.tick);
+        call_app(app.tick);
         wgf_core_priv_part_tick(wgf_loop_get_tick_delta_time()); /* the parts' systems, after the application's (ecs) */
         wgf_platform_priv_input_end_tick();
         wgf_platform_priv_pads_end_tick();
     }
+    app.ticks = i;
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_FRAME);
 }
 
@@ -264,10 +309,11 @@ static void on_frame(void)
     wgf_core_priv_part_set_fraction(wgf_loop_get_tick_fraction()); /* for those drawing ticked state */
     /* the parts' (ecs actors, particles): after the ticks, before the frame */
     wgf_core_priv_part_update(app.frame_delta);
-    wgf_gfx_priv_begin_frame();
-    call(app.frame);
-    if (app.overlay != NULL) app.overlay();
-    wgf_gfx_priv_end_frame();
+    draw(wgf_gfx_priv_begin_frame);
+    call_app(app.frame);
+    draw(end_frame);
+    app.frame_ticks = app.ticks;
+    wgf_core_priv_timing_end_frame(); /* the parts' times, as the frame's cost is taken */
     {
         const double ended = wgf_time_get_seconds();
         app.frame_cost = (float)(ended - started);
@@ -510,4 +556,16 @@ void wgf_app_priv_set_frame_counted(wgf_app_priv_frame_counted_t counted)
 float wgf_loop_get_frame_cost(void)
 {
     return app.frame_cost;
+}
+
+float wgf_debug_get_frame_part_time(wgf_frame_part_t part)
+{
+    if ((int)part < WGF_FRAME_PART_PHYSICS || (int)part > WGF_FRAME_PART_APP) return 0.0f;
+    wgf_core_priv_timing_start();
+    return (float)wgf_core_priv_timing_get((wgf_core_priv_timed_t)((int)part + 1));
+}
+
+int wgf_debug_get_frame_ticks(void)
+{
+    return app.frame_ticks;
 }

@@ -16,7 +16,7 @@ const {
     BehaviorComponent, BlendSpace, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus,
     Effect, EffectKind, FilterKind, Camera2d, Camera3d, Clip2d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
-    Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
+    Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FramePart, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Http, HttpTask, HttpTaskStatus, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Navmesh, Net, NetEventType, NetListener, NetSession, NetSessionKind, NetStat,
@@ -1675,6 +1675,7 @@ function frame() {
         expect(Debug.getFrameStat(FrameStat.FRAMES) === 0, "frames counted from the first query");
         Debug.startFrameRecording();
         expect(Debug.isFrameRecording(), "the frames recorded");
+        expect(Debug.getFramePartTime(FramePart.APP) === 0, "the frame's parts timed from the next frame");
     }
     if (frames === 3) {
         picking();
@@ -1685,6 +1686,12 @@ function frame() {
         expect(Debug.getFrameStat(FrameStat.FRAMES) >= 1 && Debug.getFrameStat(FrameStat.TIME_P95) > 0, "the last frames' stats");
         expect(Debug.stopFrameRecording() && Debug.getRecordedFrameStat(FrameStat.FRAMES) === 0
             && Debug.getRecordedFrameTimes([0, 0], false) === 0, "a recording stopped before its first frame ended");
+    }
+    if (frames === 4) {
+        // the app's part alone above 0: a browser's clock may be too coarse for the drawing's
+        expect(Debug.getFramePartTime(FramePart.APP) > 0 && Debug.getFramePartTime(FramePart.DRAW) >= 0,
+            "the last frame's app and drawing, timed");
+        expect(Debug.getFrameTicks() >= 0, "the ticks it ran");
     }
     waitOnTasks();
     if (!spawned && Resource.getStatus(sceneFile) === ResourceStatus.READY && pauseScene.scene.getLayerCount() > 0) {

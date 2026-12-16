@@ -74,10 +74,23 @@ typedef enum wgf_core_priv_part_order_t {
     WGF_CORE_PRIV_PART_NET_LISTENER, /* network listeners, closed at shutdown (libwgf/net/src/wgf_net.c) */
 } wgf_core_priv_part_order_t;
 
+/* The parts of a frame's work timed (wgf_debug_get_frame_part_time's, its enum's values plus 1): what a
+ * part's update and tick are counted in, or what app, ecs, and gfx count by themselves. */
+typedef enum wgf_core_priv_timed_t {
+    WGF_CORE_PRIV_TIMED_NONE = 0,
+    WGF_CORE_PRIV_TIMED_PHYSICS,
+    WGF_CORE_PRIV_TIMED_ANIMATION,
+    WGF_CORE_PRIV_TIMED_SKINNING,
+    WGF_CORE_PRIV_TIMED_DRAW,
+    WGF_CORE_PRIV_TIMED_APP,
+    WGF_CORE_PRIV_TIMED_COUNT
+} wgf_core_priv_timed_t;
+
 typedef struct wgf_core_priv_part_t {
     const char *name;
     wgf_core_priv_part_layer_t layer;
     wgf_core_priv_part_order_t order;
+    wgf_core_priv_timed_t timed; /* what its update and tick are counted in, while parts are timed */
     /* every frame, in the parts' order, with the frame's dt: app's runtime runs it
        (wgf_core_priv_part_update) after the ticks and before the frame callback, where
        wgrender's runtime ran its modules' updates */
@@ -105,6 +118,24 @@ typedef struct wgf_core_priv_part_t {
 
 /* Place `part` (a static) on the list, in its order; nothing when it is already there. */
 void wgf_core_priv_part_install(wgf_core_priv_part_t *part);
+
+/* The frame's work timed by part (wgf_debug_get_frame_part_time). Timing is started at the first
+ * query, on from the next frame's start, so every frame timed is timed whole, and lasts until core's
+ * shutdown; while it is off, the clock isn't read. The main thread's.
+ * - wgf_core_priv_timing_is_on: whether this frame is timed.
+ * - wgf_core_priv_timing_now: the clock the spans are read on, in seconds.
+ * - wgf_core_priv_timing_add: `seconds` counted in `timed` in this frame.
+ * - wgf_core_priv_timing_sum: what this frame has counted in `timed` so far.
+ * - wgf_core_priv_timing_end_frame: this frame's figures retained as the last frame's, and the
+ *   next frame's counted from 0.
+ * - wgf_core_priv_timing_get: the last frame's figure for `timed`, in seconds. */
+void wgf_core_priv_timing_start(void);
+bool wgf_core_priv_timing_is_on(void);
+double wgf_core_priv_timing_now(void);
+void wgf_core_priv_timing_add(wgf_core_priv_timed_t timed, double seconds);
+double wgf_core_priv_timing_sum(wgf_core_priv_timed_t timed);
+void wgf_core_priv_timing_end_frame(void);
+double wgf_core_priv_timing_get(wgf_core_priv_timed_t timed);
 
 /* Every part's update, in order: the frame's (app's runtime). */
 void wgf_core_priv_part_update(float dt);

@@ -34,10 +34,12 @@
  * loaded too), its joints' actors posed at known times, the time moved on by the part's update,
  * wrapped looping and COMPLETE not, paused, resumed, stopped, backwards; a crossfade's weight
  * and its blended pose; the skinned part drawn placed by the root, its joint matrices among
- * the frame's as the pose specifies; the file loaded again under a clip and a layer playing, its
- * clips in another order; and refusals: a model that isn't a file's root, an animation
- * the file hasn't, numbers that aren't. A second file ("stray") of two triangles, a vertex of
- * one weighting a joint the skin hasn't: that joint dropped and the vertex's weights made to sum
+ * the frame's as the pose specifies, worked out in the frame's skinning part, and the part's
+ * update in its animation part (wgf_debug_get_frame_part_time's parts); the file loaded again
+ * under a clip and a layer playing, its clips in another order; and refusals: a model that
+ * isn't a file's root, an animation the file doesn't contain, numbers that aren't finite. A
+ * second file ("stray") of two triangles, a vertex of one weighting a joint the skin doesn't
+ * contain: that joint dropped and the vertex's weights made to sum
  * to 1 again; the other triangle rigid, drawn first and apart, but in the file's order, all
  * blended, when the part is see-through. And the box around a joint's sphere posed by a sheared
  * matrix. A third ("keys"): a quarter turn between two keys, slerped (nlerp is 0.9 degrees off at
@@ -388,8 +390,12 @@ int main(void)
     /* drawn: the skinned part placed by the root, its joint matrices as the pose specifies */
     wgf_actor_set_position(root, 10, 0, 0);
     wgf_actor_set_position(camera, 10, 0, 10);
+    wgf_core_priv_timing_start();
+    wgf_core_priv_timing_end_frame(); /* timed from here, as from a frame's start */
     wgf_gfx_priv_begin_frame();
     wgf_layer3d_draw(layer);
+    expect(wgf_core_priv_timing_sum(WGF_CORE_PRIV_TIMED_SKINNING) > 0.0,
+           "its joint matrices counted in the frame's skinning");
     {
         wgf_mat4_t world, arm;
         expect(wgf_gfx_priv_layer3d_get_item_count() == 1, "the skinned part drawn");
@@ -404,6 +410,8 @@ int main(void)
     /* moved on by the part's update: wrapped looping, COMPLETE not */
     wgf_core_priv_part_update(1.0f);
     expect(near(time_of(root), 1.5f) && near(arm_y(root), 2.5f), "moved on 1 s, posed there");
+    expect(wgf_core_priv_timing_sum(WGF_CORE_PRIV_TIMED_ANIMATION) > 0.0,
+           "the update counted in the frame's animation");
     wgf_core_priv_part_update(1.0f);
     expect(near(time_of(root), 0.5f) && state_of(root) == WGF_PLAY_STATE_PLAYING,
            "looping: wrapped at its end");
