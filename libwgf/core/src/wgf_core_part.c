@@ -1,6 +1,7 @@
 #include "wgf_core_part_priv.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "wgf_core_time_priv.h"
 
@@ -10,7 +11,7 @@
 static wgf_core_priv_part_t *parts;
 static bool framed; /* libwgf's frame runs the parts' updates: its app started core */
 
-static struct timing_t {
+static struct {
     bool wanted; /* started: on from the next frame, so that every frame timed is timed whole */
     bool on;
     double frame[WGF_CORE_PRIV_TIMED_COUNT]; /* this frame's, so far */
@@ -161,9 +162,8 @@ void wgf_core_priv_part_stop(wgf_core_priv_part_layer_t layer)
         if (part->layer == layer && part->stop != NULL) part->stop();
     }
     if (layer == WGF_CORE_PRIV_PART_LAYER_ASSET) { /* the last layer stopped: core's shutdown */
-        static const struct timing_t none;
         framed = false;
-        timing = none;
+        memset(&timing, 0, sizeof(timing));
     }
     at = &parts;
     while (*at != NULL) {
