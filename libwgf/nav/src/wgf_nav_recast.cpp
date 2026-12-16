@@ -50,7 +50,9 @@ extern "C" bool wgf_nav_priv_build(const float *points, int point_count, const i
     c.ch = c.cs / 2.0f;
     c.walkableSlopeAngle = agent->max_slope;
     c.walkableHeight = (int)ceilf(agent->height / c.ch);
-    c.walkableClimb = (int)floorf(agent->step_height / c.ch);
+    // rounded up: each top is rounded up to a whole cell as it is voxelized, so a step of the step
+    // height is counted up to this many cells high, never more
+    c.walkableClimb = (int)ceilf(agent->step_height / c.ch);
     c.walkableRadius = (int)ceilf(agent->radius / c.cs);
     c.maxEdgeLen = (int)(12.0f / c.cs);
     c.maxSimplificationError = 1.3f;

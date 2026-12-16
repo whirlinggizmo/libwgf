@@ -4596,7 +4596,8 @@ export declare class Motion {
  *
  * - The agent is a cylinder: its radius keeps it that far from walls, its height keeps it out
  *   from under what is lower, and it climbs steps up to its step height and slopes up to its
- *   max slope, in degrees.
+ *   max slope, in degrees. The level is measured in cells a sixth of its radius high, so a step
+ *   up to one cell higher than its step height may be climbed too.
  * - It is built from every model at and under each actor added, wherever they are in the world,
  *   as a mesh collider is (Collider). It is built as their models load, and built again when
  *   one of them is added, removed, or loaded again. Moving one after it is built doesn't build it

@@ -14,8 +14,10 @@
 
 /* A navmesh built from a small level of models made in code: a floor 20 by 20, its top at 0; a wall
  * 3 high across it at z = 0 from x = -10 to 6, leaving a gap 4 wide at its end; a low step (0.3);
- * and a high block (1.5) without a way up. A path from one side of the wall to the other goes
- * around its end; a path onto the block ends beside it; a path onto the step climbs it. An agent too
+ * a stair's step (0.375, as the kit's stairs are under a level scaled 0.75); and a high block (1.5)
+ * without a way up. A path from one side of the wall to the other goes around its end; a path onto
+ * the block ends beside it; a path onto the low step climbs it. An agent of radius 0.35 and step
+ * height 0.4 climbs the stair's step, though 0.4 isn't a whole number of its cells. An agent too
  * wide for the gap is stopped at the wall, built again as its agent is set. The settings, their
  * refusals, the statuses, and an actor destroyed. */
 
@@ -64,10 +66,14 @@ int main(void)
     layer = wgf_layer3d_create();
     level = wgf_actor_create();
     wgf_actor_set_parent(level, layer);
-    piece(level, 20, 1, 20, 0, -0.5f, 0);  /* the floor */
+    /* the floor, 1.03 thick: the level's bottom is the floor's, and the floor's top is 17.66 cells of
+     * the agent of radius 0.35 above it, so the stair's step's top, 6.43 cells higher, is counted
+     * 7 cells higher, each top rounded up to a whole cell */
+    piece(level, 20, 1.03f, 20, 0, -0.515f, 0);
     piece(level, 16, 3, 1, -2, 1.5f, 0);   /* the wall, x from -10 to 6 */
     piece(level, 2, 0.3f, 2, -6, 0.15f, 6); /* the low step */
     piece(level, 3, 1.5f, 3, 5, 0.75f, -6); /* the high block */
+    piece(level, 3, 0.375f, 3, 3, 0.1875f, 6); /* the stair's step */
 
     nav = wgf_navmesh_create();
     expect(nav != 0 && wgf_resource_get_status(nav) == WGF_RESOURCE_STATUS_READY, "a navmesh, READY without an actor");
@@ -99,6 +105,13 @@ int main(void)
                !(p[3 * corners - 3] > 3.5f && p[3 * corners - 3] < 6.5f && p[3 * corners - 1] > -7.5f &&
                  p[3 * corners - 1] < -4.5f),
            "a path onto the high block ends beside it, on the floor");
+
+    /* the stair's step, for an agent whose step height is 6.86 of its cells */
+    expect(wgf_navmesh_set_agent(nav, 0.35f, 1.8f, 0.4f, 45), "an agent of radius 0.35");
+    wgf_core_priv_part_update(1.0f / 60.0f);
+    corners = wgf_navmesh_find_path(nav, 3, 0, 2, 3, 0.375f, 6, p, 3 * 32);
+    expect(corners >= 2 && fabsf(p[3 * corners - 2] - 0.375f) < 0.2f && fabsf(p[3 * corners - 1] - 6) < 0.5f,
+           "a path onto the stair's step climbs it");
 
     /* an agent too wide for the gap: built again, stopped at the wall */
     expect(wgf_navmesh_set_agent(nav, 2.5f, 1.8f, 0.4f, 45), "a wide agent");
