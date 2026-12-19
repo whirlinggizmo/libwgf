@@ -17637,9 +17637,15 @@ export declare function wgf_debug_is_fps_visible(): boolean;
  * Sets how the frame-rate overlay is drawn, shown or not.
  *
  * - `font` is the font to draw it in (default: 0, the built-in font).
- * - (x, y) is its position, in logical pixels (default: 12, 10).
- * - `size` is its size (default: 16).
+ * - (x, y) is its position, in window points from the safe area's top left
+ *   (wgf_presentation_get_safe_visible) (default: 12, 10).
+ * - `size` is its size, in window points (default: 16).
  * - `color` is its color (default: lime, #00FF00).
+ *
+ * In window points, it is as large on a phone as on a desktop, and in the corner, whatever the
+ * presentation's mode: under EXPAND and FILL the visible area isn't the design's, and a design
+ * scaled down would make logical pixels too small to read. Without a mode, logical pixels are
+ * window points, and the safe area is the window less what a phone's notch covers.
  *
  * Returns false, and doesn't change anything, if `size` isn't above 0 or a number isn't finite.
  *

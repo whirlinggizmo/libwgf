@@ -7,6 +7,10 @@
 typedef void (*wgf_app_priv_overlay_t)(void);
 void wgf_app_priv_set_overlay(wgf_app_priv_overlay_t overlay);
 
+/* Where the frame-rate overlay is drawn now, in logical coordinates, at `dpi_scale` framebuffer
+ * pixels to a window point: x, y, and its size (wgf_app_debug.c). */
+void wgf_app_priv_fps_place(float dpi_scale, float out[3]);
+
 /* Called at each frame's end, after its drawing, with the real time since the frame before's
  * end (0 for the first) and the frame's cost: the frame stats' (wgf_app_frame_stats.c), set
  * by their first call, so an application that never requests them doesn't link any. */

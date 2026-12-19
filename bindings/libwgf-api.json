@@ -47539,7 +47539,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/app/include/wgf_debug.h",
-   "doc": "Sets how the frame-rate overlay is drawn, shown or not.\n\n- `font` is the font to draw it in (default: 0, the built-in font).\n- (x, y) is its position, in logical pixels (default: 12, 10).\n- `size` is its size (default: 16).\n- `color` is its color (default: lime, #00FF00).\n\nReturns false, and doesn't change anything, if `size` isn't above 0 or a number isn't finite.\n\nThe getters return each value as it is now."
+   "doc": "Sets how the frame-rate overlay is drawn, shown or not.\n\n- `font` is the font to draw it in (default: 0, the built-in font).\n- (x, y) is its position, in window points from the safe area's top left\n  (wgf_presentation_get_safe_visible) (default: 12, 10).\n- `size` is its size, in window points (default: 16).\n- `color` is its color (default: lime, #00FF00).\n\nIn window points, it is as large on a phone as on a desktop, and in the corner, whatever the\npresentation's mode: under EXPAND and FILL the visible area isn't the design's, and a design\nscaled down would make logical pixels too small to read. Without a mode, logical pixels are\nwindow points, and the safe area is the window less what a phone's notch covers.\n\nReturns false, and doesn't change anything, if `size` isn't above 0 or a number isn't finite.\n\nThe getters return each value as it is now."
   },
   {
    "name": "wgf_debug_get_fps_font",

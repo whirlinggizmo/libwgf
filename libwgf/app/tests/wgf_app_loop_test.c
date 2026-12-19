@@ -10,6 +10,7 @@
 #include "wgf_debug.h"
 #include "wgf_loop.h"
 #include "wgf_window.h"
+#include "wgf_presentation.h"
 #include "wgf_time.h"
 #include "wgf_render.h"
 #include "render/wgf_gfx_render_priv.h"
@@ -314,6 +315,28 @@ int main(void)
     expect(ticks_suspended_now >= 3 && asked_ticks > ticks_suspended_now && !wgf_loop_is_suspended_now(),
            "asked: ticked while suspended, wgf_loop_is_suspended_now true in those ticks alone");
     wgf_loop_set_tick_while_suspended(false);
+
+    { /* the readout placed: window points from the safe area's top left */
+        float place[3];
+        wgf_debug_set_fps_style(0, 12, 10, 16, WGF_COLOR_LIME);
+        wgf_platform_priv_headless_set_framebuffer(800, 600);
+        wgf_app_priv_fps_place(1.0f, place);
+        expect(place[0] == 12.0f && place[1] == 10.0f && place[2] == 16.0f,
+               "without a mode: at its numbers, logical pixels being window points");
+        /* EXPAND 1280 by 720 in a 1920 by 540 framebuffer at a DPI scale of 2: 0.75 framebuffer
+           pixels a logical pixel, so 2 / 0.75 logical pixels a point, and the visible area 640
+           wider each side */
+        wgf_platform_priv_headless_set_dpi_scale(2.0f);
+        wgf_platform_priv_headless_set_framebuffer(1920, 540);
+        wgf_presentation_set(WGF_PRESENTATION_MODE_EXPAND, 1280, 720);
+        wgf_app_priv_fps_place(2.0f, place);
+        expect(fabsf(wgf_presentation_get_visible().x + 640.0f) < 1e-3f &&
+                   fabsf(place[0] - (-640.0f + 12.0f * 2.0f / 0.75f)) < 1e-3f &&
+                   fabsf(place[1] - 10.0f * 2.0f / 0.75f) < 1e-3f && fabsf(place[2] - 16.0f * 2.0f / 0.75f) < 1e-3f,
+               "under EXPAND: in the visible area's corner, and as many window points high");
+        wgf_presentation_set(WGF_PRESENTATION_MODE_NONE, 0, 0);
+        wgf_platform_priv_headless_set_dpi_scale(1.0f);
+    }
 
     return failures == 0 ? 0 : 1;
 }
