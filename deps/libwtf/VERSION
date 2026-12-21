@@ -1,5 +1,6 @@
 # libwtf, vendored for libwgf's WebTransport (milestone 3, step 1).
 libwtf https://github.com/andrewmd5/libwtf a0787aa
+# The changes: branch libwgf of https://github.com/robknopf/libwtf at da39ca0, one commit each on a0787aa.
 # Taken: src/ (without src/quic, the Network.framework backend), include/wtf.h, wincompat/, and deps/ls-qpack,
 # tinycthreads, verstable, xxhash. Not taken: the MsQuic submodule (loaded at run time:
 # libwgf/net/src/wgf_net_quic.c), googletest, its build, samples, and tests.

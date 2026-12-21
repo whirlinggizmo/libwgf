@@ -89,7 +89,8 @@ freely, subject to the following restrictions:
 - **Verstable** (`deps/libwtf/deps/verstable/`): Copyright (c) 2023-2025 Jackson L. Allan; with libwtf
 - **MsQuic** (`deps/msquic/`, its headers): Copyright (c) Microsoft Corporation; in a native
   application that makes a WebTransport session, and on Android the library itself, packed into
-  such an application's APK (built from Whirling Gizmo's fork, https://github.com/whirlinggizmo/msquic)
+  such an application's APK (built from MsQuic's source, https://github.com/microsoft/msquic, by
+  https://github.com/whirlinggizmo/msquic-bin)
 
 ```
 Permission is hereby granted, free of charge, to any person obtaining a copy

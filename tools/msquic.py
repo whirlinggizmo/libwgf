@@ -9,8 +9,7 @@ tools/run_adb.py pushes it beside a test on the device.
 
 It is downloaded from whirlinggizmo/msquic-bin at the commit below, as sokol-shdc is from
 sokol-tools-bin (tools/shdc.py). That repository's Build workflow makes every file there: Android's
-and Linux's built from Whirling Gizmo's fork of MsQuic (whirlinggizmo/msquic, Microsoft's tags
-unchanged) with quictls linked in, Windows's Microsoft's own from its NuGet packages (Schannel's,
+and Linux's built from Microsoft's MsQuic source (microsoft/msquic, at the tag) with quictls linked in, Windows's Microsoft's own from its NuGet packages (Schannel's,
 which an application ships, and OpenSSL's, for wgf-echo, the test server); its README
 states how. Each is checked against its SHA-256 below and stored in the per-user cache
 (tools/usercache.py: ~/.cache/libwgf/msquic/<commit>/<system>/), a system named as bin/<os>-<cpu>/
