@@ -9,4 +9,4 @@ libwtf https://github.com/andrewmd5/libwtf a0787aa
 # src/client.c copies that pin, and doesn't turn reliable reset on for draft-02; src/utils.h defines two
 # Windows codes mingw's headers don't; src/utils.c uses arc4random_buf on Android;
 # src/http3.c and include/wtf.h's wtf_connection_request_reject, a deferred request rejected with a status.
-# Its LICENSE is Apache-2.0; its README says MIT: to settle with its author.
+# Its license is Apache-2.0 (LICENSE; the README's MIT line was removed upstream, 2fd350d, on libwtf #46).
