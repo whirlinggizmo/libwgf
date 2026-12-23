@@ -135,7 +135,7 @@ static void init(void *user)
         walkers[i] = wgf_model_create(character);
         wgf_actor_set_transform(walkers[i], (float)i * 2.4f - 6.0f, 0.0f, -2.0f, 0, 3.14159f, 0, 1, 1, 1);
         wgf_model_play_animation(walkers[i], 3, 0.0f); /* held: the frame sets its time */
-        wgf_model_set_animation_speed(walkers[i], 0.0f);
+        wgf_model_set_animation_time_scale(walkers[i], 0.0f);
         wgf_actor_set_parent(walkers[i], layer);
     }
     wgf_resource_release(character);

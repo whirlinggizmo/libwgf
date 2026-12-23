@@ -874,15 +874,15 @@ int wgf_sprite_get_clip_frame(wgf_actor_t sprite)
     return p != NULL && p->clip >= 0 && p->steps > 0 ? p->order[p->step] : -1;
 }
 
-bool wgf_sprite_set_clip_speed(wgf_actor_t sprite, float speed)
+bool wgf_sprite_set_clip_time_scale(wgf_actor_t sprite, float time_scale)
 {
     player_t *p = player_of(sprite);
-    if (p == NULL || !isfinite(speed)) return false;
-    p->speed = speed > 0.0f ? speed : 0.0f;
+    if (p == NULL || !isfinite(time_scale)) return false;
+    p->speed = time_scale > 0.0f ? time_scale : 0.0f;
     return true;
 }
 
-float wgf_sprite_get_clip_speed(wgf_actor_t sprite)
+float wgf_sprite_get_clip_time_scale(wgf_actor_t sprite)
 {
     const player_t *p = player_of(sprite);
     return p != NULL ? p->speed : 0.0f;

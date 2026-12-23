@@ -2428,10 +2428,10 @@ export class Model extends Actor {
     stopAnimation() { return raw.wgf_model_stop_animation(this.handle); }
     // wgf: member getAnimationState call calls wgf_model_get_animation_state
     getAnimationState() { return raw.wgf_model_get_animation_state(this.handle); }
-    // wgf: member setAnimationSpeed call calls wgf_model_set_animation_speed
-    setAnimationSpeed(speed) { return raw.wgf_model_set_animation_speed(this.handle, speed); }
-    // wgf: member getAnimationSpeed call calls wgf_model_get_animation_speed
-    getAnimationSpeed() { return raw.wgf_model_get_animation_speed(this.handle); }
+    // wgf: member setAnimationTimeScale call calls wgf_model_set_animation_time_scale
+    setAnimationTimeScale(time_scale) { return raw.wgf_model_set_animation_time_scale(this.handle, time_scale); }
+    // wgf: member getAnimationTimeScale call calls wgf_model_get_animation_time_scale
+    getAnimationTimeScale() { return raw.wgf_model_get_animation_time_scale(this.handle); }
     // wgf: member setAnimationLoop call calls wgf_model_set_animation_loop
     setAnimationLoop(loop) { return raw.wgf_model_set_animation_loop(this.handle, loop); }
     // wgf: member isAnimationLoop call calls wgf_model_is_animation_loop
@@ -2450,6 +2450,14 @@ export class Model extends Actor {
     getLayerState(index) { return raw.wgf_model_get_layer_state(this.handle, index); }
     // wgf: member getLayerWeight call calls wgf_model_get_layer_weight
     getLayerWeight(index) { return raw.wgf_model_get_layer_weight(this.handle, index); }
+    // wgf: member setLayerTimeScale call calls wgf_model_set_layer_time_scale
+    setLayerTimeScale(index, time_scale) { return raw.wgf_model_set_layer_time_scale(this.handle, index, time_scale); }
+    // wgf: member getLayerTimeScale call calls wgf_model_get_layer_time_scale
+    getLayerTimeScale(index) { return raw.wgf_model_get_layer_time_scale(this.handle, index); }
+    // wgf: member setLayerTime call calls wgf_model_set_layer_time
+    setLayerTime(index, seconds) { return raw.wgf_model_set_layer_time(this.handle, index, seconds); }
+    // wgf: member getLayerTime call calls wgf_model_get_layer_time
+    getLayerTime(index) { return raw.wgf_model_get_layer_time(this.handle, index); }
     // wgf: member syncAnimation call calls wgf_model_sync_animation
     syncAnimation(from) { return raw.wgf_model_sync_animation(this.handle, unwrap(from)); }
     // wgf: member findNode call calls wgf_model_find_node wgf_actor_get_kind uses Actor
@@ -2626,10 +2634,10 @@ export class Sprite extends Actor {
     getClip() { return raw.wgf_sprite_get_clip(this.handle); }
     // wgf: member getClipFrame call calls wgf_sprite_get_clip_frame
     getClipFrame() { return raw.wgf_sprite_get_clip_frame(this.handle); }
-    // wgf: member setClipSpeed call calls wgf_sprite_set_clip_speed
-    setClipSpeed(speed) { return raw.wgf_sprite_set_clip_speed(this.handle, speed); }
-    // wgf: member getClipSpeed call calls wgf_sprite_get_clip_speed
-    getClipSpeed() { return raw.wgf_sprite_get_clip_speed(this.handle); }
+    // wgf: member setClipTimeScale call calls wgf_sprite_set_clip_time_scale
+    setClipTimeScale(time_scale) { return raw.wgf_sprite_set_clip_time_scale(this.handle, time_scale); }
+    // wgf: member getClipTimeScale call calls wgf_sprite_get_clip_time_scale
+    getClipTimeScale() { return raw.wgf_sprite_get_clip_time_scale(this.handle); }
     // wgf: member popClipEvents call calls wgf_sprite_pop_clip_events
     popClipEvents(out) { return raw.wgf_sprite_pop_clip_events(this.handle, out); }
     // wgf: member setClipFacing call calls wgf_sprite_set_clip_facing

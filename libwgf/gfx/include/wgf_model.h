@@ -153,7 +153,8 @@ WGF_API wgf_shadow_shape_t wgf_model_get_shadow_shape(wgf_actor_t model);
  *   count, name, find, duration  the file's animations: how many there are (0 until it is
  *                    READY), one's name ("" for none), the first one so named (-1 for
  *                    none), and its length in seconds (its last key's time; 0 for none)
- *   play             plays `animation` from its start (from its end with a negative speed),
+ *   play             plays `animation` from its start (from its end with a negative time
+ *                    scale),
  *                    PLAYING, from any state. It is posed at once. A `fade` > 0 crossfades
  *                    into it over that many seconds, from what shows now: the clip that was
  *                    playing, still moving, or the pose held (a crossfade's middle, or a
@@ -176,8 +177,9 @@ WGF_API wgf_shadow_shape_t wgf_model_get_shadow_shape(wgf_actor_t model);
  *   state            COMPLETE when an animation that isn't looping has run to the end it
  *                    runs toward, and is held there. Also COMPLETE when its file FAILED
  *                    while it played
- *   speed            1 is normal (the default). Negative plays backwards. 0 holds, still
- *                    PLAYING. Returns false for a speed that isn't finite
+ *   time_scale       how fast its time runs: 1 is normal (the default). Negative plays
+ *                    backwards. 0 holds, still PLAYING. Returns false for a time scale
+ *                    that isn't finite
  *   loop             wraps at the end (the default), or holds the last pose and becomes
  *                    COMPLETE
  *   time             where it is, in seconds from its start. set_time poses it there at
@@ -187,7 +189,7 @@ WGF_API wgf_shadow_shape_t wgf_model_get_shadow_shape(wgf_actor_t model);
  * Each call returns false (or 0, -1, or "") for a model that isn't a file's root.
  *
  * Because the frame moves an animation on, an animation is for what is seen. For what a game
- * decides by (a hit frame, a replay), drive it by hand: set speed 0, and call set_time from
+ * decides by (a hit frame, a replay), drive it by hand: set its time scale to 0, and call set_time from
  * the game's fixed tick.
  *
  * A custom material (wgf_material_create_custom) on a skinned part draws it posed too. Its
@@ -203,8 +205,8 @@ WGF_API bool wgf_model_pause_animation(wgf_actor_t model);
 WGF_API bool wgf_model_resume_animation(wgf_actor_t model);
 WGF_API bool wgf_model_stop_animation(wgf_actor_t model);
 WGF_API wgf_play_state_t wgf_model_get_animation_state(wgf_actor_t model);
-WGF_API bool wgf_model_set_animation_speed(wgf_actor_t model, float speed);
-WGF_API float wgf_model_get_animation_speed(wgf_actor_t model);
+WGF_API bool wgf_model_set_animation_time_scale(wgf_actor_t model, float time_scale);
+WGF_API float wgf_model_get_animation_time_scale(wgf_actor_t model);
 WGF_API bool wgf_model_set_animation_loop(wgf_actor_t model, bool loop);
 WGF_API bool wgf_model_is_animation_loop(wgf_actor_t model);
 WGF_API bool wgf_model_set_animation_time(wgf_actor_t model, float seconds);
@@ -222,10 +224,24 @@ WGF_API float wgf_model_get_animation_time(wgf_actor_t model);
  *   once).
  * - With `loop`, it loops. Without, it plays once, then fades out over the same `fade` as it
  *   ends (COMPLETE), and is gone.
- * - Its time runs at the model's speed while the animation below plays. It always runs
- *   forward, even when that speed is negative.
+ * - Its time runs at its own time scale while the animation below plays, not the model's: an
+ *   attack sped up while the legs keep their stride. It always runs forward.
  * - stop_layer_animation fades it out over `fade`.
  * - The getters return its animation (-1 for none), its state, and its weight now (0 to 1).
+ *
+ * set_layer_time_scale sets how fast layer `index`'s time runs: 1 is normal (the default), and
+ * 0 holds it, still PLAYING. A layer retains it from one clip played on it to the next. Its
+ * events are passed at the clip's own times: a hit 0.6 seconds into the clip is passed 0.4
+ * seconds after it starts at 1.5. It returns false for an `index` outside the layers, a model
+ * that isn't a file's root, or a time scale that is negative or isn't finite. The getter returns
+ * 1 for a layer never set, and 0 for an `index` outside the layers.
+ *
+ * set_layer_time poses layer `index` at `seconds` from its clip's start, at once: wrapped when
+ * it loops, and clamped to its clip's length when it doesn't. It doesn't pass the events
+ * between, as set_animation_time doesn't, so a game can drive a hit by hand from its tick (time
+ * scale 0). It returns false for an `index` outside the layers, a layer that isn't playing a
+ * clip, or a time that isn't finite. The getter returns where the layer is, in seconds; 0 for
+ * one without a clip.
  *
  * play_layer_animation returns false if:
  * - `index` is outside the layers.
@@ -240,10 +256,14 @@ WGF_API bool wgf_model_stop_layer_animation(wgf_actor_t model, int index, float 
 WGF_API int wgf_model_get_layer_animation(wgf_actor_t model, int index);
 WGF_API wgf_play_state_t wgf_model_get_layer_state(wgf_actor_t model, int index);
 WGF_API float wgf_model_get_layer_weight(wgf_actor_t model, int index);
+WGF_API bool wgf_model_set_layer_time_scale(wgf_actor_t model, int index, float time_scale);
+WGF_API float wgf_model_get_layer_time_scale(wgf_actor_t model, int index);
+WGF_API bool wgf_model_set_layer_time(wgf_actor_t model, int index, float seconds);
+WGF_API float wgf_model_get_layer_time(wgf_actor_t model, int index);
 
 /* Sets `model` playing as `from` plays now.
  *
- * It copies the animation, time, speed, loop, and state, and the layers (each layer's bone
+ * It copies the animation, time, time scale, loop, and state, and the layers (each layer's bone
  * found again by name). A crossfade running in `from` ends at its clip.
  *
  * Use it for a part of a character put on while the others play, so it doesn't start its clip
@@ -285,7 +305,7 @@ WGF_API wgf_mesh_t wgf_model_get_animations(wgf_actor_t model);
  * - set_blend_position places the blend: each frame, as the character turns or speeds up. It
  *   starts at (0, 0).
  * - Its clips play in step, the blend moving through its length (its clips' lengths averaged by
- *   their weights) at the model's speed. Pause, resume, stop, loop, and state work as they do for
+ *   their weights) at the model's time scale. Pause, resume, stop, loop, and state work as they do for
  *   a clip. The time (set_animation_time, get_animation_time) is the blend's, in seconds of that
  *   length.
  * - get_animation returns the clip weighed most now.

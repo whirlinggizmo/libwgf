@@ -9782,7 +9782,8 @@ export declare class Model extends ActorKindBase {
      *   count, name, find, duration  the file's animations: how many there are (0 until it is
      *                    READY), one's name ("" for none), the first one so named (-1 for
      *                    none), and its length in seconds (its last key's time; 0 for none)
-     *   play             plays `animation` from its start (from its end with a negative speed),
+     *   play             plays `animation` from its start (from its end with a negative time
+     *                    scale),
      *                    PLAYING, from any state. It is posed at once. A `fade` > 0 crossfades
      *                    into it over that many seconds, from what shows now: the clip that was
      *                    playing, still moving, or the pose held (a crossfade's middle, or a
@@ -9805,8 +9806,9 @@ export declare class Model extends ActorKindBase {
      *   state            COMPLETE when an animation that isn't looping has run to the end it
      *                    runs toward, and is held there. Also COMPLETE when its file FAILED
      *                    while it played
-     *   speed            1 is normal (the default). Negative plays backwards. 0 holds, still
-     *                    PLAYING. Returns false for a speed that isn't finite
+     *   time_scale       how fast its time runs: 1 is normal (the default). Negative plays
+     *                    backwards. 0 holds, still PLAYING. Returns false for a time scale
+     *                    that isn't finite
      *   loop             wraps at the end (the default), or holds the last pose and becomes
      *                    COMPLETE
      *   time             where it is, in seconds from its start. set_time poses it there at
@@ -9816,7 +9818,7 @@ export declare class Model extends ActorKindBase {
      * Each call returns false (or 0, -1, or "") for a model that isn't a file's root.
      *
      * Because the frame moves an animation on, an animation is for what is seen. For what a game
-     * decides by (a hit frame, a replay), drive it by hand: set speed 0, and call set_time from
+     * decides by (a hit frame, a replay), drive it by hand: set its time scale to 0, and call set_time from
      * the game's fixed tick.
      *
      * A custom material (Material.createCustom) on a skinned part draws it posed too. Its
@@ -9888,13 +9890,13 @@ export declare class Model extends ActorKindBase {
      *
      * See getAnimationCount for the rest.
      */
-    setAnimationSpeed(speed: number): boolean;
+    setAnimationTimeScale(time_scale: number): boolean;
     /**
      * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
      * See getAnimationCount for the rest.
      */
-    getAnimationSpeed(): number;
+    getAnimationTimeScale(): number;
     /**
      * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
@@ -9950,9 +9952,33 @@ export declare class Model extends ActorKindBase {
      */
     getLayerWeight(index: number): number;
     /**
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
+     *
+     * See getAnimationCount for the rest.
+     */
+    setLayerTimeScale(index: number, time_scale: number): boolean;
+    /**
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
+     *
+     * See getAnimationCount for the rest.
+     */
+    getLayerTimeScale(index: number): number;
+    /**
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
+     *
+     * See getAnimationCount for the rest.
+     */
+    setLayerTime(index: number, seconds: number): boolean;
+    /**
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
+     *
+     * See getAnimationCount for the rest.
+     */
+    getLayerTime(index: number): number;
+    /**
      * Sets `model` playing as `from` plays now.
      *
-     * It copies the animation, time, speed, loop, and state, and the layers (each layer's bone
+     * It copies the animation, time, time scale, loop, and state, and the layers (each layer's bone
      * found again by name). A crossfade running in `from` ends at its clip.
      *
      * Use it for a part of a character put on while the others play, so it doesn't start its clip
@@ -10002,7 +10028,7 @@ export declare class Model extends ActorKindBase {
      * - setBlendPosition places the blend: each frame, as the character turns or speeds up. It
      *   starts at (0, 0).
      * - Its clips play in step, the blend moving through its length (its clips' lengths averaged by
-     *   their weights) at the model's speed. Pause, resume, stop, loop, and state work as they do for
+     *   their weights) at the model's time scale. Pause, resume, stop, loop, and state work as they do for
      *   a clip. The time (setAnimationTime, getAnimationTime) is the blend's, in seconds of that
      *   length.
      * - getAnimation returns the clip weighed most now.
@@ -10632,8 +10658,8 @@ export declare class Sprite extends ActorKindBase {
      * - setSheet sets the sheet, and makes the sheet's texture the sprite's.
      * - playClip plays the clip named `name` from its start, looping or once. If that clip is
      *   already playing, it goes on.
-     * - The clip steps each frame by the frame's time times its speed. The speed defaults to 1,
-     *   and 0 holds the clip still.
+     * - The clip steps each frame by the frame's time times its time scale. The time scale
+     *   defaults to 1, and 0 holds the clip still; one below 0 is taken as 0.
      *
      * The clip's state is one of these:
      * - PLAYING.
@@ -10695,12 +10721,12 @@ export declare class Sprite extends ActorKindBase {
      * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
      * first, -1 for none).
      */
-    setClipSpeed(speed: number): boolean;
+    setClipTimeScale(time_scale: number): boolean;
     /**
      * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
      * first, -1 for none).
      */
-    getClipSpeed(): number;
+    getClipTimeScale(): number;
     /**
      * Pops the events the sprite's clip raised as its frames came (Sheet.setClipEvent).
      *

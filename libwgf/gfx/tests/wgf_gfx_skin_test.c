@@ -441,7 +441,8 @@ int main(void)
     expect(near(time_of(root), 0.0f), "stopped stays");
 
     /* backwards: from its end */
-    expect(wgf_model_set_animation_speed(root, -1.0f) && near(wgf_model_get_animation_speed(root), -1.0f), "speed -1");
+    expect(wgf_model_set_animation_time_scale(root, -1.0f) && near(wgf_model_get_animation_time_scale(root), -1.0f),
+           "time scale -1");
     wgf_model_play_animation(root, 0, 0.0f);
     expect(near(time_of(root), 2.0f) && near(arm_y(root), 3.0f), "backwards: from its end");
     wgf_core_priv_part_update(0.5f);
@@ -449,7 +450,7 @@ int main(void)
     wgf_core_priv_part_update(3.0f);
     expect(state_of(root) == WGF_PLAY_STATE_COMPLETE && near(time_of(root), 0.0f),
            "COMPLETE at its start");
-    wgf_model_set_animation_speed(root, 1.0f);
+    wgf_model_set_animation_time_scale(root, 1.0f);
 
     /* a cubic spline: flat tangents, halfway between its keys at half its time */
     wgf_model_play_animation(root, 1, 0.0f);
@@ -484,7 +485,7 @@ int main(void)
 
     { /* paused: its animation held */
         float before;
-        wgf_model_set_animation_speed(root, 1.0f);
+        wgf_model_set_animation_time_scale(root, 1.0f);
         wgf_model_play_animation(root, 0, 0.0f);
         before = wgf_model_get_animation_time(root);
         wgf_actor_set_paused(root, true);
@@ -496,7 +497,7 @@ int main(void)
     }
     { /* a layer over the clip below, on a bone and what is under it */
         const wgf_actor_t hip_now = wgf_actor_find(root, "hip");
-        wgf_model_set_animation_speed(root, 1.0f);
+        wgf_model_set_animation_time_scale(root, 1.0f);
         wgf_model_set_animation_loop(root, true);
         expect(wgf_model_play_animation(root, 0, 0.0f) && wgf_model_set_animation_time(root, 0.0f),
                "raise playing below");
@@ -559,7 +560,7 @@ int main(void)
 
     { /* two layers at once: the later over the earlier, each over what is under it */
         float spline_y;
-        wgf_model_set_animation_speed(root, 1.0f);
+        wgf_model_set_animation_time_scale(root, 1.0f);
         wgf_model_play_animation(root, 0, 0.0f);
         wgf_model_set_animation_time(root, 0.0f);
         expect(wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true), "layer 0: spline on the arm");
@@ -582,10 +583,36 @@ int main(void)
         wgf_model_stop_layer_animation(root, 0, 0.0f);
     }
 
+    { /* a layer's own time scale: an attack sped up while the clip below keeps its pace */
+        expect(near(wgf_model_get_layer_time_scale(root, 0), 1.0f) && wgf_model_get_layer_time_scale(root, 9) == 0.0f,
+               "a layer's time scale 1 until set; 0 outside the layers");
+        wgf_model_play_animation(root, 0, 0.0f);
+        wgf_model_set_animation_time(root, 0.0f);
+        expect(wgf_model_set_animation_time_scale(root, 0.5f) && wgf_model_set_layer_time_scale(root, 0, 2.0f) &&
+                   wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true) &&
+                   near(wgf_model_get_layer_time_scale(root, 0), 2.0f),
+               "the clip below at 0.5, layer 0 at 2, retained as a clip is played on it");
+        wgf_core_priv_part_update(0.25f);
+        expect(near(wgf_model_get_layer_time(root, 0), 0.5f) && near(arm_y(root), 5.0f) &&
+                   near(wgf_model_get_animation_time(root), 0.125f),
+               "the layer half a second into its spline, the clip below an eighth");
+        expect(wgf_model_set_layer_time(root, 0, 1.25f) && near(wgf_model_get_layer_time(root, 0), 0.25f),
+               "a layer's time set: wrapped, as it loops");
+        expect(!wgf_model_set_layer_time_scale(root, 0, -1.0f) && !wgf_model_set_layer_time_scale(root, 0, NAN) &&
+                   !wgf_model_set_layer_time_scale(root, WGF_MODEL_LAYERS, 1.0f) &&
+                   !wgf_model_set_layer_time_scale(body, 0, 1.0f) && !wgf_model_set_layer_time(root, 1, 0.0f) &&
+                   !wgf_model_set_layer_time(root, 0, INFINITY) && wgf_model_get_layer_time(root, 1) == 0.0f,
+               "a negative or non-finite scale, a layer outside them, a model that isn't the root, a layer "
+               "without a clip, a time that isn't finite: refused");
+        wgf_model_stop_layer_animation(root, 0, 0.0f);
+        wgf_model_set_layer_time_scale(root, 0, 1.0f);
+        wgf_model_set_animation_time_scale(root, 1.0f);
+    }
+
     { /* a model synced to another: its clip, time, and layer; a socket found by name */
         const wgf_actor_t part = wgf_model_create(mesh);
         wgf_actor_set_parent(part, layer);
-        wgf_model_set_animation_speed(root, 1.0f);
+        wgf_model_set_animation_time_scale(root, 1.0f);
         wgf_model_play_animation(root, 0, 0.0f);
         wgf_model_set_animation_time(root, 1.5f);
         wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true);
@@ -611,7 +638,7 @@ int main(void)
     { /* the file loaded again in place while its clip and a layer play: on in the clips of
          their names, whatever their numbers are now, the layer's mask created for one node more */
         float before;
-        wgf_model_set_animation_speed(root, 1.0f);
+        wgf_model_set_animation_time_scale(root, 1.0f);
         wgf_model_play_animation(root, 0, 0.0f); /* raise */
         wgf_model_set_animation_time(root, 0.5f);
         wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true); /* spline, on the arm */
@@ -735,12 +762,12 @@ int main(void)
     plain = wgf_model_create(0);
     expect(!wgf_model_play_animation(plain, 0, 0.0f) && wgf_model_get_animation_count(plain) == 0 &&
                wgf_model_get_animation(plain) == -1 && !wgf_model_stop_animation(plain) &&
-               !wgf_model_set_animation_speed(plain, 1.0f),
+               !wgf_model_set_animation_time_scale(plain, 1.0f),
            "a model that isn't a file's root doesn't have any");
     expect(!wgf_model_play_animation(body, 0, 0.0f), "nor a node of a file");
     expect(!wgf_model_play_animation(root, 3, 0.0f) && !wgf_model_play_animation(root, -1, 0.0f),
            "an animation the file hasn't refused");
-    expect(!wgf_model_play_animation(root, 0, NAN) && !wgf_model_set_animation_speed(root, INFINITY) &&
+    expect(!wgf_model_play_animation(root, 0, NAN) && !wgf_model_set_animation_time_scale(root, INFINITY) &&
                !wgf_model_set_animation_time(root, NAN),
            "numbers that aren't refused");
     { /* a blend space's weights: Idle at the middle, four runs around it */
@@ -876,6 +903,19 @@ int main(void)
             n = wgf_model_pop_animation_events(blended, events, 8);
             expect(n == 1 && events[0] == 3, "the layer passed its clip's start too");
             wgf_model_stop_layer_animation(blended, 0, 0.0f);
+            expect(wgf_model_play_layer_animation(blended, 0, spline, "arm", 0.0f, false) &&
+                       wgf_model_set_layer_time_scale(blended, 0, 2.0f),
+                   "spline on a layer at 2: its event at 0.5 s of the clip");
+            wgf_core_priv_part_update(0.2f);
+            n = wgf_model_pop_animation_events(blended, events, 8);
+            wgf_core_priv_part_update(0.1f);
+            expect(n == 0 && wgf_model_pop_animation_events(blended, events, 8) == 1 && events[0] == 9,
+                   "passed at 0.25 s of play, not before: the clip's own time");
+            expect(wgf_model_set_layer_time(blended, 0, 0.2f) &&
+                       wgf_model_pop_animation_events(blended, events, 8) == 0,
+                   "a layer's time set back passes none");
+            wgf_model_stop_layer_animation(blended, 0, 0.0f);
+            wgf_model_set_layer_time_scale(blended, 0, 1.0f);
             expect(wgf_mesh_set_animation_event(mesh, raise, 1.0f, 0) &&
                        wgf_mesh_get_animation_event(mesh, raise, 1.0f) == 0,
                    "an event removed");

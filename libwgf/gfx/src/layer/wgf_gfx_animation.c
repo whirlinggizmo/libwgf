@@ -46,6 +46,7 @@ typedef struct layer_t {
     int animation; /* -1 none */
     int state;
     float time, weight, target, fade;
+    float time_scale; /* its own, not the model's: 1 until set, retained from one clip to the next */
     bool loop;
     bool fresh; /* played, not moved since: an event at its start is passed as it moves */
     char bone[64]; /* its mask's bone, by name: made again on another file's tree */
@@ -915,7 +916,7 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
         layer_duration = duration_of(record, layer->animation);
         step = layer->fade > 0.0f ? dt / layer->fade : 1.0f;
         before = layer->time;
-        layer->time += dt * (anim->speed > 0.0f ? anim->speed : -anim->speed);
+        layer->time += dt * layer->time_scale;
         if (layer->target > 0.0f) { /* one fading out doesn't report what it passes */
             events_passed(anim, record, layer->animation, before, layer->time, layer_duration, layer->loop,
                           layer->fresh);
@@ -1087,6 +1088,7 @@ static animation_t *player_of(wgf_actor_t model)
     for (n = 0; n < WGF_MODEL_LAYERS; n++) {
         anim->layers[n].animation = -1;
         anim->layers[n].state = WGF_PLAY_STATE_STOPPED;
+        anim->layers[n].time_scale = 1.0f;
     }
     anim->speed = 1.0f;
     anim->loop = true;
@@ -1327,16 +1329,16 @@ wgf_play_state_t wgf_model_get_animation_state(wgf_actor_t model)
     return anim != NULL ? (wgf_play_state_t)anim->state : WGF_PLAY_STATE_STOPPED;
 }
 
-bool wgf_model_set_animation_speed(wgf_actor_t model, float speed)
+bool wgf_model_set_animation_time_scale(wgf_actor_t model, float time_scale)
 {
     animation_t *anim;
-    if (root_of(model) == NULL || !isfinite(speed) || (anim = player_of(model)) == NULL) return false;
-    anim->speed = speed;
-    if (anim->fresh) pose(model); /* not moved yet: from the end the speed specifies */
+    if (root_of(model) == NULL || !isfinite(time_scale) || (anim = player_of(model)) == NULL) return false;
+    anim->speed = time_scale;
+    if (anim->fresh) pose(model); /* not moved yet: from the end the time scale specifies */
     return true;
 }
 
-float wgf_model_get_animation_speed(wgf_actor_t model)
+float wgf_model_get_animation_time_scale(wgf_actor_t model)
 {
     const animation_t *anim = existing(model);
     return anim != NULL ? anim->speed : (root_of(model) != NULL ? 1.0f : 0.0f);
@@ -1493,6 +1495,41 @@ float wgf_model_get_layer_weight(wgf_actor_t model, int index)
     return layer != NULL && layer->animation >= 0 ? layer->weight : 0.0f;
 }
 
+bool wgf_model_set_layer_time_scale(wgf_actor_t model, int index, float time_scale)
+{
+    animation_t *anim;
+    if (root_of(model) == NULL || index < 0 || index >= WGF_MODEL_LAYERS || !isfinite(time_scale) ||
+        time_scale < 0.0f || (anim = player_of(model)) == NULL) {
+        return false;
+    }
+    anim->layers[index].time_scale = time_scale;
+    return true;
+}
+
+float wgf_model_get_layer_time_scale(wgf_actor_t model, int index)
+{
+    const layer_t *layer = layer_of(model, index);
+    if (index < 0 || index >= WGF_MODEL_LAYERS || root_of(model) == NULL) return 0.0f;
+    return layer != NULL ? layer->time_scale : 1.0f;
+}
+
+bool wgf_model_set_layer_time(wgf_actor_t model, int index, float seconds)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = root_of(model);
+    layer_t *layer = layer_of(model, index);
+    if (root_ptr == NULL || layer == NULL || layer->animation < 0 || !isfinite(seconds)) return false;
+    layer->time = wrap(seconds, duration_of(clips_of(root_ptr), layer->animation), layer->loop);
+    layer->fresh = false; /* moved by hand: its start's event isn't passed */
+    pose(model);
+    return true;
+}
+
+float wgf_model_get_layer_time(wgf_actor_t model, int index)
+{
+    const layer_t *layer = layer_of(model, index);
+    return layer != NULL && layer->animation >= 0 ? layer->time : 0.0f;
+}
+
 /* ------------------------------------------------------ clips from another file ---- */
 
 bool wgf_model_set_animations(wgf_actor_t model, wgf_mesh_t clips)
@@ -1572,6 +1609,7 @@ bool wgf_model_sync_animation(wgf_actor_t model, wgf_actor_t from)
             layer->time = from_layer->time;
             layer->weight = from_layer->weight;
             layer->target = from_layer->target;
+            layer->time_scale = from_layer->time_scale;
         } else {
             anim->layers[l].animation = -1;
             anim->layers[l].state = WGF_PLAY_STATE_STOPPED;

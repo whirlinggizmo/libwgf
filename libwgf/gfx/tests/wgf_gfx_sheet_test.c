@@ -161,8 +161,8 @@ int main(void)
     frames(10, 0.05f);
     expect(wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_COMPLETE && wgf_sprite_get_clip_frame(sprite) == 0,
            "once: COMPLETE, holding its end");
-    expect(wgf_sprite_play_clip(sprite, "bob", true) && wgf_sprite_set_clip_speed(sprite, 2.0f) &&
-               wgf_sprite_get_clip_speed(sprite) == 2.0f,
+    expect(wgf_sprite_play_clip(sprite, "bob", true) && wgf_sprite_set_clip_time_scale(sprite, 2.0f) &&
+               wgf_sprite_get_clip_time_scale(sprite) == 2.0f,
            "ping-pong at twice the speed");
     frames(2, 0.05f);
     expect(wgf_sprite_get_clip_frame(sprite) == 2, "forward twice as fast");

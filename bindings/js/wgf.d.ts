@@ -6543,8 +6543,8 @@ export declare function wgf_sprite_get_depth_offset(sprite: wgf_actor_t | 0): nu
  * - set_sheet sets the sheet, and makes the sheet's texture the sprite's.
  * - play_clip plays the clip named `name` from its start, looping or once. If that clip is
  *   already playing, it goes on.
- * - The clip steps each frame by the frame's time times its speed. The speed defaults to 1,
- *   and 0 holds the clip still.
+ * - The clip steps each frame by the frame's time times its time scale. The time scale
+ *   defaults to 1, and 0 holds the clip still; one below 0 is taken as 0.
  *
  * The clip's state is one of these:
  * - PLAYING.
@@ -6615,13 +6615,13 @@ export declare function wgf_sprite_get_clip_frame(sprite: wgf_actor_t | 0): numb
  * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
  * first, -1 for none).
  */
-export declare function wgf_sprite_set_clip_speed(sprite: wgf_actor_t | 0, speed: number): boolean;
+export declare function wgf_sprite_set_clip_time_scale(sprite: wgf_actor_t | 0, time_scale: number): boolean;
 
 /**
  * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
  * first, -1 for none).
  */
-export declare function wgf_sprite_get_clip_speed(sprite: wgf_actor_t | 0): number;
+export declare function wgf_sprite_get_clip_time_scale(sprite: wgf_actor_t | 0): number;
 
 /**
  * Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
@@ -10240,7 +10240,8 @@ export declare function wgf_model_get_shadow_shape(model: wgf_actor_t | 0): wgf_
  *   count, name, find, duration  the file's animations: how many there are (0 until it is
  *                    READY), one's name ("" for none), the first one so named (-1 for
  *                    none), and its length in seconds (its last key's time; 0 for none)
- *   play             plays `animation` from its start (from its end with a negative speed),
+ *   play             plays `animation` from its start (from its end with a negative time
+ *                    scale),
  *                    PLAYING, from any state. It is posed at once. A `fade` > 0 crossfades
  *                    into it over that many seconds, from what shows now: the clip that was
  *                    playing, still moving, or the pose held (a crossfade's middle, or a
@@ -10263,8 +10264,9 @@ export declare function wgf_model_get_shadow_shape(model: wgf_actor_t | 0): wgf_
  *   state            COMPLETE when an animation that isn't looping has run to the end it
  *                    runs toward, and is held there. Also COMPLETE when its file FAILED
  *                    while it played
- *   speed            1 is normal (the default). Negative plays backwards. 0 holds, still
- *                    PLAYING. Returns false for a speed that isn't finite
+ *   time_scale       how fast its time runs: 1 is normal (the default). Negative plays
+ *                    backwards. 0 holds, still PLAYING. Returns false for a time scale
+ *                    that isn't finite
  *   loop             wraps at the end (the default), or holds the last pose and becomes
  *                    COMPLETE
  *   time             where it is, in seconds from its start. set_time poses it there at
@@ -10274,7 +10276,7 @@ export declare function wgf_model_get_shadow_shape(model: wgf_actor_t | 0): wgf_
  * Each call returns false (or 0, -1, or "") for a model that isn't a file's root.
  *
  * Because the frame moves an animation on, an animation is for what is seen. For what a game
- * decides by (a hit frame, a replay), drive it by hand: set speed 0, and call set_time from
+ * decides by (a hit frame, a replay), drive it by hand: set its time scale to 0, and call set_time from
  * the game's fixed tick.
  *
  * A custom material (wgf_material_create_custom) on a skinned part draws it posed too. Its
@@ -10357,14 +10359,14 @@ export declare function wgf_model_get_animation_state(model: wgf_actor_t | 0): w
  *
  * See wgf_model_get_animation_count for the rest.
  */
-export declare function wgf_model_set_animation_speed(model: wgf_actor_t | 0, speed: number): boolean;
+export declare function wgf_model_set_animation_time_scale(model: wgf_actor_t | 0, time_scale: number): boolean;
 
 /**
  * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
  *
  * See wgf_model_get_animation_count for the rest.
  */
-export declare function wgf_model_get_animation_speed(model: wgf_actor_t | 0): number;
+export declare function wgf_model_get_animation_time_scale(model: wgf_actor_t | 0): number;
 
 /**
  * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
@@ -10430,9 +10432,37 @@ export declare function wgf_model_get_layer_state(model: wgf_actor_t | 0, index:
 export declare function wgf_model_get_layer_weight(model: wgf_actor_t | 0, index: number): number;
 
 /**
+ * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+ *
+ * See wgf_model_get_animation_count for the rest.
+ */
+export declare function wgf_model_set_layer_time_scale(model: wgf_actor_t | 0, index: number, time_scale: number): boolean;
+
+/**
+ * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+ *
+ * See wgf_model_get_animation_count for the rest.
+ */
+export declare function wgf_model_get_layer_time_scale(model: wgf_actor_t | 0, index: number): number;
+
+/**
+ * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+ *
+ * See wgf_model_get_animation_count for the rest.
+ */
+export declare function wgf_model_set_layer_time(model: wgf_actor_t | 0, index: number, seconds: number): boolean;
+
+/**
+ * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+ *
+ * See wgf_model_get_animation_count for the rest.
+ */
+export declare function wgf_model_get_layer_time(model: wgf_actor_t | 0, index: number): number;
+
+/**
  * Sets `model` playing as `from` plays now.
  *
- * It copies the animation, time, speed, loop, and state, and the layers (each layer's bone
+ * It copies the animation, time, time scale, loop, and state, and the layers (each layer's bone
  * found again by name). A crossfade running in `from` ends at its clip.
  *
  * Use it for a part of a character put on while the others play, so it doesn't start its clip
@@ -10486,7 +10516,7 @@ export declare function wgf_model_get_animations(model: wgf_actor_t | 0): wgf_me
  * - set_blend_position places the blend: each frame, as the character turns or speeds up. It
  *   starts at (0, 0).
  * - Its clips play in step, the blend moving through its length (its clips' lengths averaged by
- *   their weights) at the model's speed. Pause, resume, stop, loop, and state work as they do for
+ *   their weights) at the model's time scale. Pause, resume, stop, loop, and state work as they do for
  *   a clip. The time (set_animation_time, get_animation_time) is the blend's, in seconds of that
  *   length.
  * - get_animation returns the clip weighed most now.
