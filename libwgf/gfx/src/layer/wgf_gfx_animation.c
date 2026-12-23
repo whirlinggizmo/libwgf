@@ -14,6 +14,7 @@
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
 #include "wgf_quat.h"
+#include "wgf_trig.h"
 #include "wgf_resource.h"
 #include "wgf_core_format_priv.h"
 
@@ -92,6 +93,7 @@ struct wgf_gfx_priv_animation_t {
     const wgf_gfx_priv_mesh_record_t *wanted_from;
     int node_count;
     bool listed, posed;
+    bool root_held; /* its clips' travel left out (wgf_model_set_root_motion_held) */
     /* a blend space played on the base (wgf_model_play_blend_space), its reference retained; 0
        none. Its points' clips (`blend_clips`, -1 where the file hasn't one), found again when the
        space or the clips' file changes; its position; and `phase`, how far through the blend's
@@ -146,7 +148,7 @@ static wgf_gfx_priv_actor_t *root_of_at(wgf_actor_t model, const char *caller)
 #define root_of(...) root_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
 /* The file's record, READY; NULL while it loads, or FAILED. */
-static const wgf_gfx_priv_mesh_record_t *file_of(const wgf_gfx_priv_actor_t *root_ptr)
+static wgf_gfx_priv_mesh_record_t *file_of(const wgf_gfx_priv_actor_t *root_ptr)
 {
     return wgf_resource_get_status(root_ptr->as.model.mesh) == WGF_RESOURCE_STATUS_READY
                ? wgf_gfx_priv_mesh_record(root_ptr->as.model.mesh)
@@ -180,7 +182,7 @@ static void keep_name(char *out, const wgf_gfx_priv_mesh_record_t *record, int a
 }
 
 /* Where its clips come from: another file's (READY; NULL while it loads), or its own. */
-static const wgf_gfx_priv_mesh_record_t *clips_of(const wgf_gfx_priv_actor_t *root_ptr)
+static wgf_gfx_priv_mesh_record_t *clips_of(const wgf_gfx_priv_actor_t *root_ptr)
 {
     const animation_t *anim = root_ptr->as.model.animation;
     if (anim != NULL && anim->source != 0) {
@@ -332,8 +334,8 @@ static void sample(const wgf_gfx_priv_mesh_channel_t *c, float t, float out[4], 
 
 /* Animation `clip` at `t` into `out`: every node an animation of the file moves at its rest,
  * as the file has it, then this one's channels over it. */
-static void evaluate(const wgf_gfx_priv_mesh_record_t *record, const unsigned char *moved, const int *map,
-                     const wgf_gfx_priv_mesh_animation_t *clip, float t, trs_t *out)
+static void evaluate_moving(const wgf_gfx_priv_mesh_record_t *record, const unsigned char *moved, const int *map,
+                            const wgf_gfx_priv_mesh_animation_t *clip, float t, trs_t *out)
 {
     int n, c, hint = -1;
     for (n = 0; n < record->node_count; n++) {
@@ -357,6 +359,140 @@ static void evaluate(const wgf_gfx_priv_mesh_record_t *record, const unsigned ch
             out[node].scale = wgf_vec3_make(v[0], v[1], v[2]);
         }
     }
+}
+
+/* ------------------------------------------------------- root motion ---- */
+
+/* Whether a node above `node` is one of `skin`'s joints, or without a skin one the clips move. */
+static bool under_any(const wgf_gfx_priv_mesh_record_t *record, int node, const wgf_gfx_priv_mesh_skin_t *skin)
+{
+    int at = record->nodes[node].parent, j;
+    for (; at >= 0; at = record->nodes[at].parent) {
+        if (skin == NULL) {
+            if (record->animated != NULL && record->animated[at]) return true;
+            continue;
+        }
+        for (j = 0; j < skin->joint_count; j++) {
+            if (skin->joints[j] == at) return true;
+        }
+    }
+    return false;
+}
+
+/* The node carrying the file's travel: the one named by wgf_mesh_set_root_node, or its first skin's
+ * top joint, or in a file of clips without a skin the top node they move. -1 for none. */
+static int root_node_of(wgf_gfx_priv_mesh_record_t *record)
+{
+    int n, found = -1;
+    if (record->root_node != 0) return record->root_node > 0 ? record->root_node - 1 : -1;
+    if (record->root_name[0] != '\0') {
+        for (n = 0; n < record->node_count && found < 0; n++) {
+            if (record->nodes[n].name != NULL && strcmp(record->nodes[n].name, record->root_name) == 0) found = n;
+        }
+    } else if (record->skin_count > 0) {
+        const wgf_gfx_priv_mesh_skin_t *skin = &record->skins[0];
+        for (n = 0; n < skin->joint_count && found < 0; n++) {
+            if (skin->joints[n] >= 0 && !under_any(record, skin->joints[n], skin)) found = skin->joints[n];
+        }
+    } else {
+        for (n = 0; n < record->node_count && found < 0 && record->animated != NULL; n++) {
+            if (record->animated[n] && !under_any(record, n, NULL)) found = n;
+        }
+    }
+    record->root_node = found >= 0 ? found + 1 : -1;
+    return found;
+}
+
+/* A node's place and turn: its own, or in the model's space. */
+typedef struct root_place_t {
+    wgf_vec3_t position;
+    wgf_quat_t rotation;
+} root_place_t;
+
+/* What is above `node` in its file, at rest: into the model's space from the node's parent's. */
+static wgf_mat4_t above(const wgf_gfx_priv_mesh_record_t *record, int node, wgf_quat_t *rotation)
+{
+    wgf_mat4_t m = wgf_mat4_identity();
+    int at;
+    *rotation = wgf_quat_identity();
+    for (at = record->nodes[node].parent; at >= 0; at = record->nodes[at].parent) {
+        const wgf_gfx_priv_mesh_node_t *n = &record->nodes[at];
+        m = wgf_mat4_mul(wgf_mat4_from_trs(n->position, n->rotation, n->scale), m);
+        *rotation = wgf_quat_mul(n->rotation, *rotation);
+    }
+    return m;
+}
+
+/* Where `clip` has its node `node` at `t`, in its parent's space: `rest` where it doesn't move it. */
+static root_place_t root_at(const wgf_gfx_priv_mesh_animation_t *clip, int node, float t, root_place_t rest)
+{
+    int c, hint = -1;
+    for (c = 0; c < clip->channel_count; c++) {
+        const wgf_gfx_priv_mesh_channel_t *channel = &clip->channels[c];
+        float v[4];
+        if (channel->node != node || channel->path == WGF_GFX_PRIV_MESH_PATH_SCALE) continue;
+        sample(channel, t, v, &hint);
+        if (channel->path == WGF_GFX_PRIV_MESH_PATH_TRANSLATION) rest.position = wgf_vec3_make(v[0], v[1], v[2]);
+        else rest.rotation = wgf_quat_make(v[0], v[1], v[2], v[3]);
+    }
+    return rest;
+}
+
+/* The turn about up from `from` to `to`: what is left of the turn between them with its tilt out. */
+static wgf_quat_t turn_between(wgf_quat_t from, wgf_quat_t to)
+{
+    const wgf_quat_t d = wgf_quat_mul(to, wgf_quat_conjugate(from));
+    const float length = sqrtf(d.y * d.y + d.w * d.w);
+    return length > 1e-6f ? wgf_quat_make(0.0f, d.y / length, 0.0f, d.w / length) : wgf_quat_identity();
+}
+
+/* The root's travel in `clip` by `t`: how far the model itself moves (its place, x, y, and z) and
+ * turns, so that moved so with the root held it shows what the clip does. */
+static root_place_t travel_of(const wgf_gfx_priv_mesh_record_t *record, int node,
+                              const wgf_gfx_priv_mesh_animation_t *clip, float t)
+{
+    const root_place_t rest = {record->nodes[node].position, record->nodes[node].rotation};
+    const root_place_t first = root_at(clip, node, 0.0f, rest), now = root_at(clip, node, t, rest);
+    wgf_quat_t turned;
+    const wgf_mat4_t m = above(record, node, &turned);
+    root_place_t travel;
+    travel.rotation = turn_between(wgf_quat_mul(turned, first.rotation), wgf_quat_mul(turned, now.rotation));
+    travel.position = wgf_vec3_sub(wgf_mat4_transform_point(m, now.position),
+                                   wgf_quat_rotate(travel.rotation, wgf_mat4_transform_point(m, first.position)));
+    return travel;
+}
+
+/* The model's node `node` posed by `clip` (whose own node it is is `source`) held where the clip has
+ * it at its start, across the ground and about up; its height and its tilt are the clip's. */
+static void hold_root(const wgf_gfx_priv_mesh_record_t *record, int node, int source,
+                      const wgf_gfx_priv_mesh_animation_t *clip, trs_t *posed)
+{
+    const root_place_t rest = {record->nodes[node].position, record->nodes[node].rotation};
+    const root_place_t first = root_at(clip, source, 0.0f, rest);
+    wgf_quat_t turned, turn, now;
+    const wgf_mat4_t m = above(record, node, &turned);
+    const wgf_vec3_t start = wgf_mat4_transform_point(m, first.position);
+    wgf_vec3_t place = wgf_mat4_transform_point(m, posed->position);
+    now = wgf_quat_mul(turned, posed->rotation);
+    turn = turn_between(wgf_quat_mul(turned, first.rotation), now);
+    place.x = start.x;
+    place.z = start.z;
+    posed->position = wgf_mat4_transform_point(wgf_mat4_invert(m), place);
+    posed->rotation = wgf_quat_mul(wgf_quat_conjugate(turned), wgf_quat_mul(wgf_quat_conjugate(turn), now));
+}
+
+/* `clip` of `clips` at `t` into `out` (evaluate_moving), its root held in place where the model's is
+ * (wgf_model_set_root_motion_held). */
+static void evaluate(const animation_t *anim, const wgf_gfx_priv_mesh_record_t *record, const unsigned char *moved,
+                     wgf_gfx_priv_mesh_record_t *clips, int animation, float t, trs_t *out)
+{
+    const int *map = anim->source != 0 ? anim->map : NULL;
+    const wgf_gfx_priv_mesh_animation_t *clip = clip_of(clips, animation);
+    int source, node;
+    evaluate_moving(record, moved, map, clip, t, out);
+    if (!anim->root_held || clip == NULL || (source = root_node_of(clips)) < 0) return;
+    node = map != NULL ? map[source] : source;
+    if (node >= 0 && node < record->node_count && moved[node]) hold_root(record, node, source, clip, &out[node]);
 }
 
 /* ----------------------------------------------------------- the player ---- */
@@ -751,7 +887,7 @@ static float layer_weight(const layer_t *layer)
  * the pose by their weights, the heaviest first (each nlerped in by its share of what is added so
  * far). Its rest pose where none of its points has a clip in the file. False out of memory. */
 static bool blend_pose(animation_t *anim, const wgf_gfx_priv_mesh_record_t *record, const unsigned char *moved,
-                       const int *map, const wgf_gfx_priv_mesh_record_t *clips)
+                       wgf_gfx_priv_mesh_record_t *clips)
 {
     int clip[3], i, n, k;
     float weight[3], offset[3], added;
@@ -761,7 +897,7 @@ static bool blend_pose(animation_t *anim, const wgf_gfx_priv_mesh_record_t *reco
     }
     n = blend_now(anim, clips, clip, weight, offset);
     if (n == 0) {
-        evaluate(record, moved, map, NULL, 0.0f, anim->pose);
+        evaluate(anim, record, moved, clips, -1, 0.0f, anim->pose);
         return true;
     }
     if (n > 1 && anim->blended_count != record->node_count) {
@@ -774,12 +910,12 @@ static bool blend_pose(animation_t *anim, const wgf_gfx_priv_mesh_record_t *reco
         anim->blended = blended;
         anim->blended_count = record->node_count;
     }
-    evaluate(record, moved, map, clip_of(clips, clip[0]), ahead(anim->phase, offset[0]) * duration_of(clips, clip[0]),
+    evaluate(anim, record, moved, clips, clip[0], ahead(anim->phase, offset[0]) * duration_of(clips, clip[0]),
              anim->pose);
     added = weight[0];
     for (i = 1; i < n; i++) {
         const float w = weight[i] / (added + weight[i]);
-        evaluate(record, moved, map, clip_of(clips, clip[i]),
+        evaluate(anim, record, moved, clips, clip[i],
                  ahead(anim->phase, offset[i]) * duration_of(clips, clip[i]), anim->blended);
         for (k = 0; k < record->node_count; k++) {
             trs_t *to = &anim->pose[k];
@@ -802,30 +938,28 @@ static void pose(wgf_actor_t model)
     animation_t *anim = root_ptr != NULL ? root_ptr->as.model.animation : NULL;
     const wgf_gfx_priv_model_tree_t *tree = root_ptr != NULL ? root_ptr->as.model.tree : NULL;
     const wgf_gfx_priv_mesh_record_t *record = root_ptr != NULL ? file_of(root_ptr) : NULL;
-    const wgf_gfx_priv_mesh_record_t *clips = root_ptr != NULL ? clips_of(root_ptr) : NULL;
+    wgf_gfx_priv_mesh_record_t *clips = root_ptr != NULL ? clips_of(root_ptr) : NULL;
     const wgf_gfx_priv_mesh_animation_t *clip;
     const unsigned char *moved;
-    const int *map;
     int n, l;
     if (anim == NULL || tree == NULL || record == NULL || clips == NULL) return;
     moved = moved_of(anim, record, clips);
-    map = anim->source != 0 ? anim->map : NULL;
     clip = clip_of(clips, anim->animation);
     if (moved == NULL || (clip == NULL && anim->blend == 0) || !fit(anim, record->node_count)) return;
     if (anim->blend != 0) {
-        if (!blend_pose(anim, record, moved, map, clips)) return;
+        if (!blend_pose(anim, record, moved, clips)) return;
     } else {
         if (anim->fresh) {
             anim->time = start_of(anim, clips);
             anim->fresh = false;
         }
-        evaluate(record, moved, map, clip, anim->time, anim->pose);
+        evaluate(anim, record, moved, clips, anim->animation, anim->time, anim->pose);
     }
     if (anim->fading) {
         const float w = anim->fade > 0.0f ? anim->faded / anim->fade : 1.0f;
         const trs_t *from = anim->held;
         if (!anim->from_held) {
-            evaluate(record, moved, map, clip_of(clips, anim->from), anim->from_time, anim->scratch);
+            evaluate(anim, record, moved, clips, anim->from, anim->from_time, anim->scratch);
             from = anim->scratch;
         }
         for (n = 0; n < record->node_count; n++) {
@@ -841,9 +975,9 @@ static void pose(wgf_actor_t model)
         const float w = layer->weight;
         if (layer->animation < 0 || layer->mask == NULL || layer->layered == NULL) continue;
         if (layer_weight(layer) <= 0.0f) continue;
-        evaluate(record, moved, map, clip_of(clips, layer->animation), layer->time, layer->layered);
+        evaluate(anim, record, moved, clips, layer->animation, layer->time, layer->layered);
         if (layer->crossing && layer->from >= 0) {
-            evaluate(record, moved, map, clip_of(clips, layer->from), layer->from_time, layer->from_pose);
+            evaluate(anim, record, moved, clips, layer->from, layer->from_time, layer->from_pose);
         }
         for (n = 0; n < record->node_count; n++) {
             trs_t *to = &anim->pose[n];
@@ -1700,6 +1834,7 @@ bool wgf_model_sync_animation(wgf_actor_t model, wgf_actor_t from)
     anim->time = src->blend != 0 ? 0.0f : (src->fresh ? start_of(src, clips) : src->time);
     anim->speed = src->speed;
     anim->loop = src->loop;
+    anim->root_held = src->root_held;
     anim->fresh = false;
     anim->fading = false; /* a crossfade's held pose is the other's tree's: the clip as it is now */
     for (l = 0; l < WGF_MODEL_LAYERS; l++) { /* each layer, its mask made again by its bone's name */
@@ -1745,6 +1880,90 @@ wgf_actor_t wgf_model_find_node(wgf_actor_t model, const char *name)
 {
     if (root_of(model) == NULL || name == NULL || name[0] == '\0') return 0;
     return find_named(model, name);
+}
+
+/* ------------------------------------------------------- root motion ---- */
+
+bool wgf_model_set_root_motion_held(wgf_actor_t model, bool held)
+{
+    animation_t *anim = player_of(model);
+    if (anim == NULL) return false;
+    if (anim->root_held == held) return true;
+    anim->root_held = held;
+    pose(model);
+    return true;
+}
+
+bool wgf_model_is_root_motion_held(wgf_actor_t model)
+{
+    const animation_t *anim = existing(model);
+    return anim != NULL && anim->root_held;
+}
+
+/* `mesh`'s record when it is a READY file's; NULL for anything else. */
+static wgf_gfx_priv_mesh_record_t *file_ready(wgf_mesh_t mesh)
+{
+    wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
+    if (record == NULL || !record->from_file) return NULL;
+    return wgf_resource_get_status(mesh) == WGF_RESOURCE_STATUS_READY ? record : NULL;
+}
+
+bool wgf_mesh_set_root_node(wgf_mesh_t mesh, const char *node)
+{
+    wgf_gfx_priv_mesh_record_t *record = file_ready(mesh);
+    int n;
+    if (record == NULL) return false;
+    if (node == NULL) node = "";
+    for (n = 0; node[0] != '\0' && n < record->node_count; n++) {
+        if (record->nodes[n].name != NULL && strcmp(record->nodes[n].name, node) == 0) break;
+    }
+    if (strlen(node) >= sizeof(record->root_name) || (node[0] != '\0' && n == record->node_count)) {
+        wgf_log_warn("wgf_mesh_set_root_node: %s doesn't have a node named \"%s\"", wgf_resource_get_path(mesh), node);
+        return false;
+    }
+    wgf_core_priv_format(record->root_name, sizeof(record->root_name), "%s", node);
+    record->root_node = 0;
+    return true;
+}
+
+const char *wgf_mesh_get_root_node(wgf_mesh_t mesh)
+{
+    wgf_gfx_priv_mesh_record_t *record = file_ready(mesh);
+    const int node = record != NULL ? root_node_of(record) : -1;
+    return node >= 0 && record->nodes[node].name != NULL ? record->nodes[node].name : "";
+}
+
+int wgf_mesh_find_animation(wgf_mesh_t mesh, const char *name)
+{
+    return name != NULL ? clip_named(file_ready(mesh), name) : -1;
+}
+
+float wgf_mesh_get_animation_duration(wgf_mesh_t mesh, int animation)
+{
+    return duration_of(file_ready(mesh), animation);
+}
+
+/* The travel by `seconds`, clamped to the clip; none without one, a root, or a finite time. */
+static root_place_t travel_by(wgf_mesh_t mesh, int animation, float seconds)
+{
+    const root_place_t none = {wgf_vec3_make(0.0f, 0.0f, 0.0f), wgf_quat_identity()};
+    wgf_gfx_priv_mesh_record_t *record = file_ready(mesh);
+    const wgf_gfx_priv_mesh_animation_t *clip = clip_of(record, animation);
+    const int node = clip != NULL ? root_node_of(record) : -1;
+    if (node < 0 || !isfinite(seconds)) return none;
+    return travel_of(record, node, clip, wrap(seconds, clip->duration, false));
+}
+
+wgf_vec3_t wgf_mesh_get_root_motion(wgf_mesh_t mesh, int animation, float seconds)
+{
+    return travel_by(mesh, animation, seconds).position;
+}
+
+float wgf_mesh_get_root_turn(wgf_mesh_t mesh, int animation, float seconds)
+{
+    const wgf_quat_t turn = travel_by(mesh, animation, seconds).rotation;
+    /* a quaternion and its negative are one turn: the one within half a turn */
+    return 2.0f * (turn.w < 0.0f ? wgf_trig_atan2(-turn.y, -turn.w) : wgf_trig_atan2(turn.y, turn.w));
 }
 
 /* ------------------------------------------------------- a clip's events ---- */

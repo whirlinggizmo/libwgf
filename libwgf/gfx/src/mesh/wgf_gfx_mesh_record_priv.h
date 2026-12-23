@@ -153,6 +153,11 @@ typedef struct wgf_gfx_priv_mesh_record_t {
        file made), freed with the mesh */
     wgf_gfx_priv_mesh_event_t *events;
     int event_count, event_capacity;
+    /* the node carrying its clips' travel (wgf_mesh_set_root_node): its name as set in code, retained
+       when the file loads again, "" for the file's own; and the node, looked for once: its number
+       and 1, -1 for none, 0 not looked for */
+    char root_name[64];
+    int root_node;
     /* A file's images, made textures, by their place in the file (0 for one not made), not
      * referenced (its materials retain them): what a GPU context restored reads again. */
     wgf_texture_t *images;

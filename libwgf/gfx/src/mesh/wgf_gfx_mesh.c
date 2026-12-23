@@ -70,6 +70,7 @@ void wgf_gfx_priv_mesh_free_data(mesh_t *mesh_ptr)
     free(mesh_ptr->images);
     mesh_ptr->images = NULL;
     mesh_ptr->image_count = 0;
+    mesh_ptr->root_node = 0; /* looked for again among the next file's */
     for (i = 0; i < mesh_ptr->material_count; i++) wgf_core_priv_resource_release(mesh_ptr->materials[i]);
     free(mesh_ptr->materials);
     for (i = 0; i < mesh_ptr->part_count; i++) { /* gone already at gfx's stop, when the pool frees all */

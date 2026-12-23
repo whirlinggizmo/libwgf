@@ -302,6 +302,17 @@ WGF_API wgf_actor_t wgf_model_find_node(wgf_actor_t model, const char *name);
 WGF_API bool wgf_model_set_animations(wgf_actor_t model, wgf_mesh_t clips);
 WGF_API wgf_mesh_t wgf_model_get_animations(wgf_actor_t model);
 
+/* Sets or gets whether the model's animations play with their root held in place (default: no).
+ *
+ * Held, the root (wgf_mesh_set_root_node, of the file the clips come from) stays where each clip
+ * has it at its start, across the ground and about up. Its height and its tilt still play. It
+ * applies to every clip the model plays: its base, a blend space's, and its layers'. Use it with
+ * wgf_mesh_get_root_motion, by which the game moves the actor itself, so one file serves both.
+ *
+ * set returns false for a model that isn't a file's root. */
+WGF_API bool wgf_model_set_root_motion_held(wgf_actor_t model, bool held);
+WGF_API bool wgf_model_is_root_motion_held(wgf_actor_t model);
+
 /* Plays a blend space on the model's base (wgf_blend_space.h): its clips blended by a position,
  * under the model's layers, as play_animation plays one clip.
  *

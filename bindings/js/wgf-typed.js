@@ -1140,6 +1140,18 @@ export class Mesh extends Handle {
     setAnimationEvent(animation, time, event) { return raw.wgf_mesh_set_animation_event(this.handle, animation, time, event); }
     // wgf: member getAnimationEvent call calls wgf_mesh_get_animation_event
     getAnimationEvent(animation, time) { return raw.wgf_mesh_get_animation_event(this.handle, animation, time); }
+    // wgf: member findAnimation call calls wgf_mesh_find_animation
+    findAnimation(name) { return raw.wgf_mesh_find_animation(this.handle, name); }
+    // wgf: member getAnimationDuration call calls wgf_mesh_get_animation_duration
+    getAnimationDuration(animation) { return raw.wgf_mesh_get_animation_duration(this.handle, animation); }
+    // wgf: member setRootNode call calls wgf_mesh_set_root_node
+    setRootNode(node) { return raw.wgf_mesh_set_root_node(this.handle, node); }
+    // wgf: member getRootNode call calls wgf_mesh_get_root_node
+    getRootNode() { return raw.wgf_mesh_get_root_node(this.handle); }
+    // wgf: member getRootMotion call calls wgf_mesh_get_root_motion
+    getRootMotion(animation, seconds, into) { return raw.wgf_mesh_get_root_motion(this.handle, animation, seconds, into); }
+    // wgf: member getRootTurn call calls wgf_mesh_get_root_turn
+    getRootTurn(animation, seconds) { return raw.wgf_mesh_get_root_turn(this.handle, animation, seconds); }
 }
 handleKinds.set("gfx.mesh", Mesh);
 // wgf: class Motion
@@ -2466,6 +2478,10 @@ export class Model extends Actor {
     setAnimations(clips) { return raw.wgf_model_set_animations(this.handle, unwrap(clips)); }
     // wgf: member getAnimations call calls wgf_model_get_animations uses Mesh
     getAnimations() { return wrap(raw.wgf_model_get_animations(this.handle), Mesh); }
+    // wgf: member setRootMotionHeld call calls wgf_model_set_root_motion_held
+    setRootMotionHeld(held) { return raw.wgf_model_set_root_motion_held(this.handle, held); }
+    // wgf: member isRootMotionHeld call calls wgf_model_is_root_motion_held
+    isRootMotionHeld() { return raw.wgf_model_is_root_motion_held(this.handle); }
     // wgf: member playBlendSpace call calls wgf_model_play_blend_space
     playBlendSpace(space, fade) { return raw.wgf_model_play_blend_space(this.handle, unwrap(space), fade); }
     // wgf: member getBlendSpace call calls wgf_model_get_blend_space uses BlendSpace

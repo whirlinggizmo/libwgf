@@ -4540,6 +4540,72 @@ export declare class Mesh extends Handle {
      * See setAnimationEvent for the rest.
      */
     getAnimationEvent(animation: number, time: number): number;
+    /**
+     * Finds a file's animation by name (-1 for none), and returns its length in seconds (0 for none):
+     * what Model.findAnimation and Model.getAnimationDuration return, without a model.
+     */
+    findAnimation(name: string | null): number;
+    /**
+     * Finds a file's animation by name (-1 for none), and returns its length in seconds (0 for none):
+     * what Model.findAnimation and Model.getAnimationDuration return, without a model.
+     */
+    getAnimationDuration(animation: number): number;
+    /**
+     * Sets or gets the node whose movement is the travel of a file's animations, by name: "root" in a
+     * file whose clips step ahead. Until it is set, or set to "", it is the top joint of the file's
+     * first skin, or in a file without a skin, the top node its animations move. A file loaded again
+     * (Asset.reload) keeps it.
+     *
+     * set returns false if `mesh` isn't a READY file, or it doesn't have a node named `node`. get
+     * returns "" for a file without one.
+     */
+    setRootNode(node: string | null): boolean;
+    /**
+     * Sets or gets the node whose movement is the travel of a file's animations, by name: "root" in a
+     * file whose clips step ahead. Until it is set, or set to "", it is the top joint of the file's
+     * first skin, or in a file without a skin, the top node its animations move. A file loaded again
+     * (Asset.reload) keeps it.
+     *
+     * See setRootNode for the rest.
+     */
+    getRootNode(): string;
+    /**
+     * Returns the root motion of `animation` by `seconds` from its start: how far it carries the model
+     * across its own space, and how far it turns it about up, in radians (-pi to pi, counterclockwise
+     * seen from above).
+     *
+     * It is worked out from the clip's data alone. It doesn't depend on what a model plays, a blend, a
+     * fade, or the frame rate, and it doesn't require a model: a server that doesn't draw anything and
+     * a client predicting it work out the same movement.
+     *
+     * The game moves the actor itself. Each tick, move its body by the difference from the last tick's
+     * motion, turned as the actor is and scaled as the model is, and play the clip with its root held
+     * (Model.setRootMotionHeld), so it isn't moved twice:
+     *
+     *     Vec3 now = Mesh.getRootMotion(clips, lunge, time);
+     *     Vec3 step = wgf_vec3_sub(now, last);
+     *
+     * - `seconds` is clamped to the clip's length. A clip that loops travels its whole motion again
+     *   each time through: add the motion at its end as it wraps.
+     * - y is the root's change of height. A held root still plays its height, so move the body by x and
+     *   z alone.
+     * - In a clip that turns, the motion is the model's own, about its origin: moved by it and turned by
+     *   the turn, with its root held, the model shows what the clip does.
+     * - The nodes above the root are taken at rest.
+     *
+     * Both return 0 if `mesh` isn't a READY file, `animation` isn't one of its clips, or `seconds`
+     * isn't finite.
+     */
+    getRootMotion<T extends number[] | Float32Array | Float64Array>(animation: number, seconds: number, into: T): T;
+    getRootMotion(animation: number, seconds: number, into?: Vec3 | null): Vec3;
+    /**
+     * Returns the root motion of `animation` by `seconds` from its start: how far it carries the model
+     * across its own space, and how far it turns it about up, in radians (-pi to pi, counterclockwise
+     * seen from above).
+     *
+     * See getRootMotion for the rest.
+     */
+    getRootTurn(animation: number, seconds: number): number;
 }
 
 // type Motion
@@ -10024,6 +10090,23 @@ export declare class Model extends ActorKindBase {
      * See setAnimations for the rest.
      */
     getAnimations(): Mesh | null;
+    /**
+     * Sets or gets whether the model's animations play with their root held in place (default: no).
+     *
+     * Held, the root (Mesh.setRootNode, of the file the clips come from) stays where each clip
+     * has it at its start, across the ground and about up. Its height and its tilt still play. It
+     * applies to every clip the model plays: its base, a blend space's, and its layers'. Use it with
+     * Mesh.getRootMotion, by which the game moves the actor itself, so one file serves both.
+     *
+     * set returns false for a model that isn't a file's root.
+     */
+    setRootMotionHeld(held: boolean): boolean;
+    /**
+     * Sets or gets whether the model's animations play with their root held in place (default: no).
+     *
+     * See setRootMotionHeld for the rest.
+     */
+    isRootMotionHeld(): boolean;
     /**
      * Plays a blend space on the model's base (BlendSpace): its clips blended by a position,
      * under the model's layers, as playAnimation plays one clip.

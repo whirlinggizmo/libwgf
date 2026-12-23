@@ -173,6 +173,23 @@ static const char json[] =
     "{\"name\":\"empty\",\"channels\":[],\"samplers\":[]}],"
     ACCESSORS;
 
+/* A root that travels, under an armature laid on its side (a quarter turn about -x) and half its size. */
+static const char json_travel[] =
+    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,3]}],"
+    "\"nodes\":[{\"name\":\"Armature\",\"children\":[1],\"rotation\":[-0.70710678,0,0,0.70710678],"
+    "\"scale\":[0.5,0.5,0.5]},"
+    "{\"name\":\"root\",\"children\":[2],\"translation\":[0,1,0]},{\"name\":\"tip\",\"translation\":[1,0,2]},"
+    "{\"name\":\"body\",\"mesh\":0,\"skin\":0}],"
+    "\"skins\":[{\"joints\":[2,1],\"inverseBindMatrices\":3}],"
+    "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"JOINTS_0\":1,\"WEIGHTS_0\":2}}]}],"
+    "\"animations\":["
+    "{\"name\":\"lunge\",\"channels\":[{\"sampler\":0,\"target\":{\"node\":1,\"path\":\"translation\"}}],"
+    "\"samplers\":[{\"input\":4,\"output\":5}]},"
+    "{\"name\":\"spin\",\"channels\":[{\"sampler\":0,\"target\":{\"node\":1,\"path\":\"translation\"}},"
+    "{\"sampler\":1,\"target\":{\"node\":1,\"path\":\"rotation\"}}],"
+    "\"samplers\":[{\"input\":4,\"output\":5},{\"input\":4,\"output\":13}]}],"
+    ACCESSORS;
+
 /* The file saved changed: a node more ("tail"), "spline" before "raise", and no "empty". */
 static const char json_reordered[] =
     "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,2,3]}],"
@@ -306,6 +323,7 @@ int main(void)
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below warn, on purpose */
     write_glb("models/arm.glb", json);
     write_glb("models/clips.glb", clips_json);
+    write_glb("models/travel.glb", json_travel);
     write_glb("models/stray.glb", json_stray);
     write_glb("models/keys.glb", json_keys);
     wgf_platform_priv_set_size(640, 480);
@@ -576,6 +594,87 @@ int main(void)
         expect(near(arm_y(root), 0.5f * 9.0f + 0.5f * 1.25f), "the next played then: halfway from that end");
         wgf_model_stop_layer_animation(root, 0, 0.0f);
         wgf_model_set_animation_time_scale(root, 1.0f);
+    }
+
+    { /* root motion: a root under an armature laid on its side and half its size, as an exporter
+         writes one; "lunge" carries it 1 along -z in the model's space over 2 s, "spin" turns it a
+         quarter turn as well */
+        const wgf_mesh_t file = wgf_mesh_create("models/travel.glb");
+        const wgf_actor_t mover = wgf_model_create(file), shown = wgf_model_create(file);
+        const wgf_resource_status_t early = wgf_resource_get_status(file);
+        wgf_vec3_t travel, a, b;
+        float t;
+        int lunge, spin;
+        expect(early != WGF_RESOURCE_STATUS_PENDING ||
+                   (!wgf_mesh_set_root_node(file, "root") && wgf_mesh_find_animation(file, "spin") == -1),
+               "before it is READY: refused, none");
+        wgf_actor_set_parent(mover, layer);
+        wgf_actor_set_parent(shown, layer);
+        settle(file);
+        wgf_core_priv_update();
+        lunge = wgf_mesh_find_animation(file, "lunge");
+        spin = wgf_mesh_find_animation(file, "spin");
+        expect(lunge == 0 && spin == 1 && wgf_mesh_find_animation(file, "nope") == -1 &&
+                   wgf_mesh_find_animation(file, NULL) == -1 &&
+                   near(wgf_mesh_get_animation_duration(file, spin), 2.0f) &&
+                   wgf_mesh_get_animation_duration(file, 9) == 0.0f,
+               "its clips by name and their lengths, without a model");
+        expect(strcmp(wgf_mesh_get_root_node(file), "root") == 0, "its root: the skin's top joint, not the armature");
+        travel = wgf_mesh_get_root_motion(file, lunge, 1.0f);
+        expect(near(travel.x, 0.0f) && near(travel.y, 0.0f) && near(travel.z, -0.5f) &&
+                   near(wgf_mesh_get_root_turn(file, lunge, 1.0f), 0.0f),
+               "halfway: half the way along -z, through the armature's turn and scale; not turned");
+        expect(near(wgf_mesh_get_root_motion(file, lunge, 0.0f).z, 0.0f) &&
+                   near(wgf_mesh_get_root_motion(file, lunge, 2.0f).z, -1.0f) &&
+                   near(wgf_mesh_get_root_motion(file, lunge, 7.0f).z, -1.0f) &&
+                   wgf_mesh_get_root_motion(file, lunge, NAN).z == 0.0f &&
+                   wgf_mesh_get_root_motion(file, 9, 1.0f).z == 0.0f && wgf_mesh_get_root_motion(0, 0, 1.0f).z == 0.0f,
+               "none at its start, all of it at its end and past it; no time, clip, or file: 0");
+        expect(near(wgf_mesh_get_root_turn(file, spin, 2.0f), 1.5707963f) &&
+                   near(wgf_mesh_get_root_turn(file, spin, 1.0f), 0.78539816f),
+               "a quarter turn about up, half of it halfway");
+        /* the contract: moved and turned by the motion with its root held, it shows what the clip does */
+        expect(!wgf_model_is_root_motion_held(mover) && wgf_model_set_root_motion_held(mover, true) &&
+                   wgf_model_is_root_motion_held(mover) && !wgf_model_set_root_motion_held(body, true) &&
+                   !wgf_model_is_root_motion_held(shown),
+               "held: the model's own setting; one that isn't a file's root refused");
+        wgf_model_set_animation_loop(mover, false); /* or 2 s would be its start again */
+        wgf_model_set_animation_loop(shown, false);
+        wgf_model_play_animation(mover, spin, 0.0f);
+        wgf_model_play_animation(shown, spin, 0.0f);
+        for (t = 0.0f; t <= 2.0f; t += 0.5f) {
+            wgf_model_set_animation_time(mover, t);
+            wgf_model_set_animation_time(shown, t);
+            a = wgf_actor_get_world_position(wgf_model_find_node(mover, "root"));
+            expect(near(a.x, 0.0f) && near(a.z, -0.5f), "held: its root stays there");
+            travel = wgf_mesh_get_root_motion(file, spin, t);
+            wgf_actor_set_position(mover, travel.x, travel.y, travel.z);
+            wgf_actor_set_rotation(mover, 0.0f, wgf_mesh_get_root_turn(file, spin, t), 0.0f);
+            a = wgf_actor_get_world_position(wgf_model_find_node(mover, "tip"));
+            b = wgf_actor_get_world_position(wgf_model_find_node(shown, "tip"));
+            expect(near(a.x, b.x) && near(a.y, b.y) && near(a.z, b.z),
+                   "moved and turned by the motion: a node under the root where the clip has it");
+            wgf_actor_set_position(mover, 0.0f, 0.0f, 0.0f);
+            wgf_actor_set_rotation(mover, 0.0f, 0.0f, 0.0f);
+        }
+        wgf_model_set_root_motion_held(mover, false);
+        expect(near(wgf_actor_get_world_position(wgf_model_find_node(mover, "root")).z, -1.5f),
+               "let go: posed at once where the clip has it");
+        expect(!wgf_mesh_set_root_node(file, "nope") && wgf_mesh_set_root_node(file, "Armature") &&
+                   strcmp(wgf_mesh_get_root_node(file), "Armature") == 0 &&
+                   near(wgf_mesh_get_root_motion(file, lunge, 2.0f).z, 0.0f),
+               "another node named: one the clip doesn't move, no motion; one it hasn't refused");
+        wgf_core_priv_update();
+        write_glb("models/travel.glb", json_travel);
+        expect(wgf_asset_reload("models/travel.glb") == 1, "saved again");
+        settle_reload(file);
+        expect(strcmp(wgf_mesh_get_root_node(file), "Armature") == 0 && wgf_mesh_set_root_node(file, "") &&
+                   strcmp(wgf_mesh_get_root_node(file), "root") == 0 &&
+                   near(wgf_mesh_get_root_motion(file, lunge, 2.0f).z, -1.0f),
+               "retained as the file loads again; \"\": the file's own again");
+        wgf_actor_destroy(mover, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(shown, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_resource_release(file);
     }
 
     { /* clips from another file: its channels on this file's nodes of the same names */

@@ -10053,6 +10053,78 @@ export declare function wgf_mesh_set_animation_event(mesh: wgf_mesh_t | 0, anima
 export declare function wgf_mesh_get_animation_event(mesh: wgf_mesh_t | 0, animation: number, time: number): number;
 
 /**
+ * Finds a file's animation by name (-1 for none), and returns its length in seconds (0 for none):
+ * what wgf_model_find_animation and wgf_model_get_animation_duration return, without a model.
+ */
+export declare function wgf_mesh_find_animation(mesh: wgf_mesh_t | 0, name: string | null): number;
+
+/**
+ * Finds a file's animation by name (-1 for none), and returns its length in seconds (0 for none):
+ * what wgf_model_find_animation and wgf_model_get_animation_duration return, without a model.
+ */
+export declare function wgf_mesh_get_animation_duration(mesh: wgf_mesh_t | 0, animation: number): number;
+
+/**
+ * Sets or gets the node whose movement is the travel of a file's animations, by name: "root" in a
+ * file whose clips step ahead. Until it is set, or set to "", it is the top joint of the file's
+ * first skin, or in a file without a skin, the top node its animations move. A file loaded again
+ * (wgf_asset_reload) keeps it.
+ *
+ * set returns false if `mesh` isn't a READY file, or it doesn't have a node named `node`. get
+ * returns "" for a file without one.
+ */
+export declare function wgf_mesh_set_root_node(mesh: wgf_mesh_t | 0, node: string | null): boolean;
+
+/**
+ * Sets or gets the node whose movement is the travel of a file's animations, by name: "root" in a
+ * file whose clips step ahead. Until it is set, or set to "", it is the top joint of the file's
+ * first skin, or in a file without a skin, the top node its animations move. A file loaded again
+ * (wgf_asset_reload) keeps it.
+ *
+ * See wgf_mesh_set_root_node for the rest.
+ */
+export declare function wgf_mesh_get_root_node(mesh: wgf_mesh_t | 0): string;
+
+/**
+ * Returns the root motion of `animation` by `seconds` from its start: how far it carries the model
+ * across its own space, and how far it turns it about up, in radians (-pi to pi, counterclockwise
+ * seen from above).
+ *
+ * It is worked out from the clip's data alone. It doesn't depend on what a model plays, a blend, a
+ * fade, or the frame rate, and it doesn't require a model: a server that doesn't draw anything and
+ * a client predicting it work out the same movement.
+ *
+ * The game moves the actor itself. Each tick, move its body by the difference from the last tick's
+ * motion, turned as the actor is and scaled as the model is, and play the clip with its root held
+ * (wgf_model_set_root_motion_held), so it isn't moved twice:
+ *
+ *     wgf_vec3_t now = wgf_mesh_get_root_motion(clips, lunge, time);
+ *     wgf_vec3_t step = wgf_vec3_sub(now, last);
+ *
+ * - `seconds` is clamped to the clip's length. A clip that loops travels its whole motion again
+ *   each time through: add the motion at its end as it wraps.
+ * - y is the root's change of height. A held root still plays its height, so move the body by x and
+ *   z alone.
+ * - In a clip that turns, the motion is the model's own, about its origin: moved by it and turned by
+ *   the turn, with its root held, the model shows what the clip does.
+ * - The nodes above the root are taken at rest.
+ *
+ * Both return 0 if `mesh` isn't a READY file, `animation` isn't one of its clips, or `seconds`
+ * isn't finite.
+ */
+export declare function wgf_mesh_get_root_motion<T extends number[] | Float32Array | Float64Array>(mesh: wgf_mesh_t | 0, animation: number, seconds: number, into: T): T;
+export declare function wgf_mesh_get_root_motion(mesh: wgf_mesh_t | 0, animation: number, seconds: number, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Returns the root motion of `animation` by `seconds` from its start: how far it carries the model
+ * across its own space, and how far it turns it about up, in radians (-pi to pi, counterclockwise
+ * seen from above).
+ *
+ * See wgf_mesh_get_root_motion for the rest.
+ */
+export declare function wgf_mesh_get_root_turn(mesh: wgf_mesh_t | 0, animation: number, seconds: number): number;
+
+/**
  * Creates a model of `mesh`. A `mesh` of 0 means none yet.
  *
  * The model is tinted white, so it draws as its materials are.
@@ -10507,6 +10579,25 @@ export declare function wgf_model_set_animations(model: wgf_actor_t | 0, clips: 
  * See wgf_model_set_animations for the rest.
  */
 export declare function wgf_model_get_animations(model: wgf_actor_t | 0): wgf_mesh_t;
+
+/**
+ * Sets or gets whether the model's animations play with their root held in place (default: no).
+ *
+ * Held, the root (wgf_mesh_set_root_node, of the file the clips come from) stays where each clip
+ * has it at its start, across the ground and about up. Its height and its tilt still play. It
+ * applies to every clip the model plays: its base, a blend space's, and its layers'. Use it with
+ * wgf_mesh_get_root_motion, by which the game moves the actor itself, so one file serves both.
+ *
+ * set returns false for a model that isn't a file's root.
+ */
+export declare function wgf_model_set_root_motion_held(model: wgf_actor_t | 0, held: boolean): boolean;
+
+/**
+ * Sets or gets whether the model's animations play with their root held in place (default: no).
+ *
+ * See wgf_model_set_root_motion_held for the rest.
+ */
+export declare function wgf_model_is_root_motion_held(model: wgf_actor_t | 0): boolean;
 
 /**
  * Plays a blend space on the model's base (wgf_blend_space.h): its clips blended by a position,

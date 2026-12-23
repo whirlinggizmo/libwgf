@@ -2075,6 +2075,12 @@ function skinning() {
         const file = robot.getMesh();
         expect(file.setAnimationEvent(dance, 0, 4) && file.getAnimationEvent(dance, 0) === 4
             && robot.playAnimation(dance, 0) && robot.getBlendSpace() === null, "an event at dance's start; dance alone");
+        expect(file.findAnimation("Robot_Dance") === dance && file.getAnimationDuration(dance) === robot.getAnimationDuration(dance)
+            && file.getRootNode() !== "" && file.setRootNode("") && !file.setRootNode("no such node"),
+            "a file's clips and its root node, without a model");
+        expect(near(file.getRootMotion(dance, 0).x, 0) && near(file.getRootTurn(dance, 0), 0)
+            && robot.setRootMotionHeld(true) && robot.isRootMotionHeld() && robot.setRootMotionHeld(false),
+            "no root motion at a clip's start; the root held, and let go");
         expect(robot.popAnimationEvents(passed) === 0 && file.setAnimationEvent(dance, 0, 0),
             "none passed before the frame moves it on (the C test checks the passing); removed");
     }
