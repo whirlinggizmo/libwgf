@@ -27,10 +27,10 @@ export function counting(host) {
     });
 }
 
-// The calls the binding works in JS itself (tools/jsbinding.py's LOCAL: color and trig) never
+// The calls the binding works in JS itself (tools/jsbinding.py's LOCAL: color) never
 // cross into the host, so counting() can't observe them. counted() counts them where an application
 // makes them: each typed namespace's function that is the raw call itself, under its C name. Every
-// LOCAL call is a namespace's (Color, Trig); a class's methods cross, and are counted there.
+// LOCAL call is a namespace's (Color); a class's methods cross, and are counted there.
 const names = new Map(calls().map((name) => [raw[name], name]));
 
 /** The typed layer `layer` (wgf-typed.js's exports), each of its namespaces' raw calls counted by its C name. */

@@ -35,7 +35,7 @@ RUNTIME = ['addFunction', 'stackSave', 'stackRestore', 'stackAlloc', 'stringToUT
 # on their arguments alone, which a crossing into wasm costs more than, for any application on
 # this binding (one compiled to JS from another language too). Each is worked in
 # bindings/js/src/local.js to the same bits as C's, its block placed where its call goes in
-# wgf.js, a group's helpers (`// wgf: local <group>`, the call's section: color, trig) retained by
+# wgf.js, a group's helpers (`// wgf: local <group>`, the call's section: color) retained by
 # a release copy with any call of its group; a trimmed host leaves their C out
 # (local_exports), and the full one retains it for the binding's test, which compares every one with
 # it (bindings/js/tests/local.mjs). Natively a call into C costs a function call.
@@ -49,13 +49,6 @@ LOCAL = {
     'wgf_color_get_blue': 'a shift',
     'wgf_color_get_alpha': 'a mask',
     'wgf_color_lerp': "arithmetic, in C's float arithmetic",
-    'wgf_trig_sin': "a polynomial in double: C's bits on every target",
-    'wgf_trig_cos': "a polynomial in double: C's bits on every target",
-    'wgf_trig_tan': "a polynomial in double: C's bits on every target",
-    'wgf_trig_cos_sin': "a polynomial in double: C's bits on every target",
-    'wgf_trig_atan2': "a polynomial in double: C's bits on every target",
-    'wgf_trig_asin': "a polynomial in double: C's bits on every target",
-    'wgf_trig_acos': "a polynomial in double: C's bits on every target",
 }
 # The behaviors (src/behavior.js, wgf.js's `// wgf: behaviors` section, the typed layer's
 # `// wgf: class Behavior`): the class an application extends, and the calls it makes, which a host

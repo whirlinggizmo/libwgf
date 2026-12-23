@@ -3684,3 +3684,18 @@ The suite's measurement line (its docs/MEASUREMENTS.md) reports a frame's main-t
 ## The frame-rate overlay, placed in window points (milestone 3's ARPG suite, M1; Rob's, 2026-12-19)
 
 M1, in a browser under EXPAND 1280 by 720, showed the frame-rate overlay away from the screen's top left and too small to read (libwgf-haxe's report): its position and size were logical pixels, and under EXPAND the visible area grows past the design (its corner below 0), and a design scaled down to a phone makes 16 logical pixels a few of the screen's. An application could place it each frame from the safe area, but every one would then carry it, and the placement is the overlay's own (Rob's). `wgf_debug_set_fps_style`'s position and size are window points from the safe area's top left (`wgf_presentation_get_safe_visible`), turned into logical pixels by the DPI scale over the presentation's, so the defaults, (12, 10) and 16, are the corner at a readable size on any screen and in any mode; without a mode, logical pixels are window points, as before.
+
+## The JS binding's trigonometry crosses into the host (Rob's, 2026-12-23)
+
+The JS binding worked `wgf_trig.h`'s calls in JS (`bindings/js/src/local.js`), to C's bits, for the reason that a crossing into wasm costs more than the work. libwgf-haxe timed it, writing `wgf.Quat` on the trigonometry: the host's export was faster. Measured on the release host at 22334267, 20 million calls, the best of 5, in nanoseconds a call (a sine; an arctangent with a sine of its own to make its argument):
+
+| | Math | JS's polynomials | the host's export |
+|---|---|---|---|
+| sine, node 24 | 12.0 | 11.4 | 10.4 |
+| sine, Brave (Chromium 159) | 31.2 | 16.6 | 16.0 |
+| sine, Firefox 162 | 9.0 | 15.9 | 9.4 |
+| arctangent, node 24 | 23.6 | 33.9 | 29.7 |
+| arctangent, Brave | 69.9 | 50.8 | 44.1 |
+| arctangent, Firefox | 22.9 | 30.1 | 22.8 |
+
+So the trigonometry's calls are the host's, as any other call is: they are removed from `LOCAL` and from `local.js`, and `local.mjs` no longer compares them (`wgf_math_test` hashes the host's own on wasm). The bits are the same in the default build; a host built with `WGF_STANDARD_TRIG` now gives the C library's to JS too, and a trimmed host that reaches a trigonometry call links its C, a few kilobytes. The colors' calls are still worked in JS.

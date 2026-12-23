@@ -2559,101 +2559,6 @@ export function wgf_easing_apply(easing, t) {
     return value;
 }
 
-// wgf: local trig
-const LOCAL_PI = 3.14159265358979323846;
-
-function localSinReduced(r) {
-    const z = r * r, zz = z * z;
-    let low = z * 0.008333331873837089, high = z * 2.7249864655139585e-06;
-    low = low - 0.16666666663853044;
-    high = high - 0.00019840086263755443;
-    high = high * zz;
-    let p = low + high;
-    low = r * z;
-    p = p * low;
-    return r + p;
-}
-
-function localCosReduced(r) {
-    const z = r * r, zz = z * z;
-    let low = z * 0.041666666637372694, high = z * 2.479986150250612e-05;
-    const top = zz * -2.7237076731325097e-07;
-    low = low - 0.49999999999963857;
-    high = high - 0.0013888885089126252;
-    high = high + top;
-    high = high * zz;
-    let p = low + high;
-    p = p * z;
-    return 1 + p;
-}
-
-// sin (cosine false) or cos of x, in double.
-function localSinOrCos(x, cosine) {
-    if (x === 0) return cosine ? 1 : x; // a zero's sine preserves its sign, as C's
-    // past 1.6e6, x brought within a turn first, as C's fmod (% is exact too)
-    let v = x * 0.63661977236758134308;
-    if (!(v > -1048576 && v < 1048576)) {
-        x = x % 6.28318530717958647693;
-        v = x * 0.63661977236758134308;
-    }
-    // x * 2/pi rounded to the nearest integer, a tie to even, as C's: by 1.5 * 2^52
-    const k = (v + 6755399441055744) - 6755399441055744;
-    const quadrant = k - 4 * Math.floor(k * 0.25);
-    let r = x - k * 1.57079632673412561417e+00;
-    r = r - k * 6.07710050630396597660e-11;
-    r = r - k * 2.02226624879595063154e-21;
-    const q = (quadrant + (cosine ? 1 : 0)) & 3; // the one polynomial its quadrant requires
-    const value = (q & 1) ? localCosReduced(r) : localSinReduced(r);
-    return (q & 2) ? -value : value;
-}
-
-function localAtanReduced(x) {
-    const x2 = x * x;
-    let p = -6.6666666666666667e-02;
-    p = p * x2;
-    p = p + 7.6923076923076927e-02;
-    p = p * x2;
-    p = p - 9.0909090909090912e-02;
-    p = p * x2;
-    p = p + 1.1111111111111111e-01;
-    p = p * x2;
-    p = p - 1.4285714285714285e-01;
-    p = p * x2;
-    p = p + 2.0000000000000001e-01;
-    p = p * x2;
-    p = p - 3.3333333333333331e-01;
-    p = p * x2;
-    p = p * x;
-    return x + p;
-}
-
-// each multiple of pi/16's tangent, its angle, and the tangent halfway to the next
-const LOCAL_ATAN_TANGENT = [0.0, 0.198912367379658, 0.41421356237309503, 0.6681786379192989,
-    1.0, 1.496605762665489, 2.414213562373095, 5.027339492125848];
-const LOCAL_ATAN_ANGLE = [0.0, 0.19634954084936207, 0.39269908169872414, 0.5890486225480862,
-    0.7853981633974483, 0.9817477042468103, 1.1780972450961724, 1.3744467859455345];
-const LOCAL_ATAN_UPTO = [0.09849140335716425, 0.3033466836073424, 0.5345111359507917, 0.8206787908286604,
-    1.2185035255879764, 1.8708684117893895, 3.2965582089383205, 10.15317038760886];
-
-function localAtan(x) {
-    const t = x < 0 ? -x : x;
-    let a;
-    if (t <= LOCAL_ATAN_UPTO[0]) {
-        a = localAtanReduced(t);
-    } else if (t > LOCAL_ATAN_UPTO[7]) {
-        a = LOCAL_PI / 2 - localAtanReduced(1 / t);
-    } else {
-        let i = 1;
-        while (t > LOCAL_ATAN_UPTO[i]) i++;
-        a = LOCAL_ATAN_ANGLE[i] + localAtanReduced((t - LOCAL_ATAN_TANGENT[i]) / (t * LOCAL_ATAN_TANGENT[i] + 1));
-    }
-    return x < 0 ? -a : a;
-}
-
-function localNegative(x) {
-    return x < 0 || Object.is(x, -0);
-}
-
 // wgf: call wgf_trig_sin
 /**
  * Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
@@ -2677,8 +2582,8 @@ function localNegative(x) {
  * NaN past -1..1.
  */
 export function wgf_trig_sin(radians) {
-    const x = Math.fround(radians);
-    return Number.isFinite(x) ? Math.fround(localSinOrCos(x, false)) : NaN;
+    const value = host["_wgf_trig_sin"](radians);
+    return value;
 }
 
 // wgf: call wgf_trig_cos
@@ -2688,8 +2593,8 @@ export function wgf_trig_sin(radians) {
  * See wgf_trig_sin for the rest.
  */
 export function wgf_trig_cos(radians) {
-    const x = Math.fround(radians);
-    return Number.isFinite(x) ? Math.fround(localSinOrCos(x, true)) : NaN;
+    const value = host["_wgf_trig_cos"](radians);
+    return value;
 }
 
 // wgf: call wgf_trig_tan
@@ -2699,8 +2604,8 @@ export function wgf_trig_cos(radians) {
  * See wgf_trig_sin for the rest.
  */
 export function wgf_trig_tan(radians) {
-    const x = Math.fround(radians);
-    return Number.isFinite(x) ? Math.fround(localSinOrCos(x, false) / localSinOrCos(x, true)) : NaN;
+    const value = host["_wgf_trig_tan"](radians);
+    return value;
 }
 
 // wgf: call wgf_trig_cos_sin
@@ -2713,55 +2618,36 @@ export function wgf_trig_tan(radians) {
  * Returns NaN, NaN for an infinite or NaN angle.
  */
 export function wgf_trig_cos_sin(radians, into) {
-    const x = Math.fround(radians);
-    const c = Number.isFinite(x) ? Math.fround(localSinOrCos(x, true)) : NaN;
-    const s = Number.isFinite(x) ? Math.fround(localSinOrCos(x, false)) : NaN;
-    if (into === null || into === undefined) return { "x": c, "y": s };
-    if (Array.isArray(into) || ArrayBuffer.isView(into)) {
-        into[0] = c;
-        into[1] = s;
-    } else {
-        into["x"] = c;
-        into["y"] = s;
-    }
-    return into;
+    const ret = result(8);
+    host["_wgf_trig_cos_sin"](ret, radians);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_trig_atan2
 /**
  * Returns the angle of (x, y) from the x axis, in radians (-pi..pi), as atan2f(y, x) does.
  */
-export function wgf_trig_atan2(yIn, xIn) {
-    const y = Math.fround(yIn), x = Math.fround(xIn);
-    if (Number.isNaN(y) || Number.isNaN(x)) return NaN;
-    if (x === 0 && y === 0) return localNegative(x) ? (localNegative(y) ? Math.fround(-LOCAL_PI) : Math.fround(LOCAL_PI)) : y;
-    if (!Number.isFinite(y) || !Number.isFinite(x)) return Math.fround(Math.atan2(y, x)); // the infinities' fixed angles
-    if (x > 0) return Math.fround(localAtan(y / x));
-    if (x < 0) return Math.fround(localAtan(y / x) + (localNegative(y) ? -LOCAL_PI : LOCAL_PI));
-    return y > 0 ? Math.fround(LOCAL_PI / 2) : Math.fround(-LOCAL_PI / 2);
+export function wgf_trig_atan2(y, x) {
+    const value = host["_wgf_trig_atan2"](y, x);
+    return value;
 }
 
 // wgf: call wgf_trig_asin
 /**
  * Returns the angle, in radians, whose sine (asin, -pi/2..pi/2) or cosine (acos, 0..pi) is `x`.
  */
-export function wgf_trig_asin(xIn) {
-    const d = Math.fround(xIn);
-    if (!(d >= -1 && d <= 1)) return NaN;
-    if (d === 1 || d === -1) return Math.fround(d * LOCAL_PI / 2);
-    return Math.fround(localAtan(d / Math.sqrt((1 - d) * (1 + d))));
+export function wgf_trig_asin(x) {
+    const value = host["_wgf_trig_asin"](x);
+    return value;
 }
 
 // wgf: call wgf_trig_acos
 /**
  * Returns the angle, in radians, whose sine (asin, -pi/2..pi/2) or cosine (acos, 0..pi) is `x`.
  */
-export function wgf_trig_acos(xIn) {
-    const d = Math.fround(xIn);
-    if (!(d >= -1 && d <= 1)) return NaN;
-    if (d === 0) return Math.fround(LOCAL_PI / 2);
-    const a = localAtan(Math.sqrt((1 - d) * (1 + d)) / d);
-    return Math.fround(d > 0 ? a : a + LOCAL_PI);
+export function wgf_trig_acos(x) {
+    const value = host["_wgf_trig_acos"](x);
+    return value;
 }
 
 // wgf: call wgf_spline_get_segment_count
