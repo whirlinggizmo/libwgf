@@ -537,6 +537,47 @@ int main(void)
                "a bone or an animation it hasn't, no bone, a model that isn't the root: refused");
     }
 
+    { /* a clip played on a busy layer: crossfaded into from the layer's own last clip */
+        wgf_model_play_animation(root, 0, 0.0f);
+        wgf_model_set_animation_time_scale(root, 0.0f);
+        wgf_model_set_animation_time(root, 0.0f); /* the clip below held: the arm at 1 */
+        wgf_model_set_layer_time_scale(root, 0, 0.0f);
+        wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true);
+        wgf_model_set_layer_time(root, 0, 0.5f);
+        expect(near(arm_y(root), 5.0f), "the layer's spline held halfway: 5");
+        wgf_model_play_layer_animation(root, 0, 0, "arm", 1.0f, true);
+        wgf_model_set_layer_time(root, 0, 1.0f);
+        expect(near(arm_y(root), 5.0f) && near(wgf_model_get_layer_weight(root, 0), 1.0f),
+               "raise played over it: from the spline's place, the layer's weight as it was");
+        wgf_core_priv_part_update(0.5f);
+        expect(near(arm_y(root), 3.5f) && near(wgf_model_get_layer_weight(root, 0), 1.0f),
+               "halfway from the spline (5) to raise (2), with a time scale of 0; the clip below not showing");
+        wgf_model_play_layer_animation(root, 0, 1, "arm", 1.0f, true);
+        wgf_model_play_layer_animation(root, 0, 1, "arm", 1.0f, true);
+        wgf_model_set_layer_time(root, 0, 0.5f);
+        expect(near(arm_y(root), 3.5f), "another played amid it, twice in a frame: from the pose held there");
+        wgf_core_priv_part_update(0.5f);
+        expect(near(arm_y(root), 4.25f), "halfway from it (3.5) to the spline (5)");
+        wgf_model_stop_layer_animation(root, 0, 1.0f);
+        wgf_core_priv_part_update(0.5f);
+        expect(near(arm_y(root), 3.0f) && near(wgf_model_get_layer_weight(root, 0), 0.5f),
+               "stopped amid it: halfway out to the clip below (1)");
+        wgf_core_priv_part_update(0.5f);
+        expect(near(arm_y(root), 1.0f) && wgf_model_get_layer_animation(root, 0) == -1, "and gone");
+        wgf_model_set_layer_time_scale(root, 0, 1.0f);
+        wgf_model_play_layer_animation(root, 0, 1, "arm", 0.5f, false);
+        wgf_core_priv_part_update(0.5f);
+        wgf_core_priv_part_update(0.6f);
+        expect(wgf_model_get_layer_state(root, 0) == WGF_PLAY_STATE_COMPLETE &&
+                   near(wgf_model_get_layer_weight(root, 0), 1.0f) && near(arm_y(root), 9.0f),
+               "played once, seen COMPLETE: at its end, its whole weight");
+        wgf_model_play_layer_animation(root, 0, 0, "arm", 0.5f, true);
+        wgf_core_priv_part_update(0.25f);
+        expect(near(arm_y(root), 0.5f * 9.0f + 0.5f * 1.25f), "the next played then: halfway from that end");
+        wgf_model_stop_layer_animation(root, 0, 0.0f);
+        wgf_model_set_animation_time_scale(root, 1.0f);
+    }
+
     { /* clips from another file: its channels on this file's nodes of the same names */
         const wgf_mesh_t clips = wgf_mesh_create("models/clips.glb");
         const wgf_actor_t other = wgf_model_create(mesh);

@@ -838,14 +838,18 @@ export declare class Arcade2d {
 
 // type Arcade3d
 /**
- * The 3D arcade body (Component.ARCADE3D): an arcade box that moves its actor each tick by
- * its velocity and gravity, the 2D arcade body's (Arcade2d) in 3D.
+ * The 3D arcade body (Component.ARCADE3D): a box or a capsule that moves its actor each tick
+ * by its velocity and gravity, the 2D arcade body's (Arcade2d) in 3D.
  *
  * It slides along what is solid, and its velocity stops against it. It records what it touches:
  * the ground under it, a wall on each side, and a ceiling. Use it for a jam game's player or
  * enemy walking around a room, without a physics world. It works on a 3D layer, where y points
- * up: positive gravity pulls down, and the ground is under it. It doesn't climb slopes or ramps,
- * and it isn't stopped by meshes: those are the physics world's character's (Body3d).
+ * up: positive gravity pulls down, and the ground is under it.
+ *
+ * It is one of two shapes:
+ * - A box (the default, Arcade3d.setSize) is stopped by boxes and grids alone. It doesn't
+ *   climb slopes or ramps, and it isn't stopped by meshes. What follows describes it.
+ * - A capsule (Arcade3d.setCapsule) walks a level's meshes too, up slopes, ramps, and steps.
  *
  * Its box is `size`, centered on the actor's position and scaled by the actor's scale. The
  * box is never turned.

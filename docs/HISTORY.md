@@ -3711,3 +3711,9 @@ libwgf-haxe measured 300 zombies with 50 enabled: their physics and animation co
 What reaches an actor from a disabled one above it is now stored on it as paused is (`disabled_tree`, by `refresh_tree`), and each of those systems reads the two together (`wgf_gfx_priv_actor_is_stopped_in_tree`); the emitters' own walk up the tree is removed for it. A disabled actor's collider is left out of the overlaps, the queries, and what stops an arcade body, so a trigger it was in is exited as it is disabled and entered again as it is enabled.
 
 Not changed: the physics worlds' bodies (`wgf_body2d.h`, `wgf_body3d.h`), which don't read paused either, and behaviors, which the bindings run by `wgf_actor_is_paused_in_tree`.
+
+## A layer crossfades from its own last clip (milestone 3's ARPG suite, M2; Rob's go, 2026-12-23)
+
+libwgf-haxe chained a hero's swings on an animation layer: a clip played on a busy layer cut to it, whatever its fade, so the game took turns between two layers; and a clip played once began to fade in the update it ended in, so one played as COMPLETE was seen showed a frame leaning toward the clip below. A clip played on a busy layer is now crossfaded into from what the layer shows, as `wgf_model_play_animation`'s is on the base: its last clip, still moving at the layer's time scale, or amid another crossfade the pose held. What is crossed is the layer over what is under it, a node at a time, so two clips on different bones cross too, and the layer's weight (`wgf_model_get_layer_weight`) goes on from what it was. A clip played once is at its whole weight in the update it is COMPLETE in, and fades from the next. A fade runs on the frame's time, so it works on a layer held at a time scale of 0 and set by hand.
+
+A clip played with a fade of 0 on a layer still coming in is now at its whole weight at once, as the header says; it went on coming in before.

@@ -53,6 +53,15 @@ typedef struct layer_t {
     char clip[64]; /* its clip's name, "" unknown or unnamed: found again when the file loads again */
     unsigned char *mask;
     trs_t *layered;
+    /* a crossfade from what the layer showed as a clip was played on it: the clip `from` at
+       `from_time`, still moving, or (played again amid one) the pose held in `from_pose`, -1.
+       `from_cover` is how much of each node was its, of `from_weight`, its weight then */
+    bool crossing;
+    int from;
+    bool from_loop;
+    float from_time, from_weight, crossed; /* `crossed`: how far through it is, 0 to 1 */
+    trs_t *from_pose;
+    float *from_cover;
 } layer_t;
 
 struct wgf_gfx_priv_animation_t {
@@ -230,6 +239,8 @@ static void free_animation(animation_t *anim)
     for (n = 0; n < WGF_MODEL_LAYERS; n++) {
         free(anim->layers[n].mask);
         free(anim->layers[n].layered);
+        free(anim->layers[n].from_pose);
+        free(anim->layers[n].from_cover);
     }
     free(anim->map);
     free(anim->moved);
@@ -718,9 +729,23 @@ static const wgf_mat4_t *space_of(wgf_actor_t root, int *count)
     return anim->space;
 }
 
-/* The root's tree posed where its player is, written into its actors: the clip at its time,
- * blended from what it fades from by the fade's weight. Nothing while the file loads, or
- * without a clip. */
+/* `to` moved toward `other` by `w`, 0 to 1. */
+static void toward(trs_t *to, const trs_t *other, float w)
+{
+    if (w <= 0.0f) return;
+    to->position = wgf_vec3_lerp(to->position, other->position, w);
+    to->scale = wgf_vec3_lerp(to->scale, other->scale, w);
+    to->rotation = wgf_quat_nlerp(to->rotation, other->rotation, w);
+}
+
+/* How much of what is under it a layer covers now, 0 to 1: its clip's weight, and amid a crossfade
+ * what it is crossed from that far. */
+static float layer_weight(const layer_t *layer)
+{
+    if (!layer->crossing) return layer->weight;
+    return layer->from_weight + (layer->weight - layer->from_weight) * layer->crossed;
+}
+
 /* The blend space's clips at its position, each at the blend's phase of its own length (its point's
  * offset ahead), added into
  * the pose by their weights, the heaviest first (each nlerped in by its share of what is added so
@@ -768,6 +793,9 @@ static bool blend_pose(animation_t *anim, const wgf_gfx_priv_mesh_record_t *reco
     return true;
 }
 
+/* The root's tree posed where its player is, written into its actors: the clip at its time,
+ * blended from what it fades from by the fade's weight, and its layers over it. Nothing while the
+ * file loads, or without a clip. */
 static void pose(wgf_actor_t model)
 {
     wgf_gfx_priv_actor_t *root_ptr = root_of(model);
@@ -811,14 +839,29 @@ static void pose(wgf_actor_t model)
     for (l = 0; l < WGF_MODEL_LAYERS; l++) { /* each layer over what is under it, in order */
         const layer_t *layer = &anim->layers[l];
         const float w = layer->weight;
-        if (layer->animation < 0 || w <= 0.0f || layer->mask == NULL || layer->layered == NULL) continue;
+        if (layer->animation < 0 || layer->mask == NULL || layer->layered == NULL) continue;
+        if (layer_weight(layer) <= 0.0f) continue;
         evaluate(record, moved, map, clip_of(clips, layer->animation), layer->time, layer->layered);
+        if (layer->crossing && layer->from >= 0) {
+            evaluate(record, moved, map, clip_of(clips, layer->from), layer->from_time, layer->from_pose);
+        }
         for (n = 0; n < record->node_count; n++) {
             trs_t *to = &anim->pose[n];
-            if (!moved[n] || !layer->mask[n]) continue;
-            to->position = wgf_vec3_lerp(to->position, layer->layered[n].position, w);
-            to->scale = wgf_vec3_lerp(to->scale, layer->layered[n].scale, w);
-            to->rotation = wgf_quat_nlerp(to->rotation, layer->layered[n].rotation, w);
+            if (!moved[n]) continue;
+            if (layer->crossing) {
+                /* what it showed over what is under it, crossed to its clip over the same */
+                const trs_t under = *to;
+                toward(to, &layer->from_pose[n], layer->from_cover[n] * layer->from_weight);
+                if (layer->mask[n]) {
+                    trs_t now = under;
+                    toward(&now, &layer->layered[n], w);
+                    toward(to, &now, layer->crossed);
+                } else {
+                    toward(to, &under, layer->crossed);
+                }
+            } else if (layer->mask[n]) {
+                toward(to, &layer->layered[n], w);
+            }
         }
     }
     anim->posed = true;
@@ -922,12 +965,21 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
                           layer->fresh);
         }
         layer->fresh = false;
-        if (!layer->loop && layer->time >= layer_duration) {
-            layer->time = layer_duration;
-            layer->state = WGF_PLAY_STATE_COMPLETE;
-            layer->target = 0.0f; /* played once: it fades out as it ends */
+        if (layer->crossing) { /* by the frame's time, whatever its clips' time scale is */
+            layer->from_time = wrap(layer->from_time + dt * layer->time_scale, duration_of(record, layer->from),
+                                    layer->from_loop);
+            layer->crossed += step;
+            if (layer->target <= 0.0f) layer->from_weight = fmaxf(layer->from_weight - step, 0.0f);
+            if (layer->crossed >= 1.0f) layer->crossing = false;
         }
         layer->time = wrap(layer->time, layer_duration, layer->loop);
+        if (!layer->loop && layer->state == WGF_PLAY_STATE_PLAYING && layer->time >= layer_duration) {
+            /* played once: it fades out from here, from the next update, so a clip played on it as it
+               is seen COMPLETE is crossed to from all of this one */
+            layer->state = WGF_PLAY_STATE_COMPLETE;
+            layer->target = 0.0f;
+            if (layer->fade > 0.0f) continue;
+        }
         if (layer->weight < layer->target) {
             layer->weight = layer->weight + step > layer->target ? layer->target : layer->weight + step;
         } else if (layer->weight > layer->target) {
@@ -935,6 +987,7 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
         }
         if (layer->weight <= 0.0f && layer->target <= 0.0f) {
             layer->animation = -1; /* faded out: gone */
+            layer->crossing = false;
             if (layer->state == WGF_PLAY_STATE_PLAYING) layer->state = WGF_PLAY_STATE_STOPPED;
         }
     }
@@ -1003,6 +1056,7 @@ static bool layer_again(layer_t *layer, const wgf_gfx_priv_mesh_record_t *file,
     free(layer->layered);
     layer->mask = mask;
     layer->layered = layered;
+    layer->crossing = false; /* what it was crossed from is the last tree's */
     keep_name(layer->clip, clips, layer->animation);
     return true;
 }
@@ -1426,6 +1480,47 @@ static layer_t *layer_of(wgf_actor_t model, int index)
     return anim != NULL && index >= 0 && index < WGF_MODEL_LAYERS ? &anim->layers[index] : NULL;
 }
 
+/* What `layer` shows now stored as what its next clip is crossed from: its clip, still moving, or
+ * amid a crossfade the pose of it, held. False out of memory, or for a layer not posed yet: the
+ * clip then comes in from what is under the layer. */
+static bool cross_from(const animation_t *anim, layer_t *layer, int node_count)
+{
+    int n;
+    if (layer->mask == NULL || layer->layered == NULL || anim->node_count != node_count) return false;
+    if (layer->crossing && layer->crossed <= 0.0f) return true; /* none of its clip shown yet: from what it was from */
+    if (layer->from_pose == NULL || layer->from_cover == NULL || !layer->crossing) {
+        trs_t *from_pose = (trs_t *)calloc((size_t)node_count + 1, sizeof(trs_t));
+        float *from_cover = (float *)calloc((size_t)node_count + 1, sizeof(float));
+        if (from_pose == NULL || from_cover == NULL) {
+            free(from_pose);
+            free(from_cover);
+            wgf_log_error("wgf_model: out of memory crossfading a layer");
+            return false;
+        }
+        free(layer->from_pose);
+        free(layer->from_cover);
+        layer->from_pose = from_pose;
+        layer->from_cover = from_cover;
+        for (n = 0; n < node_count; n++) from_cover[n] = layer->mask[n] ? 1.0f : 0.0f;
+        layer->from = layer->animation;
+        layer->from_time = layer->time;
+        layer->from_loop = layer->loop;
+        layer->from_weight = layer->weight;
+    } else {
+        const float weight = layer_weight(layer);
+        for (n = 0; n < node_count; n++) { /* each node's two, by how much of it each covers */
+            const float was = layer->from_cover[n] * layer->from_weight * (1.0f - layer->crossed);
+            const float now = layer->mask[n] ? layer->weight * layer->crossed : 0.0f;
+            if (was + now > 0.0f) toward(&layer->from_pose[n], &layer->layered[n], now / (was + now));
+            layer->from_cover[n] = (was + now) / weight;
+        }
+        layer->from = -1;
+        layer->from_weight = weight;
+    }
+    layer->crossed = 0.0f;
+    return true;
+}
+
 bool wgf_model_play_layer_animation(wgf_actor_t model, int index, int animation, const char *bone, float fade,
                                     bool loop)
 {
@@ -1435,6 +1530,7 @@ bool wgf_model_play_layer_animation(wgf_actor_t model, int index, int animation,
     const wgf_gfx_priv_mesh_record_t *clips = root_ptr != NULL ? clips_of(root_ptr) : NULL;
     unsigned char *mask;
     trs_t *layered;
+    bool crossing;
     if (layer == NULL || record == NULL || bone == NULL || clip_of(clips, animation) == NULL || !isfinite(fade)) {
         return false;
     }
@@ -1445,11 +1541,14 @@ bool wgf_model_play_layer_animation(wgf_actor_t model, int index, int animation,
         free(layered);
         return false;
     }
+    crossing = fade > 0.0f && layer->animation >= 0 && layer_weight(layer) > 0.0f &&
+               cross_from(existing(model), layer, record->node_count);
     free(layer->mask);
     free(layer->layered);
     layer->mask = mask;
     layer->layered = layered;
-    if (layer->animation < 0) layer->weight = fade > 0.0f ? 0.0f : 1.0f;
+    layer->crossing = crossing;
+    layer->weight = fade > 0.0f && !crossing ? 0.0f : 1.0f;
     layer->animation = animation;
     keep_name(layer->clip, clips, animation);
     layer->time = 0.0f;
@@ -1472,6 +1571,7 @@ bool wgf_model_stop_layer_animation(wgf_actor_t model, int index, float fade)
     if (fade <= 0.0f) {
         layer->weight = 0.0f;
         layer->animation = -1;
+        layer->crossing = false;
     }
     layer->state = WGF_PLAY_STATE_STOPPED;
     return true;
@@ -1492,7 +1592,7 @@ wgf_play_state_t wgf_model_get_layer_state(wgf_actor_t model, int index)
 float wgf_model_get_layer_weight(wgf_actor_t model, int index)
 {
     const layer_t *layer = layer_of(model, index);
-    return layer != NULL && layer->animation >= 0 ? layer->weight : 0.0f;
+    return layer != NULL && layer->animation >= 0 ? layer_weight(layer) : 0.0f;
 }
 
 bool wgf_model_set_layer_time_scale(wgf_actor_t model, int index, float time_scale)
@@ -1550,7 +1650,10 @@ bool wgf_model_set_animations(wgf_actor_t model, wgf_mesh_t clips)
     anim->map_count = 0;
     anim->animation = -1; /* another file's clips: what played is gone */
     leave_blend(anim);
-    for (n = 0; n < WGF_MODEL_LAYERS; n++) anim->layers[n].animation = -1;
+    for (n = 0; n < WGF_MODEL_LAYERS; n++) {
+        anim->layers[n].animation = -1;
+        anim->layers[n].crossing = false;
+    }
     anim->state = WGF_PLAY_STATE_STOPPED;
     anim->fading = false;
     return true;
@@ -1607,11 +1710,13 @@ bool wgf_model_sync_animation(wgf_actor_t model, wgf_actor_t from)
             layer_t *layer = &existing(model)->layers[l];
             layer->state = from_layer->state;
             layer->time = from_layer->time;
-            layer->weight = from_layer->weight;
+            layer->crossing = false; /* as the clip's own crossfade: its layer as it is now */
+            layer->weight = from_layer->crossing ? layer_weight(from_layer) : from_layer->weight;
             layer->target = from_layer->target;
             layer->time_scale = from_layer->time_scale;
         } else {
             anim->layers[l].animation = -1;
+            anim->layers[l].crossing = false;
             anim->layers[l].state = WGF_PLAY_STATE_STOPPED;
         }
     }

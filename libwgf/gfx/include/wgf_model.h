@@ -222,8 +222,14 @@ WGF_API float wgf_model_get_animation_time(wgf_actor_t model);
  *   `bone` and every node under it. That is a mask: "Spine" for the upper body.
  * - The layer is blended by its weight, which comes in over `fade` seconds (0 or less: at
  *   once).
- * - With `loop`, it loops. Without, it plays once, then fades out over the same `fade` as it
- *   ends (COMPLETE), and is gone.
+ * - Played on a layer that is already playing, it is crossfaded into over `fade` from what the
+ *   layer shows: its last clip, still moving at the layer's time scale, or the pose held amid
+ *   another crossfade. The layer's weight stays up through it, so one swing runs into the next
+ *   without the clip below showing between. A `fade` of 0 or less cuts to it.
+ * - With `loop`, it loops. Without, it plays once and is COMPLETE as it reaches its end, still at
+ *   its whole weight. From the next frame it fades out over the same `fade`, and is gone. A clip
+ *   played on the layer as it is seen COMPLETE is crossfaded into from all of it.
+ * - A fade runs on the frame's time, whatever the layer's time scale is.
  * - Its time runs at its own time scale while the animation below plays, not the model's: an
  *   attack sped up while the legs keep their stride. It always runs forward.
  * - stop_layer_animation fades it out over `fade`.
