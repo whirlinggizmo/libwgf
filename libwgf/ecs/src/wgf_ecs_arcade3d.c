@@ -55,7 +55,7 @@ static struct {
     float *tri;
     wgf_actor_t *tri_actor;
     float *tri_box;  /* each triangle's box, six floats: lo then hi */
-    float *tri_face; /* each triangle's face (face_of), three floats; 0, 0, 0 for one of no area */
+    float *tri_face; /* each triangle's face (wgf_ecs_priv_triangle_face), three floats; 0, 0, 0 for one of no area */
     int tri_count, tri_capacity;
     int *near;
     int near_capacity;
@@ -599,13 +599,11 @@ static wgf_actor_t ground_of(const wgf_ecs_priv_arcade3d_t *b, const wgf_gfx_pri
 
 /* ---- a capsule's move ------------------------------------------------------------------ */
 
-/* A triangle a capsule meets, from `actor` (0 for a mesh's or the grid's). */
-static bool face_of(const float *v, float n[3]);
-
-static void add_tri(const float v[9], wgf_actor_t actor)
+/* A triangle a capsule meets, from `actor` (0 for a mesh's or the grid's), with its box and face:
+ * a mesh's own, made once, or NULL to work them out. */
+static void add_tri_with(const float v[9], const float *made_box, const float *made_face, wgf_actor_t actor)
 {
     float *box, *face;
-    int k;
     if (bodies.tri_count == bodies.tri_capacity) {
         const int capacity = bodies.tri_capacity > 0 ? bodies.tri_capacity * 2 : 256;
         float *tri = (float *)realloc(bodies.tri, sizeof(float) * 9 * (size_t)capacity);
@@ -626,13 +624,20 @@ static void add_tri(const float v[9], wgf_actor_t actor)
     }
     memcpy(bodies.tri + (size_t)bodies.tri_count * 9, v, sizeof(float) * 9);
     box = bodies.tri_box + (size_t)bodies.tri_count * 6;
-    for (k = 0; k < 3; k++) {
-        box[k] = fminf(v[k], fminf(v[3 + k], v[6 + k]));
-        box[3 + k] = fmaxf(v[k], fmaxf(v[3 + k], v[6 + k]));
-    }
     face = bodies.tri_face + (size_t)bodies.tri_count * 3;
-    if (!face_of(v, face)) face[0] = face[1] = face[2] = 0.0f;
+    if (made_box != NULL) {
+        memcpy(box, made_box, sizeof(float) * 6);
+        memcpy(face, made_face, sizeof(float) * 3);
+    } else {
+        wgf_ecs_priv_triangle_box(v, box);
+        wgf_ecs_priv_triangle_face(v, face);
+    }
     bodies.tri_actor[bodies.tri_count++] = actor;
+}
+
+static void add_tri(const float v[9], wgf_actor_t actor)
+{
+    add_tri_with(v, NULL, NULL, actor);
 }
 
 /* A box's faces as twelve triangles. */
@@ -689,7 +694,10 @@ static void collect(const wgf_gfx_priv_actor_t *actor_ptr, int32_t mask, int sol
             bodies.near_capacity = mesh->count + 1;
         }
         n = wgf_ecs_priv_trimesh_near(mesh, lo, hi, bodies.near, mesh->count);
-        for (j = 0; j < n; j++) add_tri(mesh->tri + (size_t)bodies.near[j] * 9, 0);
+        for (j = 0; j < n; j++) {
+            const size_t t = (size_t)bodies.near[j];
+            add_tri_with(mesh->tri + t * 9, mesh->box + t * 6, mesh->face + t * 3, 0);
+        }
     }
 }
 
@@ -708,21 +716,6 @@ typedef struct contact_t {
     float walls[8][3]; /* the walls' ways out, level */
     int wall_count;
 } contact_t;
-
-/* A triangle's face, the way its winding faces (counter-clockwise seen from that side, as glTF's
- * fronts are), a unit vector; false for one of no area. A board's underside faces down, so it isn't
- * ground. */
-static bool face_of(const float *v, float n[3])
-{
-    const float e1[3] = {v[3] - v[0], v[4] - v[1], v[5] - v[2]}, e2[3] = {v[6] - v[0], v[7] - v[1], v[8] - v[2]};
-    float length;
-    int k;
-    n[0] = e1[1] * e2[2] - e1[2] * e2[1], n[1] = e1[2] * e2[0] - e1[0] * e2[2], n[2] = e1[0] * e2[1] - e1[1] * e2[0];
-    length = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
-    if (length < 1e-12f) return false;
-    for (k = 0; k < 3; k++) n[k] /= length;
-    return true;
-}
 
 /* The capsule at `pos` pushed out of triangle `i`, if it is inside it; false if it isn't. Ground
  * pushes it straight up (so it doesn't slide down a slope it may stand on), and so does the edge

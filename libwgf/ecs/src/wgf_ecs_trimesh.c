@@ -40,6 +40,8 @@ static struct {
 static void free_mesh(wgf_ecs_priv_trimesh_t *m)
 {
     free(m->tri);
+    free(m->box);
+    free(m->face);
     free(m->start);
     free(m->items);
     free(m->seen);
@@ -129,6 +131,17 @@ static void make(entry_t *e)
         }
     }
     wgf_gfx_priv_soup_free(&soup);
+    m->box = (float *)malloc(sizeof(float) * 6 * (size_t)(m->count > 0 ? m->count : 1));
+    m->face = (float *)malloc(sizeof(float) * 3 * (size_t)(m->count > 0 ? m->count : 1));
+    if (m->box == NULL || m->face == NULL) {
+        wgf_log_error("wgf_collider: out of memory for a mesh collider's %d triangles", m->count);
+        free_mesh(m);
+        return;
+    }
+    for (t = 0; t < m->count; t++) { /* each one's box and face, once: a capsule reads them every tick */
+        wgf_ecs_priv_triangle_box(m->tri + (size_t)t * 9, m->box + (size_t)t * 6);
+        wgf_ecs_priv_triangle_face(m->tri + (size_t)t * 9, m->face + (size_t)t * 3);
+    }
     if (m->count == 0) {
         for (k = 0; k < 3; k++) m->lo[k] = m->hi[k] = 0.0f;
     }
@@ -195,12 +208,11 @@ int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], cons
             const int cell = r * m->columns + c;
             for (i = m->start[cell]; i < m->start[cell + 1]; i++) {
                 const int t = m->items[i];
-                const float *v = m->tri + (size_t)t * 9;
+                const float *box = m->box + (size_t)t * 6;
                 if (m->seen[t] == m->stamp) continue;
                 m->seen[t] = m->stamp;
-                if (fmaxf(v[1], fmaxf(v[4], v[7])) < lo[1] || fminf(v[1], fminf(v[4], v[7])) > hi[1] ||
-                    fmaxf(v[0], fmaxf(v[3], v[6])) < lo[0] || fminf(v[0], fminf(v[3], v[6])) > hi[0] ||
-                    fmaxf(v[2], fmaxf(v[5], v[8])) < lo[2] || fminf(v[2], fminf(v[5], v[8])) > hi[2]) {
+                if (box[4] < lo[1] || box[1] > hi[1] || box[3] < lo[0] || box[0] > hi[0] || box[5] < lo[2] ||
+                    box[2] > hi[2]) {
                     continue; /* in a cell the box covers, but not within the box */
                 }
                 if (n == max) return n;
@@ -209,6 +221,32 @@ int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], cons
         }
     }
     return n;
+}
+
+bool wgf_ecs_priv_triangle_face(const float *v, float n[3])
+{
+    const float e1[3] = {v[3] - v[0], v[4] - v[1], v[5] - v[2]}, e2[3] = {v[6] - v[0], v[7] - v[1], v[8] - v[2]};
+    float length;
+    int k;
+    n[0] = e1[1] * e2[2] - e1[2] * e2[1], n[1] = e1[2] * e2[0] - e1[0] * e2[2], n[2] = e1[0] * e2[1] - e1[1] * e2[0];
+    length = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    if (length < 1e-12f) {
+        n[0] = n[1] = n[2] = 0.0f;
+        return false;
+    }
+    for (k = 0; k < 3; k++) n[k] /= length;
+    return true;
+}
+
+void wgf_ecs_priv_triangle_box(const float *v, float box[6])
+{
+    int k;
+    for (k = 0; k < 3; k++) {
+        const float a = v[k], b = v[3 + k], c = v[6 + k];
+        const float low = a < b ? a : b, high = a > b ? a : b;
+        box[k] = low < c ? low : c;
+        box[3 + k] = high > c ? high : c;
+    }
 }
 
 void wgf_ecs_priv_trimesh_tick(void)
