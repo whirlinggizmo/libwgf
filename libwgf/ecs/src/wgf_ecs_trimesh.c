@@ -198,7 +198,11 @@ int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], cons
                 const float *v = m->tri + (size_t)t * 9;
                 if (m->seen[t] == m->stamp) continue;
                 m->seen[t] = m->stamp;
-                if (fmaxf(v[1], fmaxf(v[4], v[7])) < lo[1] || fminf(v[1], fminf(v[4], v[7])) > hi[1]) continue;
+                if (fmaxf(v[1], fmaxf(v[4], v[7])) < lo[1] || fminf(v[1], fminf(v[4], v[7])) > hi[1] ||
+                    fmaxf(v[0], fmaxf(v[3], v[6])) < lo[0] || fminf(v[0], fminf(v[3], v[6])) > hi[0] ||
+                    fmaxf(v[2], fmaxf(v[5], v[8])) < lo[2] || fminf(v[2], fminf(v[5], v[8])) > hi[2]) {
+                    continue; /* in a cell the box covers, but not within the box */
+                }
                 if (n == max) return n;
                 out[n++] = t;
             }

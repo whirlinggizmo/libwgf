@@ -54,6 +54,8 @@ static struct {
     int mesh_count, mesh_capacity;
     float *tri;
     wgf_actor_t *tri_actor;
+    float *tri_box;  /* each triangle's box, six floats: lo then hi */
+    float *tri_face; /* each triangle's face (face_of), three floats; 0, 0, 0 for one of no area */
     int tri_count, tri_capacity;
     int *near;
     int near_capacity;
@@ -598,20 +600,38 @@ static wgf_actor_t ground_of(const wgf_ecs_priv_arcade3d_t *b, const wgf_gfx_pri
 /* ---- a capsule's move ------------------------------------------------------------------ */
 
 /* A triangle a capsule meets, from `actor` (0 for a mesh's or the grid's). */
+static bool face_of(const float *v, float n[3]);
+
 static void add_tri(const float v[9], wgf_actor_t actor)
 {
+    float *box, *face;
+    int k;
     if (bodies.tri_count == bodies.tri_capacity) {
         const int capacity = bodies.tri_capacity > 0 ? bodies.tri_capacity * 2 : 256;
         float *tri = (float *)realloc(bodies.tri, sizeof(float) * 9 * (size_t)capacity);
+        float *boxes, *faces;
         wgf_actor_t *from;
         if (tri == NULL) return;
         bodies.tri = tri;
         from = (wgf_actor_t *)realloc(bodies.tri_actor, sizeof(wgf_actor_t) * (size_t)capacity);
         if (from == NULL) return;
         bodies.tri_actor = from;
+        boxes = (float *)realloc(bodies.tri_box, sizeof(float) * 6 * (size_t)capacity);
+        if (boxes == NULL) return;
+        bodies.tri_box = boxes;
+        faces = (float *)realloc(bodies.tri_face, sizeof(float) * 3 * (size_t)capacity);
+        if (faces == NULL) return;
+        bodies.tri_face = faces;
         bodies.tri_capacity = capacity;
     }
     memcpy(bodies.tri + (size_t)bodies.tri_count * 9, v, sizeof(float) * 9);
+    box = bodies.tri_box + (size_t)bodies.tri_count * 6;
+    for (k = 0; k < 3; k++) {
+        box[k] = fminf(v[k], fminf(v[3 + k], v[6 + k]));
+        box[3 + k] = fmaxf(v[k], fmaxf(v[3 + k], v[6 + k]));
+    }
+    face = bodies.tri_face + (size_t)bodies.tri_count * 3;
+    if (!face_of(v, face)) face[0] = face[1] = face[2] = 0.0f;
     bodies.tri_actor[bodies.tri_count++] = actor;
 }
 
@@ -715,9 +735,18 @@ static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
     const float p0[3] = {pos[0], pos[1] - c->line, pos[2]}, p1[3] = {pos[0], pos[1] + c->line, pos[2]};
     float s[3], q[3], n[3], face[3], dist, depth;
     bool low;
-    const float d2 = wgf_ecs_priv_segment_triangle(p0, p1, v, s, q);
+    const float *box = bodies.tri_box + (size_t)i * 6, *cached = bodies.tri_face + (size_t)i * 3;
+    float d2;
     int k;
-    if (d2 >= c->r * c->r - 1e-8f || !face_of(v, face)) return false;
+    /* outside the capsule's own box, it is farther than its radius: the exact test isn't needed */
+    if (box[0] > pos[0] + c->r || box[3] < pos[0] - c->r || box[2] > pos[2] + c->r || box[5] < pos[2] - c->r ||
+        box[1] > p1[1] + c->r || box[4] < p0[1] - c->r) {
+        return false;
+    }
+    if (cached[0] == 0.0f && cached[1] == 0.0f && cached[2] == 0.0f) return false; /* no area */
+    d2 = wgf_ecs_priv_segment_triangle(p0, p1, v, s, q);
+    if (d2 >= c->r * c->r - 1e-8f) return false;
+    memcpy(face, cached, sizeof(face));
     dist = sqrtf(d2);
     if (dist > 1e-5f) {
         for (k = 0; k < 3; k++) n[k] = (s[k] - q[k]) / dist;
@@ -768,8 +797,7 @@ static void resolve(const capsule_t *c, float pos[3], contact_t *hit)
         bool pushed = false;
         for (pass = 0; pass < 2; pass++) {
             for (i = 0; i < bodies.tri_count; i++) {
-                float face[3];
-                const bool walkable = face_of(bodies.tri + (size_t)i * 9, face) && face[1] >= c->slope;
+                const bool walkable = bodies.tri_face[(size_t)i * 3 + 1] >= c->slope; /* a face of no area: 0 */
                 if (walkable == (pass == 0) && push_out(c, pos, i, hit)) pushed = true;
             }
         }
@@ -955,6 +983,8 @@ static void stop(void)
     free(bodies.meshes);
     free(bodies.tri);
     free(bodies.tri_actor);
+    free(bodies.tri_box);
+    free(bodies.tri_face);
     free(bodies.near);
     memset(&bodies, 0, sizeof(bodies));
 }
