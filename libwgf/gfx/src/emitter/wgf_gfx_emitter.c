@@ -383,19 +383,6 @@ static void update_emitter(wgf_gfx_priv_emitter_t *e, float dt)
     }
 }
 
-/* Whether `actor` and everything above it are enabled, and it isn't paused in the tree (paused,
- * or the game suspended): a disabled or paused one isn't moved on (its particles hold where they are,
- * on its clock). */
-static bool enabled_in_tree(wgf_actor_t actor)
-{
-    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
-    while (actor_ptr != NULL) {
-        if (!actor_ptr->enabled) return false;
-        actor_ptr = actor_ptr->parent != 0 ? wgf_gfx_priv_actor_of(actor_ptr->parent) : NULL;
-    }
-    return !wgf_gfx_priv_actor_is_paused_in_tree(actor);
-}
-
 /* The top of `actor`'s tree: its layer, when it is on one. */
 static wgf_actor_t root_of(wgf_actor_t actor)
 {
@@ -445,7 +432,9 @@ static void update(float dt)
     for (i = 0; i < px.emitter_count; i++) {
         const wgf_actor_t actor = px.emitters[i];
         wgf_gfx_priv_emitter_t *e;
-        if (wgf_gfx_priv_actor_of(actor) == NULL || !enabled_in_tree(actor)) continue;
+        if (wgf_gfx_priv_actor_of(actor) == NULL || wgf_gfx_priv_actor_is_stopped_in_tree(actor)) {
+            continue; /* disabled or paused: its particles hold where they are, on its clock */
+        }
         e = wgf_gfx_priv_emitter_place(actor);
         px.roots[i] = root_of(actor);
         update_emitter(e, dt);

@@ -579,8 +579,8 @@ static void free_actor(wgf_actor_t actor)
     wgf_core_priv_resource_owner_gone(actor); /* the references it was given as the resource owner */
 }
 
-/* `actor`'s paused_tree and unsuspendable_tree made again from its parent's and its own flags,
- * and its subtree's after it; a walk stops at an actor whose two came out as they were, as
+/* `actor`'s disabled_tree, paused_tree, and unsuspendable_tree made again from its parent's and
+ * its own flags, and its subtree's after it; a walk stops at an actor whose three came out as they were, as
  * everything under it is already right. Called as a flag or a parent changes, never per
  * tick. */
 static void refresh_tree(wgf_actor_t actor)
@@ -593,14 +593,19 @@ static void refresh_tree(wgf_actor_t actor)
     while (count > 0) {
         wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(todo[--count]);
         const wgf_gfx_priv_actor_t *parent_ptr;
-        bool paused, unsuspendable;
+        bool disabled, paused, unsuspendable;
         int i;
         if (actor_ptr == NULL) continue;
         parent_ptr = wgf_gfx_priv_actor_of(actor_ptr->parent);
+        disabled = !actor_ptr->enabled || (parent_ptr != NULL && parent_ptr->disabled_tree);
         paused = actor_ptr->paused || (parent_ptr != NULL && parent_ptr->paused_tree);
         unsuspendable = actor_ptr->unsuspendable || (parent_ptr != NULL && parent_ptr->unsuspendable_tree);
-        if (!first && paused == actor_ptr->paused_tree && unsuspendable == actor_ptr->unsuspendable_tree) continue;
+        if (!first && disabled == actor_ptr->disabled_tree && paused == actor_ptr->paused_tree &&
+            unsuspendable == actor_ptr->unsuspendable_tree) {
+            continue;
+        }
         first = false;
+        actor_ptr->disabled_tree = disabled;
         actor_ptr->paused_tree = paused;
         actor_ptr->unsuspendable_tree = unsuspendable;
         for (i = 0; i < actor_ptr->child_count; i++) {
@@ -608,7 +613,7 @@ static void refresh_tree(wgf_actor_t actor)
             if (count == capacity) {
                 wgf_actor_t *grown = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)capacity * 2);
                 if (grown == NULL) {
-                    wgf_log_error("wgf_gfx_actor: out of memory marking paused actors; some may run on");
+                    wgf_log_error("wgf_gfx_actor: out of memory marking disabled or paused actors; some may run on");
                     break;
                 }
                 memcpy(grown, todo, sizeof(wgf_actor_t) * (size_t)count);
@@ -1097,7 +1102,9 @@ bool wgf_actor_set_enabled(wgf_actor_t actor, bool enabled)
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     if (actor_ptr == NULL) return false;
+    if (actor_ptr->enabled == enabled) return true;
     actor_ptr->enabled = enabled;
+    refresh_tree(actor);
     return true;
 }
 
@@ -1142,12 +1149,7 @@ bool wgf_actor_is_suspendable(wgf_actor_t actor)
 bool wgf_actor_is_enabled_in_tree(wgf_actor_t actor)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
-    if (actor_ptr == NULL) return false;
-    while (actor_ptr != NULL) {
-        if (!actor_ptr->enabled) return false;
-        actor_ptr = actor_ptr->parent != 0 ? wgf_gfx_priv_actor_of(actor_ptr->parent) : NULL;
-    }
-    return true;
+    return actor_ptr != NULL && !actor_ptr->disabled_tree;
 }
 
 /* Asked of every actor a system moves, every tick: two reads of what reaches it, stored as flags
@@ -1157,6 +1159,14 @@ bool wgf_gfx_priv_actor_is_paused_in_tree(wgf_actor_t actor)
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     if (actor_ptr == NULL) return false;
     return actor_ptr->paused_tree || (!actor_ptr->unsuspendable_tree && wgf_core_priv_is_suspended());
+}
+
+bool wgf_gfx_priv_actor_is_stopped_in_tree(wgf_actor_t actor)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    if (actor_ptr == NULL) return false;
+    return actor_ptr->disabled_tree || actor_ptr->paused_tree ||
+           (!actor_ptr->unsuspendable_tree && wgf_core_priv_is_suspended());
 }
 
 bool wgf_actor_is_paused_in_tree(wgf_actor_t actor)

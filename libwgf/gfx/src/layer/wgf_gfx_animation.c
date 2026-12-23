@@ -952,7 +952,7 @@ static void update(float dt)
             continue; /* destroyed */
         }
         anim = root_ptr->as.model.animation;
-        if (anim->state == WGF_PLAY_STATE_PLAYING && !wgf_gfx_priv_actor_is_paused_in_tree(model))
+        if (anim->state == WGF_PLAY_STATE_PLAYING && !wgf_gfx_priv_actor_is_stopped_in_tree(model))
             advance(model, root_ptr, dt);
         /* posing doesn't create anything, but read it again all the same */
         root_ptr = wgf_gfx_priv_actor_of_silently(model);

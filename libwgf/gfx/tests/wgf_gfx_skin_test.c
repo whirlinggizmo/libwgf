@@ -494,6 +494,13 @@ int main(void)
         wgf_actor_set_paused(root, false);
         wgf_core_priv_part_update(0.5f);
         expect(near(wgf_model_get_animation_time(root), before + 0.5f), "resumed: moving on");
+        before = wgf_model_get_animation_time(root);
+        wgf_actor_set_enabled(root, false);
+        wgf_core_priv_part_update(0.25f);
+        expect(near(wgf_model_get_animation_time(root), before), "a disabled model's animation held");
+        wgf_actor_set_enabled(root, true);
+        wgf_core_priv_part_update(0.25f);
+        expect(near(wgf_model_get_animation_time(root), before + 0.25f), "enabled again: moving on");
     }
     { /* a layer over the clip below, on a bone and what is under it */
         const wgf_actor_t hip_now = wgf_actor_find(root, "hip");

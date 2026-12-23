@@ -324,7 +324,10 @@ static int gather_solids(wgf_ecs_priv_query_t *colliders)
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
         float box[4];
-        if (actor_ptr == NULL || !c->enabled || wgf_actor_has_component(ref->actor, WGF_COMPONENT_ARCADE2D)) continue;
+        if (actor_ptr == NULL || actor_ptr->disabled_tree || !c->enabled ||
+            wgf_actor_has_component(ref->actor, WGF_COMPONENT_ARCADE2D)) {
+            continue;
+        }
         if (count == bodies.solid_capacity) {
             const int capacity = bodies.solid_capacity > 0 ? bodies.solid_capacity * 2 : 64;
             solid_t *grown = (solid_t *)realloc(bodies.solids, sizeof(solid_t) * (size_t)capacity);
@@ -442,7 +445,8 @@ static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *co
         const grid_t *grid;
         float w, h, x, y, dx, dy, out[6];
         int rect_count = 0, i;
-        if (actor_ptr == NULL || wgf_gfx_priv_actor_is_paused_in_tree(ref->actor)) continue; /* paused: left as it is */
+        /* disabled or paused: left as it is */
+        if (actor_ptr == NULL || wgf_gfx_priv_actor_is_stopped_in_tree(ref->actor)) continue;
         if (solid_count < 0) solid_count = gather_solids(colliders);
         b->vy += b->gravity * dt;
         if (b->max_fall > 0.0f && b->vy > b->max_fall) b->vy = b->max_fall;

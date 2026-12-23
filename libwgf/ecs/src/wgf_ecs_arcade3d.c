@@ -417,7 +417,8 @@ static int gather_solids(wgf_ecs_priv_query_t *colliders)
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
         float box[6];
-        if (actor_ptr != NULL && c->enabled && c->shape == WGF_COLLIDER_SHAPE_MESH) { /* a capsule's to meet */
+        if (actor_ptr == NULL || actor_ptr->disabled_tree || !c->enabled) continue; /* it doesn't meet anything */
+        if (c->shape == WGF_COLLIDER_SHAPE_MESH) { /* a capsule's to meet */
             if (bodies.mesh_count == bodies.mesh_capacity) {
                 const int capacity = bodies.mesh_capacity > 0 ? bodies.mesh_capacity * 2 : 8;
                 solid_t *grown = (solid_t *)realloc(bodies.meshes, sizeof(solid_t) * (size_t)capacity);
@@ -431,10 +432,7 @@ static int gather_solids(wgf_ecs_priv_query_t *colliders)
             bodies.meshes[bodies.mesh_count++].layer = c->layer;
             continue;
         }
-        if (actor_ptr == NULL || !c->enabled || c->shape != WGF_COLLIDER_SHAPE_BOX ||
-            wgf_actor_has_component(ref->actor, WGF_COMPONENT_ARCADE3D)) {
-            continue;
-        }
+        if (c->shape != WGF_COLLIDER_SHAPE_BOX || wgf_actor_has_component(ref->actor, WGF_COMPONENT_ARCADE3D)) continue;
         if (count == bodies.solid_capacity) {
             const int capacity = bodies.solid_capacity > 0 ? bodies.solid_capacity * 2 : 64;
             solid_t *grown = (solid_t *)realloc(bodies.solids, sizeof(solid_t) * (size_t)capacity);
@@ -935,7 +933,8 @@ static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *co
         float half[3], lo[3], hi[3], d[3], out[9], centre[3];
         float *velocity[3];
         int k;
-        if (actor_ptr == NULL || wgf_gfx_priv_actor_is_paused_in_tree(ref->actor)) continue; /* paused: left as it is */
+        /* disabled or paused: left as it is */
+        if (actor_ptr == NULL || wgf_gfx_priv_actor_is_stopped_in_tree(ref->actor)) continue;
         if (solid_count < 0) solid_count = gather_solids(colliders);
         if (b->shape == WGF_ARCADE3D_SHAPE_CAPSULE) {
             capsule_step(b, actor_ptr, ref->actor, solid_count, dt);

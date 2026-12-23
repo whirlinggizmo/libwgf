@@ -529,7 +529,8 @@ static void collide(void)
         const wgf_ecs_priv_collider_t *c = (const wgf_ecs_priv_collider_t *)fields[0];
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
-        if (actor_ptr == NULL || !c->enabled) continue; /* switched off: it doesn't meet anything */
+        /* it, or its collider, switched off: it doesn't meet anything */
+        if (actor_ptr == NULL || actor_ptr->disabled_tree || !c->enabled) continue;
         if (body_count == body_capacity) {
             const int capacity = body_capacity > 0 ? body_capacity * 2 : 64;
             body_t *grown = (body_t *)realloc(bodies, sizeof(body_t) * (size_t)capacity);
@@ -621,7 +622,7 @@ static void count_down(float dt)
     while (wgf_ecs_priv_store_next(ecs.q_lifetime, fields, &entity)) {
         wgf_ecs_priv_lifetime_t *life = (wgf_ecs_priv_lifetime_t *)fields[0];
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
-        if (wgf_gfx_priv_actor_is_paused_in_tree(ref->actor)) continue; /* paused: left as it is */
+        if (wgf_gfx_priv_actor_is_stopped_in_tree(ref->actor)) continue; /* disabled or paused: left as it is */
         life->seconds -= dt;
         if (life->seconds <= 0.0f) {
             life->seconds = 0.0f;
@@ -640,7 +641,7 @@ static void move(float dt)
     while (wgf_ecs_priv_store_next(ecs.q_motion, fields, &entity)) {
         wgf_ecs_priv_motion_t *m = (wgf_ecs_priv_motion_t *)fields[0];
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
-        if (wgf_gfx_priv_actor_is_paused_in_tree(ref->actor)) continue; /* paused: left as it is */
+        if (wgf_gfx_priv_actor_is_stopped_in_tree(ref->actor)) continue; /* disabled or paused: left as it is */
         wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
         if (actor_ptr == NULL) continue;
         if (m->damping > 0.0f) {
@@ -726,7 +727,7 @@ static void bound(void)
     while (wgf_ecs_priv_store_next(ecs.q_bounds, fields, &entity)) {
         const wgf_ecs_priv_bounds_t *b = (const wgf_ecs_priv_bounds_t *)fields[0];
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
-        if (wgf_gfx_priv_actor_is_paused_in_tree(ref->actor)) continue; /* paused: left as it is */
+        if (wgf_gfx_priv_actor_is_stopped_in_tree(ref->actor)) continue; /* disabled or paused: left as it is */
         const wgf_ecs_priv_record_t *record = wgf_ecs_priv_record_of(ref->actor);
         wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
         wgf_ecs_priv_motion_t *motion =

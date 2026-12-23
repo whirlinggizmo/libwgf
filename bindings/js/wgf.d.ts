@@ -5148,9 +5148,11 @@ export declare function wgf_actor_find(actor: wgf_actor_t | 0, path: string | nu
  * Each flag is the actor's own, and reads back as it was set.
  *
  *   enabled   off: the actor and every actor under it are skipped altogether, by drawing and
- *             by every update, as if they weren't in the tree. An emitter under it isn't
- *             moved on. Use it to switch off a part of the game for now. Their own flags are
- *             retained, so enabling the actor again restores each as it was set.
+ *             by every update, as if they weren't in the tree. Their components' systems and
+ *             tweens leave them, their animations, clips, and particles hold where they are, and
+ *             their colliders don't meet anything (a trigger they were in is exited). Use it
+ *             to switch off a part of the game for now. Their own flags are retained, so
+ *             enabling the actor again restores each as it was set.
  *   visible   off: the actor's own output is off. A sprite, shape, text, or emitter isn't
  *             drawn. The actor is still placed, and its children are as they are. A glTF
  *             file's root (wgf_model.h) doesn't draw anything itself, and stands for its file:

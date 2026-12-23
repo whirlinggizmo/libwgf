@@ -30,7 +30,10 @@ static void each_collider(wgf_actor_t parent, int mask, visit_t visit, void *sta
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
         wgf_ecs_priv_shape_t shape;
-        if (actor_ptr == NULL || !c->enabled || actor_ptr->parent != parent || (c->layer & mask) == 0) continue;
+        if (actor_ptr == NULL || actor_ptr->disabled_tree || !c->enabled || actor_ptr->parent != parent ||
+            (c->layer & mask) == 0) {
+            continue;
+        }
         if (wgf_ecs_priv_collider_shape(c, actor_ptr, &shape)) visit(ref->actor, &shape, state);
     }
 }
@@ -52,7 +55,8 @@ static void each_mesh(wgf_actor_t parent, int mask, mesh_visit_t visit, void *st
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
         wgf_ecs_priv_trimesh_t *mesh;
-        if (actor_ptr == NULL || !c->enabled || c->shape != WGF_COLLIDER_SHAPE_MESH || actor_ptr->parent != parent ||
+        if (actor_ptr == NULL || actor_ptr->disabled_tree || !c->enabled ||
+            c->shape != WGF_COLLIDER_SHAPE_MESH || actor_ptr->parent != parent ||
             (c->layer & mask) == 0) {
             continue;
         }

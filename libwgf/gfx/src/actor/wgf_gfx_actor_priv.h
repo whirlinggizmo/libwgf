@@ -225,7 +225,8 @@ typedef struct wgf_gfx_priv_actor_t {
     bool paused; /* it and everything under it stopped: drawn, not moved on */
     bool unsuspendable; /* it and everything under it run on while the game is suspended (wgf_loop_set_suspended) */
     /* what reaches it, maintained as its flags and its parents change (refresh_tree), so querying is
-       two reads: it, or one above it, paused; it, or one above it, not suspendable */
+       a read or two: it, or one above it, disabled; paused; not suspendable */
+    bool disabled_tree;
     bool paused_tree;
     bool unsuspendable_tree;
     bool pickable; /* hit by a pick (wgf_layer2d_pick, wgf_layer3d_pick); off, a pick passes through it */
@@ -292,6 +293,10 @@ void wgf_gfx_priv_actor_set_snap_hook(void (*snap)(wgf_actor_t camera));
 /* Whether `actor` or one above it is paused (wgf_actor_set_paused): what moves by itself under
  * it holds still. */
 bool wgf_gfx_priv_actor_is_paused_in_tree(wgf_actor_t actor);
+
+/* Whether an update passes `actor` by: it, or one above it, is disabled (wgf_actor_set_enabled),
+ * or it is paused in the tree. What every system that moves actors on asks of each. */
+bool wgf_gfx_priv_actor_is_stopped_in_tree(wgf_actor_t actor);
 
 /* The actor's own transform, worked each time, and its world transform (every parent's,
  * composed), rebuilt only when it is dirty. */
