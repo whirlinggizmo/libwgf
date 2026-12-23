@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -16,8 +17,10 @@
 #include "wgf_mesh.h"
 #include "wgf_model.h"
 #include "wgf_presentation.h"
+#include "wgf_resource.h"
 #include "wgf_render.h"
 #include "wgf_shape3d.h"
+#include "wgf_texture.h"
 #include "wgf_sprite.h"
 #include "wgf_layer3d.h"
 #include "wgf_window.h"
@@ -71,6 +74,7 @@ static void draw_frame(void)
     wgf_gfx_priv_end_frame();
 }
 
+static wgf_texture_t mask; /* a tint mask, created on the first frame, drawn from the next */
 static int frames;
 
 static void on_frame(void *user)
@@ -91,6 +95,7 @@ static void on_frame(void *user)
         expect(white != 0 && wgf_sprite_set_texture(bar_back, white) && wgf_sprite_set_texture(bar_fill, white),
                "a white texture created in code");
         expect(wgf_sprite_set_texture(frame, wgf_texture_create_from_image(picture)), "a frame's picture");
+        mask = wgf_texture_create_from_image(wgf_image_create_color(2, 2, wgf_color_make(255, 0, 128, 255)));
     }
     if (frames != 2) return;
     draw_frame();
@@ -123,6 +128,61 @@ static void on_frame(void *user)
         unsigned char rgba[4];
         glReadPixels(40, 15, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
         expect(rgba[0] > 150 && rgba[0] == rgba[1] && rgba[1] == rgba[2], "lit by the sun: bright, and white");
+    }
+
+    { /* a mask tint: the model's, by a channel of its material's mask (red 255, green 0, blue 128) */
+        const wgf_material_t red = wgf_model_get_material(unlit, 0);
+        const wgf_material_t white = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
+        const float full = powf(((float)wgf_color_get_red(WGF_COLOR_RED) / 255.0f + 0.055f) / 1.055f, 2.4f);
+        const float half = 1.055f * powf(full * 127.0f / 255.0f, 1.0f / 2.4f) - 0.055f; /* of its light */
+        unsigned char rgba[4];
+        expect(red != 0 && wgf_model_get_mask_tint(unlit) == WGF_COLOR_WHITE &&
+                   wgf_model_set_mask_tint(unlit, WGF_COLOR_BLACK) &&
+                   wgf_model_get_mask_tint(unlit) == WGF_COLOR_BLACK &&
+                   !wgf_model_set_mask_tint(layer, WGF_COLOR_BLACK),
+               "a mask tint set, white until then; not a model, refused");
+        draw_frame();
+        expect_pixel(24, 16, WGF_COLOR_RED, 0, "a mask tint without a mask: the cube as it was");
+        expect(wgf_material_set_texture(red, "tint_mask_texture", mask) &&
+                   wgf_material_get_int(red, "tint_mask_channel") == 0 &&
+                   !wgf_material_set_int(red, "tint_mask_channel", 4) &&
+                   !wgf_material_set_int(red, "tint_mask_texture_texcoord", 2),
+               "a mask set, by its red until a channel is; one past alpha refused");
+        draw_frame();
+        expect_pixel(24, 16, WGF_COLOR_BLACK, 0, "all of it where the mask is 1");
+        wgf_material_set_int(red, "tint_mask_channel", 1);
+        draw_frame();
+        expect_pixel(24, 16, WGF_COLOR_RED, 0, "none of it where the mask is 0");
+        wgf_material_set_int(red, "tint_mask_channel", 2);
+        draw_frame();
+        glReadPixels(24, 15, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+        expect(abs(rgba[0] - (int)(255.0f * half + 0.5f)) <= 2, "half of it where the mask is a half");
+        wgf_material_set_int(red, "tint_mask_channel", 3);
+        wgf_model_set_mask_tint(unlit, wgf_color_make(255, 255, 255, 0));
+        draw_frame();
+        expect_pixel(24, 16, WGF_COLOR_RED, 0, "a white one, by the mask's alpha: as it was, its own alpha unread");
+        wgf_model_set_mask_tint(unlit, WGF_COLOR_BLACK);
+        wgf_model_set_instance_value(unlit, 1.0f);
+        draw_frame();
+        expect_pixel(24, 16, WGF_COLOR_WHITE, 0, "flashed white over it, all of it");
+        wgf_model_set_instance_value(unlit, 0.0f);
+        /* the lit shader's, a color whose three channels differ */
+        wgf_material_set_float(white, "metallic", 0.0f);
+        wgf_material_set_texture(white, "tint_mask_texture", mask);
+        wgf_model_set_material(lit, 0, white);
+        wgf_model_set_mask_tint(lit, wgf_color_make(0, 120, 255, 255));
+        draw_frame();
+        glReadPixels(40, 15, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+        expect(rgba[2] > 150 && rgba[1] > 40 && rgba[1] + 40 < rgba[2] && rgba[0] + 40 < rgba[1],
+               "the lit cube in its mask tint's color");
+        expect_pixel(24, 16, WGF_COLOR_BLACK, 0, "and the other in its own");
+        wgf_model_set_material(lit, 0, 0);
+        wgf_resource_release(white);
+        wgf_model_set_mask_tint(lit, WGF_COLOR_WHITE);
+        wgf_material_set_texture(red, "tint_mask_texture", 0);
+        draw_frame();
+        expect_pixel(24, 16, WGF_COLOR_RED, 0, "the mask taken away: as it was");
+        wgf_model_set_mask_tint(unlit, WGF_COLOR_WHITE);
     }
 
     wgf_actor_set_visible(glass, true); /* half see-through blue, in front of the red */

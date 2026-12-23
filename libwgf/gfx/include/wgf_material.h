@@ -56,6 +56,13 @@ extern "C" {
  *   occlusion_strength            float    1          0..1
  *   emissive                      vec3     0,0,0      linear rgb, may exceed 1
  *   emissive_texture              texture  none       sRGB rgb
+ *   tint_mask_texture             texture  none       how much of its model's mask tint each
+ *                                                     place takes (wgf_model_set_mask_tint)
+ *   tint_mask_channel             int      0          the mask's channel: 0 red, 1 green, 2 blue,
+ *                                                     3 alpha
+ *
+ * The tint mask can be a texture the material has already, by a channel it doesn't use: an opaque
+ * material's base color's alpha, or the red of a metallic-roughness texture without occlusion in it.
  *
  * Each texture <t> above (base_color_texture, and so on) also has these:
  *
@@ -154,11 +161,12 @@ WGF_API bool wgf_material_is_double_sided(wgf_material_t material);
  *
  * - A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and
  *   occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,
- *   metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each
- *   with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The
- *   material's description, at the top of wgf_material.h, gives each one's default and meaning.
+ *   metallic_roughness_texture, normal_texture, occlusion_texture, emissive_texture, and
+ *   tint_mask_texture (its channel is tint_mask_channel, an int), each with <t>_texcoord (int),
+ *   <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The material's description, at
+ *   the top of wgf_material.h, gives each one's default and meaning.
  * - A custom material's are its shader's.
- * - set_int refuses a texture coordinate set other than 0 or 1.
+ * - set_int refuses a texture coordinate set other than 0 or 1, and a channel outside 0 to 3.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
  *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
  * - get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A

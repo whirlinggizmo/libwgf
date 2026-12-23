@@ -34,9 +34,20 @@ vec4 instance_tint(int r) { return instance_texel(r, 6); } /* linear, alpha as i
 /* texel 5's w, free of the normals' matrix: the model's instance value (wgf_model_set_instance_value) */
 float instance_value(int r) { return instance_texel(r, 5).w; }
 /* x: a skinned part's first joint matrix in the frame's joint texture (below); y: the
-   tangents' handedness, -1 where the placement mirrors them; zw: its texture coordinates'
+   tangents' handedness, -1 where the placement mirrors them, times 1 and the mask tint
+   (instance_mask_tint); zw: its texture coordinates'
    offset (0, 0 but for a sprite's region) */
 vec4 instance_extra(int r) { return instance_texel(r, 7); }
+float instance_handedness(vec4 extra) { return extra.y < 0.0 ? -1.0 : 1.0; }
+/* the model's mask tint (wgf_model_set_mask_tint), linear, from the size of extra.y less 1: how far
+   each 8-bit sRGB channel is below 255, so white is 0 (24 bits, which a float has exactly) */
+vec3 instance_mask_tint(vec4 extra) {
+    float bits = abs(extra.y) - 1.0;
+    float r = floor(bits / 65536.0);
+    float g = floor((bits - r * 65536.0) / 256.0);
+    vec3 c = 1.0 - vec3(r, g, bits - r * 65536.0 - g * 256.0) / 255.0;
+    return mix(c / 12.92, pow((max(c, vec3(0.04045)) + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
 @end
 
 /* The frame's joint matrices (wgrender-c's joint texture, libwgt's): every skinned model's

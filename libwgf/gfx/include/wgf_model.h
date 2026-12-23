@@ -69,6 +69,18 @@ WGF_API wgf_mesh_t wgf_model_get_mesh(wgf_actor_t model);
 WGF_API bool wgf_model_set_tint(wgf_actor_t model, wgf_color_t color);
 WGF_API wgf_color_t wgf_model_get_tint(wgf_actor_t model);
 
+/* Sets or gets a color the model's materials are multiplied by where their tint_mask_texture says
+ * (wgf_material.h; default: white): a skin's shade, a dye, a team's color.
+ *
+ * - The mask is the material's, and the color each model's own, so models that differ only by it
+ *   still share one draw. A material without a mask doesn't show it.
+ * - It is apart from the tint, which covers the whole model: a dyed one can be tinted blue as it
+ *   freezes, flashed white by its instance value, and is as it was after.
+ * - Its alpha doesn't do anything: the tint's makes a model see-through.
+ * - Set on a glTF file's root, it multiplies its nodes' own, as the tint does. */
+WGF_API bool wgf_model_set_mask_tint(wgf_actor_t model, wgf_color_t color);
+WGF_API wgf_color_t wgf_model_get_mask_tint(wgf_actor_t model);
+
 /* Sets or gets the model's instance value: one number of its own that its shader reads
  * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
  *

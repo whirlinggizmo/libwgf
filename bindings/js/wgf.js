@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b1b189aa10f48f77" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "2cb8eeefbfd10737" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -8346,11 +8346,12 @@ export function wgf_material_is_double_sided(material) {
  *
  * - A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and
  *   occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,
- *   metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each
- *   with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The
- *   material's description, at the top of wgf_material.h, gives each one's default and meaning.
+ *   metallic_roughness_texture, normal_texture, occlusion_texture, emissive_texture, and
+ *   tint_mask_texture (its channel is tint_mask_channel, an int), each with <t>_texcoord (int),
+ *   <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The material's description, at
+ *   the top of wgf_material.h, gives each one's default and meaning.
  * - A custom material's are its shader's.
- * - set_int refuses a texture coordinate set other than 0 or 1.
+ * - set_int refuses a texture coordinate set other than 0 or 1, and a channel outside 0 to 3.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
  *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
  * - get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A
@@ -14418,6 +14419,35 @@ export function wgf_model_set_tint(model, color) {
  */
 export function wgf_model_get_tint(model) {
     const value = host["_wgf_model_get_tint"](model);
+    return value >>> 0;
+}
+
+// wgf: call wgf_model_set_mask_tint
+/**
+ * Sets or gets a color the model's materials are multiplied by where their tint_mask_texture says
+ * (wgf_material.h; default: white): a skin's shade, a dye, a team's color.
+ *
+ * - The mask is the material's, and the color each model's own, so models that differ only by it
+ *   still share one draw. A material without a mask doesn't show it.
+ * - It is apart from the tint, which covers the whole model: a dyed one can be tinted blue as it
+ *   freezes, flashed white by its instance value, and is as it was after.
+ * - Its alpha doesn't do anything: the tint's makes a model see-through.
+ * - Set on a glTF file's root, it multiplies its nodes' own, as the tint does.
+ */
+export function wgf_model_set_mask_tint(model, color) {
+    const value = host["_wgf_model_set_mask_tint"](model, color);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_mask_tint
+/**
+ * Sets or gets a color the model's materials are multiplied by where their tint_mask_texture says
+ * (wgf_material.h; default: white): a skin's shade, a dye, a team's color.
+ *
+ * See wgf_model_set_mask_tint for the rest.
+ */
+export function wgf_model_get_mask_tint(model) {
+    const value = host["_wgf_model_get_mask_tint"](model);
     return value >>> 0;
 }
 

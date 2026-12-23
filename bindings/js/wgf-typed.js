@@ -2398,6 +2398,10 @@ export class Model extends Actor {
     setTint(color) { return raw.wgf_model_set_tint(this.handle, color); }
     // wgf: member getTint call calls wgf_model_get_tint
     getTint() { return raw.wgf_model_get_tint(this.handle); }
+    // wgf: member setMaskTint call calls wgf_model_set_mask_tint
+    setMaskTint(color) { return raw.wgf_model_set_mask_tint(this.handle, color); }
+    // wgf: member getMaskTint call calls wgf_model_get_mask_tint
+    getMaskTint() { return raw.wgf_model_get_mask_tint(this.handle); }
     // wgf: member setInstanceValue call calls wgf_model_set_instance_value
     setInstanceValue(value_) { return raw.wgf_model_set_instance_value(this.handle, value_); }
     // wgf: member getInstanceValue call calls wgf_model_get_instance_value

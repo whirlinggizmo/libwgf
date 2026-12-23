@@ -61,6 +61,8 @@ static const param_t PARAMS[] = {
     {"occlusion_strength", PARAM_FLOAT, offsetof(wgf_gfx_priv_material_t, occlusion_strength)},
     {"emissive", PARAM_VEC3, offsetof(wgf_gfx_priv_material_t, emissive)},
     TEXTURE_PARAMS("emissive_texture", WGF_GFX_PRIV_MATERIAL_TEXTURE_EMISSIVE),
+    TEXTURE_PARAMS("tint_mask_texture", WGF_GFX_PRIV_MATERIAL_TEXTURE_TINT_MASK),
+    {"tint_mask_channel", PARAM_INT, offsetof(wgf_gfx_priv_material_t, tint_mask_channel)},
 };
 
 static wgf_gfx_priv_material_t *resolve_at(wgf_material_t handle, const char *caller)
@@ -310,6 +312,7 @@ bool wgf_material_set_int(wgf_material_t material, const char *name, int value)
 {
     wgf_gfx_priv_material_t *material_ptr = resolve(material);
     const param_t *param_ptr;
+    int most;
     if (material_ptr != NULL && material_ptr->custom != NULL) { /* its shader's int, stored in a float's bits */
         float *values = material_ptr->custom->value(material_ptr, name, PARAM_INT, true);
         if (values != NULL) memcpy(values, &value, sizeof(value));
@@ -317,8 +320,9 @@ bool wgf_material_set_int(wgf_material_t material, const char *name, int value)
     }
     param_ptr = lookup(material_ptr, name, PARAM_INT, PARAM_INT, true);
     if (param_ptr == NULL) return false;
-    if (value < 0 || value > 1) { /* the only int parameters are texture coordinate sets */
-        wgf_log_warn("wgf_gfx_material: '%s' is 0 or 1, not %d", name, value);
+    most = param_ptr->offset == offsetof(wgf_gfx_priv_material_t, tint_mask_channel) ? 3 : 1;
+    if (value < 0 || value > most) { /* a channel, or a texture coordinate set */
+        wgf_log_warn("wgf_gfx_material: '%s' is from 0 to %d, not %d", name, most, value);
         return false;
     }
     *(int *)((char *)material_ptr + param_ptr->offset) = value;

@@ -93,6 +93,7 @@ static bool alike_but_color(wgf_material_t a, wgf_material_t b)
     if (x->shading != y->shading || x->alpha_mode != y->alpha_mode || x->alpha_cutoff != y->alpha_cutoff ||
         x->double_sided != y->double_sided || x->metallic != y->metallic || x->roughness != y->roughness ||
         x->normal_scale != y->normal_scale || x->occlusion_strength != y->occlusion_strength ||
+        x->tint_mask_channel != y->tint_mask_channel ||
         x->emissive[0] != y->emissive[0] || x->emissive[1] != y->emissive[1] || x->emissive[2] != y->emissive[2]) {
         return false;
     }

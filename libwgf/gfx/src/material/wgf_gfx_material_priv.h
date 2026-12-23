@@ -27,6 +27,7 @@ typedef enum wgf_gfx_priv_material_texture_slot_t {
     WGF_GFX_PRIV_MATERIAL_TEXTURE_NORMAL,
     WGF_GFX_PRIV_MATERIAL_TEXTURE_OCCLUSION,
     WGF_GFX_PRIV_MATERIAL_TEXTURE_EMISSIVE,
+    WGF_GFX_PRIV_MATERIAL_TEXTURE_TINT_MASK,
     WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT
 } wgf_gfx_priv_material_texture_slot_t;
 
@@ -96,6 +97,7 @@ typedef struct wgf_gfx_priv_material_t {
     float roughness;
     float normal_scale;
     float occlusion_strength;
+    int tint_mask_channel; /* which of its mask's channels says how much, 0 red to 3 alpha */
     wgf_gfx_priv_material_texture_t textures[WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT];
 } wgf_gfx_priv_material_t;
 

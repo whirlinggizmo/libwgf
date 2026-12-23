@@ -189,7 +189,7 @@ void main() {
     /* the record's last texel: y the tangents' handedness, -1 where the placement mirrors;
        zw, with texels 3 and 4's w, the part of the textures it shows (a sprite's region) */
     vec4 extra = wgf_instance_texel(record, 7);
-    wgf_tangent = vec4(mat3(model) * tangent.xyz, tangent.w * extra.y);
+    wgf_tangent = vec4(mat3(model) * tangent.xyz, tangent.w * (extra.y < 0.0 ? -1.0 : 1.0));
     wgf_uv0 = texcoord0 * vec2(n0.w, n1.w) + extra.zw;
     wgf_uv1 = texcoord1 * vec2(n0.w, n1.w) + extra.zw;
     wgf_color = color0;
@@ -239,7 +239,7 @@ void main() {
     vec3 sa = skin[0].xyz, sb = skin[1].xyz, sc = skin[2].xyz, sbc = cross(sb, sc);
     mat3 cofactor = mat3(sbc, cross(sc, sa), cross(sa, sb));
     wgf_normal = normal_mat * ((dot(sa, sbc) < 0.0 ? -cofactor : cofactor) * n);
-    wgf_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * extra.y);
+    wgf_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * (extra.y < 0.0 ? -1.0 : 1.0));
     wgf_uv0 = texcoord0;
     wgf_uv1 = texcoord1;
     wgf_color = color0;

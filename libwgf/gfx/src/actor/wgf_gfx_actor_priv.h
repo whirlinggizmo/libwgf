@@ -136,6 +136,7 @@ typedef struct wgf_gfx_priv_light_t {
 typedef struct wgf_gfx_priv_model_t {
     wgf_handle_t mesh;         /* referenced; 0 none */
     wgf_color_t tint;
+    wgf_color_t mask_tint;     /* wgf_model_set_mask_tint: where its materials' tint masks say */
     float instance_value;      /* wgf_model_set_instance_value: its record's, a shader's to read */
     wgf_handle_t *materials;   /* its own, a slot each, referenced (0: the mesh's); malloc'd, NULL for none */
     bool file_root; /* of a glTF file's mesh: its tree is actors under it, and it doesn't draw anything itself */

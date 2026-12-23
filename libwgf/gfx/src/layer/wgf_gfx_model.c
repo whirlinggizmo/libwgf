@@ -125,6 +125,7 @@ wgf_actor_t wgf_model_create(wgf_mesh_t mesh)
     if (actor_ptr == NULL) return 0;
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_MODEL, &actor_kind);
     actor_ptr->as.model.tint = 0xFFFFFFFFu;
+    actor_ptr->as.model.mask_tint = 0xFFFFFFFFu;
     if (mesh != 0 && !wgf_model_set_mesh(model, mesh)) {
         wgf_actor_destroy(model, WGF_ACTOR_DESTROY_CHILDREN);
         return 0;
@@ -303,21 +304,49 @@ float wgf_model_get_instance_value(wgf_actor_t model)
     return actor_ptr != NULL ? actor_ptr->as.model.instance_value : 0.0f;
 }
 
+bool wgf_model_set_mask_tint(wgf_actor_t model, wgf_color_t color)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.model.mask_tint = color;
+    return true;
+}
+
+wgf_color_t wgf_model_get_mask_tint(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? actor_ptr->as.model.mask_tint : 0;
+}
+
+/* Two colors multiplied, a channel at a time. */
+static wgf_color_t multiplied(wgf_color_t a, wgf_color_t b)
+{
+    wgf_color_t out = 0;
+    int shift;
+    for (shift = 0; shift < 32; shift += 8) {
+        const unsigned x = (a >> shift) & 0xFFu, y = (b >> shift) & 0xFFu;
+        out |= (wgf_color_t)((x * y + 127u) / 255u) << shift;
+    }
+    return out;
+}
+
+wgf_color_t wgf_gfx_priv_model_mask_tint(const wgf_gfx_priv_actor_t *actor_ptr)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = actor_ptr->from_file ? wgf_gfx_priv_actor_raw(actor_ptr->file_root) : NULL;
+    if (root_ptr == NULL || root_ptr->type != WGF_ACTOR_KIND_MODEL || !root_ptr->as.model.file_root) {
+        return actor_ptr->as.model.mask_tint;
+    }
+    return multiplied(actor_ptr->as.model.mask_tint, root_ptr->as.model.mask_tint);
+}
+
 bool wgf_gfx_priv_model_file_shown(const wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint, float *value)
 {
     const wgf_gfx_priv_actor_t *root_ptr;
-    const wgf_color_t a = *tint;
-    wgf_color_t out = 0;
-    int shift;
     if (!actor_ptr->from_file) return true;
     root_ptr = wgf_gfx_priv_actor_raw(actor_ptr->file_root); /* its root alone: the nodes between don't tint it */
     if (root_ptr == NULL || root_ptr->type != WGF_ACTOR_KIND_MODEL || !root_ptr->as.model.file_root) return true;
     if (!root_ptr->visible) return false;
-    for (shift = 0; shift < 32; shift += 8) {
-        const unsigned x = (a >> shift) & 0xFFu, y = (root_ptr->as.model.tint >> shift) & 0xFFu;
-        out |= (wgf_color_t)((x * y + 127u) / 255u) << shift;
-    }
-    *tint = out;
+    *tint = multiplied(*tint, root_ptr->as.model.tint);
     if (value != NULL) *value += root_ptr->as.model.instance_value; /* the root's, for its whole file */
     return true;
 }

@@ -82,4 +82,7 @@ struct wgf_gfx_priv_actor_t;
  * Any other model: true, its tint as given. */
 bool wgf_gfx_priv_model_file_shown(const struct wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint, float *value);
 
+/* A model's mask tint (wgf_model_set_mask_tint), times its file's root's for a file's node. */
+wgf_color_t wgf_gfx_priv_model_mask_tint(const struct wgf_gfx_priv_actor_t *actor_ptr);
+
 #endif

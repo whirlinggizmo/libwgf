@@ -861,6 +861,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     wgf_mat4_t skin_world = wgf_mat4_identity();
     float tint[4];
     wgf_color_t tint_color = actor_ptr->as.model.tint;
+    wgf_color_t mask_tint;
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
     int count = 0, p, joint_base = -1;
     bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored, casts, receives;
@@ -915,6 +916,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         shadow_only = true; /* out of view, its shadow not: the shadow pass's alone */
     }
     linear_color(tint_color, tint);
+    mask_tint = wgf_gfx_priv_model_mask_tint(actor_ptr);
     mirrored = mirrors(world);
     skin_mirrored = skinned && mirrors(&skin_world);
     for (p = 0; p < count; p++) {
@@ -944,6 +946,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->mesh = mesh;
         item->primitive = p;
         memcpy(item->tint, tint, sizeof(tint));
+        item->mask_tint = (255 - (int)wgf_color_get_red(mask_tint)) * 65536 +
+                          (255 - (int)wgf_color_get_green(mask_tint)) * 256 + 255 - (int)wgf_color_get_blue(mask_tint);
         item->value = value;
         item->blended = material->alpha_mode == WGF_ALPHA_MODE_BLEND || tint[3] < 1.0f;
         item->depth =
@@ -1587,10 +1591,12 @@ static const char *fragment_source(sg_backend backend, int fragment)
 }
 
 /* Whether the kind's fragment shader declares the texture at view slot `slot` (wgf_gfx_model.glsl's
- * bindings: the base color 0, the maps 1 to 4, the environment 5 and 6, the shadows 8). */
+ * bindings: the base color 0, the maps 1 to 4, the environment 5 and 6, the shadows 8, the tint
+ * mask 10, an unlit material's too). */
 static bool declares_view(const shader_kind_t *kind, int slot)
 {
     if (slot == VIEW_base_color_tex) return true;
+    if (slot == VIEW_tint_mask_tex) return kind->unlit || kind->maps;
     if (kind->unlit) return false;
     if (slot == VIEW_env_tex || slot == VIEW_brdf_tex) return kind->environment;
     if (slot == VIEW_shadow_tex) return kind->shadows;
@@ -1735,6 +1741,8 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     fs_lights_t lights;
     sg_bindings bindings;
     shader_kind_t kind;
+    const wgf_gfx_priv_material_texture_t *mask;
+    bool masked;
     int t, i;
 
     if (material != NULL && material->custom != NULL) { /* drawn by its own shader: the custom part's */
@@ -1744,6 +1752,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     if (material == NULL || !wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &primitive)) return;
     if (item->skinned && item->blended) wgf_gfx_priv_mesh_use_file_order(item->mesh, item->primitive, &primitive);
     if (item->skinned && (!frame.joints_written || primitive.skin.id == SG_INVALID_ID)) return; /* no room */
+    mask = &material->textures[WGF_GFX_PRIV_MATERIAL_TEXTURE_TINT_MASK];
     memset(&kind, 0, sizeof(kind));
     kind.skinned = item->skinned;
     kind.alpha_tested = alpha_cutoff(item, material) > 0.0f;
@@ -1754,12 +1763,13 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         bindings.views[VIEW_joint_tex] = frame.joint_view;
         bindings.samplers[SMP_joint_smp] = frame.instance_sampler;
     }
-    for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
+    for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_TINT_MASK; t++) { /* bound at their own numbers */
         bindings.views[t] = texture_view(&material->textures[t],
                                          t == WGF_GFX_PRIV_MATERIAL_TEXTURE_NORMAL ? frame.flat_normal_view
                                                                                    : frame.white_view,
                                          &bindings.samplers[t]);
     }
+    bindings.views[VIEW_tint_mask_tex] = texture_view(mask, frame.white_view, &bindings.samplers[SMP_tint_mask_smp]);
     if (item->material_sprite) { /* its own texture, the base color's */
         bindings.views[WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR] = item->base_view;
         bindings.samplers[WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR] = item->base_sampler;
@@ -1786,6 +1796,9 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     fs.u_pbr[0] = material->metallic;
     fs.u_pbr[1] = material->roughness;
     fs.u_pbr[2] = material->occlusion_strength;
+    /* one still loading isn't there yet: its white placeholder would tint the whole model meanwhile */
+    masked = mask->texture != 0 && wgf_resource_get_status(mask->texture) == WGF_RESOURCE_STATUS_READY;
+    fs.u_pbr[3] = masked ? (float)(material->tint_mask_channel + 1) : 0.0f;
     fs.u_material[0] = alpha_cutoff(item, material);
     fs.u_material[1] = (float)item->light_count;
     fs.u_material[2] = item->receiving ? 1.0f : 0.0f;
@@ -1865,9 +1878,13 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     /* bound: what the kind's shader declares, no more */
     if (!kind.maps) {
         for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
-            if (t == WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR) continue;
+            if (t == WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR || t == WGF_GFX_PRIV_MATERIAL_TEXTURE_TINT_MASK) continue;
             bindings.views[t].id = SG_INVALID_ID;
             bindings.samplers[t].id = SG_INVALID_ID;
+        }
+        if (!kind.unlit) {
+            bindings.views[VIEW_tint_mask_tex].id = SG_INVALID_ID;
+            bindings.samplers[SMP_tint_mask_smp].id = SG_INVALID_ID;
         }
     }
     if (!kind.environment) {
@@ -1990,7 +2007,7 @@ static void write_instance(float *r, const item_t *item)
     memcpy(&r[24], item->tint, sizeof(item->tint)); /* linear already */
     r[23] = item->value; /* texel 5's w, which the normals' matrix leaves free: a shader's to read */
     r[28] = item->skinned ? (float)item->joint_base : 0.0f; /* its skin's first joint matrix */
-    r[29] = item->mirrored ? -1.0f : 1.0f;
+    r[29] = (item->mirrored ? -1.0f : 1.0f) * (1.0f + (float)item->mask_tint); /* white: 1 alone */
     /* its part of the textures: the whole, but for a sprite's region (the scale where the
        normals' matrix, an affine one's, has zeros) */
     r[15] = item->material_sprite ? item->uv[0] : 1.0f;

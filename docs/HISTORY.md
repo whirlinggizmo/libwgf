@@ -3727,3 +3727,13 @@ libwgf-haxe's sword clips step up to 1.8 m ahead, and played in place their feet
 **The motion is the model's own**, not the root's place less its place at the start: `p(t) - turn(t) p(0)`. Without a turn the two are the same. With one, a model moved by it and turned by the turn, its root held where it started, shows exactly what the clip does, wherever the root starts; the test checks this at a node under the root.
 
 **The root is held a clip at a time** (`wgf_model_set_root_motion_held`), as each is sampled, so blends, crossfades, and layers blend clips that are each in place. It is a model's setting, not the file's: one file is shown in place by one model and moving by another. Height and tilt still play. A model without it set doesn't do any more work than before.
+
+## A mask tint, beside the tint (milestone 3's ARPG suite, M2; Rob's go, 2026-12-23)
+
+M2's zombies are each one mesh and one material, their skin and clothes in one texture, so a tint for a skin's shade colored the clothes too, and the game baked four skins into textures. `wgf_model_set_mask_tint` is a second color of each model's own, multiplied in where its material's `tint_mask_texture` says, by one of the texture's channels.
+
+**Its own color, not the tint masked.** The first shape masked `wgf_model_set_tint`; Rob asked what an all-body flash would do. A tint that freezes or poisons a whole monster would then have reached its skin alone, and replaced its shade. The two are apart, and the instance value's flash is over both.
+
+**It rides in the placement's record**, so models that differ only by it still share a draw, and the record doesn't grow: its color's 24 bits are in the size of the float whose sign is the tangents' handedness, which a float has exactly, white being 0, so a record without one is as it was. The mask is sampled in the shaders with maps and the unlit one, under a uniform branch, so there isn't another shader. A material with a mask alone is drawn by the shader with maps.
+
+**Not read from a glTF file**: glTF doesn't have a place for it, and a packed texture's red is an occlusion where a file has one. A game names the texture and the channel in code, its base color's alpha for one. The scene file's `model` line doesn't set it either.

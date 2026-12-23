@@ -4,7 +4,7 @@
  * joints from the frame's joint texture, wgf_gfx_instance.glsl), and a skinned one's rigid
  * vertices without its blend (vs_skinned_rigid). The fragment shaders: an unlit material's
  * (fs_unlit), and a lit one's (fs_lit) with only the parts a draw uses, each of shadows,
- * environment, and maps (normal, metallic-roughness, occlusion, emissive textures), named in that
+ * environment, and maps (normal, metallic-roughness, occlusion, emissive textures, a tint mask), named in that
  * order; each with the alpha test (_test) or without. A lit shader with everything in it costs a
  * phone's GPU as much when the parts are skipped at run time.
  * Each part's placement, its normals' matrix, and its tint are its record in the frame's
@@ -23,11 +23,12 @@
  * fs_params, the material's (the model's tint is its record's, times the vertex color):
  *   u_base_color      linear rgba
  *   u_emissive        rgb linear emissive, w normal scale
- *   u_pbr             x metallic, y roughness, z occlusion strength, w unused
+ *   u_pbr             x metallic, y roughness, z occlusion strength, w the tint mask's channel
+ *                     and 1 (0: no mask)
  *   u_material        x alpha cutoff (0: no alpha test), y number of lights (0..8),
  *                     z 1 = it receives shadows
  *   u_uv_row0[i], u_uv_row1[i]  texture slot i (base color, metallic-roughness, normal,
- *                     occlusion, emissive): xyz the rows of its 2x3 texture transform,
+ *                     occlusion, emissive, tint mask): xyz the rows of its 2x3 texture transform,
  *                     u_uv_row0[i].w its texture coordinate set (0 or 1)
  * fs_scene, the layer's: u_camera_pos (xyz), u_ambient (rgb, linear, times intensity),
  *   u_tonemap (x mode: 0 none, 1 Khronos PBR Neutral, 2 ACES; y exposure scale, 2^EV),
@@ -73,6 +74,7 @@ out vec2 v_uv1;
 out vec4 v_color;
 out vec3 v_world_pos;
 out float v_value;
+out vec3 v_mask_tint;
 void main() {
     int record = int(instance_base.x) + gl_InstanceIndex;
     mat4 model = instance_model(record);
@@ -81,13 +83,14 @@ void main() {
     vec4 world = model * vec4(position, 1.0);
     gl_Position = view_proj * world;
     v_normal = mat3(vec3(n0.x, n1.x, n2.x), vec3(n0.y, n1.y, n2.y), vec3(n0.z, n1.z, n2.z)) * normal;
-    v_tangent = vec4(mat3(model) * tangent.xyz, tangent.w * extra.y);
+    v_tangent = vec4(mat3(model) * tangent.xyz, tangent.w * instance_handedness(extra));
     /* the record's part of the textures: the whole (1, 1, 0, 0) but for a sprite's region */
     v_uv0 = texcoord0 * vec2(n0.w, n1.w) + extra.zw;
     v_uv1 = texcoord1 * vec2(n0.w, n1.w) + extra.zw;
     v_color = color0 * instance_tint(record); /* the placement's tint, already linear */
     v_world_pos = world.xyz;
     v_value = n2.w; /* the placement's instance value */
+    v_mask_tint = instance_mask_tint(extra);
 }
 @end
 
@@ -116,6 +119,7 @@ out vec2 v_uv1;
 out vec4 v_color;
 out vec3 v_world_pos;
 out float v_value;
+out vec3 v_mask_tint;
 void main() {
     int record = int(instance_base.x) + gl_InstanceIndex;
     mat4 model = instance_model(record);
@@ -123,12 +127,13 @@ void main() {
     vec4 world = model * (skin * vec4(position, 1.0));
     gl_Position = view_proj * world;
     v_normal = instance_normal(record) * (skin_normal(skin) * normal);
-    v_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * instance_extra(record).y);
+    v_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * instance_handedness(instance_extra(record)));
     v_uv0 = texcoord0;
     v_uv1 = texcoord1;
     v_color = color0 * instance_tint(record);
     v_world_pos = world.xyz;
     v_value = instance_value(record);
+    v_mask_tint = instance_mask_tint(instance_extra(record));
 }
 @end
 
@@ -160,6 +165,7 @@ out vec2 v_uv1;
 out vec4 v_color;
 out vec3 v_world_pos;
 out float v_value;
+out vec3 v_mask_tint;
 void main() {
     int record = int(instance_base.x) + gl_InstanceIndex;
     mat4 model = instance_model(record);
@@ -167,12 +173,13 @@ void main() {
     vec4 world = model * (skin * vec4(position, 1.0));
     gl_Position = view_proj * world;
     v_normal = instance_normal(record) * (skin_normal(skin) * normal);
-    v_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * instance_extra(record).y);
+    v_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * instance_handedness(instance_extra(record)));
     v_uv0 = texcoord0;
     v_uv1 = texcoord1;
     v_color = color0 * instance_tint(record);
     v_world_pos = world.xyz;
     v_value = instance_value(record);
+    v_mask_tint = instance_mask_tint(instance_extra(record));
 }
 @end
 
@@ -187,8 +194,8 @@ layout(binding=1) uniform fs_params {
     vec4 u_emissive;
     vec4 u_pbr;
     vec4 u_material;
-    vec4 u_uv_row0[5];
-    vec4 u_uv_row1[5];
+    vec4 u_uv_row0[6];
+    vec4 u_uv_row1[6];
 };
 layout(binding=2) uniform fs_scene {
     vec4 u_camera_pos;
@@ -220,6 +227,8 @@ layout(binding=1) uniform sampler metallic_roughness_smp;
 layout(binding=2) uniform sampler normal_smp;
 layout(binding=3) uniform sampler occlusion_smp;
 layout(binding=4) uniform sampler emissive_smp;
+layout(binding=10) uniform texture2D tint_mask_tex;
+layout(binding=10) uniform sampler tint_mask_smp;
 #endif
 #ifdef WGF_ENVIRONMENT
 layout(binding=5) uniform textureCube env_tex;
@@ -240,6 +249,7 @@ in vec2 v_uv1;
 in vec4 v_color;
 in vec3 v_world_pos;
 in float v_value;
+in vec3 v_mask_tint;
 out vec4 frag_color;
 
 @include_block display
@@ -362,6 +372,13 @@ void main() {
         discard;
     }
 #endif
+#ifdef WGF_MAPS
+    if (u_pbr.w > 0.5) { /* the model's mask tint, by how much of it the mask gives here */
+        vec4 which = vec4(equal(ivec4(int(u_pbr.w + 0.5)), ivec4(1, 2, 3, 4)));
+        float amount = dot(texture(sampler2D(tint_mask_tex, tint_mask_smp), tex_uv(5)), which);
+        base.rgb *= mix(vec3(1.0), v_mask_tint, amount);
+    }
+#endif
     /* shading frame; back faces of double-sided surfaces face the viewer */
     vec3 n = normalize(v_normal);
     vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
@@ -478,8 +495,8 @@ layout(binding=1) uniform fs_params {
     vec4 u_emissive;
     vec4 u_pbr;
     vec4 u_material;
-    vec4 u_uv_row0[5];
-    vec4 u_uv_row1[5];
+    vec4 u_uv_row0[6];
+    vec4 u_uv_row1[6];
 };
 layout(binding=2) uniform fs_scene {
     vec4 u_camera_pos;
@@ -496,6 +513,8 @@ layout(binding=2) uniform fs_scene {
 };
 layout(binding=0) uniform texture2D base_color_tex;
 layout(binding=0) uniform sampler base_color_smp;
+layout(binding=10) uniform texture2D tint_mask_tex;
+layout(binding=10) uniform sampler tint_mask_smp;
 in vec3 v_normal;
 in vec4 v_tangent;
 in vec2 v_uv0;
@@ -503,6 +522,7 @@ in vec2 v_uv1;
 in vec4 v_color;
 in vec3 v_world_pos;
 in float v_value;
+in vec3 v_mask_tint;
 out vec4 frag_color;
 
 @include_block display
@@ -517,6 +537,13 @@ void main() {
         discard;
     }
 #endif
+    if (u_pbr.w > 0.5) { /* the model's mask tint, by how much of it the mask gives here */
+        vec3 mask_uv = vec3(u_uv_row0[5].w < 0.5 ? v_uv0 : v_uv1, 1.0);
+        vec4 which = vec4(equal(ivec4(int(u_pbr.w + 0.5)), ivec4(1, 2, 3, 4)));
+        float amount = dot(texture(sampler2D(tint_mask_tex, tint_mask_smp),
+                                   vec2(dot(u_uv_row0[5].xyz, mask_uv), dot(u_uv_row1[5].xyz, mask_uv))), which);
+        base.rgb *= mix(vec3(1.0), v_mask_tint, amount);
+    }
     /* the placement's instance value flashes it toward white */
     frag_color = vec4(mix(to_display(base.rgb, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
 }

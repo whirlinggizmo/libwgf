@@ -710,6 +710,8 @@ function makeLayer() {
     const model = Model.create(cube);
     expect(model.setInstanceValue(0.5) && model.getInstanceValue() === 0.5 && model.setInstanceValue(0),
         "a model's instance value");
+    expect(model.getMaskTint() === Color.get(ColorStock.WHITE) && model.setMaskTint(Color.get(ColorStock.RED))
+        && model.getMaskTint() === Color.get(ColorStock.RED), "its mask tint");
     expect(model.getMesh() === cube && model.setMesh(cube) && model.setTint(Color.get(ColorStock.WHITE))
         && model.getTint() === Color.get(ColorStock.WHITE), "a model");
     const own = Material.create(MaterialShading.UNLIT);

@@ -3967,6 +3967,13 @@ export declare class Lifetime {
  *   occlusion_strength            float    1          0..1
  *   emissive                      vec3     0,0,0      linear rgb, may exceed 1
  *   emissive_texture              texture  none       sRGB rgb
+ *   tint_mask_texture             texture  none       how much of its model's mask tint each
+ *                                                     place takes (Model.setMaskTint)
+ *   tint_mask_channel             int      0          the mask's channel: 0 red, 1 green, 2 blue,
+ *                                                     3 alpha
+ *
+ * The tint mask can be a texture the material has already, by a channel it doesn't use: an opaque
+ * material's base color's alpha, or the red of a metallic-roughness texture without occlusion in it.
  *
  * Each texture <t> above (base_color_texture, and so on) also has these:
  *
@@ -4069,11 +4076,12 @@ export declare class Material extends Handle {
      *
      * - A built-in material's are base_color (vec4), metallic, roughness, normal_scale, and
      *   occlusion_strength (float), emissive (vec3), and its textures: base_color_texture,
-     *   metallic_roughness_texture, normal_texture, occlusion_texture, and emissive_texture, each
-     *   with <t>_texcoord (int), <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The
-     *   material's description, at the top of Material, gives each one's default and meaning.
+     *   metallic_roughness_texture, normal_texture, occlusion_texture, emissive_texture, and
+     *   tint_mask_texture (its channel is tint_mask_channel, an int), each with <t>_texcoord (int),
+     *   <t>_offset and <t>_scale (vec2), and <t>_rotation (float). The material's description, at
+     *   the top of Material, gives each one's default and meaning.
      * - A custom material's are its shader's.
-     * - setInt refuses a texture coordinate set other than 0 or 1.
+     * - setInt refuses a texture coordinate set other than 0 or 1, and a channel outside 0 to 3.
      * - setColor accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
      *   Its alpha is stored unchanged. getVec3 and getVec4 read the linear values.
      * - getColor returns a vec3 or vec4 parameter as an sRGB color, as setColor accepts it. A
@@ -9737,6 +9745,25 @@ export declare class Model extends ActorKindBase {
      * See setTint for the rest.
      */
     getTint(): Color;
+    /**
+     * Sets or gets a color the model's materials are multiplied by where their tint_mask_texture says
+     * (Material; default: white): a skin's shade, a dye, a team's color.
+     *
+     * - The mask is the material's, and the color each model's own, so models that differ only by it
+     *   still share one draw. A material without a mask doesn't show it.
+     * - It is apart from the tint, which covers the whole model: a dyed one can be tinted blue as it
+     *   freezes, flashed white by its instance value, and is as it was after.
+     * - Its alpha doesn't do anything: the tint's makes a model see-through.
+     * - Set on a glTF file's root, it multiplies its nodes' own, as the tint does.
+     */
+    setMaskTint(color: Color): boolean;
+    /**
+     * Sets or gets a color the model's materials are multiplied by where their tint_mask_texture says
+     * (Material; default: white): a skin's shade, a dye, a team's color.
+     *
+     * See setMaskTint for the rest.
+     */
+    getMaskTint(): Color;
     /**
      * Sets or gets the model's instance value: one number of its own that its shader reads
      * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.

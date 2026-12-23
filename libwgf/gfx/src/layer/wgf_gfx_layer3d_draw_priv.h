@@ -27,6 +27,7 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
     int primitive;
     wgf_material_t material;
     float tint[4];   /* linear */
+    int mask_tint;   /* its model's mask tint: how far each sRGB channel is below 255, 0xRRGGBB; 0 white */
     float value;     /* its model's instance value (wgf_model_set_instance_value); 0 for what doesn't have one */
     bool blended;    /* drawn after the opaque ones, back to front, depth not written */
     bool additive;   /* an ADD emitter's: after the blended ones */
