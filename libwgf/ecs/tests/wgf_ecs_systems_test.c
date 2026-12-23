@@ -519,7 +519,7 @@ int main(void)
 
     { /* disabled: an actor and everything under it passed by, by every system and every collider */
         const wgf_actor_t level = make(layer), mover = make(level), dying = make(level), faller = make(level);
-        const wgf_actor_t capsule = make(level), a = make(level), b = make(level);
+        const wgf_actor_t capsule = make(level), left = make(level), right = make(level);
         int i;
         wgf_actor_add_component(mover, WGF_COMPONENT_MOTION);
         wgf_motion_set_velocity(mover, 60, 0, 0);
@@ -530,14 +530,14 @@ int main(void)
         wgf_actor_add_component(capsule, WGF_COMPONENT_ARCADE3D);
         wgf_arcade3d_set_capsule(capsule, 0.5f, 2);
         wgf_arcade3d_set_gravity(capsule, 10);
-        wgf_actor_add_component(a, WGF_COMPONENT_COLLIDER);
-        wgf_collider_set_rectangle(a, 20, 20);
-        wgf_actor_add_component(b, WGF_COMPONENT_COLLIDER);
-        wgf_collider_set_rectangle(b, 20, 20);
-        wgf_actor_set_position(a, 900, 900, 0);
-        wgf_actor_set_position(b, 905, 900, 0);
+        wgf_actor_add_component(left, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_rectangle(left, 20, 20);
+        wgf_actor_add_component(right, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_rectangle(right, 20, 20);
+        wgf_actor_set_position(left, 900, 900, 0);
+        wgf_actor_set_position(right, 905, 900, 0);
         step(0.0f);
-        expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, a, b) == 1, "enabled: the two meet");
+        expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, left, right) == 1, "enabled: the two meet");
         expect(wgf_actor_set_enabled(level, false) && wgf_actor_is_enabled(mover) &&
                    !wgf_actor_is_enabled_in_tree(mover) && !wgf_actor_is_paused_in_tree(mover) &&
                    wgf_actor_is_enabled_in_tree(layer),
@@ -547,7 +547,7 @@ int main(void)
                    near(wgf_lifetime_get_seconds(dying), 0.5f) && near(wgf_actor_get_position(faller).y, 0) &&
                    near(wgf_actor_get_position(capsule).y, 0),
                "disabled a second: not moved, not counted down, neither body fallen");
-        expect(count_events(WGF_WORLD_EVENT_TRIGGER_EXIT, a, b) == 1, "disabled: the two no longer meet");
+        expect(count_events(WGF_WORLD_EVENT_TRIGGER_EXIT, left, right) == 1, "disabled: the two no longer meet");
         wgf_actor_set_parent(mover, layer);
         expect(wgf_actor_is_enabled_in_tree(mover), "moved out of a disabled tree: enabled in the tree");
         wgf_actor_set_parent(mover, level);
@@ -557,7 +557,7 @@ int main(void)
         expect(near(wgf_actor_get_position(mover).x, 60) && !wgf_handle_is_alive(dying) &&
                    wgf_actor_get_position(faller).y > 1 && wgf_actor_get_position(capsule).y < -1,
                "enabled again: moved, counted down, both bodies fallen");
-        expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, a, b) == 1, "enabled again: the two meet again");
+        expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, left, right) == 1, "enabled again: the two meet again");
         wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);
         step(0.0f);
         count_events(0, 0, 0);
