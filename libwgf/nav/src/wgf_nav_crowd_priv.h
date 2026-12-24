@@ -34,6 +34,7 @@ typedef struct wgf_nav_priv_member_t {
     bool asked;        /* the goal was given to the crowd */
     float planned[3];  /* the goal its path was last found to */
     float last[3];     /* its feet at the last step */
+    float slow;        /* the seconds the others have left it hardly any speed */
 } wgf_nav_priv_member_t;
 
 /* A crowd of at most `capacity` agents of `radius` and `height` on `detour`'s navmesh; NULL where

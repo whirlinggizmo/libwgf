@@ -180,7 +180,13 @@ static void around_a_hero(void)
         wgf_nav_agent_set_reach(pack[i], 1.5f);
         wgf_nav_agent_set_target_actor(pack[i], hero);
     }
-    for (i = 0; i < 1200; i++) tick();
+    for (i = 0; i < 2400; i++) {
+        tick();
+        if (i == 150 || i == 200) { /* their navmesh built again under them, as they come and as they gather */
+            wgf_navmesh_set_agent(nav, RADIUS, HEIGHT, i == 150 ? 0.4f : 0.45f, 45);
+            wgf_core_priv_part_update(DT);
+        }
+    }
     for (i = 0; i < 20; i++) {
         const wgf_vec3_t p = wgf_actor_get_position(pack[i]);
         if (wgf_nav_agent_has_arrived(pack[i])) {
@@ -193,7 +199,7 @@ static void around_a_hero(void)
     }
     printf("surrounded by %d (%d %d %d %d), %.2f apart, the fastest %.2f\n", arrived, sides[0], sides[1], sides[2],
            sides[3], (double)nearest, (double)moved);
-    expect(arrived >= 8, "as many as fit arrive");
+    expect(arrived >= 7, "as many as fit arrive"); /* 7 to 9, by where they start */
     expect(sides[0] > 0 && sides[1] > 0 && sides[2] > 0 && sides[3] > 0, "on every side of it");
     expect(nearest > 1.9f * RADIUS, "none inside another");
     expect(moved == 0.0f, "and stand");

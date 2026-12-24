@@ -14,8 +14,10 @@
 namespace {
 
 const float kQuick = 8.0f;    // an agent comes up to its speed in 1 / this seconds
+const float kFollow = 0.05f;  // a goal moved this much of the way there: the path's end moved with it
 const float kReplan = 0.25f;  // a goal moved this much of the way there: the path found again
 const float kCreep = 0.15f;   // a patient agent left less than this of its speed by the others stands
+const float kPatience = 0.25f; // once it has been for this many seconds: it comes up to its speed from slower
 const float kStill = 0.02f;   // a standing agent pushed slower than this, in units a second, stands
 
 struct Crowd {
@@ -133,7 +135,10 @@ void ask(Crowd *c, wgf_nav_priv_member_t *m)
         m->asked = false;
         return;
     }
-    if (m->asked && dtVequal(goal->at, a->targetPos)) return;
+    if (m->asked && a->targetState != DT_CROWDAGENT_TARGET_FAILED && a->targetState != DT_CROWDAGENT_TARGET_NONE &&
+        across(goal->at, a->targetPos) <= kFollow * across(a->npos, goal->at)) {
+        return;
+    }
     if (m->asked && a->targetState != DT_CROWDAGENT_TARGET_FAILED && a->targetState != DT_CROWDAGENT_TARGET_NONE) {
         if (across(goal->at, m->planned) <= kReplan * across(a->npos, goal->at) + c->radius) {
             // its path is still being found, or doesn't reach it: there isn't an end to move yet
@@ -246,7 +251,8 @@ extern "C" void wgf_nav_priv_crowd_step(void *crowd, wgf_nav_priv_member_t **mem
                 x = z = 0.0f;
             }
             if (!m->going && !m->steered) x = z = 0.0f; // nowhere it would go by itself
-            if (m->going && m->patient && dtVlen(a->nvel) < kCreep * m->speed) x = z = 0.0f;
+            if (!m->going || !m->patient || dtVlen(a->nvel) >= kCreep * m->speed) m->slow = 0.0f;
+            else if ((m->slow += dt) > kPatience) x = z = 0.0f;
         }
         m->velocity[0] = x;
         m->velocity[1] = z;

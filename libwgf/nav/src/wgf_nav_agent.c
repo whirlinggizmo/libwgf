@@ -25,7 +25,8 @@
 #define APART 2.2f        /* how far apart two agents' places around a target are, in radii */
 #define TOUCHING 2.5f     /* the least reach for a target that is an agent, in radii */
 #define INSIDE 0.9f       /* a place around a target, in reaches from it: within the reach */
-#define FAR_AWAY 20.0f    /* farther than this from its place, in radii, it walks to the target itself */
+#define FAR_AWAY 20.0f    /* farther than this from a ring, in places, it walks to the target itself */
+#define MOVED 0.25f       /* its place is found on the navmesh again once it moved this, in radii */
 #define KEPT 0.5f         /* how far another may stand into its place before it isn't its own, in places */
 #define SETTLE 0.5f       /* the seconds without getting nearer its place until an agent gives it up */
 #define REST 2.0f         /* the seconds it stands then, doubled each time, up to */
@@ -53,6 +54,8 @@ typedef struct agent_t {
     int ring;
     float angle;
     float around[2];    /* where the target was as it was given, x and z */
+    float spot[2];      /* where the member's goal was last looked for, x and z; `spotted` once it was */
+    bool spotted;
     bool waiting;       /* at its place in a ring behind the first: it stands */
     /* the others don't let it nearer its place: the nearest it came, and the seconds since; it then
        gives the place up and stands for `rest` seconds, longer each time */
@@ -73,10 +76,12 @@ typedef struct row_t {
     bool held;      /* it takes the room where it stands: arrived, moved by the application, or at rest */
 } row_t;
 
-/* Room taken in a ring: the angles within `width` of `angle`. */
-typedef struct room_t {
-    float angle, width;
-} room_t;
+/* The room taken in a ring: a bit for each of its angles, set where a place can't be. */
+#define ANGLES 2048
+#define WORDS (ANGLES / 32)
+typedef struct ring_t {
+    uint32_t taken[WORDS];
+} ring_t;
 
 /* A parent's place in the world, retained for the next agent under it. */
 typedef struct space_t {
@@ -93,7 +98,6 @@ static struct {
     int slot_count;
     row_t *rows;
     wgf_nav_priv_member_t **members;
-    room_t *rooms; /* the room taken in a ring */
     int work_capacity;
 } nav_agents;
 
@@ -165,15 +169,12 @@ static bool make_work(void)
     const size_t capacity = (size_t)nav_agents.capacity;
     row_t *rows;
     wgf_nav_priv_member_t **members;
-    room_t *rooms;
     if (nav_agents.work_capacity >= nav_agents.count) return true;
     rows = (row_t *)realloc(nav_agents.rows, sizeof(row_t) * capacity);
     if (rows != NULL) nav_agents.rows = rows;
     members = (wgf_nav_priv_member_t **)realloc(nav_agents.members, sizeof(*members) * capacity);
     if (members != NULL) nav_agents.members = members;
-    rooms = (room_t *)realloc(nav_agents.rooms, sizeof(room_t) * capacity);
-    if (rooms != NULL) nav_agents.rooms = rooms;
-    if (rows == NULL || members == NULL || rooms == NULL) return false;
+    if (rows == NULL || members == NULL) return false;
     nav_agents.work_capacity = nav_agents.capacity;
     return true;
 }
@@ -227,13 +228,6 @@ static float wrap(float angle)
     return angle;
 }
 
-/* The angle from `b` to `a`, the short way: from half a turn below 0 to half above. */
-static float between(float a, float b)
-{
-    const float off = wrap(a - b);
-    return off > 0.5f * TURN ? off - TURN : off;
-}
-
 /* The room one standing `distance` from the target takes in a ring at `ring` from it, whose places are
  * `gap` of a turn, `apart`, from each other: half the angle it covers. One inside the first ring covers
  * its own way in, as if it stood in the ring; one clear of the ring, 0. */
@@ -248,44 +242,40 @@ static float width_of(float distance, float ring, float apart, float gap, bool f
     return c <= -1.0f ? TURN : wgf_trig_acos(c);
 }
 
-/* Room added to a ring's, which are in order of their angles. */
-static void add_room(room_t *rooms, int *count, float angle, float width)
+/* The angles nearer than `width` to `angle` taken. */
+static void take(ring_t *ring, float angle, float width)
 {
-    int i;
-    for (i = (*count)++; i > 0 && rooms[i - 1].angle > angle; i--) rooms[i] = rooms[i - 1];
-    rooms[i].angle = angle;
-    rooms[i].width = width;
-}
-
-/* How far from `from`, one way round (`way` 1 or -1), the first free angle is; a turn for none. The
- * rooms are passed in order that way, again while one passed moved it: twice, as a rule. */
-static float free_from(const room_t *rooms, int count, float from, int way)
-{
-    float x = 0.0f;
-    bool moved = count > 0;
-    int start = 0, i;
-    while (start < count && rooms[start].angle < from) start++;
-    if (way < 0) start--;
-    while (moved && x < TURN) {
-        moved = false;
-        for (i = 0; i < count; i++) {
-            const room_t *room = &rooms[((start + way * i) % count + count) % count];
-            const float off = (float)way * between(room->angle, wrap(from + (float)way * x));
-            if (fabsf(off) >= room->width - 1e-4f) continue;
-            x += off + room->width;
-            moved = true;
-        }
+    const float each = TURN / (float)ANGLES;
+    int first = (int)floorf((angle - width) / each) + 1, last = (int)ceilf((angle + width) / each) - 1;
+    if (last - first >= ANGLES) first = 0, last = ANGLES - 1;
+    while (first <= last) { /* a word at a time */
+        const int at = first & (ANGLES - 1), bit = at & 31;
+        const int count = last - first + 1 < 32 - bit ? last - first + 1 : 32 - bit;
+        ring->taken[at >> 5] |= (count == 32 ? 0xFFFFFFFFu : (1u << count) - 1u) << bit;
+        first += count;
     }
-    return x < TURN ? x : TURN;
 }
 
 /* The free angle nearest `from`, by how far round it is (its sign the way); a turn for none. */
-static float free_near(const room_t *rooms, int count, float from)
+static float free_near(const ring_t *ring, float from)
 {
-    const float up = free_from(rooms, count, from, 1);
-    const float down = up > 0.0f ? free_from(rooms, count, from, -1) : 0.0f;
-    if (up >= TURN || down >= TURN) return TURN;
-    return up <= down ? up : -down;
+    const int at = (int)(from * ((float)ANGLES / TURN)) & (ANGLES - 1);
+    int up = 0, down = 0;
+    while (up < ANGLES) { /* past the words that are full, then bit by bit */
+        const int a = (at + up) & (ANGLES - 1);
+        if ((a & 31) == 0 && ring->taken[a >> 5] == 0xFFFFFFFFu) up += 32;
+        else if ((ring->taken[a >> 5] >> (a & 31) & 1u) == 0) break;
+        else up++;
+    }
+    if (up == 0) return 0.0f;
+    if (up >= ANGLES) return TURN;
+    while (down < up) { /* no farther than the other way */
+        const int a = (at - down) & (ANGLES - 1);
+        if ((a & 31) == 31 && ring->taken[a >> 5] == 0xFFFFFFFFu) down += 32;
+        else if ((ring->taken[a >> 5] >> (a & 31) & 1u) == 0) break;
+        else down++;
+    }
+    return (down < up ? -(float)down : (float)up) * (TURN / (float)ANGLES);
 }
 
 /* How far ahead of a target that moves `a` aims, x and z: DetourCrowd slows an agent over the last two radii
@@ -327,23 +317,24 @@ static void give(agent_t *a, int ring, float angle, const float target[3])
 static int fill_ring(const row_t *rows, int count, int ring, float radius, float apart, const float target[3])
 {
     const float gap = 2.0f * wgf_trig_asin(fminf(apart / (2.0f * radius), 1.0f));
-    room_t *rooms = nav_agents.rooms;
     const int most = (int)(1.5f * TURN / gap); /* at the target, however closely they stand */
-    int taken = 0, inside = 0, left = 0, promoted, i;
+    int inside = 0, left = 0, promoted, i;
     bool full = false;
+    ring_t taken;
+    memset(&taken, 0, sizeof(taken));
     for (i = 0; i < count; i++) {
         agent_t *a = &nav_agents.agents[rows[i].agent];
         if (rows[i].held) {
             const float width = width_of(rows[i].distance, radius, apart, gap, ring == 0);
             if (width <= 0.0f) continue;
-            add_room(rooms, &taken, rows[i].bearing, width);
+            take(&taken, rows[i].bearing, width);
             if (ring == 0 && ++inside >= most) full = true;
         } else if (a->ring == ring) {
-            if (fabsf(free_near(rooms, taken, a->angle)) > KEPT * gap) { /* another stands there */
+            if (fabsf(free_near(&taken, a->angle)) > KEPT * gap) { /* another stands there */
                 a->ring = -1;
                 continue;
             }
-            add_room(rooms, &taken, a->angle, gap);
+            take(&taken, a->angle, gap);
         }
     }
     for (i = 0; i < count; i++) {
@@ -352,13 +343,13 @@ static int fill_ring(const row_t *rows, int count, int ring, float radius, float
         if (rows[i].held || (a->ring >= 0 && a->ring <= ring)) continue;
         left++;
         if (full || a->ring > ring || rows[i].distance > radius + FAR_AWAY * apart) continue;
-        off = free_near(rooms, taken, rows[i].bearing);
+        off = free_near(&taken, rows[i].bearing);
         if (off >= TURN) {
             full = true;
             continue;
         }
         give(a, ring, rows[i].bearing + off, target);
-        add_room(rooms, &taken, a->angle, gap);
+        take(&taken, a->angle, gap);
         left--;
     }
     for (promoted = 0; !full && promoted < PROMOTED; promoted++) {
@@ -368,13 +359,13 @@ static int fill_ring(const row_t *rows, int count, int ring, float radius, float
             agent_t *a = &nav_agents.agents[rows[i].agent];
             float off;
             if (rows[i].held || a->ring <= ring) continue;
-            off = free_near(rooms, taken, rows[i].bearing);
+            off = free_near(&taken, rows[i].bearing);
             if (off >= TURN) full = true;
             else if (best == NULL || fabsf(off) < fabsf(least)) best = a, least = off, bearing = rows[i].bearing;
         }
         if (full || best == NULL) break;
         give(best, ring, bearing + least, target);
-        add_room(rooms, &taken, best->angle, gap);
+        take(&taken, best->angle, gap);
         left--;
     }
     return left;
@@ -427,17 +418,18 @@ static void surround(row_t *rows, int count, void *crowd, float radius, const fl
     for (i = 0; i < count; i++) {
         agent_t *a = &nav_agents.agents[rows[i].agent];
         const bool follows = a->arrived && walks_away(a, target, rows[i].distance, dt);
+        const wgf_nav_priv_place_t goal = a->member.goal;
         float spot[3], ahead[2], away, angle, off;
         a->member.goal = *place;
         a->member.patient = false;
         if (rows[i].held && !follows) {
-            a->waiting = false;
+            a->waiting = a->spotted = false;
             a->member.going = !a->arrived && !a->steered; /* the way it would go, for one not steered */
             continue;
         }
         a->member.going = true;
         if (!follows && a->ring < 0) { /* far off yet, or without room: to the target itself */
-            a->waiting = false;
+            a->waiting = a->spotted = false;
             continue;
         }
         away = follows ? first : first + (float)a->ring * apart;
@@ -446,7 +438,15 @@ static void surround(row_t *rows, int count, void *crowd, float radius, const fl
         spot[0] = target[0] + away * wgf_trig_cos(angle) + ahead[0];
         spot[1] = place->at[1];
         spot[2] = target[2] + away * wgf_trig_sin(angle) + ahead[1];
-        wgf_nav_priv_crowd_along(crowd, place, spot, &a->member.goal);
+        if (!a->spotted || fabsf(spot[0] - a->spot[0]) > MOVED * radius ||
+            fabsf(spot[2] - a->spot[1]) > MOVED * radius) {
+            wgf_nav_priv_crowd_along(crowd, place, spot, &a->member.goal);
+            a->spot[0] = spot[0];
+            a->spot[1] = spot[2];
+            a->spotted = true;
+        } else {
+            a->member.goal = goal; /* as it was */
+        }
         if (follows) continue;
         a->member.patient = true;
         off = level(a->member.feet, a->member.goal.at);
@@ -504,7 +504,7 @@ static bool look(agent_t *a, int index, space_t *space, row_t *row)
     if (n == NULL || n->built != a->built) { /* its places were on a navmesh that is gone */
         a->member.id = -1;
         a->member.asked = false;
-        a->point_found = false;
+        a->point_found = a->spotted = false;
         a->member.goal.polygon = 0;
         if (n != NULL) a->built = n->built;
     }
@@ -635,7 +635,6 @@ static void stop(void)
     free(nav_agents.slots);
     free(nav_agents.rows);
     free(nav_agents.members);
-    free(nav_agents.rooms);
     memset(&nav_agents, 0, sizeof(nav_agents));
 }
 
@@ -690,7 +689,7 @@ bool wgf_nav_agent_add(wgf_actor_t actor, wgf_navmesh_t nav)
     }
     a->nav = nav;
     a->built = n->built;
-    a->point_found = false;
+    a->point_found = a->spotted = false;
     a->member.goal.polygon = 0;
     return true;
 }
@@ -746,7 +745,7 @@ static void clear_target(agent_t *a)
     a->point_found = false;
     a->seen = false;
     a->arrived = false;
-    a->waiting = false;
+    a->waiting = a->spotted = false;
     a->ring = -1;
     a->rest = a->rested = 0.0f;
     a->member.going = false;
