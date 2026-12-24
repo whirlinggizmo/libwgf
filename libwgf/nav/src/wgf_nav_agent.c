@@ -35,7 +35,10 @@
 #define LEVEL 9           /* the rings filled on the target's own floor alone, before any behind them or elsewhere */
 #define SECTORS 128       /* the parts of a ring that are, or aren't, on that floor */
 #define SCENES 8          /* the groups whose rings are known at once */
-#define PROMOTED 2        /* the agents given a nearer ring's room in a tick, a group */
+#define PROMOTED 2        /* the agents given a nearer ring's room in a tick, a group, */
+#define ASIDE 1.5f        /* where it is at most so many places to their side: farther, they would shuffle round */
+#define WOKEN 8           /* the nearest at rest looked at in a tick, a group, for a clear way to the target, */
+#define CLEAR 1.8f        /* which nobody stands within so many radii of */
 #define TURN 6.28318530718f
 
 typedef struct agent_t {
@@ -408,65 +411,89 @@ static float place_near(const around_t *around, ring_t *taken, int ring, float a
     }
 }
 
-/* The places in one ring, at `away` from the target: those who have one there and still may, then
- * those without one, the nearest first, then a few from the rings behind, the one with the least way
- * round first. Returns how many are left without a place, or with one behind it. */
-static int fill_ring(const around_t *around, const row_t *rows, int count, int ring, float away, bool on_floor)
+/* The places in one ring, at `away` from the target, of those who see it (`sees`) or of those who
+ * don't: those who have one there and still may, then those without one, the nearest first, then a few
+ * from the rings behind, the one with the shortest walk to it first, as those farther off don't get
+ * past those who stand before them. `full` once there isn't room. Returns how many are left without a
+ * place, or with one behind it. */
+static int fill_ring_with(const around_t *around, const row_t *rows, int count, int ring, float away, bool on_floor,
+                          float gap, bool sees, ring_t *taken, bool *full)
 {
-    const float apart = around->apart, gap = 2.0f * wgf_trig_asin(fminf(apart / (2.0f * away), 1.0f));
-    const int most = (int)(1.5f * TURN / gap); /* at the target, however closely they stand */
-    int inside = 0, left = 0, promoted, i;
-    bool full = false;
-    ring_t taken;
-    memset(&taken, 0, sizeof(taken));
+    int left = 0, promoted, i;
     for (i = 0; i < count; i++) {
         agent_t *a = &nav_agents.agents[rows[i].agent];
-        if (rows[i].held) {
-            const float width = width_of(rows[i].distance, away, apart, gap, ring == 0);
-            if (width <= 0.0f) continue;
-            take(&taken, rows[i].bearing, width);
-            if (ring == 0 && ++inside >= most) full = true;
-        } else if (a->ring == ring) {
-            if (fabsf(free_near(&taken, a->angle)) > KEPT * gap || /* another stands there */
-                (on_floor && elsewhere(around, ring, away, a->angle))) {
-                a->ring = -1;
-                continue;
-            }
-            take(&taken, a->angle, gap);
+        if (rows[i].held || a->ring != ring || a->member.sees != sees) continue;
+        if (fabsf(free_near(taken, a->angle)) > KEPT * gap || /* another stands there */
+            (on_floor && elsewhere(around, ring, away, a->angle))) {
+            a->ring = -1;
+            continue;
         }
+        take(taken, a->angle, gap);
     }
     for (i = 0; i < count; i++) {
         agent_t *a = &nav_agents.agents[rows[i].agent];
         float off;
-        if (rows[i].held || (a->ring >= 0 && a->ring <= ring)) continue;
+        if (rows[i].held || (a->ring >= 0 && a->ring <= ring) || a->member.sees != sees) continue;
         left++;
-        if (full || a->ring > ring || rows[i].distance > away + FAR_AWAY * apart) continue;
-        off = place_near(around, &taken, ring, away, on_floor, rows[i].bearing);
+        if (*full || a->ring > ring || rows[i].distance > away + FAR_AWAY * around->apart) continue;
+        off = place_near(around, taken, ring, away, on_floor, rows[i].bearing);
         if (off >= TURN) {
-            full = true;
+            *full = true;
             continue;
         }
         give(a, ring, rows[i].bearing + off, around->target);
-        take(&taken, a->angle, gap);
+        take(taken, a->angle, gap);
         left--;
     }
-    for (promoted = 0; !full && promoted < PROMOTED; promoted++) {
+    for (promoted = 0; !*full && promoted < PROMOTED; promoted++) {
         agent_t *best = NULL;
-        float least = TURN, bearing = 0.0f;
-        for (i = 0; i < count && !full; i++) {
+        float least = 0.0f, best_angle = 0.0f;
+        for (i = 0; i < count; i++) {
             agent_t *a = &nav_agents.agents[rows[i].agent];
-            float off;
-            if (rows[i].held || a->ring <= ring) continue;
-            off = place_near(around, &taken, ring, away, on_floor, rows[i].bearing);
-            if (off >= TURN) full = true;
-            else if (best == NULL || fabsf(off) < fabsf(least)) best = a, least = off, bearing = rows[i].bearing;
+            float off, angle, x, z, walk;
+            if (rows[i].held || a->ring <= ring || a->member.sees != sees) continue;
+            if (best != NULL && rows[i].distance - away >= least) break; /* the rest are farther from all of it */
+            off = place_near(around, taken, ring, away, on_floor, rows[i].bearing);
+            if (off >= TURN) {
+                *full = true;
+                break;
+            }
+            if (fabsf(off) > ASIDE * gap) continue;
+            angle = rows[i].bearing + off;
+            x = around->target[0] + away * wgf_trig_cos(angle) - a->member.feet[0];
+            z = around->target[2] + away * wgf_trig_sin(angle) - a->member.feet[2];
+            walk = sqrtf(x * x + z * z);
+            if (best == NULL || walk < least) best = a, least = walk, best_angle = angle;
         }
-        if (full || best == NULL) break;
-        give(best, ring, bearing + least, around->target);
-        take(&taken, best->angle, gap);
+        if (*full || best == NULL) break;
+        give(best, ring, best_angle, around->target);
+        take(taken, best->angle, gap);
         left--;
     }
     return left;
+}
+
+/* The places in one ring, at `away` from the target: around those who stand there, first those who see
+ * the target, then the others, who would leave places empty until they have come. Returns how many are
+ * left without a place, or with one behind it. */
+static int fill_ring(const around_t *around, const row_t *rows, int count, int ring, float away, bool on_floor)
+{
+    const float apart = around->apart, gap = 2.0f * wgf_trig_asin(fminf(apart / (2.0f * away), 1.0f));
+    const int most = (int)(1.5f * TURN / gap); /* at the target, however closely they stand */
+    int inside = 0, left, i;
+    bool full = false;
+    ring_t taken;
+    memset(&taken, 0, sizeof(taken));
+    for (i = 0; i < count; i++) {
+        float width;
+        if (!rows[i].held) continue;
+        width = width_of(rows[i].distance, away, apart, gap, ring == 0);
+        if (width <= 0.0f) continue;
+        take(&taken, rows[i].bearing, width);
+        if (ring == 0 && ++inside >= most) full = true;
+    }
+    left = fill_ring_with(around, rows, count, ring, away, on_floor, gap, true, &taken, &full);
+    return left + fill_ring_with(around, rows, count, ring, away, on_floor, gap, false, &taken, &full);
 }
 
 /* Whether the others keep `a`, `off` from its place, from getting nearer it: it gives it up, and
@@ -492,6 +519,28 @@ static float away_of(int ring, float first, float apart)
     return first + (float)(ring < LEVEL ? ring : ring - LEVEL + 1) * apart;
 }
 
+/* The nearest few of those at rest go on, where nobody stands between them and the target any more.
+ * `rows` are those held first, then the others, each the nearest first. */
+static void wake(row_t *rows, int count, const float target[3], float radius)
+{
+    int i, j, looked = 0;
+    for (i = 0; i < count && looked < WOKEN; i++) {
+        agent_t *a = &nav_agents.agents[rows[i].agent];
+        const float x = target[0] - a->member.feet[0], z = target[2] - a->member.feet[2], away = rows[i].distance;
+        bool clear = true;
+        if (a->arrived || !a->steered || a->rest <= a->rested) continue;
+        looked++;
+        if (a->rested < SETTLE || away <= 0.0f) continue;
+        for (j = 0; j < count && clear; j++) {
+            const float *feet = nav_agents.agents[rows[j].agent].member.feet;
+            const float dx = feet[0] - a->member.feet[0], dz = feet[2] - a->member.feet[2];
+            const float along = (dx * x + dz * z) / away, across = fabsf(dx * z - dz * x) / away;
+            clear = j == i || along <= 0.0f || along >= away || across >= CLEAR * radius;
+        }
+        if (clear) a->rested = a->rest;
+    }
+}
+
 /* The goals of the `count` agents following one target at one reach, the nearest first: each its
  * own place around `target`, in the ring at the reach or one behind it. */
 static void surround(row_t *rows, int count, void *crowd, float radius, const float target[3],
@@ -500,6 +549,7 @@ static void surround(row_t *rows, int count, void *crowd, float radius, const fl
     const float apart = APART * radius, first = rows[0].reach * INSIDE;
     const around_t around = {crowd, target, place, radius, apart, scene_of(&rows[0], built, target, radius)};
     int ring, i;
+    wake(rows, count, target, radius);
     for (i = 0; i < count; i++) {
         agent_t *a = &nav_agents.agents[rows[i].agent];
         const float x = target[0] - a->around[0], z = target[2] - a->around[1];

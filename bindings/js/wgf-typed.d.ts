@@ -4751,10 +4751,10 @@ export declare class Motion {
  *   stair or another floor. An agent within the reach, steered or not, leaves room for the others
  *   beside it, wherever it stands, but not behind it.
  * - It retains its place until the target walks off, by twice its radius, or another stands there.
- *   Where room opens nearer the target, one of those waiting takes it, the one with the least way
- *   round.
+ *   Where room opens nearer the target, one of those waiting takes it, the one with the shortest walk
+ *   to it. Those who see the target are given places before those who don't.
  * - One that the others don't let to its place stands where it is, and tries again after 2 seconds,
- *   then 4, up to 16.
+ *   then 4, up to 16; or sooner, once nobody stands between it and the target.
  *
  * A paused or disabled actor's agent leaves the crowd: it isn't steered or avoided until its actor
  * runs again, and it retains its target. The same ticks steer the same way in the same build.
