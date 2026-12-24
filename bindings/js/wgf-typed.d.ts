@@ -386,7 +386,8 @@ export declare class Actor extends Handle {
      *             lifetimes) and tweens leave them. What moves by itself holds still: an
      *             emitter's particles, a sprite's clip, a model's animation. Use it to stop a
      *             level under a dialog (Stage pauses the scenes under the top one). Its
-     *             colliders still meet as triggers.
+     *             colliders still meet as triggers, and its physics bodies stay solid where they
+     *             are.
      *   pickable  off: a pick (Layer2d.pick, Layer3d.pick) and the pointer
      *             (Pointer) pass through the actor to what is under it. Its children can
      *             still be hit, as a panel that isn't clickable can contain buttons that are. Only
@@ -1387,6 +1388,14 @@ export declare class Body2d {
      * A shape's size isn't scaled with its actor. The body's place is in its 2D layer's space, and
      * the actor may be anywhere in the layer's tree.
      *
+     * An actor stopped, or one above it (Actor), stops its body from the next tick:
+     * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+     *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+     * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+     *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+     * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+     * after, with any impulse added meanwhile.
+     *
      * The calls return false (or 0) for an actor without a body.
      */
     setType(type: Body2dType): boolean;
@@ -1704,7 +1713,7 @@ export declare class Body2d {
  * character. A kinematic body touches dynamic bodies and characters, but not static or kinematic
  * ones.
  * - CONTACT_BEGIN is reported to each, with the other's layer.
- * - CONTACT_END is reported when they stop touching, or one is destroyed.
+ * - CONTACT_END is reported when they stop touching, or one is destroyed or disabled.
  * - A behavior hears it as onContactBegin.
  *
  * A sensor reports overlaps, as a collider does (Collider).
@@ -1749,6 +1758,14 @@ export declare class Body3d {
      *
      * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
      * tree.
+     *
+     * An actor stopped, or one above it (Actor), stops its body from the next tick:
+     * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+     *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+     * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+     *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+     * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+     * after, with any impulse added meanwhile.
      *
      * The calls return false (or 0) for an actor without a body.
      */

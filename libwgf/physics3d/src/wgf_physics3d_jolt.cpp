@@ -263,6 +263,18 @@ ObjectLayer LayerOf(const wgf_physics3d_priv_body_desc_t &d)
 }
 
 
+// A body out of the world, its pairs ended; one already out is as it was.
+void TakeOut(BodyID id)
+{
+    BodyInterface &bodies = world->system.GetBodyInterface();
+    if (!bodies.IsAdded(id)) return;
+    world->overlaps.Forget(id, bodies);
+    /* what rests on it wakes, or a sleeping body would stay where it no longer has support
+       (a floor created again from its file's new place, or gone) */
+    bodies.ActivateBodiesInAABox(bodies.GetTransformedShape(id).GetWorldSpaceBounds(), {}, {});
+    bodies.RemoveBody(id);
+}
+
 // ------------------------------------------------------------------ queries ----
 
 
@@ -407,7 +419,7 @@ void wgf_physics3d_priv_jolt_stop(void)
     BodyIDVector ids;
     world->system.GetBodies(ids);
     for (BodyID id : ids) {
-        bodies.RemoveBody(id);
+        if (bodies.IsAdded(id)) bodies.RemoveBody(id);
         bodies.DestroyBody(id);
     }
     delete world;
@@ -454,13 +466,45 @@ void wgf_physics3d_priv_jolt_body_destroy(uint32_t body)
     if (world == nullptr || body == WGF_PHYSICS3D_PRIV_NO_BODY) return;
     BodyInterface &bodies = world->system.GetBodyInterface();
     const BodyID id(body);
-    if (!bodies.IsAdded(id)) return;
-    world->overlaps.Forget(id, bodies);
-    /* what rests on it wakes, or a sleeping body would stay where it no longer has support
-       (a floor created again from its file's new place, or gone) */
-    bodies.ActivateBodiesInAABox(bodies.GetTransformedShape(id).GetWorldSpaceBounds(), {}, {});
-    bodies.RemoveBody(id);
+    TakeOut(id);
     bodies.DestroyBody(id);
+}
+
+void wgf_physics3d_priv_jolt_body_set_in_world(uint32_t body, bool in_world)
+{
+    if (world == nullptr || body == WGF_PHYSICS3D_PRIV_NO_BODY) return;
+    BodyInterface &bodies = world->system.GetBodyInterface();
+    const BodyID id(body);
+    if (!in_world) {
+        TakeOut(id);
+    } else if (!bodies.IsAdded(id)) {
+        // a sensor asleep, as it is created: it finds what is awake, so what is in it is woken first
+        const bool sensor = bodies.IsSensor(id);
+        if (sensor) {
+            bodies.ActivateBodiesInAABox(bodies.GetTransformedShape(id).GetWorldSpaceBounds(), {}, {});
+        }
+        bodies.AddBody(id, sensor || bodies.GetMotionType(id) == EMotionType::Static ? EActivation::DontActivate
+                                                                                     : EActivation::Activate);
+    }
+}
+
+void wgf_physics3d_priv_jolt_body_set_frozen(uint32_t body, bool frozen)
+{
+    // a power of two, so the mass is the same to the bit once it is scaled back; not a mass of 0,
+    // which a character pushing the body would divide by
+    constexpr float LIGHT = 1.0f / (1024.0f * 1024.0f * 1024.0f * 1024.0f);
+    if (world == nullptr || body == WGF_PHYSICS3D_PRIV_NO_BODY) return;
+    {
+        BodyLockWrite lock(world->system.GetBodyLockInterface(), BodyID(body));
+        if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return;
+        MotionProperties *motion = lock.GetBody().GetMotionProperties();
+        const float scale = frozen ? LIGHT : 1.0f / LIGHT;
+        motion->SetInverseMass(motion->GetInverseMass() * scale);
+        motion->SetInverseInertia(motion->GetInverseInertiaDiagonal() * scale, motion->GetInertiaRotation());
+        motion->SetGravityFactor(frozen ? 0.0f : 1.0f);
+    }
+    BodyInterface &bodies = world->system.GetBodyInterface();
+    if (!frozen && bodies.IsAdded(BodyID(body))) bodies.ActivateBody(BodyID(body));
 }
 
 void wgf_physics3d_priv_jolt_body_get_pose(uint32_t body, float position[3], float rotation[4])
@@ -479,8 +523,9 @@ void wgf_physics3d_priv_jolt_body_set_pose(uint32_t body, const float position[3
     BodyInterface &bodies = world->system.GetBodyInterface();
     const BodyID id(body);
     bodies.SetPositionAndRotation(id, RVec3(V(position)), Q(rotation),
-                                  bodies.GetMotionType(id) == EMotionType::Static ? EActivation::DontActivate
-                                                                                   : EActivation::Activate);
+                                  bodies.GetMotionType(id) == EMotionType::Static || !bodies.IsAdded(id)
+                                      ? EActivation::DontActivate
+                                      : EActivation::Activate);
 }
 
 void wgf_physics3d_priv_jolt_body_move(uint32_t body, const float position[3], const float rotation[4], float dt)

@@ -1169,6 +1169,14 @@ bool wgf_gfx_priv_actor_is_stopped_in_tree(wgf_actor_t actor)
            (!actor_ptr->unsuspendable_tree && wgf_core_priv_is_suspended());
 }
 
+wgf_gfx_priv_stop_t wgf_gfx_priv_actor_get_stop_in_tree(wgf_actor_t actor)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    if (actor_ptr == NULL) return WGF_GFX_PRIV_STOP_NONE;
+    if (actor_ptr->disabled_tree) return WGF_GFX_PRIV_STOP_DISABLED;
+    return wgf_gfx_priv_actor_is_paused_in_tree(actor) ? WGF_GFX_PRIV_STOP_PAUSED : WGF_GFX_PRIV_STOP_NONE;
+}
+
 bool wgf_actor_is_paused_in_tree(wgf_actor_t actor)
 {
     return wgf_gfx_priv_actor_is_paused_in_tree(actor);

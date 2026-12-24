@@ -19,6 +19,7 @@ typedef struct wgf_physics3d_priv_characters_t {
                    float out_velocity[3]);
     void (*set_pose)(int character, const float position[3], const float rotation[4]);
     bool (*ground)(int character, float normal[3]);
+    void (*set_in_world)(int character, bool in_world);
 } wgf_physics3d_priv_characters_t;
 void wgf_physics3d_priv_set_characters(const wgf_physics3d_priv_characters_t *characters);
 

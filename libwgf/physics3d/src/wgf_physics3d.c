@@ -42,7 +42,8 @@ typedef struct body_t {
     int layer, mask;
     bool dirty; /* created again at the next tick */
     float velocity[3], spin[3], impulse[3];
-    bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created */
+    bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created, or to run again */
+    wgf_gfx_priv_stop_t stopped; /* what its body was last stopped for (hold) */
     /* a kinematic body's or a sensor's velocity and spin, as the game set them, which it moves by;
        whether its tick moved it to where its actor was placed instead (Jolt's velocity then the one
        reaching there, the game's given back after the step); and where that was, which a move
@@ -155,6 +156,12 @@ static bool driven(const body_t *b)
     return b->type == WGF_BODY3D_TYPE_KINEMATIC || b->type == WGF_BODY3D_TYPE_SENSOR;
 }
 
+/* Its body created, and neither paused nor disabled: its velocity is the world's body's. */
+static bool running(const body_t *b)
+{
+    return b->id != WGF_PHYSICS3D_PRIV_NO_BODY && !b->dirty && b->stopped == WGF_GFX_PRIV_STOP_NONE;
+}
+
 static bool same_place(const body_t *b, const wgf_gfx_priv_actor_t *actor_ptr)
 {
     return b->placed.x == actor_ptr->position.x && b->placed.y == actor_ptr->position.y &&
@@ -187,6 +194,7 @@ static void unmake_body(wgf_actor_t actor, body_t *b)
     if (vehicles != NULL) vehicles->body_unmade(actor); /* its vehicle is created again on the new body */
     if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY) wgf_physics3d_priv_jolt_body_destroy(b->id);
     b->id = WGF_PHYSICS3D_PRIV_NO_BODY;
+    b->stopped = WGF_GFX_PRIV_STOP_NONE;
     if (b->character > 0 && characters != NULL) characters->destroy(b->character - 1);
     b->character = 0;
     b->grounded = false;
@@ -288,6 +296,7 @@ static void make_body(wgf_actor_t actor, body_t *b)
     memcpy(b->drive_spin, b->moving_set ? b->spin : (const float[3]){0, 0, 0}, sizeof(b->drive_spin));
     b->targeted = false;
     b->moving_set = b->impulse_set = false;
+    memset(b->impulse, 0, sizeof(b->impulse));
     free(soup.points);
     free(soup.indices);
     note_place(b, actor);
@@ -525,6 +534,67 @@ static void step_character(wgf_actor_t actor, body_t *b, float dt)
     note_place(b, actor);
 }
 
+/* A body stopped with its actor, or running again, as physics2d's: a disabled one is out of the
+ * world; a paused one stays where it is, solid, a dynamic body as good as infinitely heavy, so its
+ * contacts stay. Its velocity is retained, with what is set or pushed meanwhile, for when it runs
+ * again. A character's is its own already. */
+static void hold(wgf_actor_t actor, body_t *b, wgf_gfx_priv_stop_t why)
+{
+    const bool dynamic = b->type == WGF_BODY3D_TYPE_DYNAMIC, moves = dynamic || driven(b);
+    const float still[3] = {0, 0, 0};
+    float p[3], q[4];
+    if (b->stopped == why) return;
+    if (b->type == WGF_BODY3D_TYPE_CHARACTER) {
+        if (b->character > 0 && characters != NULL) {
+            if (b->stopped == WGF_GFX_PRIV_STOP_DISABLED) {
+                world_pose(actor, p, q);
+                characters->set_pose(b->character - 1, p, q);
+                characters->set_in_world(b->character - 1, true);
+                note_place(b, actor);
+            }
+            if (why == WGF_GFX_PRIV_STOP_DISABLED) characters->set_in_world(b->character - 1, false);
+        }
+        if (why == WGF_GFX_PRIV_STOP_DISABLED) b->grounded = false;
+        b->stopped = why;
+        return;
+    }
+    if (b->stopped == WGF_GFX_PRIV_STOP_NONE && moves && !b->dirty) {
+        if (dynamic) {
+            wgf_physics3d_priv_jolt_body_get_velocity(b->id, b->velocity, b->spin);
+        } else {
+            memcpy(b->velocity, b->drive, sizeof(b->velocity));
+            memcpy(b->spin, b->drive_spin, sizeof(b->spin));
+        }
+        b->moving_set = true;
+    }
+    if (b->stopped == WGF_GFX_PRIV_STOP_DISABLED) { /* back, where its actor is now */
+        world_pose(actor, p, q);
+        wgf_physics3d_priv_jolt_body_set_pose(b->id, p, q);
+        wgf_physics3d_priv_jolt_body_set_in_world(b->id, true);
+        note_place(b, actor);
+    } else if (b->stopped == WGF_GFX_PRIV_STOP_PAUSED && dynamic) {
+        wgf_physics3d_priv_jolt_body_set_frozen(b->id, false);
+    }
+    b->stopped = why;
+    if (why == WGF_GFX_PRIV_STOP_DISABLED) {
+        wgf_physics3d_priv_jolt_body_set_in_world(b->id, false);
+        return;
+    }
+    if (!moves) return;
+    if (why == WGF_GFX_PRIV_STOP_PAUSED) {
+        wgf_physics3d_priv_jolt_body_set_velocity(b->id, still, still);
+        if (dynamic) wgf_physics3d_priv_jolt_body_set_frozen(b->id, true);
+        return;
+    }
+    if (b->dirty) return; /* created again, with them */
+    wgf_physics3d_priv_jolt_body_set_velocity(b->id, b->velocity, b->spin);
+    if (b->impulse_set) wgf_physics3d_priv_jolt_body_add_impulse(b->id, b->impulse);
+    memcpy(b->drive, b->velocity, sizeof(b->drive));
+    memcpy(b->drive_spin, b->spin, sizeof(b->drive_spin));
+    b->moving_set = b->impulse_set = false;
+    memset(b->impulse, 0, sizeof(b->impulse));
+}
+
 static void tick(float dt)
 {
     void *fields[2];
@@ -540,13 +610,30 @@ static void tick(float dt)
         body_t *b = (body_t *)fields[0];
         const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+        const wgf_gfx_priv_stop_t why = wgf_gfx_priv_actor_get_stop_in_tree(actor);
         if (actor_ptr == NULL) continue;
-        if (b->type == WGF_BODY3D_TYPE_CHARACTER && !b->dirty) {
-            step_character(actor, b, dt);
+        if (why == WGF_GFX_PRIV_STOP_DISABLED) { /* created, or created again, once it is enabled */
+            if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY || b->character > 0) hold(actor, b, why);
             continue;
         }
-        if (b->dirty || b->id == WGF_PHYSICS3D_PRIV_NO_BODY) {
+        if (b->dirty || (b->id == WGF_PHYSICS3D_PRIV_NO_BODY && b->character == 0)) {
             if (b->dirty) make_body(actor, b);
+            if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY || b->character > 0) hold(actor, b, why);
+            continue;
+        }
+        hold(actor, b, why);
+        if (why == WGF_GFX_PRIV_STOP_PAUSED) { /* it stays, but for where the game places it */
+            if (!same_place(b, actor_ptr)) {
+                float p[3], q[4];
+                world_pose(actor, p, q);
+                if (b->character > 0) characters->set_pose(b->character - 1, p, q);
+                else wgf_physics3d_priv_jolt_body_set_pose(b->id, p, q);
+                note_place(b, actor);
+            }
+            continue;
+        }
+        if (b->type == WGF_BODY3D_TYPE_CHARACTER) {
+            step_character(actor, b, dt);
             continue;
         }
         if (driven(b)) { /* by its velocity, or to where the game placed its actor, over the tick */
@@ -573,7 +660,7 @@ static void tick(float dt)
         body_t *b = (body_t *)fields[0];
         const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
         float p[3], q[4];
-        if (b->id == WGF_PHYSICS3D_PRIV_NO_BODY) continue;
+        if (!running(b)) continue;
         if (driven(b)) {
             const bool moved = b->targeted || b->drive[0] != 0.0f || b->drive[1] != 0.0f || b->drive[2] != 0.0f ||
                                b->drive_spin[0] != 0.0f || b->drive_spin[1] != 0.0f || b->drive_spin[2] != 0.0f;
@@ -863,7 +950,7 @@ int wgf_body3d_get_collision_mask(wgf_actor_t actor)
     return b != NULL ? b->mask : 0;
 }
 
-/* A velocity or spin: the world's body's when it is created, else retained for when it is. */
+/* A velocity or spin: the world's body's while it runs, else retained for when it does. */
 static bool set_moving(wgf_actor_t actor, const float *linear, const float *angular)
 {
     body_t *b;
@@ -873,7 +960,7 @@ static bool set_moving(wgf_actor_t actor, const float *linear, const float *angu
         return true;
     }
     if (b->type == WGF_BODY3D_TYPE_STATIC) return false; /* never moves */
-    if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY && !b->dirty) {
+    if (running(b)) {
         float l[3], a[3];
         if (driven(b)) { /* its own, given back after a tick that moved it to its actor */
             if (linear != NULL) memcpy(b->drive, linear, sizeof(b->drive));
@@ -910,7 +997,7 @@ static wgf_vec3_t moving_of(wgf_actor_t actor, bool angular)
         return angular ? wgf_vec3_make(0.0f, 0.0f, 0.0f)
                        : wgf_vec3_make(b->velocity[0], b->velocity[1], b->velocity[2]);
     }
-    if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY) {
+    if (running(b)) {
         wgf_physics3d_priv_jolt_body_get_velocity(b->id, l, a);
     } else if (b->moving_set) {
         memcpy(l, b->velocity, sizeof(l));
@@ -932,7 +1019,7 @@ wgf_vec3_t wgf_body3d_get_spin(wgf_actor_t actor)
 bool wgf_body3d_is_sleeping(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
-    return b != NULL && b->type == WGF_BODY3D_TYPE_DYNAMIC && b->id != WGF_PHYSICS3D_PRIV_NO_BODY && !b->dirty &&
+    return b != NULL && b->type == WGF_BODY3D_TYPE_DYNAMIC && running(b) &&
            wgf_physics3d_priv_jolt_body_is_sleeping(b->id);
 }
 
@@ -940,7 +1027,7 @@ bool wgf_body3d_add_impulse(wgf_actor_t actor, float x, float y, float z)
 {
     body_t *b;
     if (!start() || (b = body_of(actor)) == NULL) return false;
-    if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY && !b->dirty) {
+    if (running(b)) {
         const float impulse[3] = {x, y, z};
         wgf_physics3d_priv_jolt_body_add_impulse(b->id, impulse);
         return true;
@@ -1017,7 +1104,7 @@ void wgf_physics3d_draw_bodies(wgf_color_t color)
         wgf_mat4_t m;
         const wgf_color_t c =
             b->type == WGF_BODY3D_TYPE_SENSOR ? (color & 0xFFFFFF00u) | ((color & 0xFFu) / 2u) : color;
-        if (b->id == WGF_PHYSICS3D_PRIV_NO_BODY) continue;
+        if (b->id == WGF_PHYSICS3D_PRIV_NO_BODY || b->stopped == WGF_GFX_PRIV_STOP_DISABLED) continue;
         wgf_physics3d_priv_jolt_body_get_pose(b->id, p, q);
         (void)actor;
         m = wgf_mat4_mul(wgf_mat4_from_trs(wgf_vec3_make(p[0], p[1], p[2]), wgf_quat_make(q[0], q[1], q[2], q[3]),

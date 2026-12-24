@@ -43,6 +43,9 @@ extern "C" {
  * body's are. A change to its anti-roll bars is the exception: it takes effect at once.
  * wgf_vehicle_reset places it at rest where it is.
  *
+ * A vehicle is stopped with its body, as its actor is paused or disabled: its wheels, engine, and
+ * gear stay as they are, and it drives on after.
+ *
  * The calls return false (or 0) for an actor without a vehicle. */
 typedef enum wgf_vehicle_drive_t {
     WGF_VEHICLE_DRIVE_FRONT = 0,

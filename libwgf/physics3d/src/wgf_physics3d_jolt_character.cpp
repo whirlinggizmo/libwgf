@@ -28,13 +28,25 @@ CharacterVirtual *At(int character)
                                                                                          : nullptr;
 }
 
+// A character's body put back in the world, or taken out of it.
+void SetInWorld(const CharacterVirtual *c, bool in_world)
+{
+    wgf_physics3d_priv_jolt_body_set_in_world(c->GetInnerBodyID().GetIndexAndSequenceNumber(), in_world);
+}
+
+// A character released: Jolt's takes its body out of the world, so it must be there.
+void Drop(int i)
+{
+    if (characters[i] == nullptr) return;
+    SetInWorld(characters[i], true);
+    characters[i]->Release();
+    characters[i] = nullptr;
+}
+
 // The world stopping: every character released before it goes.
 void StopAll()
 {
-    for (int i = 0; i < MAX_CHARACTERS; i++) {
-        if (characters[i] != nullptr) characters[i]->Release();
-        characters[i] = nullptr;
-    }
+    for (int i = 0; i < MAX_CHARACTERS; i++) Drop(i);
 }
 
 } // namespace
@@ -66,10 +78,13 @@ int wgf_physics3d_priv_jolt_character_create(const wgf_physics3d_priv_body_desc_
 
 void wgf_physics3d_priv_jolt_character_destroy(int character)
 {
-    CharacterVirtual *c = At(character);
-    if (c == nullptr) return;
-    c->Release();
-    characters[character] = nullptr;
+    if (At(character) != nullptr) Drop(character);
+}
+
+void wgf_physics3d_priv_jolt_character_set_in_world(int character, bool in_world)
+{
+    const CharacterVirtual *c = At(character);
+    if (c != nullptr) SetInWorld(c, in_world);
 }
 
 // One step of the character: moved by `velocity` (gravity added while it isn't supported),

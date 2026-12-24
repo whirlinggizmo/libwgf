@@ -138,6 +138,190 @@ static uint32_t bits(float f)
     return u;
 }
 
+static float y_of(wgf_actor_t actor)
+{
+    return wgf_actor_get_position(actor).y;
+}
+
+/* The events so far let go of. */
+static void drain(void)
+{
+    do take();
+    while (event_count > 0);
+}
+
+/* Bodies whose actors are paused and disabled (y down, gravity 9.81): a paused one stays, solid, its
+ * contacts kept, and goes on as it was; a disabled one is out of the world until it is enabled. */
+static void stopped(wgf_actor_t layer)
+{
+    const wgf_actor_t level = put(layer, 0, 0);
+    const wgf_actor_t floor = body(level, 900, 10, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 60, 1);
+    wgf_actor_t a, b, gate, lift, hero, found[4];
+    float was;
+    wgf_physics2d_set_gravity(0, 9.81f);
+
+    /* paused in the air: still, its velocity retained, solid under another; then on as it was */
+    a = body(level, 880, -5, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 2, 1);
+    step(20);
+    was = wgf_body2d_get_velocity(a).y;
+    wgf_actor_set_paused(a, true);
+    step(1);
+    expect(was > 3.0f && wgf_body2d_get_velocity(a).y == was, "paused: its velocity retained");
+    was = y_of(a);
+    b = body(level, 880, was - 2, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 1, 1);
+    wgf_body2d_set_mass(b, 500);
+    step(120);
+    expect(y_of(a) == was && wgf_actor_get_position(a).x == 880.0f, "it stays, struck by a heavy one");
+    expect(fabsf(y_of(b) - (was - 1.0f)) < 0.05f, "which rests on it");
+    expect(wgf_body2d_add_impulse(a, 2, 0) && wgf_body2d_get_velocity(a).x == 0.0f, "a push waits");
+    wgf_actor_set_paused(a, false);
+    step(1);
+    expect(wgf_body2d_get_velocity(a).y > 2.0f && fabsf(wgf_body2d_get_velocity(a).x - 1.0f) < 0.2f,
+           "resumed: falling as it was, and pushed");
+    step(200);
+    expect(y_of(a) > 8.4f, "to the floor");
+    wgf_actor_destroy(b, WGF_ACTOR_DESTROY_CHILDREN);
+    step(60);
+
+    /* resting, paused and resumed: its contact neither ends nor begins again */
+    drain();
+    wgf_actor_set_paused(a, true);
+    step(30);
+    wgf_actor_set_paused(a, false);
+    step(30);
+    take();
+    expect(!told(WGF_WORLD_EVENT_CONTACT_END, a, floor) && !told(WGF_WORLD_EVENT_CONTACT_BEGIN, a, floor),
+           "paused at rest, its contact goes on");
+
+    /* disabled: what rested on it falls, nothing finds it; and back where it was placed meanwhile */
+    b = body(level, wgf_actor_get_position(a).x, y_of(a) - 1.0f, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 1, 1);
+    step(200);
+    expect(wgf_body2d_is_sleeping(b), "asleep on it");
+    drain();
+    was = y_of(b);
+    wgf_actor_set_enabled(a, false);
+    step(60);
+    take();
+    expect(told(WGF_WORLD_EVENT_CONTACT_END, a, b) && told(WGF_WORLD_EVENT_CONTACT_END, a, floor),
+           "disabled: its contacts end");
+    expect(y_of(b) > was + 0.9f, "what rested on it falls");
+    expect(wgf_physics2d_cast_ray(wgf_actor_get_position(a).x, 0, 0, 1, 20, 0x7FFF, found, 4, NULL, 0) >= 1 &&
+               found[0] == b,
+           "a ray passes it");
+    wgf_actor_set_position(a, 890, 0, 0);
+    wgf_body2d_set_velocity(a, 0, -3);
+    step(10);
+    expect(y_of(a) == 0.0f, "it isn't moved");
+    wgf_actor_set_enabled(a, true);
+    step(1);
+    expect(fabsf(wgf_actor_get_position(a).x - 890.0f) < 0.01f && wgf_body2d_get_velocity(a).y < -2.5f,
+           "enabled: where it was placed, at the velocity set meanwhile");
+    step(200);
+    expect(fabsf(y_of(a) - 9.0f) < 0.05f, "and falls to the floor");
+
+    /* a setting changed, and its actor destroyed, while it is stopped; and one never yet created */
+    wgf_actor_set_enabled(a, false);
+    step(2);
+    wgf_body2d_set_shape(a, WGF_BODY2D_SHAPE_CIRCLE, 0.5f, 0);
+    step(2);
+    wgf_actor_set_enabled(a, true);
+    step(30);
+    expect(fabsf(y_of(a) - 9.0f) < 0.05f, "created again once it is enabled");
+    wgf_actor_set_paused(a, true);
+    step(2);
+    wgf_body2d_set_shape(a, WGF_BODY2D_SHAPE_CIRCLE, 0.25f, 0);
+    step(30);
+    expect(fabsf(y_of(a) - 9.0f) < 0.05f, "created again while it is paused, it stays");
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_set_enabled(b, false);
+    step(2);
+    wgf_actor_destroy(b, WGF_ACTOR_DESTROY_CHILDREN);
+    a = body(level, 895, 0, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 1, 1);
+    wgf_actor_set_enabled(a, false);
+    step(10);
+    expect(y_of(a) == 0.0f, "disabled before its first tick, it doesn't fall");
+    wgf_actor_set_enabled(a, true);
+    step(10);
+    expect(y_of(a) > 0.05f, "until it is enabled");
+    wgf_actor_set_position(a, 895, 9, 0);
+
+    /* a kinematic body by its velocity, and a sensor */
+    lift = body(level, 910, 5, WGF_BODY2D_TYPE_KINEMATIC, WGF_BODY2D_SHAPE_BOX, 3, 0.5f);
+    wgf_body2d_set_velocity(lift, 0, -1);
+    step(60);
+    was = y_of(lift);
+    wgf_actor_set_paused(lift, true);
+    step(60);
+    expect(y_of(lift) == was && wgf_body2d_get_velocity(lift).y == -1.0f, "a kinematic body paused stands");
+    wgf_actor_set_paused(lift, false);
+    step(60);
+    expect(fabsf(y_of(lift) - (was - 1.0f)) < 0.05f, "and goes on");
+    wgf_actor_set_enabled(lift, false);
+    step(5);
+    wgf_actor_set_position(lift, 912, 3, 0);
+    wgf_actor_set_enabled(lift, true);
+    step(1);
+    expect(fabsf(y_of(lift) - 3.0f) < 0.05f && wgf_actor_get_position(lift).x == 912.0f,
+           "enabled elsewhere, it is there");
+    gate = body(level, 895, 9, WGF_BODY2D_TYPE_SENSOR, WGF_BODY2D_SHAPE_BOX, 3, 3);
+    step(5);
+    drain();
+    wgf_actor_set_enabled(gate, false);
+    step(5);
+    take();
+    expect(told(WGF_WORLD_EVENT_TRIGGER_EXIT, gate, a), "a sensor disabled: what was in it leaves");
+    wgf_actor_set_enabled(gate, true);
+    step(5);
+    take();
+    expect(told(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, a), "and enters again");
+
+    /* a character */
+    hero = body(level, 920, 8, WGF_BODY2D_TYPE_CHARACTER, WGF_BODY2D_SHAPE_CAPSULE, 0.3f, 1.8f);
+    step(60);
+    wgf_body2d_set_velocity(hero, 2, 0);
+    wgf_actor_set_paused(hero, true);
+    was = wgf_actor_get_position(hero).x;
+    step(30);
+    expect(wgf_actor_get_position(hero).x == was && wgf_body2d_get_velocity(hero).x == 2.0f,
+           "a character paused stands");
+    wgf_actor_set_paused(hero, false);
+    drain();
+    step(30);
+    expect(wgf_actor_get_position(hero).x > was + 0.9f, "and walks on");
+    wgf_actor_set_enabled(hero, false);
+    step(5);
+    take();
+    expect(told(WGF_WORLD_EVENT_CONTACT_END, hero, floor), "disabled, its contacts end");
+    expect(wgf_physics2d_cast_ray(wgf_actor_get_position(hero).x, 0, 0, 1, 20, 0x7FFF, found, 4, NULL, 0) == 1 &&
+               found[0] == floor,
+           "a ray passes it");
+    wgf_actor_set_enabled(hero, true);
+    step(5);
+    expect(wgf_body2d_is_grounded(hero), "enabled, it stands again");
+
+    /* a joint to a body disabled lets go of the other until it is back */
+    b = body(level, 905, 0, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 1, 1);
+    hero = body(level, 906, 0, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_CIRCLE, 0.25f, 0);
+    wgf_actor_add_component(hero, WGF_COMPONENT_JOINT2D);
+    wgf_joint2d_set_type(hero, WGF_JOINT2D_TYPE_WELD);
+    wgf_joint2d_set_target(hero, b);
+    step(60);
+    expect(fabsf(y_of(hero)) < 0.1f, "welded");
+    wgf_actor_set_paused(hero, true);
+    step(10);
+    wgf_actor_set_paused(hero, false);
+    step(60);
+    expect(fabsf(y_of(hero)) < 0.1f, "welded still, once paused");
+    wgf_actor_set_enabled(b, false);
+    step(15);
+    expect(y_of(hero) > 0.2f, "loose, its target disabled");
+    wgf_actor_set_enabled(b, true);
+    step(300);
+    expect(fabsf(y_of(hero)) < 0.2f, "and welded again");
+    wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);
+    step(2);
+}
+
 int main(void)
 {
     wgf_actor_t layer, floor_actor, ball, gate, pusher, crate, ground = 0, found[8];
@@ -749,6 +933,8 @@ int main(void)
         (void)wall;
         wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);
     }
+
+    stopped(layer);
 
     wgf_gfx_priv_stop();
     expect(!wgf_actor_has_component(ball, WGF_COMPONENT_BODY2D), "stopped with gfx");

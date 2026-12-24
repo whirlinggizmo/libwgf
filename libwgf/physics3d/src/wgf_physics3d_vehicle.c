@@ -286,8 +286,10 @@ static void before_step(void)
     while (wgf_ecs_priv_store_next(state.query, fields, &entity)) {
         vehicle_t *v = (vehicle_t *)fields[0];
         const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
-        if (v->dirty) make_vehicle(actor, v);
-        if (v->index >= 0) {
+        const bool runs = !wgf_gfx_priv_actor_is_stopped_in_tree(actor);
+        if (runs && v->dirty) make_vehicle(actor, v);
+        wgf_physics3d_priv_jolt_vehicle_set_running(v->index, runs);
+        if (runs && v->index >= 0) {
             wgf_physics3d_priv_jolt_vehicle_set_input(v->index, v->throttle, v->steer, v->brake,
                                                       v->hand_brake ? 1.0f : 0.0f);
         }
@@ -303,7 +305,9 @@ static void after_step(void)
     wgf_ecs_priv_store_walk(state.query);
     while (wgf_ecs_priv_store_next(state.query, fields, &entity)) {
         const vehicle_t *v = (const vehicle_t *)fields[0];
-        if (v->index < 0) continue;
+        if (v->index < 0 || wgf_gfx_priv_actor_is_stopped_in_tree(((const wgf_ecs_priv_ref_t *)fields[1])->actor)) {
+            continue;
+        }
         for (i = 0; i < v->wheel_count; i++) {
             wgf_gfx_priv_actor_t *wheel_ptr = wgf_gfx_priv_actor_of(v->wheels[i]);
             float p[3], q[4];

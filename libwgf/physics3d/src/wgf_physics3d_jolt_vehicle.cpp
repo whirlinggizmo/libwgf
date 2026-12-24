@@ -28,6 +28,7 @@ constexpr float PEAK_ALONG = 0.06f; // the tires' grip peaks: their curves' (bel
 constexpr float PEAK_ACROSS = 3.0f * JPH_PI / 180.0f;
 
 VehicleConstraint *vehicles[MAX_VEHICLES] = {};
+bool stopped[MAX_VEHICLES] = {}; // out of the system, its one reference then this file's
 bool ready = false; // this world's: its wheels' shape registered, its hooks set
 
 WheeledVehicleController *ControllerOf(int vehicle)
@@ -40,8 +41,9 @@ WheeledVehicleController *ControllerOf(int vehicle)
 // Each step's start: a vehicle's body kept awake, so it answers its driver at once.
 void KeepAwake()
 {
-    for (VehicleConstraint *v : vehicles) {
-        if (v != nullptr) wgf_jolt::System()->GetBodyInterface().ActivateBody(v->GetVehicleBody()->GetID());
+    for (int i = 0; i < MAX_VEHICLES; i++) {
+        if (vehicles[i] == nullptr || stopped[i]) continue;
+        wgf_jolt::System()->GetBodyInterface().ActivateBody(vehicles[i]->GetVehicleBody()->GetID());
     }
 }
 
@@ -138,15 +140,36 @@ int wgf_physics3d_priv_jolt_vehicle_create(uint32_t body, const wgf_physics3d_pr
     wgf_jolt::System()->AddConstraint(vehicle);
     wgf_jolt::System()->AddStepListener(vehicle);
     vehicles[slot] = vehicle;
+    stopped[slot] = false;
     return slot;
 }
 
 void wgf_physics3d_priv_jolt_vehicle_destroy(int vehicle)
 {
     if (wgf_jolt::System() == nullptr || vehicle < 0 || vehicle >= MAX_VEHICLES || vehicles[vehicle] == nullptr) return;
-    wgf_jolt::System()->RemoveStepListener(vehicles[vehicle]);
-    wgf_jolt::System()->RemoveConstraint(vehicles[vehicle]); // the system's reference was the last
+    if (stopped[vehicle]) {
+        vehicles[vehicle]->Release();
+    } else {
+        wgf_jolt::System()->RemoveStepListener(vehicles[vehicle]);
+        wgf_jolt::System()->RemoveConstraint(vehicles[vehicle]); // the system's reference was the last
+    }
     vehicles[vehicle] = nullptr;
+}
+
+void wgf_physics3d_priv_jolt_vehicle_set_running(int vehicle, bool running)
+{
+    if (ControllerOf(vehicle) == nullptr || stopped[vehicle] == !running) return;
+    VehicleConstraint *v = vehicles[vehicle];
+    stopped[vehicle] = !running;
+    if (running) {
+        wgf_jolt::System()->AddConstraint(v);
+        wgf_jolt::System()->AddStepListener(v);
+        v->Release();
+    } else {
+        v->AddRef();
+        wgf_jolt::System()->RemoveStepListener(v);
+        wgf_jolt::System()->RemoveConstraint(v);
+    }
 }
 
 void wgf_physics3d_priv_jolt_vehicle_set_input(int vehicle, float forward, float right, float brake, float hand_brake)

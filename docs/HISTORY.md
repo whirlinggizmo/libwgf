@@ -3759,3 +3759,17 @@ libwgf-haxe's request from M2: fifty monsters that reach a hero through a room, 
 **Its name begins with its layer's**, which `check_api.py` refuses of any other section: an agent alone doesn't state of what. The exceptions are listed there.
 
 **Left out:** a scene file's line for an agent, and more than one size of agent on a navmesh. The avoidance uses the C library's trigonometry, so a crowd may walk differently on the web and natively.
+
+## A stopped actor's body (Rob's go, 2026-12-23)
+
+The entry on disabled actors, above, left the physics worlds' bodies as they were: Box2D's and Jolt's read neither disabled nor paused, so a body on a disabled actor fell on, unseen, and one on a paused actor moved while everything else on it held still.
+
+**A disabled body is out of the world** (`b2Body_Disable`; Jolt's `RemoveBody`), not destroyed: a convex or mesh shape isn't made again, and joints come back with it. Its contacts and overlaps end, what rested on it wakes, and it returns where its actor is by then. A body disabled before its first tick isn't created until it is enabled.
+
+**A paused body stays, solid.** The first answer was that both leave the world, but then what stands on a paused platform falls through it, and an arcade body's collider stays solid as its actor is paused. It is held by its mass, not by its type: a dynamic body made static or kinematic loses its contacts with what doesn't move, which would raise them ending and beginning again. Box2D's mass is 0, which it treats as immovable; Jolt's inverse mass is scaled by 2^-40 and back, the same to the bit, since a character that pushes a body divides by it.
+
+Its velocity is retained either way, with what is set or pushed meanwhile, through the fields a body not yet created already had. A vehicle's constraint leaves the system with its body, so its engine and wheels hold still.
+
+An impulse added before a Jolt body was created was applied again each time it was created again; it is cleared now, as physics2d's was.
+
+Found while testing it, and not changed: Jolt ends a body's contacts and overlaps as it falls asleep, so in 3D a body that comes to rest raises CONTACT_END (or a sensor's TRIGGER_EXIT) about half a second later, and begins again as it wakes. Box2D doesn't.

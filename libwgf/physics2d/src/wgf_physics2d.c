@@ -47,7 +47,9 @@ typedef struct body_t {
     bool shape_set; /* its shape set, so a character doesn't receive a person's */
     bool dirty; /* created again at the next tick */
     float velocity[2], spin, impulse[2];
-    bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created */
+    bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created, or to run again */
+    wgf_gfx_priv_stop_t stopped; /* what its body was last stopped for (hold) */
+    b2MassData mass_data;        /* a paused dynamic body's, whose mass in the world is 0 */
     /* a kinematic body's or a sensor's velocity and spin, as the game set them, which it moves by;
        and whether its tick moved it to where its actor was placed instead (Box2D's velocity then
        the one reaching there, the game's given back after the step) */
@@ -159,6 +161,12 @@ static body_t *changing(wgf_actor_t actor)
 static bool made(const body_t *b)
 {
     return B2_IS_NON_NULL(b->id) && !b->dirty;
+}
+
+/* Created, and neither paused nor disabled: its velocity is the world's body's. */
+static bool running(const body_t *b)
+{
+    return made(b) && b->stopped == WGF_GFX_PRIV_STOP_NONE;
 }
 
 /* ---- where an actor is ---------------------------------------------------------------- */
@@ -378,6 +386,7 @@ static void unmake_body(wgf_actor_t actor, body_t *b)
         b2DestroyBody(b->id);
     }
     b->id = b2_nullBodyId;
+    b->stopped = WGF_GFX_PRIV_STOP_NONE;
     b->touching_count = 0;
     b->grounded = false;
 }
@@ -1110,6 +1119,81 @@ static void step_character(wgf_actor_t actor, body_t *b, float dt)
     note_place(b, actor);
 }
 
+/* The bodies joined to `body` woken, as it is about to go: Box2D wakes only those that touch it. */
+static void wake_joined(b2BodyId body)
+{
+    b2JointId some[16];
+    const int count = b2Body_GetJointCount(body);
+    b2JointId *all = count <= 16 ? some : (b2JointId *)malloc(sizeof(b2JointId) * (size_t)count);
+    int i, n;
+    if (all == NULL) return;
+    n = b2Body_GetJoints(body, all, count);
+    for (i = 0; i < n; i++) {
+        const b2BodyId a = b2Joint_GetBodyA(all[i]), b = b2Joint_GetBodyB(all[i]);
+        b2Body_SetAwake(B2_ID_EQUALS(a, body) ? b : a, true);
+    }
+    if (all != some) free(all);
+}
+
+/* A body stopped with its actor, or running again. A disabled one is out of the world: it isn't
+ * met, found, or stepped. A paused one stays where it is, solid: a dynamic body's mass is 0, which
+ * nothing moves, so its contacts and joints stay. Its velocity is retained, with what is set or
+ * pushed meanwhile, for when it runs again. A character's is its own already. */
+static void hold(wgf_actor_t actor, body_t *b, wgf_gfx_priv_stop_t why)
+{
+    const bool dynamic = b->type == WGF_BODY2D_TYPE_DYNAMIC, moves = dynamic || driven(b);
+    if (b->stopped == why) return;
+    if (b->stopped == WGF_GFX_PRIV_STOP_NONE && moves && !b->dirty) {
+        const b2Vec2 v = dynamic ? b2Body_GetLinearVelocity(b->id) : vec(b->drive[0], b->drive[1]);
+        b->velocity[0] = v.x;
+        b->velocity[1] = v.y;
+        b->spin = dynamic ? b2Body_GetAngularVelocity(b->id) : b->drive_spin;
+        b->moving_set = true;
+    }
+    if (b->stopped == WGF_GFX_PRIV_STOP_DISABLED) { /* back, where its actor is now */
+        const b2Transform t = transform_of(actor);
+        b2Body_SetTransform(b->id, t.p, b->type == WGF_BODY2D_TYPE_CHARACTER ? b2Rot_identity : t.q);
+        b2Body_Enable(b->id);
+        note_place(b, actor);
+    } else if (b->stopped == WGF_GFX_PRIV_STOP_PAUSED && dynamic) {
+        b2Body_SetMassData(b->id, b->mass_data);
+    }
+    b->stopped = why;
+    if (why == WGF_GFX_PRIV_STOP_DISABLED) {
+        if (b->type == WGF_BODY2D_TYPE_CHARACTER) {
+            const wgf_actor_t none[1] = {0};
+            character_touches(actor, b, none, 0);
+        }
+        b->grounded = false;
+        wake_joined(b->id);
+        b2Body_Disable(b->id); /* its contacts ended, and what rested on it woken */
+        return;
+    }
+    if (!moves) return;
+    if (why == WGF_GFX_PRIV_STOP_PAUSED) {
+        if (dynamic) {
+            b2MassData none;
+            b->mass_data = b2Body_GetMassData(b->id);
+            none = b->mass_data;
+            none.mass = none.rotationalInertia = 0.0f;
+            b2Body_SetMassData(b->id, none);
+        }
+        b2Body_SetLinearVelocity(b->id, b2Vec2_zero);
+        b2Body_SetAngularVelocity(b->id, 0.0f);
+        return;
+    }
+    if (b->dirty) return; /* created again, with them */
+    b2Body_SetAwake(b->id, true);
+    b2Body_SetLinearVelocity(b->id, vec(b->velocity[0], b->velocity[1]));
+    b2Body_SetAngularVelocity(b->id, b->spin);
+    if (b->impulse_set) b2Body_ApplyLinearImpulseToCenter(b->id, vec(b->impulse[0], b->impulse[1]), true);
+    b->drive[0] = b->velocity[0];
+    b->drive[1] = b->velocity[1];
+    b->drive_spin = b->spin;
+    b->moving_set = b->impulse_set = false;
+    b->impulse[0] = b->impulse[1] = 0.0f;
+}
+
 static void tick(float dt)
 {
     void *fields[2];
@@ -1122,9 +1206,24 @@ static void tick(float dt)
         body_t *b = (body_t *)fields[0];
         const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+        const wgf_gfx_priv_stop_t why = wgf_gfx_priv_actor_get_stop_in_tree(actor);
         if (actor_ptr == NULL) continue;
+        if (why == WGF_GFX_PRIV_STOP_DISABLED) { /* created, or created again, once it is enabled */
+            if (B2_IS_NON_NULL(b->id)) hold(actor, b, why);
+            continue;
+        }
         if (!made(b)) {
             make_body(actor, b);
+            hold(actor, b, why);
+            continue;
+        }
+        hold(actor, b, why);
+        if (why == WGF_GFX_PRIV_STOP_PAUSED) { /* it stays, but for where the game places it */
+            if (!same_place(b, actor_ptr)) {
+                const b2Transform t = transform_of(actor);
+                b2Body_SetTransform(b->id, t.p, b->type == WGF_BODY2D_TYPE_CHARACTER ? b2Rot_identity : t.q);
+                note_place(b, actor);
+            }
             continue;
         }
         if (b->type == WGF_BODY2D_TYPE_CHARACTER) continue; /* below, once every body is in place */
@@ -1146,7 +1245,7 @@ static void tick(float dt)
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
         body_t *b = (body_t *)fields[0];
-        if (b->type == WGF_BODY2D_TYPE_CHARACTER && made(b)) {
+        if (b->type == WGF_BODY2D_TYPE_CHARACTER && running(b)) {
             step_character(((const wgf_ecs_priv_ref_t *)fields[1])->actor, b, dt);
         }
     }
@@ -1162,7 +1261,7 @@ static void tick(float dt)
         const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
         b2Transform t;
         float p[2];
-        if (!made(b)) continue;
+        if (!running(b)) continue;
         if (driven(b)) {
             const bool moved = b->targeted || b->drive[0] != 0.0f || b->drive[1] != 0.0f || b->drive_spin != 0.0f;
             if (b->targeted) { /* there, and the game's velocity again, for the ticks after */
@@ -1578,7 +1677,7 @@ int wgf_body2d_get_collision_mask(wgf_actor_t actor)
     return b != NULL ? b->mask : 0;
 }
 
-/* A velocity or spin: the world's body's when it is created, else retained for when it is. */
+/* A velocity or spin: the world's body's while it runs, else retained for when it does. */
 static bool set_moving(wgf_actor_t actor, const float *linear, const float *angular)
 {
     body_t *b;
@@ -1588,7 +1687,7 @@ static bool set_moving(wgf_actor_t actor, const float *linear, const float *angu
         return true;
     }
     if (b->type == WGF_BODY2D_TYPE_STATIC) return false; /* never moves */
-    if (made(b)) {
+    if (running(b)) {
         if (driven(b)) { /* its own, given back after a tick that moved it to its actor */
             if (linear != NULL) memcpy(b->drive, linear, sizeof(b->drive));
             if (angular != NULL) b->drive_spin = *angular;
@@ -1619,7 +1718,7 @@ wgf_vec2_t wgf_body2d_get_velocity(wgf_actor_t actor)
     const body_t *b = body_of(actor);
     if (b == NULL) return wgf_vec2_make(0.0f, 0.0f);
     if (b->type == WGF_BODY2D_TYPE_CHARACTER) return wgf_vec2_make(b->velocity[0], b->velocity[1]);
-    if (made(b)) {
+    if (running(b)) {
         const b2Vec2 v = b2Body_GetLinearVelocity(b->id);
         return wgf_vec2_make(v.x, v.y);
     }
@@ -1636,7 +1735,7 @@ float wgf_body2d_get_spin(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     if (b == NULL || b->type == WGF_BODY2D_TYPE_CHARACTER) return 0.0f;
-    if (made(b)) return b2Body_GetAngularVelocity(b->id);
+    if (running(b)) return b2Body_GetAngularVelocity(b->id);
     return b->moving_set ? b->spin : 0.0f;
 }
 
@@ -1650,7 +1749,7 @@ bool wgf_body2d_add_impulse(wgf_actor_t actor, float x, float y)
         b->velocity[1] += y / mass;
         return true;
     }
-    if (made(b)) {
+    if (running(b)) {
         b2Body_ApplyLinearImpulseToCenter(b->id, vec(x, y), true);
         return true;
     }
@@ -1663,7 +1762,7 @@ bool wgf_body2d_add_impulse(wgf_actor_t actor, float x, float y)
 bool wgf_body2d_is_sleeping(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
-    return b != NULL && b->type == WGF_BODY2D_TYPE_DYNAMIC && made(b) && !b2Body_IsAwake(b->id);
+    return b != NULL && b->type == WGF_BODY2D_TYPE_DYNAMIC && running(b) && !b2Body_IsAwake(b->id);
 }
 
 bool wgf_body2d_is_grounded(wgf_actor_t actor)
@@ -1797,7 +1896,7 @@ void wgf_physics2d_draw_bodies(wgf_actor_t layer, wgf_color_t color)
         b2ShapeId *all;
         b2Transform t;
         int n, i;
-        if (!B2_IS_NON_NULL(b->id) || !on_layer(actor, layer)) continue;
+        if (!B2_IS_NON_NULL(b->id) || b->stopped == WGF_GFX_PRIV_STOP_DISABLED || !on_layer(actor, layer)) continue;
         t = b2Body_GetTransform(b->id);
         n = b2Body_GetShapeCount(b->id); /* a chain's segments may be many */
         all = n <= 64 ? shapes : (b2ShapeId *)malloc(sizeof(b2ShapeId) * (size_t)n);

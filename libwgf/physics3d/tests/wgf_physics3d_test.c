@@ -99,6 +99,253 @@ static const char *garage =
     "actor car/wheel_rl\n  transform position=-0.8,-0.2,-1.4\nend\n"
     "actor car/wheel_rr\n  transform position=0.8,-0.2,-1.4\nend\n";
 
+static wgf_actor_t body(wgf_actor_t parent, float x, float y, float z, wgf_body3d_type_t type,
+                        wgf_body3d_shape_t shape, float sx, float sy, float sz)
+{
+    const wgf_actor_t actor = put(parent, x, y, z);
+    wgf_actor_add_component(actor, WGF_COMPONENT_BODY3D);
+    wgf_body3d_set_type(actor, type);
+    wgf_body3d_set_shape(actor, shape, sx, sy, sz);
+    return actor;
+}
+
+static float y_of(wgf_actor_t actor)
+{
+    return wgf_actor_get_position(actor).y;
+}
+
+/* The events so far let go of. */
+static void drain(void)
+{
+    do take();
+    while (event_count > 0);
+}
+
+/* Bodies whose actors are paused and disabled: a paused one stays, solid, its contacts kept, and
+ * goes on as it was; a disabled one is out of the world until it is enabled. Vehicles with them. */
+static void stopped(wgf_actor_t layer)
+{
+    const wgf_actor_t level = put(layer, 0, 0, 0);
+    const wgf_actor_t floor =
+        body(level, 500, -0.5f, 0, WGF_BODY3D_TYPE_STATIC, WGF_BODY3D_SHAPE_BOX, 100, 1, 100);
+    wgf_actor_t a, b, gate, lift, hero, car, wheels[4], found[4];
+    wgf_vec3_t at;
+    float was;
+    int i;
+    wgf_physics3d_set_gravity(0, -9.81f, 0);
+
+    a = body(level, 480, 15, 0, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 2, 1, 2);
+    wgf_body3d_set_mass(a, 10);
+    step(20);
+    was = wgf_body3d_get_velocity(a).y;
+    wgf_actor_set_paused(a, true);
+    step(1);
+    expect(was < -3.0f && wgf_body3d_get_velocity(a).y == was, "paused: its velocity retained");
+    was = y_of(a);
+    b = body(level, 480, was + 2, 0, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 1, 1, 1);
+    wgf_body3d_set_mass(b, 5000);
+    step(120);
+    expect(y_of(a) == was && wgf_actor_get_position(a).x == 480.0f, "it stays, struck by a heavy one");
+    expect(fabsf(y_of(b) - (was + 1.0f)) < 0.05f, "which rests on it");
+    expect(wgf_body3d_add_impulse(a, 10, 0, 0) && wgf_body3d_get_velocity(a).x == 0.0f, "a push waits");
+    wgf_actor_set_paused(a, false);
+    step(1);
+    expect(wgf_body3d_get_velocity(a).y < -2.0f && wgf_body3d_get_velocity(a).x > 0.1f,
+           "resumed: falling as it was, and pushed");
+    wgf_actor_destroy(b, WGF_ACTOR_DESTROY_CHILDREN);
+    step(300);
+    expect(fabsf(y_of(a) - 0.5f) < 0.05f, "to the floor");
+
+    wgf_body3d_add_impulse(a, 0, 0.01f, 0); /* awake: Jolt ends the contacts of a body falling asleep */
+    step(5);
+    drain();
+    wgf_actor_set_paused(a, true);
+    step(10);
+    wgf_actor_set_paused(a, false);
+    step(10);
+    take();
+    expect(!told(WGF_WORLD_EVENT_CONTACT_END, a, floor) && !told(WGF_WORLD_EVENT_CONTACT_BEGIN, a, floor),
+           "paused at rest, its contact goes on");
+    step(120);
+
+    at = wgf_actor_get_position(a);
+    b = body(level, at.x, 1.5f, at.z, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 1, 1, 1);
+    step(240);
+    expect(wgf_body3d_is_sleeping(b), "asleep on it");
+    was = y_of(b);
+    wgf_actor_set_enabled(a, false);
+    step(60);
+    expect(y_of(b) < was - 0.9f, "disabled, what rested on it asleep falls");
+    wgf_actor_set_position(a, at.x, 0.5f, at.z + 5);
+    wgf_actor_set_enabled(a, true);
+    wgf_actor_set_position(b, at.x, 1.5f, at.z + 5);
+    step(20);
+    drain();
+    wgf_actor_set_enabled(a, false);
+    step(5);
+    take();
+    expect(told(WGF_WORLD_EVENT_CONTACT_END, a, b) && told(WGF_WORLD_EVENT_CONTACT_END, a, floor),
+           "disabled: its contacts end");
+    expect(wgf_physics3d_cast_ray(at.x + 0.8f, 5, at.z + 5, 0, -1, 0, 20, 0x7FFF, found, 4, NULL, 0) == 1 &&
+               found[0] == floor,
+           "a ray passes it");
+    wgf_actor_set_position(a, 470, 8, 0);
+    wgf_body3d_set_velocity(a, 0, 3, 0);
+    step(10);
+    expect(y_of(a) == 8.0f, "it isn't moved");
+    wgf_actor_set_enabled(a, true);
+    step(1);
+    expect(fabsf(wgf_actor_get_position(a).x - 470.0f) < 0.01f && wgf_body3d_get_velocity(a).y > 2.5f,
+           "enabled: where it was placed, at the velocity set meanwhile");
+    step(300);
+    expect(fabsf(y_of(a) - 0.5f) < 0.05f, "and falls to the floor");
+    wgf_body3d_add_impulse(a, 0, 0.01f, 0);
+    step(5);
+    drain();
+    wgf_actor_set_enabled(a, false);
+    step(1);
+    wgf_actor_set_enabled(a, true);
+    step(5);
+    take();
+    expect(told(WGF_WORLD_EVENT_CONTACT_END, a, floor) && told(WGF_WORLD_EVENT_CONTACT_BEGIN, a, floor),
+           "its contacts end and begin again, disabled for one tick");
+
+    /* a setting changed, and its actor destroyed, while it is stopped; and one never yet created */
+    wgf_actor_set_enabled(a, false);
+    step(2);
+    wgf_body3d_set_shape(a, WGF_BODY3D_SHAPE_SPHERE, 0.5f, 0, 0);
+    step(2);
+    wgf_actor_set_enabled(a, true);
+    step(30);
+    expect(fabsf(y_of(a) - 0.5f) < 0.05f, "created again once it is enabled");
+    wgf_actor_set_paused(a, true);
+    step(2);
+    wgf_body3d_set_shape(a, WGF_BODY3D_SHAPE_SPHERE, 0.25f, 0, 0);
+    step(30);
+    expect(fabsf(y_of(a) - 0.5f) < 0.05f, "created again while it is paused, it stays");
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_set_enabled(b, false);
+    step(2);
+    wgf_actor_destroy(b, WGF_ACTOR_DESTROY_CHILDREN);
+    a = body(level, 495, 5, 0, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 1, 1, 1);
+    wgf_actor_set_enabled(a, false);
+    step(10);
+    expect(y_of(a) == 5.0f, "disabled before its first tick, it doesn't fall");
+    wgf_actor_set_enabled(a, true);
+    step(10);
+    expect(y_of(a) < 4.95f, "until it is enabled");
+    wgf_actor_set_position(a, 495, 0.5f, 0);
+
+    lift = body(level, 510, 5, 0, WGF_BODY3D_TYPE_KINEMATIC, WGF_BODY3D_SHAPE_BOX, 3, 0.5f, 3);
+    wgf_body3d_set_velocity(lift, 0, 1, 0);
+    step(60);
+    was = y_of(lift);
+    wgf_actor_set_paused(lift, true);
+    step(60);
+    expect(y_of(lift) == was && wgf_body3d_get_velocity(lift).y == 1.0f, "a kinematic body paused stands");
+    wgf_actor_set_paused(lift, false);
+    step(60);
+    expect(fabsf(y_of(lift) - (was + 1.0f)) < 0.05f, "and goes on");
+    wgf_actor_set_enabled(lift, false);
+    step(5);
+    wgf_actor_set_position(lift, 512, 9, 0);
+    wgf_actor_set_enabled(lift, true);
+    step(1);
+    expect(fabsf(y_of(lift) - 9.0f) < 0.05f && wgf_actor_get_position(lift).x == 512.0f,
+           "enabled elsewhere, it is there");
+
+    wgf_body3d_add_impulse(a, 0, 0.01f, 0);
+    gate = body(level, 495, 1, 0, WGF_BODY3D_TYPE_SENSOR, WGF_BODY3D_SHAPE_BOX, 3, 3, 3);
+    step(5);
+    drain();
+    wgf_actor_set_enabled(gate, false);
+    step(5);
+    take();
+    expect(told(WGF_WORLD_EVENT_TRIGGER_EXIT, gate, a), "a sensor disabled: what was in it leaves");
+    wgf_actor_set_enabled(gate, true);
+    step(5);
+    take();
+    expect(told(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, a) && !told(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, floor),
+           "and enters again");
+
+    /* a character, and one that pushes against a paused body */
+    hero = body(level, 520, 1, 0, WGF_BODY3D_TYPE_CHARACTER, WGF_BODY3D_SHAPE_CAPSULE, 0.4f, 1.8f, 0);
+    step(60);
+    wgf_body3d_set_velocity(hero, 2, 0, 0);
+    wgf_actor_set_paused(hero, true);
+    was = wgf_actor_get_position(hero).x;
+    step(30);
+    expect(wgf_actor_get_position(hero).x == was && wgf_body3d_get_velocity(hero).x == 2.0f,
+           "a character paused stands");
+    wgf_actor_set_paused(hero, false);
+    step(30);
+    expect(wgf_actor_get_position(hero).x > was + 0.9f, "and walks on");
+    b = body(level, 523, 0.5f, 0, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 1, 1, 1);
+    wgf_body3d_set_mass(b, 1);
+    step(1);
+    wgf_actor_set_paused(b, true);
+    step(1);
+    at = wgf_actor_get_position(b);
+    step(120);
+    expect(wgf_actor_get_position(b).x == at.x && y_of(b) == at.y, "a paused box isn't pushed by a character");
+    expect(wgf_actor_get_position(hero).x < 522.2f, "which it stops");
+    wgf_actor_set_paused(b, false);
+    step(60);
+    expect(wgf_actor_get_position(b).x > at.x + 0.3f, "until it runs again");
+    wgf_actor_set_enabled(hero, false);
+    step(5);
+    at = wgf_actor_get_position(hero);
+    expect(wgf_physics3d_cast_ray(at.x, 5, at.z, 0, -1, 0, 20, 0x7FFF, found, 4, NULL, 0) == 1 && found[0] == floor,
+           "a character disabled: a ray passes it");
+    wgf_actor_set_enabled(hero, true);
+    wgf_body3d_set_velocity(hero, 0, 0, 0);
+    step(10);
+    expect(wgf_body3d_is_grounded(hero) &&
+               wgf_physics3d_cast_ray(at.x, 5, at.z, 0, -1, 0, 20, 0x7FFF, found, 4, NULL, 0) >= 1 && found[0] == hero,
+           "enabled, it stands, and is found");
+    wgf_actor_set_enabled(hero, false);
+    step(2);
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN); /* out of the world as it goes */
+    step(2);
+
+    /* a car, driving */
+    car = body(level, 480, 1.2f, -30, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 1.8f, 0.6f, 4);
+    wgf_body3d_set_mass(car, 1200);
+    for (i = 0; i < 4; i++) wheels[i] = put(car, (i & 1) ? 0.8f : -0.8f, -0.3f, i < 2 ? 1.3f : -1.3f);
+    expect(wgf_actor_add_component(car, WGF_COMPONENT_VEHICLE) && wgf_vehicle_set_wheels(car, wheels, 4), "a car");
+    step(60);
+    wgf_vehicle_set_input(car, 1, 0, 0, false);
+    step(120);
+    was = wgf_vehicle_get_speed(car);
+    at = wgf_actor_get_position(car);
+    expect(was > 3.0f, "driving");
+    wgf_actor_set_paused(car, true);
+    step(60);
+    expect(wgf_actor_get_position(car).z == at.z && y_of(car) == at.y, "a car paused stands");
+    wgf_actor_set_paused(car, false);
+    step(1);
+    expect(fabsf(wgf_vehicle_get_speed(car) - was) < 0.5f, "and drives on");
+    wgf_actor_set_enabled(car, false);
+    at = wgf_actor_get_position(car);
+    step(60);
+    expect(wgf_actor_get_position(car).z == at.z, "disabled, it stands");
+    wgf_actor_set_enabled(car, true);
+    step(30);
+    expect(wgf_actor_get_position(car).z > at.z + 1.0f, "enabled, it drives on");
+    wgf_actor_set_enabled(car, false);
+    step(2);
+    wgf_actor_destroy(car, WGF_ACTOR_DESTROY_CHILDREN);
+    step(2);
+
+    /* some left stopped as physics stops */
+    hero = body(level, 530, 1, 0, WGF_BODY3D_TYPE_CHARACTER, WGF_BODY3D_SHAPE_CAPSULE, 0.4f, 1.8f, 0);
+    step(2);
+    wgf_actor_set_enabled(hero, false);
+    wgf_actor_set_enabled(a, false);
+    wgf_actor_set_paused(b, true);
+    step(2);
+}
+
 int main(void)
 {
     wgf_actor_t layer, floor_actor, ball, gate, pusher, car, wheels[4];
@@ -603,6 +850,7 @@ int main(void)
                    fabsf(wgf_body3d_get_velocity(walker).y) < 1e-4f,
                "and down again, still");
     }
+    stopped(layer);
     wgf_gfx_priv_stop();
     expect(!wgf_actor_has_component(ball, WGF_COMPONENT_BODY3D), "stopped with gfx");
     wgf_core_priv_shutdown();

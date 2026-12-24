@@ -299,6 +299,15 @@ bool wgf_gfx_priv_actor_is_paused_in_tree(wgf_actor_t actor);
  * or it is paused in the tree. What every system that moves actors on asks of each. */
 bool wgf_gfx_priv_actor_is_stopped_in_tree(wgf_actor_t actor);
 
+/* Which of the two it is, for a system that treats them apart (physics: a paused body is solid
+ * where it stands, a disabled one is out of the world). Disabled, where it is both. */
+typedef enum wgf_gfx_priv_stop_t {
+    WGF_GFX_PRIV_STOP_NONE = 0,
+    WGF_GFX_PRIV_STOP_PAUSED,
+    WGF_GFX_PRIV_STOP_DISABLED
+} wgf_gfx_priv_stop_t;
+wgf_gfx_priv_stop_t wgf_gfx_priv_actor_get_stop_in_tree(wgf_actor_t actor);
+
 /* The actor's own transform, worked each time, and its world transform (every parent's,
  * composed), rebuilt only when it is dirty. */
 wgf_mat4_t wgf_gfx_priv_actor_get_local_matrix(const wgf_gfx_priv_actor_t *actor_ptr);

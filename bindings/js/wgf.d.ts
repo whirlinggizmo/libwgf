@@ -1433,6 +1433,14 @@ export type wgf_world_event_t = typeof WGF_WORLD_EVENT_NONE | typeof WGF_WORLD_E
  * A shape's size isn't scaled with its actor. The body's place is in its 2D layer's space, and
  * the actor may be anywhere in the layer's tree.
  *
+ * An actor stopped, or one above it (wgf_actor.h), stops its body from the next tick:
+ * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+ *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+ * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+ *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+ * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+ * after, with any impulse added meanwhile.
+ *
  * The calls return false (or 0) for an actor without a body.
  */
 export declare const WGF_BODY2D_TYPE_STATIC: 0;
@@ -1514,6 +1522,14 @@ export type wgf_joint2d_type_t = typeof WGF_JOINT2D_TYPE_REVOLUTE | typeof WGF_J
  * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
  * tree.
  *
+ * An actor stopped, or one above it (wgf_actor.h), stops its body from the next tick:
+ * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+ *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+ * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+ *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+ * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+ * after, with any impulse added meanwhile.
+ *
  * The calls return false (or 0) for an actor without a body.
  */
 export declare const WGF_BODY3D_TYPE_STATIC: 0;
@@ -1561,6 +1577,9 @@ export type wgf_body3d_shape_t = typeof WGF_BODY3D_SHAPE_BOX | typeof WGF_BODY3D
  * Its settings take effect at the next tick, when it is created again from them, at rest, as a
  * body's are. A change to its anti-roll bars is the exception: it takes effect at once.
  * wgf_vehicle_reset places it at rest where it is.
+ *
+ * A vehicle is stopped with its body, as its actor is paused or disabled: its wheels, engine, and
+ * gear stay as they are, and it drives on after.
  *
  * The calls return false (or 0) for an actor without a vehicle.
  */
@@ -5163,7 +5182,8 @@ export declare function wgf_actor_find(actor: wgf_actor_t | 0, path: string | nu
  *             lifetimes) and tweens leave them. What moves by itself holds still: an
  *             emitter's particles, a sprite's clip, a model's animation. Use it to stop a
  *             level under a dialog (wgf_stage.h pauses the scenes under the top one). Its
- *             colliders still meet as triggers.
+ *             colliders still meet as triggers, and its physics bodies stay solid where they
+ *             are.
  *   pickable  off: a pick (wgf_layer2d_pick, wgf_layer3d_pick) and the pointer
  *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
  *             still be hit, as a panel that isn't clickable can contain buttons that are. Only
@@ -14802,6 +14822,14 @@ export declare function wgf_world_dump(): string;
  * A shape's size isn't scaled with its actor. The body's place is in its 2D layer's space, and
  * the actor may be anywhere in the layer's tree.
  *
+ * An actor stopped, or one above it (wgf_actor.h), stops its body from the next tick:
+ * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+ *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+ * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+ *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+ * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+ * after, with any impulse added meanwhile.
+ *
  * The calls return false (or 0) for an actor without a body.
  */
 export declare function wgf_body2d_set_type(actor: wgf_actor_t | 0, type: wgf_body2d_type_t): boolean;
@@ -14832,6 +14860,14 @@ export declare function wgf_body2d_set_type(actor: wgf_actor_t | 0, type: wgf_bo
  *
  * A shape's size isn't scaled with its actor. The body's place is in its 2D layer's space, and
  * the actor may be anywhere in the layer's tree.
+ *
+ * An actor stopped, or one above it (wgf_actor.h), stops its body from the next tick:
+ * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+ *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+ * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+ *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+ * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+ * after, with any impulse added meanwhile.
  *
  * The calls return false (or 0) for an actor without a body.
  */
@@ -15565,6 +15601,14 @@ export declare function wgf_physics2d_overlap_box(x: number, y: number, width: n
  * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
  * tree.
  *
+ * An actor stopped, or one above it (wgf_actor.h), stops its body from the next tick:
+ * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+ *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+ * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+ *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+ * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+ * after, with any impulse added meanwhile.
+ *
  * The calls return false (or 0) for an actor without a body.
  */
 export declare function wgf_body3d_set_type(actor: wgf_actor_t | 0, type: wgf_body3d_type_t): boolean;
@@ -15599,6 +15643,14 @@ export declare function wgf_body3d_set_type(actor: wgf_actor_t | 0, type: wgf_bo
  *
  * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
  * tree.
+ *
+ * An actor stopped, or one above it (wgf_actor.h), stops its body from the next tick:
+ * - Paused, the body stays where it is, and stays solid: others rest on it and are stopped by it,
+ *   and nothing moves it but your game placing its actor. Its contacts and overlaps go on.
+ * - Disabled, the body is out of the world: it doesn't meet anything, and a query doesn't find it.
+ *   Its contacts and overlaps end, and begin again as it is enabled, where its actor is by then.
+ * Either way it retains its velocity and spin, which can be set meanwhile, and goes on with them
+ * after, with any impulse added meanwhile.
  *
  * The calls return false (or 0) for an actor without a body.
  */

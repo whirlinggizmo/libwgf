@@ -57,6 +57,12 @@ void wgf_physics3d_priv_jolt_set_gravity(float gx, float gy, float gz);
 uint32_t wgf_physics3d_priv_jolt_body_create(const wgf_physics3d_priv_body_desc_t *desc);
 void wgf_physics3d_priv_jolt_body_destroy(uint32_t body);
 
+/* Taken out of the world, its overlaps and contacts ended and what rested on it woken, or put back;
+ * out of it, it retains all but its velocity. And a dynamic body frozen where it is, solid: as good as
+ * infinitely heavy, without gravity; or as it was again, and awake. */
+void wgf_physics3d_priv_jolt_body_set_in_world(uint32_t body, bool in_world);
+void wgf_physics3d_priv_jolt_body_set_frozen(uint32_t body, bool frozen);
+
 /* Where it is, and turned (x, y, z, w); set teleports it (waking it), move takes a
  * kinematic one there over the next step. */
 void wgf_physics3d_priv_jolt_body_get_pose(uint32_t body, float position[3], float rotation[4]);
@@ -109,6 +115,7 @@ void wgf_physics3d_priv_jolt_character_update(int character, const float velocit
                                               float position[3], float out_velocity[3]);
 void wgf_physics3d_priv_jolt_character_set_pose(int character, const float position[3], const float rotation[4]);
 bool wgf_physics3d_priv_jolt_character_ground(int character, float normal[3]);
+void wgf_physics3d_priv_jolt_character_set_in_world(int character, bool in_world); /* its body */
 
 /* A wheeled vehicle on a dynamic body: wheels at points in its space (+y up, +z forward),
  * the first pair steering, driven by axle per `drive` (0 front, 1 rear, 2 both). */
@@ -129,6 +136,8 @@ typedef struct wgf_physics3d_priv_vehicle_desc_t {
 /* A vehicle: an index from 0, or -1. */
 int wgf_physics3d_priv_jolt_vehicle_create(uint32_t body, const wgf_physics3d_priv_vehicle_desc_t *desc);
 void wgf_physics3d_priv_jolt_vehicle_destroy(int vehicle);
+/* Stopped with its body, its wheels and engine as they are, or running again. */
+void wgf_physics3d_priv_jolt_vehicle_set_running(int vehicle, bool running);
 void wgf_physics3d_priv_jolt_vehicle_set_input(int vehicle, float forward, float right, float brake, float hand_brake);
 float wgf_physics3d_priv_jolt_vehicle_get_rpm(int vehicle);
 int wgf_physics3d_priv_jolt_vehicle_get_gear(int vehicle);
