@@ -25,11 +25,12 @@
 /* Agents on a room 24 by 24 with a wall across it (x from -12 to 7 at z = 0) and a floor 3 above it
  * at one side, capsules stepped by the ecs as a game's are. One walks around the wall to a place and
  * stops at its reach; one follows an actor that moves; two walk through each other's way without
- * meeting; twenty surround an actor, none inside another;
- * thirty at a door spread to the next, and wait at a stair's foot, not on it; one that isn't steered is the
- * application's, avoided, and still says where it would go; one paused, disabled, or off the
- * navmesh isn't steered; one above its target hasn't arrived. The settings, their refusals, and
- * what goes with an actor destroyed. With a number of agents as its argument, how long a tick is. */
+ * meeting; twenty surround an actor, none inside another; thirty at a door spread to the next, and
+ * wait at a stair's foot, not on it; sixteen look for places around an actor on a pillar, from every
+ * bearing; one that isn't steered is the application's, avoided, and still says where it would go;
+ * one paused, disabled, or off the navmesh isn't steered; one above its target hasn't arrived. The
+ * settings, their refusals, and what goes with an actor destroyed. With a number of agents as its
+ * argument, how long a tick is. */
 
 #define DT (1.0f / 60.0f)
 #define RADIUS 0.35f
@@ -387,6 +388,54 @@ static void at_the_foot_of_a_stair(void)
     level = was_level;
 }
 
+/* Sixteen moved around an actor on a pillar, too far from it for the ring at their reach: those behind it
+ * are off the actor's floor all the way round, and looking through them ends from every bearing. */
+static void around_a_pillar(void)
+{
+    enum { PACK = 16, TICKS = 1000 };
+    const float AWAY = 17.5f;
+    const wgf_actor_t room = wgf_actor_create(), was_level = level, hero = wgf_actor_create();
+    const wgf_navmesh_t was_nav = nav;
+    wgf_actor_t pack[PACK];
+    int i, t;
+    wgf_actor_set_parent(room, layer);
+    level = room;
+    piece(38, 1, 38, 0, -0.5f, 0);
+    piece(3, 3, 3, 0, 1.5f, 0);
+    wgf_actor_add_component(room, WGF_COMPONENT_COLLIDER);
+    wgf_collider_set_mesh(room);
+    nav = wgf_navmesh_create();
+    wgf_navmesh_set_agent(nav, RADIUS, HEIGHT, 0.4f, 45);
+    wgf_navmesh_add_actor(nav, room);
+    wgf_core_priv_part_update(DT);
+    wgf_actor_set_parent(hero, layer);
+    wgf_actor_set_position(hero, 0, 3, 0);
+    for (i = 0; i < PACK; i++) { /* each at a reach of its own, so each looks through rings of its own */
+        pack[i] = walker(AWAY, 0, 0);
+        wgf_nav_agent_set_target_actor(pack[i], hero);
+        wgf_nav_agent_set_reach(pack[i], 2.0f + 0.01f * (float)i);
+    }
+    for (t = 0; t < TICKS; t++) {
+        for (i = 0; i < PACK; i++) {
+            const float angle = 6.2831853f * (float)(t * PACK + i) / (float)(TICKS * PACK);
+            wgf_actor_set_position(pack[i], AWAY * cosf(angle), 0.5f * HEIGHT, AWAY * sinf(angle));
+            wgf_nav_agent_clear_target(pack[i]); /* without a place again */
+            wgf_nav_agent_set_target_actor(pack[i], hero);
+        }
+        tick();
+    }
+    for (i = 0; i < PACK; i++) {
+        expect(!wgf_nav_agent_has_arrived(pack[i]), "none arrives at an actor on a pillar");
+        wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
+    }
+    tick();
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(room, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_resource_release(nav);
+    nav = was_nav;
+    level = was_level;
+}
+
 static void a_crowd_at_a_door(void)
 {
     int far_door, back;
@@ -610,6 +659,7 @@ int main(int argc, char **argv)
         a_fight();
         a_crowd_at_a_door();
         at_the_foot_of_a_stair();
+        around_a_pillar();
         not_steered();
         stopped();
         under_a_parent();

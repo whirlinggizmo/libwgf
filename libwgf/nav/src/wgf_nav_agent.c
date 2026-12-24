@@ -273,10 +273,17 @@ static void take(ring_t *ring, float angle, float width)
     }
 }
 
-/* The free angle nearest `from`, by how far round it is (its sign the way); a turn for none. */
+/* The bit `angle`, in 0 up to a turn, is in. */
+static int bit_of(float angle)
+{
+    return (int)(angle * ((float)ANGLES / TURN)) & (ANGLES - 1);
+}
+
+/* The free angle nearest `from`, by how far round it is (its sign the way): 0 where `from` is free, else
+ * to the middle of a bit, so that rounding doesn't put the angle in the next one; a turn for none. */
 static float free_near(const ring_t *ring, float from)
 {
-    const int at = (int)(from * ((float)ANGLES / TURN)) & (ANGLES - 1);
+    const int at = bit_of(from);
     int up = 0, down = 0;
     while (up < ANGLES) { /* past the words that are full, then bit by bit */
         const int a = (at + up) & (ANGLES - 1);
@@ -292,7 +299,7 @@ static float free_near(const ring_t *ring, float from)
         else if ((ring->taken[a >> 5] >> (a & 31) & 1u) == 0) break;
         else down++;
     }
-    return (down < up ? -(float)down : (float)up) * (TURN / (float)ANGLES);
+    return ((float)(down < up ? at - down : at + up) + 0.5f) * (TURN / (float)ANGLES) - from;
 }
 
 /* How far ahead of a target that moves `a` aims, x and z: DetourCrowd slows an agent over the last two radii
@@ -366,7 +373,7 @@ typedef struct around_t {
  * behind a wall. */
 static bool elsewhere(const around_t *around, int ring, float away, float angle)
 {
-    const int sector = (int)(angle * ((float)SECTORS / TURN)) & (SECTORS - 1);
+    const int sector = bit_of(angle) / (ANGLES / SECTORS);
     const uint32_t bit = 1u << (sector & 31);
     uint32_t *known = &around->scene->known[ring][sector >> 5], *off = &around->scene->off[ring][sector >> 5];
     if ((*known & bit) == 0) {
@@ -385,15 +392,19 @@ static bool elsewhere(const around_t *around, int ring, float away, float angle)
 }
 
 /* The free angle nearest `from` in a ring, as free_near's; where `on_floor`, one on the target's own:
- * the parts of the ring that aren't are taken as they are met. */
+ * the parts of the ring that aren't are taken as they are met, each with the free bit it was met by, so
+ * a part is met once. */
 static float place_near(const around_t *around, ring_t *taken, int ring, float away, bool on_floor, float from)
 {
+    enum { EACH = ANGLES / SECTORS };
+    int bit, end;
     for (;;) {
         const float off = free_near(taken, from);
         const float angle = wrap(from + (off >= TURN ? 0.0f : off));
         if (off >= TURN || !on_floor || !elsewhere(around, ring, away, angle)) return off;
-        take(taken, (floorf(angle * ((float)SECTORS / TURN)) + 0.5f) * (TURN / (float)SECTORS),
-             0.5f * TURN / (float)SECTORS + 1e-4f);
+        for (bit = bit_of(angle) & ~(EACH - 1), end = bit + EACH; bit < end; bit++) {
+            taken->taken[bit >> 5] |= 1u << (bit & 31);
+        }
     }
 }
 
