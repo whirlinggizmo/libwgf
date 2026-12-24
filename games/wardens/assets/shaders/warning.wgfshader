@@ -17,7 +17,7 @@ ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
-source vs 2755
+source vs 2780
 #version 410
 
 uniform vec4 wgf_object[5];
@@ -85,11 +85,11 @@ void main()
     int param_14 = _70;
     int param_15 = 7;
     vec4 _239 = wgf_instance_texel(param_14, param_15);
-    wgf_tangent = vec4(mat3(_140.xyz, _141.xyz, _142.xyz) * tangent.xyz, tangent.w * _239.y);
-    vec2 _274 = vec2(_150.w, _156.w);
-    vec2 _277 = _239.zw;
-    wgf_uv0 = (texcoord0 * _274) + _277;
-    wgf_uv1 = (texcoord1 * _274) + _277;
+    wgf_tangent = vec4(mat3(_140.xyz, _141.xyz, _142.xyz) * tangent.xyz, tangent.w * ((_239.y < 0.0) ? (-1.0) : 1.0));
+    vec2 _278 = vec2(_150.w, _156.w);
+    vec2 _281 = _239.zw;
+    wgf_uv0 = (texcoord0 * _278) + _281;
+    wgf_uv1 = (texcoord1 * _278) + _281;
     wgf_color = color0;
     int param_16 = _70;
     int param_17 = 6;
@@ -222,7 +222,7 @@ view 12 vertex wgf_joint_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
-source vs 4332
+source vs 4357
 #version 410
 
 uniform vec4 wgf_object[5];
@@ -330,7 +330,7 @@ void main()
         _466 = mat3(_437, _442, _445);
     }
     wgf_normal = mat3(vec3(_240.x, _246.x, _252.x), vec3(_240.y, _246.y, _252.y), vec3(_240.z, _246.z, _252.z)) * (_466 * n);
-    wgf_tangent = vec4(mat3(_231.xyz, _232.xyz, _233.xyz) * (mat3(_425, _429, _433) * tangent.xyz), tangent.w * _295.y);
+    wgf_tangent = vec4(mat3(_231.xyz, _232.xyz, _233.xyz) * (mat3(_425, _429, _433) * tangent.xyz), tangent.w * ((_295.y < 0.0) ? (-1.0) : 1.0));
     wgf_uv0 = texcoord0;
     wgf_uv1 = texcoord1;
     wgf_color = color0;
@@ -461,7 +461,7 @@ ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
-source vs 2596
+source vs 2621
 #version 300 es
 
 uniform vec4 wgf_object[5];
@@ -529,11 +529,11 @@ void main()
     int param_14 = _70;
     int param_15 = 7;
     vec4 _239 = wgf_instance_texel(param_14, param_15);
-    wgf_tangent = vec4(mat3(_140.xyz, _141.xyz, _142.xyz) * tangent.xyz, tangent.w * _239.y);
-    vec2 _274 = vec2(_150.w, _156.w);
-    vec2 _277 = _239.zw;
-    wgf_uv0 = (texcoord0 * _274) + _277;
-    wgf_uv1 = (texcoord1 * _274) + _277;
+    wgf_tangent = vec4(mat3(_140.xyz, _141.xyz, _142.xyz) * tangent.xyz, tangent.w * ((_239.y < 0.0) ? (-1.0) : 1.0));
+    vec2 _278 = vec2(_150.w, _156.w);
+    vec2 _281 = _239.zw;
+    wgf_uv0 = (texcoord0 * _278) + _281;
+    wgf_uv1 = (texcoord1 * _278) + _281;
     wgf_color = color0;
     int param_16 = _70;
     int param_17 = 6;
@@ -668,7 +668,7 @@ view 12 vertex wgf_joint_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
-source vs 4179
+source vs 4204
 #version 300 es
 
 uniform vec4 wgf_object[5];
@@ -776,7 +776,7 @@ void main()
         _466 = mat3(_437, _442, _445);
     }
     wgf_normal = mat3(vec3(_240.x, _246.x, _252.x), vec3(_240.y, _246.y, _252.y), vec3(_240.z, _246.z, _252.z)) * (_466 * n);
-    wgf_tangent = vec4(mat3(_231.xyz, _232.xyz, _233.xyz) * (mat3(_425, _429, _433) * tangent.xyz), tangent.w * _295.y);
+    wgf_tangent = vec4(mat3(_231.xyz, _232.xyz, _233.xyz) * (mat3(_425, _429, _433) * tangent.xyz), tangent.w * ((_295.y < 0.0) ? (-1.0) : 1.0));
     wgf_uv0 = texcoord0;
     wgf_uv1 = texcoord1;
     wgf_color = color0;
