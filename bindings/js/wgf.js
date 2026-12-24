@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "2cb8eeefbfd10737" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "d74fecf23b9007b0" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -23171,6 +23171,182 @@ export function wgf_navmesh_find_path(nav, from_x, from_y, from_z, to_x, to_y, t
     const value = host["_wgf_navmesh_find_path"](nav, from_x, from_y, from_z, to_x, to_y, to_z, pointsPointer, lengthOf(points));
     arrayBack(pointsPointer, points, "HEAPF32");
     return value;
+}
+
+// wgf: call wgf_nav_agent_add
+/**
+ * Adds an agent on `nav` to `actor`. Where it has one already, moves it to `nav`, its speed,
+ * reach, and target retained.
+ *
+ * Returns false if:
+ * - `actor` isn't an actor, or `nav` isn't a navmesh.
+ * - There are 8192 agents already.
+ */
+export function wgf_nav_agent_add(actor, nav) {
+    const value = host["_wgf_nav_agent_add"](actor, nav);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_remove
+/**
+ * Removes the agent of `actor`. Its body retains the velocity it has.
+ */
+export function wgf_nav_agent_remove(actor) {
+    const value = host["_wgf_nav_agent_remove"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_set_speed
+/**
+ * Sets or gets the speed it walks at, in units a second (default: 3.5). The setter also returns
+ * false for a speed below 0, or one that isn't finite.
+ */
+export function wgf_nav_agent_set_speed(actor, speed) {
+    const value = host["_wgf_nav_agent_set_speed"](actor, speed);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_get_speed
+/**
+ * Sets or gets the speed it walks at, in units a second (default: 3.5). The setter also returns
+ * false for a speed below 0, or one that isn't finite.
+ */
+export function wgf_nav_agent_get_speed(actor) {
+    const value = host["_wgf_nav_agent_get_speed"](actor);
+    return value;
+}
+
+// wgf: call wgf_nav_agent_set_reach
+/**
+ * Sets or gets how near its target it has arrived, in units (default: 0.5), measured in a straight
+ * line across the ground, from its actor to the target, whose floor is within the agent's height of
+ * its own: one on a floor above its target hasn't arrived.
+ *
+ * Agents don't walk into each other, so a reach under two and a half times the radius of the
+ * navmesh's agent is counted as that much for a target actor with an agent of its own. Any reach
+ * under a tenth of the radius is counted as that.
+ *
+ * The setter also returns false for a distance below 0, or one that isn't finite.
+ */
+export function wgf_nav_agent_set_reach(actor, distance) {
+    const value = host["_wgf_nav_agent_set_reach"](actor, distance);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_get_reach
+/**
+ * Sets or gets how near its target it has arrived, in units (default: 0.5), measured in a straight
+ * line across the ground, from its actor to the target, whose floor is within the agent's height of
+ * its own: one on a floor above its target hasn't arrived.
+ *
+ * See wgf_nav_agent_set_reach for the rest.
+ */
+export function wgf_nav_agent_get_reach(actor) {
+    const value = host["_wgf_nav_agent_get_reach"](actor);
+    return value;
+}
+
+// wgf: call wgf_nav_agent_set_target
+/**
+ * Sets where it walks to: the place (`x`, `y`, `z`) in the world, moved to the nearest place on
+ * the navmesh (one farther from it than 32 times its agent's radius isn't walked to), or `target`,
+ * followed as it moves. Either replaces the target it had. A target
+ * actor that is destroyed is cleared.
+ *
+ * set_target also returns false for numbers that aren't finite. set_target_actor also returns
+ * false if `target` isn't an actor, or is `actor` itself.
+ */
+export function wgf_nav_agent_set_target(actor, x, y, z) {
+    const value = host["_wgf_nav_agent_set_target"](actor, x, y, z);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_set_target_actor
+/**
+ * Sets where it walks to: the place (`x`, `y`, `z`) in the world, moved to the nearest place on
+ * the navmesh (one farther from it than 32 times its agent's radius isn't walked to), or `target`,
+ * followed as it moves. Either replaces the target it had. A target
+ * actor that is destroyed is cleared.
+ *
+ * See wgf_nav_agent_set_target for the rest.
+ */
+export function wgf_nav_agent_set_target_actor(actor, target) {
+    const value = host["_wgf_nav_agent_set_target_actor"](actor, target);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_get_target
+/**
+ * Returns the place set_target set, or 0, 0, 0 without one; and the actor it follows, or 0 where it
+ * doesn't follow one.
+ */
+export function wgf_nav_agent_get_target(actor, into) {
+    const ret = result(12);
+    host["_wgf_nav_agent_get_target"](ret, actor);
+    return vector(ret, 3, into);
+}
+
+// wgf: call wgf_nav_agent_get_target_actor
+/**
+ * Returns the place set_target set, or 0, 0, 0 without one; and the actor it follows, or 0 where it
+ * doesn't follow one.
+ */
+export function wgf_nav_agent_get_target_actor(actor) {
+    const value = host["_wgf_nav_agent_get_target_actor"](actor);
+    return value >>> 0;
+}
+
+// wgf: call wgf_nav_agent_clear_target
+/**
+ * Clears its target: it stops and stands.
+ */
+export function wgf_nav_agent_clear_target(actor) {
+    const value = host["_wgf_nav_agent_clear_target"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_has_arrived
+/**
+ * Returns whether it has arrived: it was within its reach of its target at the last tick. False
+ * without a target, and until the first tick after one is set.
+ */
+export function wgf_nav_agent_has_arrived(actor) {
+    const value = host["_wgf_nav_agent_has_arrived"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_set_steered
+/**
+ * Sets or gets whether it steers its body (default: true). While it doesn't, the body's velocity
+ * is the application's (a player's, a lunge's, a knockback's), and the others still go around it.
+ * It still finds the way to its target, which get_velocity returns.
+ */
+export function wgf_nav_agent_set_steered(actor, steered) {
+    const value = host["_wgf_nav_agent_set_steered"](actor, (steered ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_is_steered
+/**
+ * Sets or gets whether it steers its body (default: true). While it doesn't, the body's velocity
+ * is the application's (a player's, a lunge's, a knockback's), and the others still go around it.
+ * It still finds the way to its target, which get_velocity returns.
+ */
+export function wgf_nav_agent_is_steered(actor) {
+    const value = host["_wgf_nav_agent_is_steered"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_nav_agent_get_velocity
+/**
+ * Returns the velocity it steered at the last tick, in units a second, as it set its body's x and
+ * z, in the actor's parent's space; y is 0. While it isn't steered, this is the velocity it would
+ * have set toward its target, or 0 without one.
+ */
+export function wgf_nav_agent_get_velocity(actor, into) {
+    const ret = result(12);
+    host["_wgf_nav_agent_get_velocity"](ret, actor);
+    return vector(ret, 3, into);
 }
 
 // wgf: call wgf_ui_begin

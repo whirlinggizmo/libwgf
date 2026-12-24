@@ -223,6 +223,8 @@ export class Actor extends Handle {
     get lifetime() { return (this.#facets ??= {}).lifetime ??= new Lifetime(this); }
     // wgf: member motion facet uses Motion
     get motion() { return (this.#facets ??= {}).motion ??= new Motion(this); }
+    // wgf: member navAgent facet uses NavAgent
+    get navAgent() { return (this.#facets ??= {}).navAgent ??= new NavAgent(this); }
     // wgf: member pointer facet uses Pointer
     get pointer() { return (this.#facets ??= {}).pointer ??= new Pointer(this); }
     // wgf: member scene facet uses Scene
@@ -1173,6 +1175,40 @@ export class Motion {
     setMaxSpeed(speed) { return raw.wgf_motion_set_max_speed(this.handle, speed); }
     // wgf: member getMaxSpeed call calls wgf_motion_get_max_speed
     getMaxSpeed() { return raw.wgf_motion_get_max_speed(this.handle); }
+}
+// wgf: class NavAgent
+export class NavAgent {
+    constructor(actor) { this.actor = actor; this.handle = actor.handle; }
+    // wgf: member add call calls wgf_nav_agent_add
+    add(nav) { return raw.wgf_nav_agent_add(this.handle, unwrap(nav)); }
+    // wgf: member remove call calls wgf_nav_agent_remove
+    remove() { return raw.wgf_nav_agent_remove(this.handle); }
+    // wgf: member setSpeed call calls wgf_nav_agent_set_speed
+    setSpeed(speed) { return raw.wgf_nav_agent_set_speed(this.handle, speed); }
+    // wgf: member getSpeed call calls wgf_nav_agent_get_speed
+    getSpeed() { return raw.wgf_nav_agent_get_speed(this.handle); }
+    // wgf: member setReach call calls wgf_nav_agent_set_reach
+    setReach(distance) { return raw.wgf_nav_agent_set_reach(this.handle, distance); }
+    // wgf: member getReach call calls wgf_nav_agent_get_reach
+    getReach() { return raw.wgf_nav_agent_get_reach(this.handle); }
+    // wgf: member setTarget call calls wgf_nav_agent_set_target
+    setTarget(x, y, z) { return raw.wgf_nav_agent_set_target(this.handle, x, y, z); }
+    // wgf: member setTargetActor call calls wgf_nav_agent_set_target_actor
+    setTargetActor(target) { return raw.wgf_nav_agent_set_target_actor(this.handle, unwrap(target)); }
+    // wgf: member getTarget call calls wgf_nav_agent_get_target
+    getTarget(into) { return raw.wgf_nav_agent_get_target(this.handle, into); }
+    // wgf: member getTargetActor call calls wgf_nav_agent_get_target_actor wgf_actor_get_kind uses Actor
+    getTargetActor() { return wrapActor(raw.wgf_nav_agent_get_target_actor(this.handle)); }
+    // wgf: member clearTarget call calls wgf_nav_agent_clear_target
+    clearTarget() { return raw.wgf_nav_agent_clear_target(this.handle); }
+    // wgf: member hasArrived call calls wgf_nav_agent_has_arrived
+    hasArrived() { return raw.wgf_nav_agent_has_arrived(this.handle); }
+    // wgf: member setSteered call calls wgf_nav_agent_set_steered
+    setSteered(steered) { return raw.wgf_nav_agent_set_steered(this.handle, steered); }
+    // wgf: member isSteered call calls wgf_nav_agent_is_steered
+    isSteered() { return raw.wgf_nav_agent_is_steered(this.handle); }
+    // wgf: member getVelocity call calls wgf_nav_agent_get_velocity
+    getVelocity(into) { return raw.wgf_nav_agent_get_velocity(this.handle, into); }
 }
 // wgf: class Navmesh extends Handle
 export class Navmesh extends Handle {

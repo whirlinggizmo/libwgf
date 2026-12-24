@@ -145,7 +145,13 @@ RESOURCE_TYPES = {'wgf_sound_t', 'wgf_scene_file_t', 'wgf_environment_t', 'wgf_t
 # on a sprite, wgf_motion_* on an actor with motion, wgf_layer2d_* on a 2D layer.
 ACTOR_FACETS = ('sprite', 'text', 'shape2d', 'shape3d', 'emitter2d', 'model', 'light', 'camera2d', 'camera3d',
                 'clip2d', 'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'layer2d', 'layer3d', 'body', 'vehicle',
-                'tilemap_layer')
+                'tilemap_layer', 'nav_agent')
+
+# Sections whose names begin with their layer's, each with why; every other section doesn't name its
+# layer (CONVENTIONS.md, "Naming"). A decision, not a backlog.
+LAYER_NAMED = {
+    'nav_agent': 'an agent alone doesn\'t state of what: a navmesh\'s agent, the nav layer\'s other section',
+}
 
 # The calls that accept what they are made from, before what they act on: their first handle
 # isn't their prefix's kind. A new one is listed here with what it is made from.
@@ -213,7 +219,9 @@ def check_function(fn, errors, callbacks, handles, any_handle):
     layer = fn.header.split('/')[1]  # libwgf/<layer>/include/...: headers.LAYER_ROOT, then the layer
     if not name.startswith('wgf_'):
         errors.append(f'{where}: a public function is named wgf_<section>_<action>')
-    elif name.startswith(f'wgf_{layer}_') and not fn.header.endswith(f'/wgf_{layer}.h'):
+    elif (name.startswith(f'wgf_{layer}_') and not fn.header.endswith(f'/wgf_{layer}.h') and
+          not any(name.startswith(f'wgf_{section}_') and fn.header.endswith(f'/wgf_{section}.h')
+                  for section in LAYER_NAMED)):
         errors.append(f'{where}: a public function is named wgf_<section>_<action>; {layer} is a layer, '
                       'not a section')
     if '_priv_' in name:

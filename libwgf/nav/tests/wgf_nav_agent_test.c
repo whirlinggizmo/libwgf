@@ -1,0 +1,426 @@
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "render/wgf_gfx_render_priv.h"
+#include "wgf_actor.h"
+#include "wgf_arcade3d.h"
+#include "wgf_collider.h"
+#include "wgf_component.h"
+#include "wgf_core_part_priv.h"
+#include "wgf_core_priv.h"
+#include "wgf_core_time_priv.h"
+#include "wgf_ecs_enable_priv.h"
+#include "wgf_handle.h"
+#include "wgf_layer3d.h"
+#include "wgf_log.h"
+#include "wgf_mesh.h"
+#include "wgf_model.h"
+#include "wgf_nav_agent.h"
+#include "wgf_navmesh.h"
+#include "wgf_platform_priv.h"
+#include "wgf_resource.h"
+
+/* Agents on a room 24 by 24 with a wall across it (x from -12 to 7 at z = 0) and a floor 3 above it
+ * at one side, capsules stepped by the ecs as a game's are. One walks around the wall to a place and
+ * stops at its reach; one follows an actor that moves; two walk through each other's way without
+ * meeting; twenty surround an actor, none inside another; one that isn't steered is the
+ * application's, avoided, and still says where it would go; one paused, disabled, or off the
+ * navmesh isn't steered; one above its target hasn't arrived. The settings, their refusals, and
+ * what goes with an actor destroyed. With a number of agents as its argument, how long a tick is. */
+
+#define DT (1.0f / 60.0f)
+#define RADIUS 0.35f
+#define HEIGHT 1.8f
+
+static int failures;
+static wgf_actor_t layer, level;
+static wgf_navmesh_t nav;
+
+static void expect(int ok, const char *what)
+{
+    if (!ok) {
+        printf("FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+static void piece(float w, float h, float d, float x, float y, float z)
+{
+    const wgf_mesh_t mesh = wgf_mesh_create_cube(w, h, d);
+    const wgf_actor_t model = wgf_model_create(mesh);
+    wgf_resource_release(mesh);
+    wgf_actor_set_position(model, x, y, z);
+    wgf_actor_set_parent(model, level);
+}
+
+/* A capsule standing at x, y, z, with an agent. */
+static wgf_actor_t walker(float x, float y, float z)
+{
+    const wgf_actor_t actor = wgf_actor_create();
+    wgf_actor_set_parent(actor, layer);
+    wgf_actor_set_position(actor, x, y + 0.5f * HEIGHT, z);
+    wgf_actor_add_component(actor, WGF_COMPONENT_ARCADE3D);
+    wgf_arcade3d_set_capsule(actor, RADIUS, HEIGHT);
+    wgf_arcade3d_set_step_height(actor, 0.4f);
+    wgf_arcade3d_set_gravity(actor, 20.0f);
+    wgf_nav_agent_add(actor, nav);
+    return actor;
+}
+
+static void tick(void)
+{
+    wgf_core_priv_part_tick_begin();
+    wgf_core_priv_part_tick(DT);
+}
+
+static float apart(wgf_actor_t a, wgf_actor_t b)
+{
+    const wgf_vec3_t p = wgf_actor_get_position(a), q = wgf_actor_get_position(b);
+    return sqrtf((p.x - q.x) * (p.x - q.x) + (p.z - q.z) * (p.z - q.z));
+}
+
+static float from(wgf_actor_t a, float x, float z)
+{
+    const wgf_vec3_t p = wgf_actor_get_position(a);
+    return sqrtf((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z));
+}
+
+static float fast(wgf_actor_t a)
+{
+    const wgf_vec3_t v = wgf_arcade3d_get_velocity(a);
+    return sqrtf(v.x * v.x + v.z * v.z);
+}
+
+static void to_a_place(void)
+{
+    const wgf_actor_t a = walker(-6, 0, -5);
+    float widest = -100.0f, fastest = 0.0f;
+    int i;
+    expect(!wgf_nav_agent_has_arrived(a), "not arrived without a target");
+    expect(wgf_nav_agent_set_target(a, -6, 0, 5), "a target");
+    for (i = 0; i < 900 && !wgf_nav_agent_has_arrived(a); i++) {
+        tick();
+        widest = fmaxf(widest, wgf_actor_get_position(a).x);
+        fastest = fmaxf(fastest, fast(a));
+    }
+    expect(wgf_nav_agent_has_arrived(a) && from(a, -6, 5) <= 0.5f, "it arrives within its reach");
+    expect(widest > 7.0f, "around the wall's end");
+    expect(fastest > 3.4f && fastest < 3.51f, "at its speed");
+    expect(i > 420 && i < 700, "in the time the way requires");
+    for (i = 0; i < 30; i++) tick();
+    expect(wgf_nav_agent_has_arrived(a) && fast(a) == 0.0f, "it stands there");
+    wgf_actor_set_position(a, -3, 0.5f * HEIGHT, 5);
+    tick();
+    expect(!wgf_nav_agent_has_arrived(a), "carried off, it hasn't arrived");
+    for (i = 0; i < 120; i++) tick();
+    expect(wgf_nav_agent_has_arrived(a), "and walks back");
+    expect(wgf_nav_agent_clear_target(a), "cleared");
+    expect(!wgf_nav_agent_has_arrived(a), "a cleared target isn't arrived at");
+    /* where it can't be reached: as near as can be */
+    expect(wgf_nav_agent_set_target(a, -6, 0, 20), "a place outside");
+    for (i = 0; i < 300; i++) tick();
+    expect(!wgf_nav_agent_has_arrived(a) && wgf_actor_get_position(a).z > 10.0f, "as near as the navmesh allows");
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+static void after_an_actor(void)
+{
+    const wgf_actor_t a = walker(-8, 0, 8), prey = wgf_actor_create();
+    int i, arrived = 0;
+    wgf_actor_set_parent(prey, layer);
+    wgf_actor_set_position(prey, 8, 0, 8);
+    expect(wgf_nav_agent_set_target_actor(a, prey), "a target actor");
+    wgf_nav_agent_set_reach(a, 1.0f);
+    for (i = 0; i < 1500; i++) { /* it runs around the wall's end and back, slower than the agent */
+        const float along = (float)i / 1500.0f;
+        wgf_actor_set_position(prey, 8 + 2 * along, 0, 8 - 16 * along);
+        tick();
+        if (i > 900 && wgf_nav_agent_has_arrived(a)) arrived++;
+    }
+    printf("beside it %d ticks of 600, %.2f away\n", arrived, (double)apart(a, prey));
+    expect(arrived > 590, "it keeps up with an actor that moves");
+    expect(apart(a, prey) < 1.5f, "and is beside it at the end");
+    wgf_actor_destroy(prey, WGF_ACTOR_DESTROY_CHILDREN);
+    tick();
+    tick();
+    expect(!wgf_nav_agent_has_arrived(a) && fast(a) < 3.5f, "its target destroyed, it stops");
+    for (i = 0; i < 30; i++) tick();
+    expect(fast(a) == 0.0f, "and stands");
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+static void past_each_other(void)
+{
+    const wgf_actor_t a = walker(-6, 0, 6), b = walker(6, 0, 6);
+    float nearest = 100.0f;
+    int i;
+    wgf_nav_agent_set_target(a, 6, 0, 6);
+    wgf_nav_agent_set_target(b, -6, 0, 6);
+    for (i = 0; i < 400; i++) {
+        tick();
+        nearest = fminf(nearest, apart(a, b));
+    }
+    expect(wgf_nav_agent_has_arrived(a) && wgf_nav_agent_has_arrived(b), "two walk past each other");
+    expect(nearest > 1.9f * RADIUS, "without meeting");
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(b, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+static void around_a_hero(void)
+{
+    wgf_actor_t pack[20];
+    const wgf_actor_t hero = walker(3, 0, 6);
+    float nearest = 100.0f, moved = 0.0f;
+    int i, k, arrived = 0, sides[4] = {0, 0, 0, 0};
+    wgf_nav_agent_set_steered(hero, false);
+    for (i = 0; i < 20; i++) { /* all from one side */
+        pack[i] = walker(-9.0f + (float)(i % 5), 0, 4.0f + (float)(i / 5));
+        wgf_nav_agent_set_reach(pack[i], 1.5f);
+        wgf_nav_agent_set_target_actor(pack[i], hero);
+    }
+    for (i = 0; i < 1200; i++) tick();
+    for (i = 0; i < 20; i++) {
+        const wgf_vec3_t p = wgf_actor_get_position(pack[i]);
+        if (wgf_nav_agent_has_arrived(pack[i])) {
+            arrived++;
+            sides[(p.x > 3 ? 1 : 0) + (p.z > 6 ? 2 : 0)]++;
+        }
+        for (k = 0; k < i; k++) nearest = fminf(nearest, apart(pack[i], pack[k]));
+        nearest = fminf(nearest, apart(pack[i], hero));
+        moved = fmaxf(moved, fast(pack[i]));
+    }
+    printf("surrounded by %d (%d %d %d %d), %.2f apart, the fastest %.2f\n", arrived, sides[0], sides[1], sides[2],
+           sides[3], (double)nearest, (double)moved);
+    expect(arrived >= 8, "as many as fit arrive");
+    expect(sides[0] > 0 && sides[1] > 0 && sides[2] > 0 && sides[3] > 0, "on every side of it");
+    expect(nearest > 1.9f * RADIUS, "none inside another");
+    expect(moved == 0.0f, "and stand");
+    expect(from(hero, 3, 6) < 0.001f, "it isn't pushed");
+    for (i = 0; i < 20; i++) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+static void not_steered(void)
+{
+    const wgf_actor_t a = walker(-6, 0, 6), other = walker(-3, 0, 6);
+    int i;
+    float nearest = 100.0f;
+    wgf_nav_agent_set_steered(a, false);
+    expect(!wgf_nav_agent_is_steered(a), "not steered");
+    wgf_nav_agent_set_target(a, 6, 0, 6);
+    wgf_arcade3d_set_velocity(a, 0, 0, 1);
+    for (i = 0; i < 10; i++) tick();
+    expect(wgf_arcade3d_get_velocity(a).z == 1.0f, "its velocity is the application's");
+    expect(wgf_nav_agent_get_velocity(a).x > 0.3f, "and the velocity it would have is toward its target");
+    wgf_nav_agent_clear_target(a);
+    tick();
+    expect(wgf_nav_agent_get_velocity(a).x == 0.0f, "0 without one");
+    wgf_nav_agent_set_steered(a, true);
+    tick();
+    expect(fast(a) < 1.0f, "steered again, without a target, it stops");
+    wgf_nav_agent_set_steered(a, false);
+    wgf_arcade3d_set_velocity(a, 0, 0, 0);
+    wgf_actor_set_position(a, 0, 0.5f * HEIGHT, 6);
+    wgf_nav_agent_set_target(other, 6, 0, 6);
+    for (i = 0; i < 300; i++) {
+        tick();
+        nearest = fminf(nearest, apart(a, other));
+    }
+    expect(wgf_nav_agent_has_arrived(other) && nearest > 1.9f * RADIUS, "another goes around it");
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+static void stopped(void)
+{
+    const wgf_actor_t a = walker(-6, 0, 6), above = walker(9, 3, 9), below = wgf_actor_create();
+    wgf_vec3_t was;
+    int i;
+    wgf_nav_agent_set_target(a, 6, 0, 6);
+    for (i = 0; i < 30; i++) tick();
+    wgf_actor_set_paused(a, true);
+    tick();
+    was = wgf_actor_get_position(a);
+    for (i = 0; i < 30; i++) tick();
+    expect(wgf_actor_get_position(a).x == was.x && wgf_nav_agent_get_velocity(a).x == 0.0f, "paused, it stands");
+    wgf_actor_set_paused(a, false);
+    for (i = 0; i < 30; i++) tick();
+    expect(wgf_actor_get_position(a).x > was.x + 1.0f, "and goes on to its target after");
+    wgf_actor_set_enabled(a, false);
+    for (i = 0; i < 5; i++) tick();
+    wgf_actor_set_enabled(a, true);
+    for (i = 0; i < 300; i++) tick();
+    expect(wgf_nav_agent_has_arrived(a), "as after it was disabled");
+    wgf_actor_set_position(a, 0, 60, 0);
+    tick();
+    tick();
+    expect(fast(a) == 0.0f, "off the navmesh, it isn't steered");
+
+    /* a floor above its target */
+    wgf_actor_set_parent(below, layer);
+    wgf_actor_set_position(below, 9, 0, 9);
+    wgf_nav_agent_set_target_actor(above, below);
+    wgf_nav_agent_set_reach(above, 1.5f);
+    for (i = 0; i < 20; i++) tick();
+    expect(from(above, 9, 9) < 1.5f && !wgf_nav_agent_has_arrived(above), "a floor above its target, not arrived");
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(above, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(below, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+/* Under a parent moved, turned, and scaled, an agent walks to the same place of the world. */
+static void under_a_parent(void)
+{
+    const wgf_actor_t parent = wgf_actor_create(), a = wgf_actor_create();
+    wgf_vec3_t p;
+    int i;
+    wgf_actor_set_parent(parent, layer);
+    wgf_actor_set_position(parent, 2, 0, 3);
+    wgf_actor_set_rotation(parent, 0, 1.0f, 0);
+    wgf_actor_set_scale(parent, 2, 2, 2);
+    wgf_actor_set_parent(a, parent);
+    wgf_actor_set_position(a, 0, 0.45f, 1);
+    wgf_actor_add_component(a, WGF_COMPONENT_ARCADE3D);
+    wgf_arcade3d_set_capsule(a, 0.175f, 0.9f);
+    wgf_nav_agent_add(a, nav);
+    wgf_nav_agent_set_target(a, -6, 0, 6);
+    for (i = 0; i < 400; i++) tick();
+    p = wgf_actor_get_world_position(a);
+    expect(wgf_nav_agent_has_arrived(a) && fabsf(p.x + 6) < 0.5f && fabsf(p.z - 6) < 0.5f, "under a turned parent");
+    wgf_actor_destroy(parent, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+static void settings(void)
+{
+    const wgf_actor_t a = walker(0, 0, 6), bare = wgf_actor_create();
+    int i;
+    expect(wgf_nav_agent_get_speed(a) == 3.5f && wgf_nav_agent_get_reach(a) == 0.5f && wgf_nav_agent_is_steered(a),
+           "the defaults");
+    expect(wgf_nav_agent_set_speed(a, 2) && wgf_nav_agent_get_speed(a) == 2.0f, "a speed");
+    expect(wgf_nav_agent_set_reach(a, 0) && wgf_nav_agent_get_reach(a) == 0.0f, "a reach");
+    expect(wgf_nav_agent_add(a, nav) && wgf_nav_agent_get_speed(a) == 2.0f, "added again, as it was");
+    expect(!wgf_nav_agent_set_speed(bare, 1) && !wgf_nav_agent_set_target(bare, 0, 0, 0) &&
+               !wgf_nav_agent_remove(bare) && !wgf_nav_agent_is_steered(bare) && wgf_nav_agent_get_speed(bare) == 0.0f,
+           "an actor without an agent");
+    wgf_log_set_level(WGF_LOG_LEVEL_FATAL); /* the refusals log, on purpose */
+    expect(!wgf_nav_agent_set_speed(a, -1) && !wgf_nav_agent_set_speed(a, NAN), "speeds refused");
+    expect(!wgf_nav_agent_set_reach(a, -1) && !wgf_nav_agent_set_reach(a, INFINITY), "reaches refused");
+    expect(!wgf_nav_agent_set_target(a, NAN, 0, 0), "a place refused");
+    expect(!wgf_nav_agent_set_target_actor(a, a) && !wgf_nav_agent_set_target_actor(a, nav), "targets refused");
+    expect(!wgf_nav_agent_add(a, 0) && !wgf_nav_agent_add(nav, nav), "adds refused");
+    /* its target, a place or an actor */
+    expect(wgf_nav_agent_get_target(a).z == 0.0f && wgf_nav_agent_get_target_actor(a) == 0, "without a target");
+    expect(wgf_nav_agent_set_target(a, 1, 0, 6) && wgf_nav_agent_get_target(a).z == 6.0f, "a place");
+    expect(wgf_nav_agent_set_target_actor(a, bare) && wgf_nav_agent_get_target_actor(a) == bare &&
+               wgf_nav_agent_get_target(a).z == 0.0f,
+           "an actor instead");
+    /* without a body it isn't moved */
+    wgf_actor_set_parent(bare, layer);
+    wgf_actor_set_position(bare, 4, 0, 6);
+    expect(wgf_nav_agent_add(bare, nav) && wgf_nav_agent_set_target(bare, -4, 0, 6), "an agent without a body");
+    for (i = 0; i < 10; i++) tick();
+    wgf_log_set_level(WGF_LOG_LEVEL_WARN);
+    expect(wgf_actor_get_position(bare).x == 4.0f && wgf_nav_agent_get_velocity(bare).x < 0.0f, "isn't moved");
+    expect(wgf_nav_agent_remove(a) && !wgf_nav_agent_remove(a), "removed");
+    /* a number of them come and gone at once, their actors' indices used again */
+    for (i = 0; i < 100; i++) {
+        const wgf_actor_t b = walker((float)(i % 10), 0, 6);
+        if (i % 7 == 0) tick();
+        wgf_actor_destroy(b, WGF_ACTOR_DESTROY_CHILDREN);
+    }
+    tick();
+    wgf_actor_destroy(a, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(bare, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+/* `count` agents chasing one that walks around the room: the milliseconds of a tick. */
+static void timed(int count)
+{
+    wgf_actor_t *pack = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)count);
+    const wgf_actor_t hero = walker(9, 0, 9);
+    double started, agents = 0;
+    int i;
+    wgf_nav_agent_set_steered(hero, false);
+    for (i = 0; i < count; i++) {
+        pack[i] = walker(-11.0f + 0.8f * (float)(i % 27), 0, 1.5f + 0.8f * (float)(i / 27 % 12));
+        wgf_nav_agent_set_reach(pack[i], 1.5f);
+        wgf_nav_agent_set_target_actor(pack[i], hero);
+    }
+    for (i = 0; i < 600; i++) {
+        const wgf_core_priv_part_t *p;
+        const float turn = (float)i * 0.01f;
+        wgf_arcade3d_set_velocity(hero, 3 * cosf(turn), 0, -3 * sinf(turn));
+        wgf_core_priv_part_tick_begin();
+        for (p = wgf_core_priv_part_list(); p != NULL; p = p->next) {
+            if (p->tick == NULL) continue;
+            started = wgf_core_priv_time_monotonic();
+            p->tick(DT);
+            if (strcmp(p->name, "nav agents") == 0) agents += wgf_core_priv_time_monotonic() - started;
+        }
+    }
+    printf("%d agents: %.3f ms a tick\n", count, agents / 600.0 * 1000.0);
+    for (i = 0; i < count; i++) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+    free(pack);
+}
+
+int main(int argc, char **argv)
+{
+    wgf_actor_t early;
+    int i;
+    wgf_core_priv_init();
+    wgf_ecs_priv_enable_arcade3d();
+    wgf_platform_priv_set_size(320, 240);
+    expect(wgf_gfx_priv_start(), "gfx starts");
+    layer = wgf_layer3d_create();
+    level = wgf_actor_create();
+    wgf_actor_set_parent(level, layer);
+    piece(24, 1, 24, 0, -0.5f, 0);
+    piece(19, 3, 1, -2.5f, 1.5f, 0);
+    piece(5, 0.5f, 5, 9.5f, 2.75f, 9.5f); /* a floor 3 above the other, without a way up */
+    wgf_actor_add_component(level, WGF_COMPONENT_COLLIDER);
+    wgf_collider_set_mesh(level);
+    nav = wgf_navmesh_create();
+    wgf_navmesh_set_agent(nav, RADIUS, HEIGHT, 0.4f, 45);
+    wgf_navmesh_add_actor(nav, level);
+
+    /* an agent before its navmesh is built */
+    early = walker(0, 0, 6);
+    wgf_nav_agent_set_target(early, 4, 0, 6);
+    tick();
+    expect(fast(early) == 0.0f, "it waits for its navmesh");
+    wgf_core_priv_part_update(DT);
+    for (i = 0; i < 60; i++) tick();
+    expect(wgf_actor_get_position(early).x > 2.0f, "and walks once it is built");
+    wgf_navmesh_set_agent(nav, RADIUS, HEIGHT, 0.45f, 45);
+    wgf_core_priv_part_update(DT); /* built again under it */
+    for (i = 0; i < 120; i++) tick();
+    expect(wgf_nav_agent_has_arrived(early), "and on one built again");
+    wgf_actor_destroy(early, WGF_ACTOR_DESTROY_CHILDREN);
+
+    if (argc > 1) {
+        timed(atoi(argv[1]));
+    } else {
+        to_a_place();
+        after_an_actor();
+        past_each_other();
+        around_a_hero();
+        not_steered();
+        stopped();
+        under_a_parent();
+        settings();
+    }
+
+    /* the navmesh is retained by its agents, and freed with the last of them */
+    early = walker(0, 0, 6);
+    tick(); /* the agents of the actors destroyed go */
+    wgf_resource_release(nav);
+    expect(wgf_handle_is_alive(nav), "its agent retains the navmesh");
+    wgf_nav_agent_remove(early);
+    expect(!wgf_handle_is_alive(nav), "until it is removed");
+    wgf_core_priv_shutdown();
+    if (failures == 0) printf("wgf_nav_agent_test: all passed\n");
+    return failures == 0 ? 0 : 1;
+}

@@ -16218,6 +16218,122 @@ export declare function wgf_navmesh_add_actor(nav: wgf_navmesh_t | 0, actor: wgf
 export declare function wgf_navmesh_find_path(nav: wgf_navmesh_t | 0, from_x: number, from_y: number, from_z: number, to_x: number, to_y: number, to_z: number, points: number[] | Float32Array | Float64Array | null): number;
 
 /**
+ * Adds an agent on `nav` to `actor`. Where it has one already, moves it to `nav`, its speed,
+ * reach, and target retained.
+ *
+ * Returns false if:
+ * - `actor` isn't an actor, or `nav` isn't a navmesh.
+ * - There are 8192 agents already.
+ */
+export declare function wgf_nav_agent_add(actor: wgf_actor_t | 0, nav: wgf_navmesh_t | 0): boolean;
+
+/**
+ * Removes the agent of `actor`. Its body retains the velocity it has.
+ */
+export declare function wgf_nav_agent_remove(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Sets or gets the speed it walks at, in units a second (default: 3.5). The setter also returns
+ * false for a speed below 0, or one that isn't finite.
+ */
+export declare function wgf_nav_agent_set_speed(actor: wgf_actor_t | 0, speed: number): boolean;
+
+/**
+ * Sets or gets the speed it walks at, in units a second (default: 3.5). The setter also returns
+ * false for a speed below 0, or one that isn't finite.
+ */
+export declare function wgf_nav_agent_get_speed(actor: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets how near its target it has arrived, in units (default: 0.5), measured in a straight
+ * line across the ground, from its actor to the target, whose floor is within the agent's height of
+ * its own: one on a floor above its target hasn't arrived.
+ *
+ * Agents don't walk into each other, so a reach under two and a half times the radius of the
+ * navmesh's agent is counted as that much for a target actor with an agent of its own. Any reach
+ * under a tenth of the radius is counted as that.
+ *
+ * The setter also returns false for a distance below 0, or one that isn't finite.
+ */
+export declare function wgf_nav_agent_set_reach(actor: wgf_actor_t | 0, distance: number): boolean;
+
+/**
+ * Sets or gets how near its target it has arrived, in units (default: 0.5), measured in a straight
+ * line across the ground, from its actor to the target, whose floor is within the agent's height of
+ * its own: one on a floor above its target hasn't arrived.
+ *
+ * See wgf_nav_agent_set_reach for the rest.
+ */
+export declare function wgf_nav_agent_get_reach(actor: wgf_actor_t | 0): number;
+
+/**
+ * Sets where it walks to: the place (`x`, `y`, `z`) in the world, moved to the nearest place on
+ * the navmesh (one farther from it than 32 times its agent's radius isn't walked to), or `target`,
+ * followed as it moves. Either replaces the target it had. A target
+ * actor that is destroyed is cleared.
+ *
+ * set_target also returns false for numbers that aren't finite. set_target_actor also returns
+ * false if `target` isn't an actor, or is `actor` itself.
+ */
+export declare function wgf_nav_agent_set_target(actor: wgf_actor_t | 0, x: number, y: number, z: number): boolean;
+
+/**
+ * Sets where it walks to: the place (`x`, `y`, `z`) in the world, moved to the nearest place on
+ * the navmesh (one farther from it than 32 times its agent's radius isn't walked to), or `target`,
+ * followed as it moves. Either replaces the target it had. A target
+ * actor that is destroyed is cleared.
+ *
+ * See wgf_nav_agent_set_target for the rest.
+ */
+export declare function wgf_nav_agent_set_target_actor(actor: wgf_actor_t | 0, target: wgf_actor_t | 0): boolean;
+
+/**
+ * Returns the place set_target set, or 0, 0, 0 without one; and the actor it follows, or 0 where it
+ * doesn't follow one.
+ */
+export declare function wgf_nav_agent_get_target<T extends number[] | Float32Array | Float64Array>(actor: wgf_actor_t | 0, into: T): T;
+export declare function wgf_nav_agent_get_target(actor: wgf_actor_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Returns the place set_target set, or 0, 0, 0 without one; and the actor it follows, or 0 where it
+ * doesn't follow one.
+ */
+export declare function wgf_nav_agent_get_target_actor(actor: wgf_actor_t | 0): wgf_actor_t;
+
+/**
+ * Clears its target: it stops and stands.
+ */
+export declare function wgf_nav_agent_clear_target(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Returns whether it has arrived: it was within its reach of its target at the last tick. False
+ * without a target, and until the first tick after one is set.
+ */
+export declare function wgf_nav_agent_has_arrived(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Sets or gets whether it steers its body (default: true). While it doesn't, the body's velocity
+ * is the application's (a player's, a lunge's, a knockback's), and the others still go around it.
+ * It still finds the way to its target, which get_velocity returns.
+ */
+export declare function wgf_nav_agent_set_steered(actor: wgf_actor_t | 0, steered: boolean): boolean;
+
+/**
+ * Sets or gets whether it steers its body (default: true). While it doesn't, the body's velocity
+ * is the application's (a player's, a lunge's, a knockback's), and the others still go around it.
+ * It still finds the way to its target, which get_velocity returns.
+ */
+export declare function wgf_nav_agent_is_steered(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Returns the velocity it steered at the last tick, in units a second, as it set its body's x and
+ * z, in the actor's parent's space; y is 0. While it isn't steered, this is the velocity it would
+ * have set toward its target, or 0 without one.
+ */
+export declare function wgf_nav_agent_get_velocity<T extends number[] | Float32Array | Float64Array>(actor: wgf_actor_t | 0, into: T): T;
+export declare function wgf_nav_agent_get_velocity(actor: wgf_actor_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
  * Begins the frame's UI, with the screen's safe area at its logical size as the root. Returns false when
  * a UI is already begun, or outside a frame.
  *

@@ -32,7 +32,7 @@ LAYER_ROLES = {  # docs/CONVENTIONS.md's layer table, its "Role" column
     'gfx': 'drawing', 'audio': 'sounds and voices', 'ecs': 'components and behaviors on actors, systems, scene files',
     'physics2d': 'bodies, sensors, and joints in 2D, on Box2D',
     'physics3d': 'bodies, sensors, and wheeled vehicles, on Jolt',
-    'nav': 'navmeshes built from a level, and paths found on them, on Recast and Detour', 'ui': 'layout and widgets',
+    'nav': 'navmeshes built from a level, paths found on them, and agents steered along them, on Recast and Detour', 'ui': 'layout and widgets',
     'app': 'the runtime: run, the loop, ticks'}
 
 
@@ -82,7 +82,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
     ('Game logic on actors: behaviors and components', ['behavior', 'component', 'motion', 'bounds', 'lifetime']),
     ('Collisions and physics', ['collider', 'collide2d', 'collide3d', 'arcade2d', 'arcade3d', 'physics2d', 'body2d',
                                 'joint2d', 'physics3d', 'body3d', 'vehicle']),
-    ('Finding a way: paths around walls, click to move', ['navmesh']),
+    ('Finding a way: paths around walls, click to move, a crowd that chases', ['navmesh', 'nav_agent']),
     ('UI: menus, HUD, health bars, skinned widgets', ['ui', 'document']),
     ('Scenes, levels, and prefabs: a game\'s structure, in files', ['stage', 'scene', 'scene_file']),
     ('Loading, files, saves, and downloads', ['resource', 'asset', 'texture', 'fs', 'text_buffer']),

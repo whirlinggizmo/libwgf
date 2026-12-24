@@ -65,6 +65,11 @@ extern "C" void wgf_nav_priv_detour_free(void *detour)
     dtFree(d);
 }
 
+extern "C" void *wgf_nav_priv_detour_mesh(void *detour)
+{
+    return ((Detour *)detour)->mesh;
+}
+
 extern "C" int wgf_nav_priv_detour_path(void *detour, const float from[3], const float to[3], const float reach[3],
                                         float *points, int max)
 {

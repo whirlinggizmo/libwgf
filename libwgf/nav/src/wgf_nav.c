@@ -22,6 +22,7 @@ static struct {
     wgf_core_priv_handle_pool_t pool;
     wgf_nav_priv_navmesh_t *navmeshes;
     wgf_nav_priv_build_t build;
+    void (*crowd_free)(void *crowd);
 } nav;
 
 wgf_nav_priv_navmesh_t *wgf_nav_priv_navmesh_of_at(wgf_navmesh_t handle, const char *caller)
@@ -30,11 +31,32 @@ wgf_nav_priv_navmesh_t *wgf_nav_priv_navmesh_of_at(wgf_navmesh_t handle, const c
     if (!nav.ready || !wgf_core_priv_handle_pool_resolve_at(&nav.pool, handle, &index, caller)) return NULL;
     return &nav.navmeshes[index];
 }
+wgf_nav_priv_navmesh_t *wgf_nav_priv_navmesh_of_silently(wgf_navmesh_t handle)
+{
+    uint16_t index;
+    if (!nav.ready || !wgf_core_priv_handle_pool_resolve(&nav.pool, handle, &index)) return NULL;
+    return &nav.navmeshes[index];
+}
 #define navmesh_of(...) wgf_nav_priv_navmesh_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
 void wgf_nav_priv_set_build(wgf_nav_priv_build_t build)
 {
     nav.build = build;
+}
+
+void wgf_nav_priv_set_crowd_free(void (*crowd_free)(void *crowd))
+{
+    nav.crowd_free = crowd_free;
+}
+
+/* Detour's navmesh let go of, and before it the crowd on it. */
+static void drop_detour(wgf_nav_priv_navmesh_t *n)
+{
+    if (n->crowd != NULL) nav.crowd_free(n->crowd);
+    n->crowd = NULL;
+    wgf_nav_priv_detour_free(n->detour);
+    n->detour = NULL;
+    n->built++;
 }
 
 /* --- building ---------------------------------------------------------------- */
@@ -65,8 +87,7 @@ static void build(wgf_nav_priv_navmesh_t *n, uint32_t signature)
     int *indices = NULL, size = 0, triangles, i;
     bool built = false;
     if (n->actor_count == 0) { /* its actors all destroyed: empty, without a path */
-        wgf_nav_priv_detour_free(n->detour);
-        n->detour = NULL;
+        drop_detour(n);
         n->signature = signature;
         n->resource.status = WGF_RESOURCE_STATUS_READY;
         return;
@@ -87,7 +108,7 @@ static void build(wgf_nav_priv_navmesh_t *n, uint32_t signature)
     free(indices);
     triangles = soup.index_count / 3;
     wgf_gfx_priv_soup_free(&soup);
-    wgf_nav_priv_detour_free(n->detour);
+    drop_detour(n);
     n->detour = built ? wgf_nav_priv_detour_make(data, size) : NULL;
     if (n->detour == NULL) {
         wgf_log_error("wgf_navmesh: the navmesh couldn't be built from its actors' %d triangles: nothing an agent "
@@ -117,8 +138,7 @@ static void free_navmesh(wgf_handle_t handle, void *record)
 {
     wgf_nav_priv_navmesh_t *n = (wgf_nav_priv_navmesh_t *)record;
     (void)handle;
-    wgf_nav_priv_detour_free(n->detour);
-    n->detour = NULL;
+    drop_detour(n);
     n->actor_count = 0;
     n->signature = 0;
 }
@@ -172,6 +192,7 @@ static wgf_navmesh_t create(void)
     n->actor_count = 0;
     n->signature = 0;
     n->detour = NULL;
+    n->crowd = NULL;
     return handle;
 }
 

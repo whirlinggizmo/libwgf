@@ -105,7 +105,8 @@ WGF_API int wgf_debug_get_recorded_frame_times(float *out, int count, bool costs
  * systems, the UI, sounds) is counted in the cost alone. */
 typedef enum wgf_frame_part_t {
     WGF_FRAME_PART_PHYSICS = 0,   /* bodies' collision and movement in the ticks: physics2d's and
-                                     physics3d's bodies, the arcade bodies, colliders' contacts */
+                                     physics3d's bodies, the arcade bodies, colliders' contacts,
+                                     agents' steering (wgf_nav_agent.h) */
     WGF_FRAME_PART_ANIMATION = 1, /* models' animations and blend spaces: clips sampled and
                                      blended, joints placed */
     WGF_FRAME_PART_SKINNING = 2,  /* skins' joint matrices, worked out as their models are drawn */

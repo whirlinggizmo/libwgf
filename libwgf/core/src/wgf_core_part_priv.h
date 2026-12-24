@@ -23,6 +23,7 @@ typedef enum wgf_core_priv_part_layer_t {
 /* Where a part runs among the others: update, flush, end_frame, restore, and stop run in
  * this order. Naming a part here doesn't link anything. */
 typedef enum wgf_core_priv_part_order_t {
+    WGF_CORE_PRIV_PART_NAV_AGENTS, /* agents on navmeshes (nav/): they set the velocities the ecs's bodies move by */
     WGF_CORE_PRIV_PART_ECS,       /* actors' components and their systems (ecs/), whose actors the rest draw */
     WGF_CORE_PRIV_PART_PHYSICS2D, /* 2D bodies (physics2d/): ticked after the ecs's systems */
     WGF_CORE_PRIV_PART_PHYSICS3D, /* bodies and vehicles (physics3d/): ticked after the ecs's systems */

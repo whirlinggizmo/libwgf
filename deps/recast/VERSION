@@ -1,4 +1,5 @@
 Recast & Detour (recastnavigation), release v1.6.0
 https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v1.6.0.tar.gz
 sha256 of the archive: d48ca0121962fa0639502c0f56c4e3ae72f98e55d88727225444f500775c0074
-Copied, unchanged: Recast/Include, Recast/Source, Detour/Include, Detour/Source, License.txt.
+Copied, unchanged: Recast/Include, Recast/Source, Detour/Include, Detour/Source, DetourCrowd/Include,
+DetourCrowd/Source, License.txt.

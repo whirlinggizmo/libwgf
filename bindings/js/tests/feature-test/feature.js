@@ -1478,8 +1478,9 @@ let targetRead = 0;
 let screenRead = 0;
 
 /** A render target: drawn into with the layer through another camera, then on the screen. */
-// A navmesh built from a floor the frame after its actor is added, and a path found across it.
-let navmesh = null, navFloor = null;
+// A navmesh built from a floor the frame after its actor is added, a path found across it, and an
+// agent that walks on it.
+let navmesh = null, navFloor = null, hunter = null;
 function navigation() {
     if (frames === 4) {
         navFloor = Actor.create();
@@ -1496,7 +1497,22 @@ function navigation() {
         const corners = zeros(3 * 8);
         expect(Resource.getStatus(navmesh) === ResourceStatus.READY && navmesh.findPath(-3, 0, -3, 3, 0, 3, corners) === 2
             && near(corners[3], 3) && near(corners[5], 3), "built, and a straight path across it");
+        hunter = Actor.create();
+        const agent = hunter.navAgent;
+        hunter.addComponent(Component.ARCADE3D);
+        expect(!agent.isSteered() && agent.add(navmesh) && agent.isSteered() && !agent.hasArrived(), "an agent on it");
+        expect(agent.setSpeed(4) && agent.getSpeed() === 4 && agent.setReach(0.25) && agent.getReach() === 0.25,
+            "its speed and its reach");
+        expect(agent.setTargetActor(navFloor) && agent.getTargetActor() === navFloor && agent.clearTarget()
+            && agent.getTargetActor() === null, "an actor to follow, and cleared");
+        expect(agent.setSteered(false) && agent.setSteered(true) && agent.setTarget(3, 0, 0)
+            && near(agent.getTarget().x, 3), "a place to walk to");
         Resource.release(navmesh);
+    }
+    if (frames === 20) {
+        expect(hunter.getPosition().x > 0 && hunter.navAgent.getVelocity().x > 0, "it walks there");
+        expect(hunter.navAgent.remove() && !hunter.navAgent.remove(), "and is removed, its navmesh with it");
+        hunter.destroy(ActorDestroy.DESTROY_CHILDREN);
         navFloor.destroy(ActorDestroy.DESTROY_CHILDREN);
     }
 }

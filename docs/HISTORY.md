@@ -3739,3 +3739,23 @@ M2's zombies are each one mesh and one material, their skin and clothes in one t
 **It rides in the placement's record**, so models that differ only by it still share a draw, and the record doesn't grow: its color's 24 bits are in the size of the float whose sign is the tangents' handedness, which a float has exactly, white being 0, so a record without one is as it was. The mask is sampled in the shaders with maps and the unlit one, under a uniform branch, so there isn't another shader. A material with a mask alone is drawn by the shader with maps.
 
 **Not read from a glTF file**: glTF doesn't have a place for it, and a packed texture's red is an occlusion where a file has one. A game names the texture and the channel in code, its base color's alpha for one. The scene file's `model` line doesn't set it either.
+
+## Agents steered on a navmesh (milestone 3's ARPG suite, M2; Rob's go, 2026-12-23)
+
+libwgf-haxe's request from M2: fifty monsters that reach a hero through a room, surround it, and don't walk through walls or into each other; M3 has 300 on the web and 600 natively. helix has nothing to carry over.
+
+**Built:** `wgf_nav_agent.h`, an actor's agent on a navmesh: a speed, a reach, a target (a place, or an actor followed as it moves), whether it has arrived, whether it is steered, and its velocity. DetourCrowd, from the Recast release already in `deps/recast`, finds the paths and avoids the others. ARCHITECTURE.md's nav section states how a tick runs.
+
+**The body still moves the actor.** DetourCrowd moves its agents by itself, along the navmesh alone. libwgf's capsules already walk steps, slopes, and gravity, and a game throws them about, so an agent sets only the x and z of its body's velocity, and the crowd is put where the bodies are each tick. An agent that isn't steered (a player's hero, a monster lunging or knocked back) is in the crowd still, so the others go around it.
+
+**Surrounding is libwgf's.** Agents given one goal queue behind one another. Each is given a place of its own around the target instead, nearest first, from where it comes. With 20 following a hero at a reach of 1.5, 8 or 9 fit, on every side of it, and the rest stand behind them.
+
+**What the first tests found:**
+- An agent never arrived at a target that walked slowly: DetourCrowd slows over the last two radii to a goal, so it trailed by a constant distance. The place is led by that distance, and an agent that has arrived keeps pace with a target that walks away, where it would have stopped and started.
+- Two of the twenty shuffled forever for a place the others didn't let them into. One that doesn't get nearer for a second stands.
+
+**Measured** (release, natively, all following one hero that walks in circles, the agents' part of a tick alone; one run each): 50 agents 0.17 ms, 300 0.94, 600 1.77. DetourCrowd's default avoidance, 75 velocities tried an agent, was 0.24, 1.21, and 2.38; 33 are tried. The web isn't measured yet.
+
+**Its name begins with its layer's**, which `check_api.py` refuses of any other section: an agent alone doesn't state of what. The exceptions are listed there.
+
+**Left out:** a scene file's line for an agent, and more than one size of agent on a navmesh. The avoidance uses the C library's trigonometry, so a crowd may walk differently on the web and natively.
