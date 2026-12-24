@@ -5,8 +5,9 @@
  * vertices without its blend (vs_skinned_rigid). The fragment shaders: an unlit material's
  * (fs_unlit), and a lit one's (fs_lit) with only the parts a draw uses, each of shadows,
  * environment, and maps (normal, metallic-roughness, occlusion, emissive textures, a tint mask), named in that
- * order; each with the alpha test (_test) or without. A lit shader with everything in it costs a
- * phone's GPU as much when the parts are skipped at run time.
+ * order; each with the alpha test (_test) or without; and without it, one with a sun's shadows alone
+ * (sun). A lit shader with everything in it costs a phone's GPU as much when the parts are skipped
+ * at run time.
  * Each part's placement, its normals' matrix, and its tint are its record in the frame's
  * instance texture (wgf_gfx_instance.glsl), so a run of parts alike in everything else
  * is one draw; with shadows (step 8) and an environment's light (step 9). Written once in sokol-shdc's annotated
@@ -292,7 +293,39 @@ float spot_factor(float cos_angle, float cos_inner, float cos_outer) {
     return smoothstep(cos_outer, cos_inner, cos_angle);
 }
 
-#ifdef WGF_SHADOWS
+#ifdef WGF_SUN
+/* As shadow_factor below, for the one casting light a layer usually has, a sun, at its hard or soft filter:
+ * slot 0 of the arrays, an orthographic map's math, and its samples written out. On an integrated GPU,
+ * shadow_factor's reads of whichever slot, a spot's math, and the loop took 9 ms of a 29 ms frame. */
+float sun_factor(vec3 world_pos, vec3 n, float n_dot_l) {
+    if (u_material.z < 0.5) {
+        return 1.0; /* this surface doesn't receive */
+    }
+    vec4 params = u_shadow_params[0];
+    float slant = 1.0 - clamp(n_dot_l, 0.0, 1.0);
+    vec3 at = world_pos + n * (params.y * (1.0 + 2.0 * slant));
+    vec3 ndc = (u_shadow_mat[0] * vec4(at, 1.0)).xyz;
+    vec2 to_edge = 1.0 - abs(ndc.xy);
+    vec3 uvz = ndc * 0.5 + 0.5;
+    if (u_shadow_map.x > 0.5) {
+        uvz.y = 1.0 - uvz.y; /* where the map's first row is its top, not its bottom */
+    }
+    float depth = uvz.z - (params.z + params.w * slant) * u_shadow_tint[0].w;
+    float edge = clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * step(depth, 1.0);
+    vec4 tap = vec4(uvz.xy, 0.0, clamp(depth, 0.0, 1.0));
+    float lit;
+    if (u_shadow_filter.x < 0.5) {
+        lit = texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap);
+    } else {
+        vec4 across = vec4(0.5 * params.x, 0.0, 0.0, 0.0), down = across.yxzw;
+        lit = 0.25 * (texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across - down) +
+                      texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap + across - down) +
+                      texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across + down) +
+                      texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap + across + down));
+    }
+    return mix(1.0, lit, edge * u_shadow_extra[0].x);
+}
+#elif defined(WGF_SHADOWS)
 /* The shadow filters' samples, in texels: hard's (1), soft's (4), softer's (9). */
 const vec2 SHADOW_TAPS[14] = vec2[14](vec2(0.0, 0.0),
     vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5, 0.5),
@@ -453,7 +486,13 @@ void main() {
         vec3 diffuse = (1.0 - fresnel) * c_diff / PI;
         vec3 specular = fresnel * distribution * visibility;
         /* a light with a map is shadowed by it; the rest light the layer as before */
-#ifdef WGF_SHADOWS
+#ifdef WGF_SUN
+        if (u_light_spot[i].z >= 0.0) {
+            float lit_here = sun_factor(v_world_pos, n, n_dot_l);
+            color += u_shadow_tint[0].rgb * (1.0 - lit_here) * c_diff; /* as below */
+            falloff *= lit_here;
+        }
+#elif defined(WGF_SHADOWS)
         int slot = int(u_light_spot[i].z);
         if (slot >= 0) {
             float lit_here = shadow_factor(slot, v_world_pos, n, n_dot_l);
@@ -653,6 +692,35 @@ void main() {
 #define WGF_MAPS
 @include_block model_fs
 @end
+
+@fs fs_lit_sun
+#define WGF_SHADOWS
+#define WGF_SUN
+@include_block model_fs
+@end
+
+@fs fs_lit_sun_maps
+#define WGF_SHADOWS
+#define WGF_SUN
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_sun_env
+#define WGF_SHADOWS
+#define WGF_SUN
+#define WGF_ENVIRONMENT
+@include_block model_fs
+@end
+
+@fs fs_lit_sun_env_maps
+#define WGF_SHADOWS
+#define WGF_SUN
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+@include_block model_fs
+@end
+
 /* The programs: one with everything a vertex shader's draw may bind, for each vertex shader, which the
  * layer makes every variant from, putting in the variant's fragment shader and leaving out the
  * bindings it doesn't declare; and one for each fragment shader, so its text is generated. */
@@ -677,3 +745,7 @@ void main() {
 @program model_lit_env_maps vs fs_lit_env_maps
 @program model_lit_shadows_env_maps_test vs fs_lit_shadows_env_maps_test
 @program model_lit_shadows_env_maps vs fs_lit_shadows_env_maps
+@program model_lit_sun vs fs_lit_sun
+@program model_lit_sun_maps vs fs_lit_sun_maps
+@program model_lit_sun_env vs fs_lit_sun_env
+@program model_lit_sun_env_maps vs fs_lit_sun_env_maps

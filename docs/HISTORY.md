@@ -3857,3 +3857,11 @@ What was tried on the way:
 - One sight of 12 radii for all: with 600 around a hero 12.8 arrived, from 15.0, as agents in the crowd waited for others too far off to matter. One of 4 radii for all: 15.0 arrived, but the fight's turns rose from 1.6 to 5.8, over 90 starts. So it is 4 in a crowd, and 12 out of one.
 - Triangles kept farther out, to three quarters of the radius or more: fewer looks, but more to test each tick, and slower.
 - The navigation's per-tick code compiled for speed in a web release, where it is compiled for size: 3% faster, for 5 KB more of gzipped wasm. Not taken.
+
+## A sun's shadows looked up for less (milestone 3's ARPG suite, M3, 2026-12-24)
+
+M3 ran at 30 frames a second on an integrated GPU (UHD 630, 1080p, Edge) with 300 zombies, and at about 50 without shadows (libwgf-haxe's timings). Neither the filter nor the map's size accounted for it: hard edges and a 1024 map together saved 2.4 ms. Frame times there are whole refreshes of the screen, so the GPU was asked for its own, by pass, from a script in the page (EXT_disjoint_timer_query_webgl2 around each framebuffer), and another script replaced the lookup in the shader's text as it was compiled. Of 32 ms a frame, the map's pass took 3.5, and looking it up 10.
+
+The lookup was for any light: it read its settings from whichever of four slots, worked out a spot's depth beside a sun's and picked one, and ran its samples in a loop over a table. The usual layer has one casting light, a sun. A variant of the lit shader reads slot 0 alone, does an orthographic map's math, and has its samples written out: 25 ms a frame from 32 there, and the same picture. A phone (Adreno 610, 30 zombies) went from 57 to 50 ms. Every number of samples costs an integrated GPU nearly alike, so there the math was the cost.
+
+The variants are for the hard and soft filters, and for materials that don't cut anything away: with those that do, they were 7.2 KB of gzip in every 3D application, and are 3.5 now. A spot, more than one casting light, and the softest filter have the shader they had. An application's own shader (`wgf_shadow`, wgf.glsl) is unchanged too.

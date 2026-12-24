@@ -1547,11 +1547,14 @@ static float alpha_cutoff(const item_t *item, const wgf_gfx_priv_material_t *mat
 
 /* What a model's shader is made of: its vertex shader (static, skinned, or a skinned primitive's
  * rigid triangles without the joints' blend), and its fragment shader, unlit, or lit with only
- * the parts the draw uses (shadows, an environment's light, the material's maps); each with the
- * alpha test or without (a material that doesn't cut any pixel away doesn't pay for it). A
- * phone's GPU sets a shader's registers by all of it, so a part skipped at run time still costs. */
+ * the parts the draw uses (shadows, a sun's alone or any lights', an environment's light, the
+ * material's maps); each with the alpha test or without (a material that doesn't cut any pixel
+ * away doesn't pay for it). A phone's GPU sets a shader's registers by all of it, so a part skipped at
+ * run time still costs. */
 typedef struct {
     bool skinned, rigid, alpha_tested, unlit, shadows, environment, maps;
+    bool sun; /* the shadows are one directional light's, at the hard or soft filter, and nothing is cut away: a
+                 cheaper lookup's, whose shaders are for that alone, as each is text an application downloads */
 } shader_kind_t;
 
 /* The kind's index in frame.shaders: its vertex shader's, times its fragment shaders' count, plus
@@ -1559,10 +1562,9 @@ typedef struct {
 static int shader_index(const shader_kind_t *kind)
 {
     const int vertex = !kind->skinned ? 0 : kind->rigid ? 2 : 1;
-    const int fragment = (kind->alpha_tested ? 0 : 1) +
-                         (kind->unlit ? 0
-                                      : 2 + (kind->shadows ? 2 : 0) + (kind->environment ? 4 : 0) +
-                                            (kind->maps ? 8 : 0));
+    const int parts = (kind->shadows ? 1 : 0) + (kind->environment ? 2 : 0) + (kind->maps ? 4 : 0);
+    const int fragment = kind->shadows && kind->sun ? 18 + parts / 2
+                                                    : (kind->alpha_tested ? 0 : 1) + (kind->unlit ? 0 : 2 + 2 * parts);
     return vertex * MODEL_FRAGMENTS + fragment;
 }
 
@@ -1575,7 +1577,8 @@ static const char *fragment_source(sg_backend backend, int fragment)
         fs_lit_shadows_env_test_source_##b, fs_lit_shadows_env_source_##b, fs_lit_maps_test_source_##b,                \
         fs_lit_maps_source_##b, fs_lit_shadows_maps_test_source_##b, fs_lit_shadows_maps_source_##b,                   \
         fs_lit_env_maps_test_source_##b, fs_lit_env_maps_source_##b, fs_lit_shadows_env_maps_test_source_##b,          \
-        fs_lit_shadows_env_maps_source_##b
+        fs_lit_shadows_env_maps_source_##b, fs_lit_sun_source_##b, fs_lit_sun_env_source_##b,                          \
+        fs_lit_sun_maps_source_##b, fs_lit_sun_env_maps_source_##b
 #if defined(SOKOL_GLCORE)
     static const uint8_t *const glcore[MODEL_FRAGMENTS] = {FRAGMENTS(glsl410)};
     if (backend == SG_BACKEND_GLCORE) return (const char *)glcore[fragment];
@@ -1864,7 +1867,11 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         lights.u_light_spot[i][0] = l->cos_inner;
         lights.u_light_spot[i][1] = l->cos_outer;
         lights.u_light_spot[i][2] = shadow->valid && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
-        if (lights.u_light_spot[i][2] >= 0.0f && item->receiving) kind.shadows = true;
+        if (lights.u_light_spot[i][2] >= 0.0f && item->receiving) {
+            kind.shadows = true;
+            kind.sun = !kind.alpha_tested && shadow->count == 1 && !shadow->slots[0].perspective &&
+                       shadow->slots[0].filter != WGF_LIGHT_SHADOW_FILTER_SOFTER;
+        }
     }
     if (!kind.unlit) {
         kind.environment = scene.u_env[0] > 0.0f;
