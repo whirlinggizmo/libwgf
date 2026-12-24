@@ -4743,8 +4743,15 @@ export declare class Motion {
  *   far agent does so seldom, and agents at different distances do so in different ticks.
  * - A target that can't be reached is walked to as near as the navmesh allows, and isn't arrived at.
  *
- * Agents that follow the same actor surround it: each is given a place of its own around it, at
- * its reach, nearest first, and those that don't have room there wait in rings behind.
+ * Agents that follow the same actor surround it:
+ * - Each is given a place of its own around it, at its reach, and those that don't have room there
+ *   wait in rings behind. An agent within the reach, steered or not, leaves room for the others
+ *   beside it, wherever it stands, but not behind it.
+ * - It retains its place until the target walks off, by twice its radius, or another stands there.
+ *   Where room opens nearer the target, one of those waiting takes it, the one with the least way
+ *   round.
+ * - One that the others don't let to its place stands where it is, and tries again after 2 seconds,
+ *   then 4, up to 16.
  *
  * A paused or disabled actor's agent leaves the crowd: it isn't steered or avoided until its actor
  * runs again, and it retains its target. The same ticks steer the same way in the same build.

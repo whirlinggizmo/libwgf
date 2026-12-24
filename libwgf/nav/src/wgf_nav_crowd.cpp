@@ -15,6 +15,7 @@ namespace {
 
 const float kQuick = 8.0f;    // an agent comes up to its speed in 1 / this seconds
 const float kReplan = 0.25f;  // a goal moved this much of the way there: the path found again
+const float kCreep = 0.15f;   // a patient agent left less than this of its speed by the others stands
 const float kStill = 0.02f;   // a standing agent pushed slower than this, in units a second, stands
 
 struct Crowd {
@@ -245,6 +246,7 @@ extern "C" void wgf_nav_priv_crowd_step(void *crowd, wgf_nav_priv_member_t **mem
                 x = z = 0.0f;
             }
             if (!m->going && !m->steered) x = z = 0.0f; // nowhere it would go by itself
+            if (m->going && m->patient && dtVlen(a->nvel) < kCreep * m->speed) x = z = 0.0f;
         }
         m->velocity[0] = x;
         m->velocity[1] = z;

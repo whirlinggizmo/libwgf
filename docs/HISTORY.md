@@ -3773,3 +3773,13 @@ Its velocity is retained either way, with what is set or pushed meanwhile, throu
 An impulse added before a Jolt body was created was applied again each time it was created again; it is cleared now, as physics2d's was.
 
 Found while testing it, and not changed: Jolt ends a body's contacts and overlaps as it falls asleep, so in 3D a body that comes to rest raises CONTACT_END (or a sensor's TRIGGER_EXIT) about half a second later, and begins again as it wakes. Box2D doesn't.
+
+## Agents that wait don't jitter (milestone 3's ARPG suite, M2, 2026-12-23)
+
+Rob played M2 with steering: zombies jittered, and many stood while there was room at the hero. libwgf-haxe traced it. Two faults, both in how places around a target were given:
+- They were given again each tick, the nearest first, so two at about one distance took each other's in turn; and an agent that had settled began again whenever the number at the hero changed, which a fight's lunges do all the time.
+- One at the hero took the free angle nearest its own, so eleven bunched on one side took the whole ring, and the open side counted as full.
+
+An agent's place is now its own until something takes it from it, and those who stand cover their own bearing alone. ARCHITECTURE.md's nav section states the rules. The test has a fight of 50 now, agents lunging and resting as they arrive: 100 turns over 45 degrees in 5 seconds before, 4 after. Pushing overlapping agents apart more slowly was tried, and left more of them inside each other, and more turns.
+
+Its cost is about a third more: 50 agents 0.23 ms a tick, 300 1.2, 600 2.5, measured as before.

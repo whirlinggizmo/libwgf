@@ -24,6 +24,7 @@ typedef struct wgf_nav_priv_member_t {
     float speed;
     bool steered;              /* false: it moves by itself, and the crowd only predicts it */
     bool going;                /* it has a goal to walk to */
+    bool patient;              /* it stands where the others leave it no way on, where it would creep */
     wgf_nav_priv_place_t goal;
     /* out */
     bool placed;       /* it is on the navmesh; otherwise not steered */

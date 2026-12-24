@@ -202,6 +202,68 @@ static void around_a_hero(void)
     wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
+/* Fifty around a hero that stands, as an action game's: each that arrives lunges in to 1.1 of it, not
+ * steered, rests, and is steered again. Those behind stand but for those who go somewhere, and the
+ * front is filled by where they stand, not only on the side they came from. */
+static void a_fight(void)
+{
+    enum { PACK = 50 };
+    wgf_actor_t pack[PACK];
+    float busy[PACK] = {0}, was[PACK][2] = {{0}}, widest = 0.0f, bearings[PACK];
+    const wgf_actor_t hero = walker(1, 0, 6);
+    int i, k, n = 0, jumps = 0, moving = 0;
+    wgf_nav_agent_set_steered(hero, false);
+    for (i = 0; i < PACK; i++) {
+        pack[i] = walker(-11.0f + 0.8f * (float)(i % 10), 0, 3.0f + 0.8f * (float)(i / 10));
+        wgf_nav_agent_set_speed(pack[i], 3);
+        wgf_nav_agent_set_reach(pack[i], 1.7f);
+        wgf_nav_agent_set_target_actor(pack[i], hero);
+    }
+    for (k = 0; k < 1500; k++) {
+        for (i = 0; i < PACK; i++) {
+            const wgf_vec3_t p = wgf_actor_get_position(pack[i]), h = wgf_actor_get_position(hero);
+            if (busy[i] > 0.0f) {
+                const float away = apart(pack[i], hero), in = busy[i] > 1.0f && away > 1.1f ? 4.0f / away : 0.0f;
+                wgf_arcade3d_set_velocity(pack[i], (h.x - p.x) * in, wgf_arcade3d_get_velocity(pack[i]).y,
+                                          (h.z - p.z) * in);
+                busy[i] -= DT;
+                if (busy[i] <= 0.0f) wgf_nav_agent_set_steered(pack[i], true);
+            } else if (wgf_nav_agent_has_arrived(pack[i]) && (k + 7 * i) % 40 == 0) {
+                wgf_nav_agent_set_steered(pack[i], false);
+                busy[i] = 1.4f;
+            }
+        }
+        tick();
+        for (i = 0; i < PACK; i++) { /* how often one that is steered turns by over 45 degrees */
+            const wgf_vec3_t v = wgf_arcade3d_get_velocity(pack[i]);
+            const float speed = fast(pack[i]), before = sqrtf(was[i][0] * was[i][0] + was[i][1] * was[i][1]);
+            if (k >= 1200 && busy[i] <= 0.0f && speed > 0.1f) {
+                moving++;
+                if (before > 0.1f && v.x * was[i][0] + v.z * was[i][1] < 0.707f * speed * before) jumps++;
+            }
+            was[i][0] = busy[i] > 0.0f ? 0.0f : v.x;
+            was[i][1] = busy[i] > 0.0f ? 0.0f : v.z;
+        }
+    }
+    for (i = 0; i < PACK; i++) { /* the widest way around the hero without one within the reach */
+        const wgf_vec3_t p = wgf_actor_get_position(pack[i]);
+        float bearing;
+        if (apart(pack[i], hero) > 1.9f) continue;
+        bearing = atan2f(p.z - 6, p.x - 1);
+        for (k = n++; k > 0 && bearings[k - 1] > bearing; k--) bearings[k] = bearings[k - 1];
+        bearings[k] = bearing;
+    }
+    for (i = 0; i < n; i++) {
+        widest = fmaxf(widest, i + 1 < n ? bearings[i + 1] - bearings[i] : bearings[0] + 6.2832f - bearings[i]);
+    }
+    printf("a fight: %d jumps in 5 s, %.1f moving; %d at the hero, the widest gap %.2f\n", jumps,
+           (double)moving / 300.0, n, (double)widest);
+    expect(jumps < 10, "those that wait don't jitter");
+    expect(n >= 9 && widest < 1.6f, "the front is filled, all around");
+    for (i = 0; i < PACK; i++) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 static void not_steered(void)
 {
     const wgf_actor_t a = walker(-6, 0, 6), other = walker(-3, 0, 6);
@@ -407,6 +469,7 @@ int main(int argc, char **argv)
         after_an_actor();
         past_each_other();
         around_a_hero();
+        a_fight();
         not_steered();
         stopped();
         under_a_parent();
