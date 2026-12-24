@@ -10,6 +10,7 @@
 #include "DetourAlloc.h"
 #include "DetourCommon.h"
 #include "DetourCrowd.h"
+#include "DetourProximityGrid.h"
 #include "wgf_nav_build_priv.h"
 #include "wgf_nav_crowd_priv.h"
 
@@ -20,7 +21,16 @@ const float kFollow = 0.05f;  // a goal moved this much of the way there: the pa
 const float kReplan = 0.25f;  // a goal moved this much of the way there: the path found again
 const float kCreep = 0.15f;   // a patient agent left less than this of its speed by the others stands
 const float kPatience = 0.25f; // once it has been for this many seconds: it comes up to its speed from slower
+const float kEase = 0.04f;    // a velocity follows the crowd's over about this many seconds
 const float kStill = 0.02f;   // a standing agent pushed slower than this, in units a second, stands
+
+// How far an agent looks for the others, in radii. DetourCrowd takes the first kSeen its grid has within that, not
+// the nearest, so in a crowd it looks less far: with more there, it would miss those it stands in.
+const float kSight = 12.0f;
+const float kNearSight = 3.0f; // and at the least
+const float kCloser = 0.7f;    // looked this much less far where there are kSeen, and farther again
+const int kSeen = 32;          // where there are fewer than kFew
+const int kFew = 12;
 
 // Crowded ground (wgf_navmesh_set_crowding). A member held up counts on the polygon at the narrowest gap of its
 // path just ahead, since a queue stands on the open floor before what it waits for. Detour charges a
@@ -78,6 +88,23 @@ bool nearest(Crowd *c, const float point[3], const float reach[3], wgf_nav_priv_
     return true;
 }
 
+// How far the member looks for the others now, from where they were at the last step.
+float sight_of(const Crowd *c, const wgf_nav_priv_member_t *m)
+{
+    const float most = kSight * c->radius, least = kNearSight * c->radius;
+    const float before = m->sight > 0.0f ? m->sight : most;
+    float range = before;
+    unsigned short seen[kSeen];
+    const dtProximityGrid *grid = c->crowd.getGrid();
+    for (;;) {
+        const int n = grid->queryItems(m->feet[0] - range, m->feet[2] - range, m->feet[0] + range, m->feet[2] + range,
+                                       seen, kSeen);
+        if (n < kFew && range == before) return dtMin(range / kCloser, most);
+        if (n < kSeen || range <= least) return range;
+        range = dtMax(range * kCloser, least);
+    }
+}
+
 dtCrowdAgentParams params_of(const Crowd *c, const wgf_nav_priv_member_t *m)
 {
     dtCrowdAgentParams p = {};
@@ -85,7 +112,7 @@ dtCrowdAgentParams params_of(const Crowd *c, const wgf_nav_priv_member_t *m)
     p.height = c->height;
     p.maxSpeed = m->speed;
     p.maxAcceleration = m->speed * kQuick;
-    p.collisionQueryRange = c->radius * 12.0f;
+    p.collisionQueryRange = m->sight;
     p.pathOptimizationRange = c->radius * 30.0f;
     // one standing doesn't step aside: it is only pushed out of an agent it overlaps
     // one that took another way isn't led back to the first
@@ -98,6 +125,7 @@ dtCrowdAgentParams params_of(const Crowd *c, const wgf_nav_priv_member_t *m)
 // The member's agent where its body is, joined to the crowd, or placed again, where it must be.
 void sync(Crowd *c, wgf_nav_priv_member_t *m, float dt)
 {
+    m->sight = sight_of(c, m);
     const dtCrowdAgentParams params = params_of(c, m);
     wgf_nav_priv_place_t place;
     dtCrowdAgent *a;
@@ -470,6 +498,7 @@ extern "C" void wgf_nav_priv_crowd_step(void *crowd, wgf_nav_priv_member_t **mem
                                         float dt)
 {
     Crowd *c = (Crowd *)crowd;
+    const float ease = 1.0f - expf(-dt / kEase);
     int i;
     for (i = 0; i < count; i++) {
         sync(c, members[i], dt);
@@ -494,6 +523,11 @@ extern "C" void wgf_nav_priv_crowd_step(void *crowd, wgf_nav_priv_member_t **mem
             if (!m->going && !m->steered) x = z = 0.0f; // nowhere it would go by itself
             if (!m->going || !m->patient || dtVlen(a->nvel) >= kCreep * m->speed) m->slow = 0.0f;
             else if ((m->slow += dt) > kPatience) x = z = 0.0f;
+        }
+        if (m->placed && m->steered) { // eased: those pushed from one side and then the other don't turn each step
+            x = m->velocity[0] + (x - m->velocity[0]) * ease;
+            z = m->velocity[1] + (z - m->velocity[1]) * ease;
+            if (x * x + z * z < kStill * kStill) x = z = 0.0f;
         }
         m->velocity[0] = x;
         m->velocity[1] = z;

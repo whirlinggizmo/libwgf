@@ -27,10 +27,11 @@
  * stops at its reach; one follows an actor that moves; two walk through each other's way without
  * meeting; twenty surround an actor, none inside another; thirty at a door spread to the next, and
  * wait at a stair's foot, not on it; sixteen look for places around an actor on a pillar, from every
- * bearing; sixty come into an alley one after another; one that isn't steered is the application's,
- * avoided, and still says where it would go; one paused, disabled, or off the navmesh isn't steered;
- * one above its target hasn't arrived. The settings, their refusals, and what goes with an actor
- * destroyed. With a number of agents as its argument, how long a tick is. */
+ * bearing; sixty come into an alley one after another; three hundred don't stand in one another; one
+ * that isn't steered is the application's, avoided, and still says where it would go; one paused,
+ * disabled, or off the navmesh isn't steered; one above its target hasn't arrived. The settings, their
+ * refusals, and what goes with an actor destroyed. With a number of agents as its argument, how long a
+ * tick is. */
 
 #define DT (1.0f / 60.0f)
 #define RADIUS 0.35f
@@ -281,7 +282,7 @@ static void fights(void)
     int i, jumps = 0;
     for (i = 0; i < 6; i++) jumps += a_fight(0.001f * (float)i);
     printf("fights: %.1f jumps each\n", (double)jumps / 6.0);
-    expect(jumps < 6 * 25, "those that wait don't jitter");
+    expect(jumps < 6 * 15, "those that wait don't jitter");
 }
 
 /* Thirty behind a wall 24 long with two doors: one just wide enough straight ahead, one ten to its
@@ -452,6 +453,56 @@ static void an_alley(void)
     for (i = 0; i < PACK; i++) {
         if (pack[i] != 0) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
     }
+    tick();
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(room, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_resource_release(nav);
+    nav = was_nav;
+    level = was_level;
+}
+
+/* Three hundred after an actor, in the open or at the end of the alley: however packed, they don't stand in
+ * one another, pairs with their middles nearer than 0.5 counted after 10 seconds and 20. */
+static void packed(bool alley)
+{
+    enum { PACK = 300 };
+    const wgf_actor_t room = wgf_actor_create(), was_level = level, hero = wgf_actor_create();
+    const wgf_navmesh_t was_nav = nav;
+    static wgf_actor_t pack[PACK];
+    int i, k, t, in = 0;
+    wgf_actor_set_parent(room, layer);
+    level = room;
+    piece(50, 1, 50, 100, -0.5f, 0);
+    if (alley) {
+        piece(1, 3, 9, 98, 1.5f, -7.5f);
+        piece(1, 3, 9, 102, 1.5f, -7.5f);
+        piece(24, 3, 4, 100, 1.5f, -13);
+    }
+    wgf_actor_add_component(room, WGF_COMPONENT_COLLIDER);
+    wgf_collider_set_mesh(room);
+    nav = wgf_navmesh_create();
+    wgf_navmesh_set_agent(nav, RADIUS, HEIGHT, 0.4f, 45);
+    wgf_navmesh_add_actor(nav, room);
+    wgf_core_priv_part_update(DT);
+    wgf_actor_set_parent(hero, layer);
+    wgf_actor_set_position(hero, 100.3f, 0, alley ? -10.4f : 0.0f);
+    for (i = 0; i < PACK; i++) {
+        const float a = 2.4f * (float)i, away = 0.55f * sqrtf((float)i);
+        pack[i] = walker((alley ? 100.0f : 112.0f) + away * cosf(a), 0, (alley ? 11.0f : 0.0f) + away * sinf(a));
+        wgf_nav_agent_set_target_actor(pack[i], hero);
+        wgf_nav_agent_set_reach(pack[i], 1.4f);
+        wgf_nav_agent_set_speed(pack[i], 3);
+    }
+    for (t = 1; t <= 1200; t++) {
+        tick();
+        if (t % 600 != 0) continue;
+        for (i = 0; i < PACK; i++) {
+            for (k = 0; k < i; k++) in += apart(pack[i], pack[k]) < 0.5f;
+        }
+    }
+    printf("three hundred %s: %d pairs in one another\n", alley ? "in an alley" : "in the open", in);
+    expect(in <= 10, "a packed crowd doesn't stand in itself");
+    for (i = 0; i < PACK; i++) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
     tick();
     wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(room, WGF_ACTOR_DESTROY_CHILDREN);
@@ -733,6 +784,8 @@ int main(int argc, char **argv)
         at_the_foot_of_a_stair();
         around_a_pillar();
         an_alley();
+        packed(false);
+        packed(true);
         not_steered();
         stopped();
         under_a_parent();

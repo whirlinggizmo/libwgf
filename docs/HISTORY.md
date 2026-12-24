@@ -3824,3 +3824,13 @@ Thirty agents at a wall with a door 1.2 wide before them and another ten to its 
 - One that had given up its place stood for up to 16 seconds, whatever happened in front of it. The nearest eight of those go on after half a second once nobody is between them and the target.
 
 In that alley the longest time without anyone within 2 of the actor was 37 seconds, with 52 of 60 left after 50; it is 1.1 now, over 30 starts a few millimetres apart, and the fight is over in about 27. In the fight around a hero in the open, over 90 starts, agents turn back and forth 6.2 times in 5 seconds, from 8.6. A single start says little: the same code gives 0 or 42. Places in the first ring that are in a wall were suspected too; leaving them out didn't change anything.
+
+**A packed crowd stood in itself** (libwgf-haxe's traces of M3 at 300). DetourCrowd pushes an agent out of the nearest 6 others it sees, but it takes those from the first 32 its grid has within its sight, not from the nearest. With more than 32 within 4.2 it didn't see those it stood in, and the denser the crowd, the fewer it saw. Three hundred after an actor had 726 pairs with their middles nearer than 0.5, in the open, and 9,801 in the alley, after 70 seconds. An agent's sight is shortened now until there are fewer than 32 in it, and there are none in either.
+
+What was tried on the way, with how often agents turned back and forth in the fight in the open (6.2 before):
+- The shorter sight alone: 18.5. Agents that no longer stand in one another push from both sides.
+- A shorter sight only for one that stands in another it doesn't see: 35, as the sight went back and forth.
+- Those unseen pushed apart here, the sight as it was: 22 to 38, and pairs left in the alley.
+- The shorter sight, and the velocity following the crowd's over 0.04 seconds: 1.6, and 9 at the most, over 90 starts, from 48.
+
+About 10 stand at the hero in that fight, from 13, as they take the room they have. It is about 1.5% more work.
