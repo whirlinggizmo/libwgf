@@ -1495,6 +1495,7 @@ function navigation() {
     }
     if (frames === 6) {
         const corners = zeros(3 * 8);
+        expect(navmesh.getCrowding() === 1 && navmesh.setCrowding(2) && navmesh.getCrowding() === 2, "its crowding");
         expect(Resource.getStatus(navmesh) === ResourceStatus.READY && navmesh.findPath(-3, 0, -3, 3, 0, 3, corners) === 2
             && near(corners[3], 3) && near(corners[5], 3), "built, and a straight path across it");
         hunter = Actor.create();

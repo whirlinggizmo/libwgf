@@ -4741,6 +4741,8 @@ export declare class Motion {
  * - A target actor that moves carries the path's end with it each tick. The path is found again
  *   once the target has moved a quarter of the way there from where the path was found to, so a
  *   far agent does so seldom, and agents at different distances do so in different ticks.
+ * - One held up in a crowd, at a stair or a doorway, takes another way where that is shorter for it
+ *   (Navmesh.setCrowding).
  * - A target that can't be reached is walked to as near as the navmesh allows, and isn't arrived at.
  *
  * Agents that follow the same actor surround it:
@@ -4940,6 +4942,33 @@ export declare class Navmesh extends Handle {
      */
     getAgent<T extends number[] | Float32Array | Float64Array>(into: T): T;
     getAgent(into?: Vec4 | null): Vec4;
+    /**
+     * Sets or gets how much longer a way counts for each agent held up on it (NavAgent), in units
+     * (default: 1, about the room an agent in a queue takes; 0 for off), so that a crowd at one stair or
+     * doorway spreads over the others that lead where it is going.
+     *
+     * - An agent is held up once it has gone at under a quarter of its speed for half a second, while
+     *   its target isn't in plain sight: a straight walk away, on its own floor. One that waits for
+     *   room around its target isn't.
+     * - It counts on the narrowest gap in the way just ahead of it, once, and once more for each second
+     *   it has been held up, up to 30: a queue that moves is shorter than one that doesn't.
+     * - Each second, it looks for another way to its target, and takes one that is a third shorter than
+     *   its own, counted so. It then stays with that way until its target is in sight.
+     * - A path found for an agent whose target is set counts the crowd too. Navmesh.findPath
+     *   doesn't: its path is the shortest.
+     *
+     * The setter returns false if `nav` isn't a navmesh, or `distance` is below 0 or isn't finite. The
+     * getter returns 0 for a handle that isn't a navmesh.
+     */
+    setCrowding(distance: number): boolean;
+    /**
+     * Sets or gets how much longer a way counts for each agent held up on it (NavAgent), in units
+     * (default: 1, about the room an agent in a queue takes; 0 for off), so that a crowd at one stair or
+     * doorway spreads over the others that lead where it is going.
+     *
+     * See setCrowding for the rest.
+     */
+    getCrowding(): number;
     /**
      * Adds the models at and under `actor` to what the navmesh is built from. The navmesh is PENDING
      * until their models are loaded, then built. An actor destroyed is left out at the next build.

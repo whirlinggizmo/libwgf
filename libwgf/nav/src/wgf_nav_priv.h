@@ -23,6 +23,7 @@ extern "C" {
 typedef struct wgf_nav_priv_navmesh_t {
     wgf_core_priv_resource_t resource; /* first: the resource core's (status, path, references) */
     wgf_nav_priv_agent_t agent;
+    float crowding; /* wgf_navmesh_set_crowding's */
     wgf_actor_t actors[WGF_NAV_PRIV_ACTORS];
     int actor_count;
     uint32_t signature; /* its actors' models and its agent, as last built; 0 before */

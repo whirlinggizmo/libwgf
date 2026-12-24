@@ -26,15 +26,21 @@ typedef struct wgf_nav_priv_member_t {
     bool going;                /* it has a goal to walk to */
     bool patient;              /* it stands where the others leave it no way on, where it would creep */
     wgf_nav_priv_place_t goal;
+    wgf_nav_priv_place_t target; /* where its goal is a place around, or the goal: held up, it looks for a way there */
     /* out */
     bool placed;       /* it is on the navmesh; otherwise not steered */
     float velocity[2]; /* across the ground, x and z, in the world */
+    bool sees;         /* its target is a straight walk away on its own floor: it isn't held up on its way */
     /* the crowd's, retained from step to step; `id` -1 for one that isn't in the crowd */
     int id;
     bool asked;        /* the goal was given to the crowd */
     float planned[3];  /* the goal its path was last found to */
     float last[3];     /* its feet at the last step */
     float slow;        /* the seconds the others have left it hardly any speed */
+    float stuck;       /* the seconds it has gone far under its speed */
+    float looked;      /* and those since it looked for another way, */
+    float watched;     /* and since it looked whether it sees its target */
+    bool turned;       /* it took another way, to its target: it stays with it */
 } wgf_nav_priv_member_t;
 
 /* A crowd of at most `capacity` agents of `radius` and `height` on `detour`'s navmesh; NULL where
@@ -43,8 +49,9 @@ void *wgf_nav_priv_crowd_make(void *detour, int capacity, float radius, float he
 void wgf_nav_priv_crowd_free(void *crowd);
 int wgf_nav_priv_crowd_capacity(const void *crowd);
 
-/* Steps the crowd's `count` members by `dt` seconds. */
-void wgf_nav_priv_crowd_step(void *crowd, wgf_nav_priv_member_t **members, int count, float dt);
+/* Steps the crowd's `count` members by `dt` seconds; a way counts `crowding` longer for each member
+ * held up on it. */
+void wgf_nav_priv_crowd_step(void *crowd, wgf_nav_priv_member_t **members, int count, float crowding, float dt);
 /* Takes a member out of the crowd: its id is -1 again. */
 void wgf_nav_priv_crowd_leave(void *crowd, wgf_nav_priv_member_t *member);
 

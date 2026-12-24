@@ -26,7 +26,9 @@ bool wgf_nav_priv_build(const float *points, int point_count, const int *indices
  * query; NULL where it can't be (`data` freed). */
 void *wgf_nav_priv_detour_make(unsigned char *data, int size);
 void wgf_nav_priv_detour_free(void *detour);
-void *wgf_nav_priv_detour_mesh(void *detour); /* its dtNavMesh, for a crowd on it (wgf_nav_crowd.cpp) */
+/* Its dtNavMesh and its dtNavMeshQuery, for a crowd on it (wgf_nav_crowd.cpp). */
+void *wgf_nav_priv_detour_mesh(void *detour);
+void *wgf_nav_priv_detour_query(void *detour);
 
 /* A path's corners from `from` to `to`, each end moved onto the navmesh within `reach` (half the
  * box's size each way), into `points`, three floats each, at most `max` corners: their count, 0

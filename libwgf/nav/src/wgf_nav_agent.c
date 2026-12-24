@@ -405,6 +405,9 @@ static void surround(row_t *rows, int count, void *crowd, float radius, const fl
             a->around[0] = target[0];
             a->around[1] = target[2];
         }
+        a->member.target = *place;
+        if (a->member.turned && (rows[i].held || a->member.sees)) a->member.turned = false;
+        if (a->member.turned) rows[i].held = true;
         if (rows[i].held) a->ring = -1;
         if (a->arrived) a->rest = a->rested = 0.0f;
         if (a->rest > a->rested && !rows[i].held) { /* at rest where it stands */
@@ -422,6 +425,11 @@ static void surround(row_t *rows, int count, void *crowd, float radius, const fl
         float spot[3], ahead[2], away, angle, off;
         a->member.goal = *place;
         a->member.patient = false;
+        if (a->member.turned) { /* on its other way, to the target itself */
+            a->waiting = a->spotted = false;
+            a->member.patient = a->member.going = true;
+            continue;
+        }
         if (rows[i].held && !follows) {
             a->waiting = a->spotted = false;
             a->member.going = !a->arrived && !a->steered; /* the way it would go, for one not steered */
@@ -451,7 +459,8 @@ static void surround(row_t *rows, int count, void *crowd, float radius, const fl
         a->member.patient = true;
         off = level(a->member.feet, a->member.goal.at);
         a->waiting = a->ring > 0 && off < (a->waiting ? 2.0f : 1.0f) * radius;
-        a->member.going = !a->waiting && !gives_up(a, off, radius, dt);
+        /* held up on its way, behind a wall or on another floor, it goes on: it isn't its place that is taken */
+        a->member.going = !a->waiting && !(a->member.sees && gives_up(a, off, radius, dt));
     }
 }
 
@@ -574,6 +583,7 @@ static void aim(row_t *rows, int count, const wgf_nav_priv_navmesh_t *n, space_t
                 a->point_found = true;
                 if (!wgf_nav_priv_crowd_place(n->crowd, a->point, true, &a->member.goal)) a->member.goal.polygon = 0;
             }
+            a->member.target = a->member.goal;
             a->member.going = a->has_point && !a->arrived && a->member.goal.polygon != 0;
             continue;
         }
@@ -620,7 +630,7 @@ static void tick(float dt)
             a->member.steered = a->steered;
             nav_agents.members[k - i] = &a->member;
         }
-        wgf_nav_priv_crowd_step(n->crowd, nav_agents.members, end - i, dt);
+        wgf_nav_priv_crowd_step(n->crowd, nav_agents.members, end - i, n->crowding, dt);
         for (k = i; k < end; k++) {
             agent_t *a = &nav_agents.agents[nav_agents.rows[k].agent];
             set_velocity(a, &space, a->member.velocity[0], a->member.velocity[1]);

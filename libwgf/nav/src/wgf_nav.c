@@ -189,6 +189,7 @@ static wgf_navmesh_t create(void)
     n->agent.height = 1.8f;
     n->agent.step_height = 0.4f;
     n->agent.max_slope = 45.0f;
+    n->crowding = 1.0f;
     n->actor_count = 0;
     n->signature = 0;
     n->detour = NULL;
@@ -229,6 +230,24 @@ wgf_vec4_t wgf_navmesh_get_agent(wgf_navmesh_t handle)
     const wgf_nav_priv_navmesh_t *n = navmesh_of(handle);
     if (n == NULL) return wgf_vec4_make(0, 0, 0, 0);
     return wgf_vec4_make(n->agent.radius, n->agent.height, n->agent.step_height, n->agent.max_slope);
+}
+
+bool wgf_navmesh_set_crowding(wgf_navmesh_t handle, float distance)
+{
+    wgf_nav_priv_navmesh_t *n = navmesh_of(handle);
+    if (n == NULL) return false;
+    if (!isfinite(distance) || distance < 0.0f) {
+        wgf_log_warn("wgf_navmesh_set_crowding: a distance of %g: finite, and not below 0", (double)distance);
+        return false;
+    }
+    n->crowding = distance;
+    return true;
+}
+
+float wgf_navmesh_get_crowding(wgf_navmesh_t handle)
+{
+    const wgf_nav_priv_navmesh_t *n = navmesh_of(handle);
+    return n != NULL ? n->crowding : 0.0f;
 }
 
 int wgf_navmesh_find_path(wgf_navmesh_t handle, float from_x, float from_y, float from_z, float to_x, float to_y,

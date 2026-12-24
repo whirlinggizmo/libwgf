@@ -3801,3 +3801,15 @@ Measured natively on that room, the machine quiet, three runs each that agree, p
 **The agents then were the greater part**: of 600 chasing, 4.8 ms a tick to the bodies' 2.6, and 7.9 in the slowest ticks, half of it libwgf's own: as the target walks 2 radii every agent's place is given again, and each looked over every place in a ring for a free one. The room in a ring is a set of bits now. An agent's place is looked for on the navmesh again once it has moved a quarter of a radius, and its path's end is moved once the goal has by a twentieth of the way there. 600 chasing went from 4.7 to 5.7 ms mean and 6.9 to 8.9 at p95, over three runs, to 4.2 and 5.6.
 
 **And one stood beside a gap for good.** An agent the others leave little speed stands (above), but DetourCrowd brings one up to its speed from a standstill by degrees, so one that stood was never let start. It stands once it has been slow for a quarter of a second. Of 20 around an actor that stands, over 12 layouts, 8.0 arrive where 7.4 did.
+
+## A crowd spreads over the ways there are (milestone 3's ARPG suite; Rob's go, 2026-12-24)
+
+An agent's path is the shortest, whoever is on it. In M2, with the hero at the foot of the middle stair, about 20 of 50 queued at its top for good, with two more stairs and a ramp free; M2 worked around it with a list of its room's stairs. Asked for by libwgf-haxe, with Rob's go on `wgf_navmesh_set_crowding` and its getter, on by default.
+
+What was tried and changed on the way, on M2's room made again in C:
+- Ground was to be dearer for those standing on it. A queue stands on the open floor before a stair, and every way off that floor was dearer alike. Each counts on the narrowest gap ahead of it instead.
+- A queue of five on a stair was a shorter wait than 20 units more to walk, though it never moved. One held up counts more the longer it is.
+- Agents held up had their places around the hero on the stair itself, so every way to them ended there. They look for a way to the hero, and have a place again once it is in sight.
+- Those crowding around the hero counted, and went round their own crowd to push in from its other sides. One whose target is in plain sight only waits.
+
+Thirty agents at a wall with a door 1.2 wide before them and another ten to its side: 28 are through in 11.3 seconds, ten by the far door, where all took 18.2 by the near one. None turned back. In M2's room, the hero at the foot of the middle stair, after a minute 15 of 150 are still upstairs, from 34, and 7 of 50, from 11, most of them waiting on the stair at their places around the hero. It is about 1% of the crowd's work.

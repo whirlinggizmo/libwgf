@@ -16242,6 +16242,35 @@ export declare function wgf_navmesh_get_agent<T extends number[] | Float32Array 
 export declare function wgf_navmesh_get_agent(nav: wgf_navmesh_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
 
 /**
+ * Sets or gets how much longer a way counts for each agent held up on it (wgf_nav_agent.h), in units
+ * (default: 1, about the room an agent in a queue takes; 0 for off), so that a crowd at one stair or
+ * doorway spreads over the others that lead where it is going.
+ *
+ * - An agent is held up once it has gone at under a quarter of its speed for half a second, while
+ *   its target isn't in plain sight: a straight walk away, on its own floor. One that waits for
+ *   room around its target isn't.
+ * - It counts on the narrowest gap in the way just ahead of it, once, and once more for each second
+ *   it has been held up, up to 30: a queue that moves is shorter than one that doesn't.
+ * - Each second, it looks for another way to its target, and takes one that is a third shorter than
+ *   its own, counted so. It then stays with that way until its target is in sight.
+ * - A path found for an agent whose target is set counts the crowd too. wgf_navmesh_find_path
+ *   doesn't: its path is the shortest.
+ *
+ * The setter returns false if `nav` isn't a navmesh, or `distance` is below 0 or isn't finite. The
+ * getter returns 0 for a handle that isn't a navmesh.
+ */
+export declare function wgf_navmesh_set_crowding(nav: wgf_navmesh_t | 0, distance: number): boolean;
+
+/**
+ * Sets or gets how much longer a way counts for each agent held up on it (wgf_nav_agent.h), in units
+ * (default: 1, about the room an agent in a queue takes; 0 for off), so that a crowd at one stair or
+ * doorway spreads over the others that lead where it is going.
+ *
+ * See wgf_navmesh_set_crowding for the rest.
+ */
+export declare function wgf_navmesh_get_crowding(nav: wgf_navmesh_t | 0): number;
+
+/**
  * Adds the models at and under `actor` to what the navmesh is built from. The navmesh is PENDING
  * until their models are loaded, then built. An actor destroyed is left out at the next build.
  *

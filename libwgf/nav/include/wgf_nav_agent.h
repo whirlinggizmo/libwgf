@@ -50,6 +50,8 @@ extern "C" {
  * - A target actor that moves carries the path's end with it each tick. The path is found again
  *   once the target has moved a quarter of the way there from where the path was found to, so a
  *   far agent does so seldom, and agents at different distances do so in different ticks.
+ * - One held up in a crowd, at a stair or a doorway, takes another way where that is shorter for it
+ *   (wgf_navmesh_set_crowding).
  * - A target that can't be reached is walked to as near as the navmesh allows, and isn't arrived at.
  *
  * Agents that follow the same actor surround it:

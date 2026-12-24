@@ -25,7 +25,8 @@
 /* Agents on a room 24 by 24 with a wall across it (x from -12 to 7 at z = 0) and a floor 3 above it
  * at one side, capsules stepped by the ecs as a game's are. One walks around the wall to a place and
  * stops at its reach; one follows an actor that moves; two walk through each other's way without
- * meeting; twenty surround an actor, none inside another; one that isn't steered is the
+ * meeting; twenty surround an actor, none inside another;
+ * thirty at a door spread to the next; one that isn't steered is the
  * application's, avoided, and still says where it would go; one paused, disabled, or off the
  * navmesh isn't steered; one above its target hasn't arrived. The settings, their refusals, and
  * what goes with an actor destroyed. With a number of agents as its argument, how long a tick is. */
@@ -172,8 +173,8 @@ static void around_a_hero(void)
 {
     wgf_actor_t pack[20];
     const wgf_actor_t hero = walker(3, 0, 6);
-    float nearest = 100.0f, moved = 0.0f;
-    int i, k, arrived = 0, sides[4] = {0, 0, 0, 0};
+    float nearest = 100.0f;
+    int i, k, moved = 0, arrived = 0, sides[4] = {0, 0, 0, 0};
     wgf_nav_agent_set_steered(hero, false);
     for (i = 0; i < 20; i++) { /* all from one side */
         pack[i] = walker(-9.0f + (float)(i % 5), 0, 4.0f + (float)(i / 5));
@@ -195,14 +196,14 @@ static void around_a_hero(void)
         }
         for (k = 0; k < i; k++) nearest = fminf(nearest, apart(pack[i], pack[k]));
         nearest = fminf(nearest, apart(pack[i], hero));
-        moved = fmaxf(moved, fast(pack[i]));
+        moved += fast(pack[i]) > 0.0f;
     }
-    printf("surrounded by %d (%d %d %d %d), %.2f apart, the fastest %.2f\n", arrived, sides[0], sides[1], sides[2],
-           sides[3], (double)nearest, (double)moved);
-    expect(arrived >= 7, "as many as fit arrive"); /* 7 to 9, by where they start */
+    printf("surrounded by %d (%d %d %d %d), %.2f apart, %d moving\n", arrived, sides[0], sides[1], sides[2],
+           sides[3], (double)nearest, moved);
+    expect(arrived >= 6, "as many as fit arrive"); /* 6 to 9, by where they start */
     expect(sides[0] > 0 && sides[1] > 0 && sides[2] > 0 && sides[3] > 0, "on every side of it");
     expect(nearest > 1.9f * RADIUS, "none inside another");
-    expect(moved == 0.0f, "and stand");
+    expect(moved <= 1, "and stand"); /* but for one that tries again, after its rest */
     expect(from(hero, 3, 6) < 0.001f, "it isn't pushed");
     for (i = 0; i < 20; i++) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
@@ -268,6 +269,82 @@ static void a_fight(void)
     expect(n >= 9 && widest < 1.6f, "the front is filled, all around");
     for (i = 0; i < PACK; i++) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+/* Thirty behind a wall 24 long with two doors: one just wide enough straight ahead, one ten to its
+ * side, and an actor behind the first. How long until 28 are through, with `crowding`; how many went
+ * by the far door, and how often one through the wall came back. */
+static int doors(float crowding, int *far_door, int *back)
+{
+    enum { PACK = 30 };
+    const wgf_actor_t room = wgf_actor_create(), was_level = level, hero = wgf_actor_create();
+    const wgf_navmesh_t was_nav = nav;
+    wgf_actor_t pack[PACK];
+    bool through[PACK] = {false};
+    int i, t, n = 0;
+    *far_door = *back = 0;
+    wgf_actor_set_parent(room, layer);
+    level = room;
+    piece(24, 1, 24, 60, -0.5f, 0);
+    piece(11.4f, 3, 1, 53.7f, 1.5f, 0);  /* x from 48 to 59.4, a door 1.2 wide, */
+    piece(8.8f, 3, 1, 65, 1.5f, 0);      /* from 60.6 to 69.4, and another, to 70.6 */
+    piece(1.4f, 3, 1, 71.3f, 1.5f, 0);
+    wgf_actor_add_component(room, WGF_COMPONENT_COLLIDER);
+    wgf_collider_set_mesh(room);
+    nav = wgf_navmesh_create();
+    wgf_navmesh_set_agent(nav, RADIUS, HEIGHT, 0.4f, 45);
+    wgf_navmesh_add_actor(nav, room);
+    expect(wgf_navmesh_get_crowding(nav) == 1.0f && wgf_navmesh_set_crowding(nav, crowding) &&
+               wgf_navmesh_get_crowding(nav) == crowding,
+           "a navmesh's crowding");
+    wgf_core_priv_part_update(DT);
+    wgf_actor_set_parent(hero, layer);
+    wgf_actor_set_position(hero, 60, 0, -9);
+    for (i = 0; i < PACK; i++) {
+        pack[i] = walker(56.0f + 0.8f * (float)(i % 10), 0, 3.0f + 0.8f * (float)(i / 10));
+        wgf_nav_agent_set_target_actor(pack[i], hero);
+        wgf_nav_agent_set_reach(pack[i], 1.5f);
+    }
+    for (t = 0; t < 3600 && n < PACK - 2; t++) {
+        tick();
+        for (i = 0; i < PACK; i++) {
+            const wgf_vec3_t p = wgf_actor_get_position(pack[i]);
+            if (!through[i] && p.z < -0.6f) {
+                through[i] = true;
+                n++;
+                if (p.x > 65) (*far_door)++;
+            } else if (through[i] && p.z > 0.6f) {
+                through[i] = false;
+                n--;
+                (*back)++;
+            }
+        }
+    }
+    if (crowding > 0.0f) { /* a path asked for is the shortest still, through the near door */
+        float p[3 * 8];
+        const int corners = wgf_navmesh_find_path(nav, 60, 0, 6, 60, 0, -6, p, 3 * 8);
+        expect(corners >= 2 && fabsf(p[3 * (corners - 1) / 2]) < 65.0f && corners < 5, "a path found ignores a crowd");
+    }
+    for (i = 0; i < PACK; i++) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
+    tick();
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(room, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_resource_release(nav);
+    nav = was_nav;
+    level = was_level;
+    return t;
+}
+
+static void a_crowd_at_a_door(void)
+{
+    int far_door, back;
+    const int alone = doors(0, &far_door, &back), all_near = far_door;
+    const int spread = doors(1, &far_door, &back);
+    printf("a crowd at a door: %.1f s without crowding (%d by the far one), %.1f with it (%d, %d back)\n",
+           (double)alone / 60.0, all_near, (double)spread / 60.0, far_door, back);
+    expect(all_near == 0, "without crowding, all by the near door");
+    expect(far_door >= 5 && spread < alone, "with it, some go by the far one, and all are through sooner");
+    expect(back <= 1, "and don't turn back");
 }
 
 static void not_steered(void)
@@ -373,6 +450,9 @@ static void settings(void)
                !wgf_nav_agent_remove(bare) && !wgf_nav_agent_is_steered(bare) && wgf_nav_agent_get_speed(bare) == 0.0f,
            "an actor without an agent");
     wgf_log_set_level(WGF_LOG_LEVEL_FATAL); /* the refusals log, on purpose */
+    expect(!wgf_navmesh_set_crowding(nav, -1) && !wgf_navmesh_set_crowding(nav, NAN) &&
+               !wgf_navmesh_set_crowding(a, 1) && wgf_navmesh_get_crowding(a) == 0.0f,
+           "crowdings refused");
     expect(!wgf_nav_agent_set_speed(a, -1) && !wgf_nav_agent_set_speed(a, NAN), "speeds refused");
     expect(!wgf_nav_agent_set_reach(a, -1) && !wgf_nav_agent_set_reach(a, INFINITY), "reaches refused");
     expect(!wgf_nav_agent_set_target(a, NAN, 0, 0), "a place refused");
@@ -476,6 +556,7 @@ int main(int argc, char **argv)
         past_each_other();
         around_a_hero();
         a_fight();
+        a_crowd_at_a_door();
         not_steered();
         stopped();
         under_a_parent();

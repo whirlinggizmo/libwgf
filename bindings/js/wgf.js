@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "d74fecf23b9007b0" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "635f5a46239d2dc1" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -23185,6 +23185,43 @@ export function wgf_navmesh_get_agent(nav, into) {
     const ret = result(16);
     host["_wgf_navmesh_get_agent"](ret, nav);
     return vector(ret, 4, into);
+}
+
+// wgf: call wgf_navmesh_set_crowding
+/**
+ * Sets or gets how much longer a way counts for each agent held up on it (wgf_nav_agent.h), in units
+ * (default: 1, about the room an agent in a queue takes; 0 for off), so that a crowd at one stair or
+ * doorway spreads over the others that lead where it is going.
+ *
+ * - An agent is held up once it has gone at under a quarter of its speed for half a second, while
+ *   its target isn't in plain sight: a straight walk away, on its own floor. One that waits for
+ *   room around its target isn't.
+ * - It counts on the narrowest gap in the way just ahead of it, once, and once more for each second
+ *   it has been held up, up to 30: a queue that moves is shorter than one that doesn't.
+ * - Each second, it looks for another way to its target, and takes one that is a third shorter than
+ *   its own, counted so. It then stays with that way until its target is in sight.
+ * - A path found for an agent whose target is set counts the crowd too. wgf_navmesh_find_path
+ *   doesn't: its path is the shortest.
+ *
+ * The setter returns false if `nav` isn't a navmesh, or `distance` is below 0 or isn't finite. The
+ * getter returns 0 for a handle that isn't a navmesh.
+ */
+export function wgf_navmesh_set_crowding(nav, distance) {
+    const value = host["_wgf_navmesh_set_crowding"](nav, distance);
+    return value !== 0;
+}
+
+// wgf: call wgf_navmesh_get_crowding
+/**
+ * Sets or gets how much longer a way counts for each agent held up on it (wgf_nav_agent.h), in units
+ * (default: 1, about the room an agent in a queue takes; 0 for off), so that a crowd at one stair or
+ * doorway spreads over the others that lead where it is going.
+ *
+ * See wgf_navmesh_set_crowding for the rest.
+ */
+export function wgf_navmesh_get_crowding(nav) {
+    const value = host["_wgf_navmesh_get_crowding"](nav);
+    return value;
 }
 
 // wgf: call wgf_navmesh_add_actor

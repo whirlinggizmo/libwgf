@@ -1219,6 +1219,10 @@ export class Navmesh extends Handle {
     setAgent(radius, height, step_height, max_slope) { return raw.wgf_navmesh_set_agent(this.handle, radius, height, step_height, max_slope); }
     // wgf: member getAgent call calls wgf_navmesh_get_agent
     getAgent(into) { return raw.wgf_navmesh_get_agent(this.handle, into); }
+    // wgf: member setCrowding call calls wgf_navmesh_set_crowding
+    setCrowding(distance) { return raw.wgf_navmesh_set_crowding(this.handle, distance); }
+    // wgf: member getCrowding call calls wgf_navmesh_get_crowding
+    getCrowding() { return raw.wgf_navmesh_get_crowding(this.handle); }
     // wgf: member addActor call calls wgf_navmesh_add_actor
     addActor(actor) { return raw.wgf_navmesh_add_actor(this.handle, unwrap(actor)); }
     // wgf: member findPath call calls wgf_navmesh_find_path
