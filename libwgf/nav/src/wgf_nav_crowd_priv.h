@@ -36,7 +36,6 @@ typedef struct wgf_nav_priv_member_t {
     bool asked;        /* the goal was given to the crowd */
     float planned[3];  /* the goal its path was last found to */
     float last[3];     /* its feet at the last step */
-    float sight;       /* how far it looks for the others: less in a crowd; 0 not known yet */
     float slow;        /* the seconds the others have left it hardly any speed */
     float stuck;       /* the seconds it has gone far under its speed */
     float looked;      /* and those since it looked for another way, */

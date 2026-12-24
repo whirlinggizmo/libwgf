@@ -3834,3 +3834,26 @@ What was tried on the way, with how often agents turned back and forth in the fi
 - The shorter sight, and the velocity following the crowd's over 0.04 seconds: 1.6, and 9 at the most, over 90 starts, from 48.
 
 About 10 stand at the hero in that fight, from 13, as they take the room they have. It is about 1.5% more work.
+
+## A crowd's physics at less than half the work (milestone 3's ARPG suite, M3, 2026-12-24)
+
+M3's physics was over its budget of 4 ms on the desktop: 4.7 ms a frame in the page with 300 zombies, and 5.0 natively with 600. Asked for by libwgf-haxe, with room to spare, not just under. By instructions, half of it was the crowd and half the capsules.
+
+**The crowd** (`wgf_nav_crowd.cpp`):
+- **Neighbours are found once.** DetourCrowd's grid was read for each agent's sight, several times over in a crowd, and again for its neighbours: a quarter of the crowd's work. A grid of libwgf's own is read outward from an agent until its nearest 6 are known.
+- **An agent chooses its velocity 30 times a second**, half of them each tick, so no tick is heavier than the next. It moves, is pushed out of the others, and is kept on the navmesh every tick, as before.
+- For both, a step is libwgf's own. DetourCrowd's update can't be divided, so it runs only in a tick with a path to find, with its agents marked as on a link between two parts of the navmesh, where it doesn't do anything else with them. deps/recast is unchanged.
+
+**The capsules** (`wgf_ecs_arcade3d.c`): one in M3 collected 65 triangles a tick, tested them 108 times over, and found its distance to 14 exactly, to be pushed 3 times.
+- The mesh colliders' triangles near it are kept from tick to tick, until it has moved by four tenths of its radius.
+- Where the last tick left it isn't looked at again.
+- One just pushed out of a floor was found inside the floor's next triangle by rounding, and pushed again. Less than 0.00001 inside is outside now.
+
+Millions of instructions a frame, natively: 20.9 to 9.4 with 300, 44 to 20 with 600. In the page, three runs each: 4.7 ms to 3.15 with 300 (5.9 to 3.8 at p95), and 5.5 to 3.3 with 600. The processor's clock follows its load, and was slower in the new runs: animation, unchanged, took 1.4 ms and then 2.0. So the times say less than the instructions do, and those with 300 and 600 are alike.
+
+The crowd's ways were compared over many starts, since a single one says little. In 1,080 fights in the open, agents turn back and forth 2.5 times in 5 seconds, from 2.0, with 10.1 at the hero, from 10.0. None of 300 or 600 stand in one another. In the alley, the longest time alone is about 1.5 seconds in both. At two doors, 28 of 30 are through in 14.5 seconds, from 14.3.
+
+What was tried on the way:
+- One sight of 12 radii for all: with 600 around a hero 12.8 arrived, from 15.0, as agents in the crowd waited for others too far off to matter. One of 4 radii for all: 15.0 arrived, but the fight's turns rose from 1.6 to 5.8, over 90 starts. So it is 4 in a crowd, and 12 out of one.
+- Triangles kept farther out, to three quarters of the radius or more: fewer looks, but more to test each tick, and slower.
+- The navigation's per-tick code compiled for speed in a web release, where it is compiled for size: 3% faster, for 5 KB more of gzipped wasm. Not taken.

@@ -41,8 +41,6 @@ static struct {
 static void free_mesh(wgf_ecs_priv_trimesh_t *m)
 {
     free(m->tri);
-    free(m->box);
-    free(m->face);
     free(m->start);
     free(m->items);
     free(m->seen);
@@ -77,7 +75,7 @@ static bool bucket(wgf_ecs_priv_trimesh_t *m)
         return false;
     }
     for (t = 0; t < m->count; t++) { /* each cell's count */
-        cells_of(m, m->tri + (size_t)t * 9, &c0, &c1, &r0, &r1);
+        cells_of(m, m->tri[t].v, &c0, &c1, &r0, &r1);
         for (r = r0; r <= r1; r++) {
             for (c = c0; c <= c1; c++) m->start[r * m->columns + c + 1]++;
         }
@@ -89,7 +87,7 @@ static bool bucket(wgf_ecs_priv_trimesh_t *m)
         return false;
     }
     for (t = 0; t < m->count; t++) { /* each cell's triangles */
-        cells_of(m, m->tri + (size_t)t * 9, &c0, &c1, &r0, &r1);
+        cells_of(m, m->tri[t].v, &c0, &c1, &r0, &r1);
         for (r = r0; r <= r1; r++) {
             for (c = c0; c <= c1; c++) {
                 const int cell = r * m->columns + c;
@@ -118,32 +116,22 @@ static void make(entry_t *e)
     wgf_gfx_priv_soup_gather(e->actor, into, &soup);
     m->whole = !soup.pending;
     m->count = soup.index_count / 3;
-    m->tri = (float *)malloc(sizeof(float) * 9 * (size_t)(m->count > 0 ? m->count : 1));
+    m->tri = (wgf_ecs_priv_triangle_t *)malloc(sizeof(*m->tri) * (size_t)(m->count > 0 ? m->count : 1));
     if (m->tri == NULL) {
         wgf_gfx_priv_soup_free(&soup);
         return;
     }
     for (k = 0; k < 3; k++) m->lo[k] = INFINITY, m->hi[k] = -INFINITY;
     for (t = 0; t < m->count; t++) {
+        float v[9];
         for (k = 0; k < 9; k++) {
-            const float v = soup.points[3 * soup.indices[t * 3 + k / 3] + k % 3];
-            m->tri[t * 9 + k] = v;
-            m->lo[k % 3] = fminf(m->lo[k % 3], v);
-            m->hi[k % 3] = fmaxf(m->hi[k % 3], v);
+            v[k] = soup.points[3 * soup.indices[t * 3 + k / 3] + k % 3];
+            m->lo[k % 3] = fminf(m->lo[k % 3], v[k]);
+            m->hi[k % 3] = fmaxf(m->hi[k % 3], v[k]);
         }
+        wgf_ecs_priv_triangle_make(&m->tri[t], v, 0);
     }
     wgf_gfx_priv_soup_free(&soup);
-    m->box = (float *)malloc(sizeof(float) * 6 * (size_t)(m->count > 0 ? m->count : 1));
-    m->face = (float *)malloc(sizeof(float) * 3 * (size_t)(m->count > 0 ? m->count : 1));
-    if (m->box == NULL || m->face == NULL) {
-        wgf_log_error("wgf_collider: out of memory for a mesh collider's %d triangles", m->count);
-        free_mesh(m);
-        return;
-    }
-    for (t = 0; t < m->count; t++) { /* each one's box and face, once: a capsule reads them every tick */
-        wgf_ecs_priv_triangle_box(m->tri + (size_t)t * 9, m->box + (size_t)t * 6);
-        wgf_ecs_priv_triangle_face(m->tri + (size_t)t * 9, m->face + (size_t)t * 3);
-    }
     if (m->count == 0) {
         for (k = 0; k < 3; k++) m->lo[k] = m->hi[k] = 0.0f;
     }
@@ -215,7 +203,7 @@ int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], cons
             const int cell = r * m->columns + c;
             for (i = m->start[cell]; i < m->start[cell + 1]; i++) {
                 const int t = m->items[i];
-                const float *box = m->box + (size_t)t * 6;
+                const float *box = m->tri[t].box;
                 if (m->seen[t] == m->stamp) continue;
                 m->seen[t] = m->stamp;
                 if (box[4] < lo[1] || box[1] > hi[1] || box[3] < lo[0] || box[0] > hi[0] || box[5] < lo[2] ||
@@ -230,30 +218,30 @@ int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], cons
     return n;
 }
 
-bool wgf_ecs_priv_triangle_face(const float *v, float n[3])
+/* Triangle `v`'s face, the way its winding faces (counter-clockwise seen from that side, as glTF's
+ * fronts are), a unit vector, into `n`; 0, 0, 0 for one of no area. */
+static void face_of(const float *v, float n[3])
 {
     const float e1[3] = {v[3] - v[0], v[4] - v[1], v[5] - v[2]}, e2[3] = {v[6] - v[0], v[7] - v[1], v[8] - v[2]};
     float length;
     int k;
     n[0] = e1[1] * e2[2] - e1[2] * e2[1], n[1] = e1[2] * e2[0] - e1[0] * e2[2], n[2] = e1[0] * e2[1] - e1[1] * e2[0];
     length = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
-    if (length < 1e-12f) {
-        n[0] = n[1] = n[2] = 0.0f;
-        return false;
-    }
-    for (k = 0; k < 3; k++) n[k] /= length;
-    return true;
+    for (k = 0; k < 3; k++) n[k] = length < 1e-12f ? 0.0f : n[k] / length;
 }
 
-void wgf_ecs_priv_triangle_box(const float *v, float box[6])
+void wgf_ecs_priv_triangle_make(wgf_ecs_priv_triangle_t *out, const float v[9], wgf_actor_t actor)
 {
     int k;
+    memcpy(out->v, v, sizeof(out->v));
     for (k = 0; k < 3; k++) {
         const float a = v[k], b = v[3 + k], c = v[6 + k];
         const float low = a < b ? a : b, high = a > b ? a : b;
-        box[k] = low < c ? low : c;
-        box[3 + k] = high > c ? high : c;
+        out->box[k] = low < c ? low : c;
+        out->box[3 + k] = high > c ? high : c;
     }
+    face_of(v, out->face);
+    out->actor = actor;
 }
 
 void wgf_ecs_priv_trimesh_tick(void)

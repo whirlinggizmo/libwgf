@@ -129,7 +129,7 @@ static void reach_mesh(wgf_actor_t actor, wgf_ecs_priv_trimesh_t *mesh, void *st
     if (q->found == q->count) return;
     n = near_triangles(mesh, lo, hi, &found);
     for (i = 0; i < n; i++) {
-        const float *v = mesh->tri + (size_t)found[i] * 9;
+        const float *v = mesh->tri[found[i]].v;
         float on[3], dx, dy, dz;
         wgf_ecs_priv_closest_on_triangle(p, v, v + 3, v + 6, on);
         dx = on[0] - p[0], dy = on[1] - p[1], dz = on[2] - p[2];
@@ -282,7 +282,7 @@ static void ray_mesh(wgf_actor_t actor, wgf_ecs_priv_trimesh_t *mesh, void *stat
     for (i = 0; i < n; i++) {
         float hit[8];
         if (wgf_collide3d_ray_triangle(r->o[0], r->o[1], r->o[2], r->d[0], r->d[1], r->d[2],
-                                       mesh->tri + (size_t)found[i] * 9, 9, hit, 8) &&
+                                       mesh->tri[found[i]].v, 9, hit, 8) &&
             hit[7] <= 1.0f && hit[7] < best) {
             best = hit[7];
             normal[0] = hit[0], normal[1] = hit[1], normal[2] = hit[2];

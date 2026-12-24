@@ -6,12 +6,21 @@
 
 #include "wgf_actor.h"
 
+/* A triangle something solid is made of, with what a capsule reads of it every tick. */
+typedef struct wgf_ecs_priv_triangle_t {
+    float v[9];    /* its three corners */
+    float box[6];  /* its box, lo then hi */
+    float face[3]; /* its face (wgf_ecs_priv_triangle_face), 0, 0, 0 for one of no area */
+    wgf_actor_t actor; /* the box collider's it is from; 0 for a mesh's or a grid's */
+} wgf_ecs_priv_triangle_t;
+
+/* `out` made from its corners `v`. */
+void wgf_ecs_priv_triangle_make(wgf_ecs_priv_triangle_t *out, const float v[9], wgf_actor_t actor);
+
 /* Mesh colliders' triangles (wgf_ecs_trimesh.c): the models at and under a collider's actor, in
  * its parent's space, with a grid over x and z so a query reads the triangles near a box alone. */
 typedef struct wgf_ecs_priv_trimesh_t {
-    float *tri;  /* 9 floats a triangle: its three corners */
-    float *box;  /* 6 a triangle: its box, lo then hi */
-    float *face; /* 3 a triangle: its face (wgf_ecs_priv_triangle_face), 0, 0, 0 for one of no area */
+    wgf_ecs_priv_triangle_t *tri;
     int count;
     float lo[3], hi[3]; /* the box around them */
     float cell;         /* the grid's cell, square in x and z */
@@ -33,13 +42,6 @@ uint32_t wgf_ecs_priv_trimesh_version(void);
 /* The triangles within `lo` to `hi`, each once: their indices into `out`, as many as fit in `max`.
  * Returns how many. */
 int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *mesh, const float lo[3], const float hi[3], int *out, int max);
-
-/* Triangle `v`'s face, the way its winding faces (counter-clockwise seen from that side, as glTF's
- * fronts are), a unit vector, into `n`; false, `n` 0, 0, 0, for one of no area. */
-bool wgf_ecs_priv_triangle_face(const float *v, float n[3]);
-
-/* Triangle `v`'s box, lo then hi, into `box`. */
-void wgf_ecs_priv_triangle_box(const float *v, float box[6]);
 
 /* The nearest point to `p` on the triangle a, b, c, into `out`; true where it is inside the triangle,
  * not on its edge. */

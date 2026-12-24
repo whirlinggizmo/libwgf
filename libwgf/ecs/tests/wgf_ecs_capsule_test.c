@@ -26,7 +26,8 @@
  * as a ceiling), and one of chamfered risers (a riser's top bevelled steeper than the max slope), each
  * of 0.375 steps, climbed to the top. cast_ray and overlap_sphere meet the mesh, and the settings and
  * their refusals. And one that stands, whose ticks are passed by while nothing changes, answers whatever
- * does: a push, a door, a lift, a floor gone, its settings. */
+ * does: a push, a door, a lift, a floor gone, its settings. And one keeps the triangles near it from tick to
+ * tick, and goes where one that doesn't does. */
 
 static int failures;
 
@@ -185,6 +186,44 @@ static float climb(wgf_actor_t hero, float x, float z0, int count)
     return top;
 }
 
+/* Two walk one winding way over all of the level: one with the triangles near it kept from tick to tick, and
+ * one that finds them anew each tick, since its mask is another. They stay together. */
+static void wandering(wgf_actor_t layer, wgf_actor_t hero)
+{
+    const wgf_actor_t other = wgf_actor_create();
+    float farthest = 0.0f, way = 0.0f;
+    int i;
+    wgf_actor_set_parent(other, layer);
+    wgf_actor_add_component(other, WGF_COMPONENT_ARCADE3D);
+    wgf_arcade3d_set_capsule(other, 0.35f, 1.8f);
+    wgf_arcade3d_set_step_height(other, 0.4f);
+    wgf_arcade3d_set_gravity(other, 20);
+    for (i = 0; i < 12000; i++) {
+        const float turn = 0.021f * (float)i + 3.0f * sinf(0.0137f * (float)i);
+        const float vx = 4 * cosf(turn), vz = 4 * sinf(turn);
+        wgf_vec3_t a, b;
+        if (i % 120 == 0) { /* together again, somewhere else */
+            const float x = -15.0f + 33.0f * fabsf(sinf(0.37f * (float)i));
+            const float z = -6.0f + 14.0f * fabsf(sinf(0.61f * (float)i));
+            wgf_actor_set_position(hero, x, 3, z);
+            wgf_actor_set_position(other, x, 3, z);
+            wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+            wgf_arcade3d_set_velocity(other, 0, 0, 0);
+        }
+        wgf_arcade3d_set_solid_mask(other, i % 2 == 0 ? -1 : 0x7fffffff);
+        wgf_arcade3d_set_velocity(hero, vx, wgf_arcade3d_get_velocity(hero).y, vz);
+        wgf_arcade3d_set_velocity(other, vx, wgf_arcade3d_get_velocity(other).y, vz);
+        ticks(1);
+        a = wgf_actor_get_position(hero), b = wgf_actor_get_position(other);
+        farthest = fmaxf(farthest, fmaxf(fabsf(a.x - b.x), fmaxf(fabsf(a.y - b.y), fabsf(a.z - b.z))));
+        way += wgf_arcade3d_is_grounded(hero) ? 1.0f : 0.0f;
+    }
+    printf("wandering: %.6f apart at the most, grounded %.0f%% of it\n", (double)farthest, (double)way / 120.0);
+    expect(farthest < 0.02f, "what is kept of a capsule's surroundings doesn't change its way");
+    wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+    wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 /* A slope of two triangles, its low edge from (x0, 0, z0) to (x1, 0, z1), rising by `rise` over
  * `run` along (dx, dz). */
 static void slope(wgf_actor_t level, float x0, float z0, float x1, float z1, float dx, float dz, float run, float rise)
@@ -321,6 +360,7 @@ int main(void)
                wgf_collider_overlap_sphere(layer, 0, 2, 0, 0.25f, -1, met, 4) == 0,
            "a sphere touching the floor overlaps the mesh; one above it doesn't");
 
+    wandering(layer, hero);
     standing(layer, level, hero);
 
     { /* the dump names the mesh and the capsule as a scene file's lines do */

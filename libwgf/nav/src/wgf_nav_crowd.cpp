@@ -1,6 +1,8 @@
 // DetourCrowd's agents (wgf_nav_crowd_priv.h). DetourCrowd moves its agents itself; here a body moves each
-// one, so a step puts every agent where its body is, updates the crowd, and returns the way each was moved
-// as a velocity for its body.
+// one, so a step puts every agent where its body is, moves the crowd, and returns the way each was moved
+// as a velocity for its body. DetourCrowd retains the agents and finds their paths; the rest of its update is
+// this file's own (`move_all`), the same steps with less work in each: an agent chooses its way 30 times a
+// second, not each step, from the others nearest it, which a grid of this file's finds.
 
 #include <float.h>
 #include <math.h>
@@ -10,7 +12,7 @@
 #include "DetourAlloc.h"
 #include "DetourCommon.h"
 #include "DetourCrowd.h"
-#include "DetourProximityGrid.h"
+#include "DetourObstacleAvoidance.h"
 #include "wgf_nav_build_priv.h"
 #include "wgf_nav_crowd_priv.h"
 
@@ -24,13 +26,17 @@ const float kPatience = 0.25f; // once it has been for this many seconds: it com
 const float kEase = 0.04f;    // a velocity follows the crowd's over about this many seconds
 const float kStill = 0.02f;   // a standing agent pushed slower than this, in units a second, stands
 
-// How far an agent looks for the others, in radii. DetourCrowd takes the first kSeen its grid has within that, not
-// the nearest, so in a crowd it looks less far: with more there, it would miss those it stands in.
-const float kSight = 12.0f;
-const float kNearSight = 3.0f; // and at the least
-const float kCloser = 0.7f;    // looked this much less far where there are kSeen, and farther again
-const int kSeen = 32;          // where there are fewer than kFew
-const int kFew = 12;
+const float kSight = 12.0f;   // how far an agent looks for the others and for walls, in radii
+const float kCell = 3.0f;     // a cell of the grid the others are found in, in radii
+const int kCrowd = 7;         // with this many others in its cell and those around it, an agent is in a crowd,
+const float kCrowdSight = 4.0f; // where it looks this far for them: farther, it waits for those it could pass
+const float kThink = 1.0f / 30.0f; // an agent chooses its way once in this many seconds, or each step if longer
+const float kTopology = 0.5f; // the seconds between an agent's looks for a shorter path, one agent a step
+const float kPartial = 1.0f;  // and between those for the rest of a path that doesn't reach its goal
+const int kPushes = 4;        // the times those that overlap are pushed apart in a step
+const float kPush = 0.7f;     // by this much of their overlap
+
+const float kThere = 0.0005f;  // nearer than this, in units, a place is the same
 
 // Crowded ground (wgf_navmesh_set_crowding). A member held up counts on the polygon at the narrowest gap of its
 // path just ahead, since a queue stands on the open floor before what it waits for. Detour charges a
@@ -48,8 +54,23 @@ const float kShorter = 0.67f;  // the part of its way's length another must be t
 const int kLooks = 4;          // the members that look in a step
 const int kPath = 256;         // a path's polygons at most
 
+// An agent in the grid: where it is, its cell, and its id.
+struct Spot {
+    float at[3];
+    int column, row, id;
+};
+
 struct Crowd {
     dtCrowd crowd;
+    dtObstacleAvoidanceQuery *avoid;
+    dtObstacleAvoidanceParams avoidance;
+    dtCrowdAgent *pool;    // every agent, by its id
+    dtCrowdAgent **agents; // those stepped now
+    Spot *spots, *loose;   // the grid: the agents by their cells' buckets, and room to sort them
+    int *starts;           // where each bucket begins among them
+    int buckets;           // a power of two
+    int low[2], high[2];   // the cells there are agents in
+    int steps;
     dtNavMesh *mesh;
     dtNavMeshQuery *search; // the navmesh's own, for whole paths
     int capacity;
@@ -88,23 +109,6 @@ bool nearest(Crowd *c, const float point[3], const float reach[3], wgf_nav_priv_
     return true;
 }
 
-// How far the member looks for the others now, from where they were at the last step.
-float sight_of(const Crowd *c, const wgf_nav_priv_member_t *m)
-{
-    const float most = kSight * c->radius, least = kNearSight * c->radius;
-    const float before = m->sight > 0.0f ? m->sight : most;
-    float range = before;
-    unsigned short seen[kSeen];
-    const dtProximityGrid *grid = c->crowd.getGrid();
-    for (;;) {
-        const int n = grid->queryItems(m->feet[0] - range, m->feet[2] - range, m->feet[0] + range, m->feet[2] + range,
-                                       seen, kSeen);
-        if (n < kFew && range == before) return dtMin(range / kCloser, most);
-        if (n < kSeen || range <= least) return range;
-        range = dtMax(range * kCloser, least);
-    }
-}
-
 dtCrowdAgentParams params_of(const Crowd *c, const wgf_nav_priv_member_t *m)
 {
     dtCrowdAgentParams p = {};
@@ -112,7 +116,7 @@ dtCrowdAgentParams params_of(const Crowd *c, const wgf_nav_priv_member_t *m)
     p.height = c->height;
     p.maxSpeed = m->speed;
     p.maxAcceleration = m->speed * kQuick;
-    p.collisionQueryRange = m->sight;
+    p.collisionQueryRange = kSight * c->radius;
     p.pathOptimizationRange = c->radius * 30.0f;
     // one standing doesn't step aside: it is only pushed out of an agent it overlaps
     // one that took another way isn't led back to the first
@@ -125,7 +129,6 @@ dtCrowdAgentParams params_of(const Crowd *c, const wgf_nav_priv_member_t *m)
 // The member's agent where its body is, joined to the crowd, or placed again, where it must be.
 void sync(Crowd *c, wgf_nav_priv_member_t *m, float dt)
 {
-    m->sight = sight_of(c, m);
     const dtCrowdAgentParams params = params_of(c, m);
     wgf_nav_priv_place_t place;
     dtCrowdAgent *a;
@@ -133,7 +136,9 @@ void sync(Crowd *c, wgf_nav_priv_member_t *m, float dt)
     bool joined = false;
     if (m->id >= 0) {
         a = c->crowd.getEditableAgent(m->id);
-        a->corridor.movePosition(m->feet, query_of(c), filter_of(c));
+        if (across(a->corridor.getPos(), m->feet) > kThere) {
+            a->corridor.movePosition(m->feet, query_of(c), filter_of(c));
+        }
         dtVcopy(a->npos, a->corridor.getPos());
         // carried somewhere its path doesn't lead by a straight walk: thrown over a wall, or put elsewhere
         if (across(a->npos, m->feet) > c->radius || fabsf(a->npos[1] - m->feet[1]) > c->height) {
@@ -400,12 +405,284 @@ void ask(Crowd *c, wgf_nav_priv_member_t *m)
     m->asked = true;
 }
 
+int cell_of(const Crowd *c, float at)
+{
+    return (int)floorf(at / (kCell * c->radius));
+}
+
+int bucket_of(const Crowd *c, int column, int row)
+{
+    return (int)(((unsigned int)column * 0x8da6b343u + (unsigned int)row * 0xd8163841u) >> 7) & (c->buckets - 1);
+}
+
+// The agents into the grid, those of a bucket together.
+void fill_grid(Crowd *c, int count)
+{
+    int i;
+    memset(c->starts, 0, sizeof(int) * (size_t)(c->buckets + 1));
+    for (i = 0; i < count; i++) {
+        const dtCrowdAgent *a = c->agents[i];
+        Spot *spot = &c->loose[i];
+        dtVcopy(spot->at, a->npos);
+        spot->column = cell_of(c, a->npos[0]);
+        spot->row = cell_of(c, a->npos[2]);
+        spot->id = (int)(a - c->pool);
+        c->low[0] = i == 0 ? spot->column : dtMin(c->low[0], spot->column);
+        c->low[1] = i == 0 ? spot->row : dtMin(c->low[1], spot->row);
+        c->high[0] = i == 0 ? spot->column : dtMax(c->high[0], spot->column);
+        c->high[1] = i == 0 ? spot->row : dtMax(c->high[1], spot->row);
+        c->starts[bucket_of(c, spot->column, spot->row)]++;
+    }
+    for (i = 0; i < c->buckets; i++) c->starts[i + 1] += c->starts[i];
+    for (i = count - 1; i >= 0; i--) { // each bucket from its end, back to its start
+        c->spots[--c->starts[bucket_of(c, c->loose[i].column, c->loose[i].row)]] = c->loose[i];
+    }
+}
+
+// One cell's agents within `sight` among `a`'s neighbours, which are the nearest, the nearest first. Returns
+// how many others there are in the cell.
+int meet_cell(const Crowd *c, dtCrowdAgent *a, int id, int column, int row, float sight)
+{
+    int here = 0;
+    const int bucket = bucket_of(c, column, row);
+    for (int i = c->starts[bucket]; i < c->starts[bucket + 1]; i++) {
+        const Spot *spot = &c->spots[i];
+        const float x = spot->at[0] - a->npos[0], z = spot->at[2] - a->npos[2], away = x * x + z * z;
+        int k;
+        if (spot->column != column || spot->row != row || spot->id == id) continue;
+        here++;
+        if (away > sight * sight || fabsf(spot->at[1] - a->npos[1]) >= c->height) continue;
+        if (a->nneis == DT_CROWDAGENT_MAX_NEIGHBOURS) {
+            if (away >= a->neis[a->nneis - 1].dist) continue;
+            a->nneis--;
+        }
+        for (k = a->nneis++; k > 0 && a->neis[k - 1].dist > away; k--) a->neis[k] = a->neis[k - 1];
+        a->neis[k].idx = spot->id;
+        a->neis[k].dist = away;
+    }
+    return here;
+}
+
+// The others nearest `a`, looked for cell by cell outward until none farther out is nearer.
+void meet(const Crowd *c, dtCrowdAgent *a)
+{
+    const float size = kCell * c->radius;
+    float sight = kSight * c->radius;
+    int around = 0;
+    const int column = cell_of(c, a->npos[0]), row = cell_of(c, a->npos[2]), id = (int)(a - c->pool);
+    const float x = a->npos[0] - (float)column * size, z = a->npos[2] - (float)row * size;
+    const float inside = dtMin(dtMin(x, size - x), dtMin(z, size - z)); // to the nearest side of its own cell
+    const int most = (int)ceilf(kSight / kCell);
+    a->nneis = 0;
+    for (int out = 0; out <= most; out++) {
+        const int first = dtMax(row - out, c->low[1]), last = dtMin(row + out, c->high[1]);
+        for (int r = first; r <= last; r++) {
+            const bool edge = r == row - out || r == row + out;
+            for (int k = column - out; k <= column + out; k += edge || out == 0 ? 1 : 2 * out) {
+                if (k >= c->low[0] && k <= c->high[0]) around += meet_cell(c, a, id, k, r, sight);
+            }
+        }
+        if (out == 1 && around >= kCrowd) {
+            sight = kCrowdSight * c->radius;
+            while (a->nneis > 0 && a->neis[a->nneis - 1].dist > sight * sight) a->nneis--;
+        }
+        const float seen = (float)out * size + inside;
+        if (seen >= sight) break;
+        if (a->nneis == DT_CROWDAGENT_MAX_NEIGHBOURS && a->neis[a->nneis - 1].dist <= seen * seen) break;
+    }
+}
+
+// The paths asked for, found by DetourCrowd's update. The agents are on a link between two parts of the
+// navmesh as far as it knows, where it doesn't do anything else with them.
+void find_paths(Crowd *c, int count, float dt)
+{
+    dtCrowdAgent *longest = nullptr;
+    bool asked = false;
+    int i;
+    for (i = 0; i < count; i++) {
+        dtCrowdAgent *a = c->agents[i];
+        if (a->targetState == DT_CROWDAGENT_TARGET_NONE) continue;
+        a->targetReplanTime += dt;
+        if (a->targetState == DT_CROWDAGENT_TARGET_VALID && a->targetReplanTime > kPartial &&
+            a->corridor.getPathCount() < 10 && a->corridor.getLastPoly() != a->targetRef) {
+            a->targetPathqRef = DT_PATHQ_INVALID;
+            a->targetReplan = true;
+            a->targetState = DT_CROWDAGENT_TARGET_REQUESTING;
+        }
+        if (a->targetState != DT_CROWDAGENT_TARGET_VALID && a->targetState != DT_CROWDAGENT_TARGET_FAILED) asked = true;
+        if ((a->params.updateFlags & DT_CROWD_OPTIMIZE_TOPO) == 0) continue;
+        a->topologyOptTime += dt;
+        if (a->topologyOptTime >= kTopology && (longest == nullptr || a->topologyOptTime > longest->topologyOptTime)) {
+            longest = a;
+        }
+    }
+    if (asked) {
+        for (i = 0; i < count; i++) c->agents[i]->state = DT_CROWDAGENT_STATE_OFFMESH;
+        c->crowd.update(dt, nullptr);
+        for (i = 0; i < count; i++) c->agents[i]->state = DT_CROWDAGENT_STATE_WALKING;
+    }
+    if (longest != nullptr) {
+        longest->corridor.optimizePathTopology(query_of(c), filter_of(c));
+        longest->topologyOptTime = 0.0f;
+    }
+}
+
+// The velocity `a` would have by itself: toward its path's next corner, turning ahead of it toward the one
+// after, and slowing over the last two radii.
+void steer(Crowd *c, dtCrowdAgent *a)
+{
+    dtNavMeshQuery *query = query_of(c);
+    const float slowing = 2.0f * c->radius;
+    float way[3] = {0, 0, 0}, speed = 1.0f;
+    a->ncorners = a->corridor.findCorners(a->cornerVerts, a->cornerFlags, a->cornerPolys, DT_CROWDAGENT_MAX_CORNERS,
+                                          query, filter_of(c));
+    if (a->ncorners > 0) {
+        const float *corner = a->cornerVerts, *after = &a->cornerVerts[dtMin(1, a->ncorners - 1) * 3];
+        const float *last = &a->cornerVerts[(a->ncorners - 1) * 3];
+        float next[3];
+        a->corridor.optimizePathVisibility(after, a->params.pathOptimizationRange, query, filter_of(c));
+        dtVsub(way, corner, a->npos);
+        dtVsub(next, after, a->npos);
+        way[1] = next[1] = 0.0f;
+        const float near = dtVlen(way), far = dtVlen(next);
+        if (far > 0.001f) dtVmad(way, way, next, -0.5f * near / far);
+        const float length = dtVlen(way);
+        if (length > 0.0f) dtVscale(way, way, 1.0f / length);
+        if ((a->cornerFlags[a->ncorners - 1] & DT_STRAIGHTPATH_END) != 0) {
+            speed = dtMin(across(a->npos, last) / slowing, 1.0f);
+        }
+    }
+    a->desiredSpeed = a->params.maxSpeed;
+    dtVscale(a->dvel, way, a->desiredSpeed * speed);
+}
+
+// The velocity nearest that which doesn't lead into the others or a wall.
+void avoid(Crowd *c, dtCrowdAgent *a)
+{
+    c->avoid->reset();
+    for (int k = 0; k < a->nneis; k++) {
+        const dtCrowdAgent *other = &c->pool[a->neis[k].idx];
+        c->avoid->addCircle(other->npos, other->params.radius, other->vel, other->dvel);
+    }
+    for (int k = 0; k < a->boundary.getSegmentCount(); k++) {
+        const float *s = a->boundary.getSegment(k);
+        if (dtTriArea2D(a->npos, s, s + 3) >= 0.0f) c->avoid->addSegment(s, s + 3);
+    }
+    c->avoid->sampleVelocityAdaptive(a->npos, c->radius, a->desiredSpeed, a->vel, a->dvel, a->nvel, &c->avoidance);
+}
+
+// Those that overlap pushed out of each other, half the way each, a few times over.
+void push_apart(Crowd *c, int count)
+{
+    const float touching = 2.0f * c->radius, near = 1.25f * touching;
+    int i, k, times, packed = 0;
+    for (i = 0; i < count; i++) { // those with another near enough to overlap, first
+        dtCrowdAgent *a = c->agents[i];
+        for (k = 0; k < a->nneis; k++) {
+            const dtCrowdAgent *other = &c->pool[a->neis[k].idx];
+            const float x = other->npos[0] - a->npos[0], z = other->npos[2] - a->npos[2];
+            if (other->active && x * x + z * z < near * near) break;
+        }
+        if (k == a->nneis) continue;
+        c->agents[i] = c->agents[packed];
+        c->agents[packed++] = a;
+    }
+    for (times = 0; times < kPushes; times++) {
+        for (i = 0; i < packed; i++) {
+            dtCrowdAgent *a = c->agents[i];
+            int met = 0;
+            dtVset(a->disp, 0, 0, 0);
+            for (k = 0; k < a->nneis; k++) {
+                const dtCrowdAgent *other = &c->pool[a->neis[k].idx];
+                float x = a->npos[0] - other->npos[0], z = a->npos[2] - other->npos[2], push;
+                const float away2 = x * x + z * z;
+                if (!other->active || away2 > touching * touching || fabsf(a->npos[1] - other->npos[1]) >= c->height) {
+                    continue;
+                }
+                const float away = sqrtf(away2);
+                if (away < 0.0001f) { // one on the other: each its own way across
+                    const float side = a > other ? 1.0f : -1.0f;
+                    x = -side * a->dvel[2];
+                    z = side * a->dvel[0];
+                    push = 0.01f;
+                } else {
+                    push = (touching - away) / away * 0.5f * kPush;
+                }
+                a->disp[0] += x * push;
+                a->disp[2] += z * push;
+                met++;
+            }
+            if (met > 1) dtVscale(a->disp, a->disp, 1.0f / (float)met);
+        }
+        for (i = 0; i < packed; i++) dtVadd(c->agents[i]->npos, c->agents[i]->npos, c->agents[i]->disp);
+    }
+}
+
+// Every agent on the navmesh moved by `dt` seconds, as dtCrowd::update does.
+void move_all(Crowd *c, wgf_nav_priv_member_t **members, int count, float dt)
+{
+    const int every = (int)dtClamp(kThink / dt + 0.5f, 1.0f, 8.0f);
+    int i, n = 0;
+    for (i = 0; i < count; i++) {
+        if (members[i]->placed) c->agents[n++] = c->crowd.getEditableAgent(members[i]->id);
+    }
+    c->steps++;
+    find_paths(c, n, dt);
+    fill_grid(c, n);
+    for (int pass = 0; pass < 2; pass++) { // which way each would go, and then around the others
+        for (i = 0; i < n; i++) {
+            dtCrowdAgent *a = c->agents[i];
+            const bool walks = a->targetState != DT_CROWDAGENT_TARGET_NONE;
+            if (!walks && pass == 1) dtVcopy(a->nvel, a->dvel);
+            if ((c->steps + (int)(a - c->pool)) % every != 0) continue;
+            if (pass == 0) meet(c, a);
+            if (!walks) continue;
+            if (pass == 1) {
+                avoid(c, a);
+                continue;
+            }
+            if (across(a->npos, a->boundary.getCenter()) > 0.25f * a->params.collisionQueryRange) {
+                a->boundary.update(a->corridor.getFirstPoly(), a->npos, a->params.collisionQueryRange, query_of(c),
+                                   filter_of(c));
+            }
+            steer(c, a);
+        }
+    }
+    for (i = 0; i < n; i++) { // toward it, as fast as it speeds up
+        dtCrowdAgent *a = c->agents[i];
+        const float most = a->params.maxAcceleration * dt;
+        float more[3];
+        dtVsub(more, a->nvel, a->vel);
+        const float length = dtVlen(more);
+        dtVmad(a->vel, a->vel, more, length > most ? most / length : 1.0f);
+        if (dtVlen(a->vel) > 0.0001f) dtVmad(a->npos, a->npos, a->vel, dt);
+        else dtVset(a->vel, 0, 0, 0);
+    }
+    push_apart(c, n);
+    for (i = 0; i < n; i++) { // and no farther than the navmesh goes
+        dtCrowdAgent *a = c->agents[i];
+        if (across(a->npos, a->corridor.getPos()) > kThere) {
+            a->corridor.movePosition(a->npos, query_of(c), filter_of(c));
+        }
+        dtVcopy(a->npos, a->corridor.getPos());
+        if (a->targetState == DT_CROWDAGENT_TARGET_NONE) {
+            a->corridor.reset(a->corridor.getFirstPoly(), a->npos);
+            a->partial = false;
+        }
+    }
+}
+
+template <typename T> bool room(T **out, int count)
+{
+    *out = (T *)dtAlloc(sizeof(T) * (size_t)count, DT_ALLOC_PERM);
+    return *out != nullptr;
+}
+
 } // namespace
 
 extern "C" void *wgf_nav_priv_crowd_make(void *detour, int capacity, float radius, float height)
 {
     void *memory = dtAlloc(sizeof(Crowd), DT_ALLOC_PERM);
-    dtObstacleAvoidanceParams avoidance;
     Crowd *c;
     if (memory == nullptr) return nullptr;
     c = new (memory) Crowd();
@@ -415,18 +692,22 @@ extern "C" void *wgf_nav_priv_crowd_make(void *detour, int capacity, float radiu
     c->mesh = (dtNavMesh *)wgf_nav_priv_detour_mesh(detour);
     c->search = (dtNavMeshQuery *)wgf_nav_priv_detour_query(detour);
     c->polygons = tile_of(c)->header != nullptr ? tile_of(c)->header->polyCount : 0;
-    c->load = (float *)dtAlloc(sizeof(float) * (size_t)(c->polygons + 1), DT_ALLOC_PERM);
-    c->extent = (float *)dtAlloc(sizeof(float) * (size_t)(c->polygons + 1), DT_ALLOC_PERM);
-    if (c->load == nullptr || c->extent == nullptr || !c->crowd.init(capacity, radius, c->mesh)) {
+    c->buckets = 64;
+    while (c->buckets < 2 * capacity) c->buckets *= 2;
+    c->avoid = dtAllocObstacleAvoidanceQuery();
+    if (c->avoid == nullptr || !c->avoid->init(DT_CROWDAGENT_MAX_NEIGHBOURS, 8) || !room(&c->agents, capacity) ||
+        !room(&c->spots, capacity) || !room(&c->loose, capacity) || !room(&c->starts, c->buckets + 1) ||
+        !room(&c->load, c->polygons + 1) || !room(&c->extent, c->polygons + 1) ||
+        !c->crowd.init(capacity, radius, c->mesh)) {
         wgf_nav_priv_crowd_free(c);
         return nullptr;
     }
+    c->pool = c->crowd.getEditableAgent(0);
     // 33 velocities tried for each agent where DetourCrowd's own tries 75
-    avoidance = *c->crowd.getObstacleAvoidanceParams(0);
-    avoidance.adaptiveDivs = 5;
-    avoidance.adaptiveRings = 2;
-    avoidance.adaptiveDepth = 3;
-    c->crowd.setObstacleAvoidanceParams(0, &avoidance);
+    c->avoidance = *c->crowd.getObstacleAvoidanceParams(0);
+    c->avoidance.adaptiveDivs = 5;
+    c->avoidance.adaptiveRings = 2;
+    c->avoidance.adaptiveDepth = 3;
     for (int i = 0; i <= kLevels; i++) c->crowd.getEditableFilter(0)->setAreaCost(i, powf(kStep, (float)i));
     for (int i = 0; i < c->polygons; i++) {
         const dtMeshTile *tile = tile_of(c);
@@ -447,6 +728,11 @@ extern "C" void wgf_nav_priv_crowd_free(void *crowd)
 {
     Crowd *c = (Crowd *)crowd;
     if (c == nullptr) return;
+    dtFreeObstacleAvoidanceQuery(c->avoid);
+    dtFree(c->agents);
+    dtFree(c->spots);
+    dtFree(c->loose);
+    dtFree(c->starts);
     dtFree(c->load);
     dtFree(c->extent);
     c->~Crowd();
@@ -505,7 +791,7 @@ extern "C" void wgf_nav_priv_crowd_step(void *crowd, wgf_nav_priv_member_t **mem
         if (members[i]->placed) ask(c, members[i]);
     }
     spread(c, members, count, crowding, dt);
-    c->crowd.update(dt, nullptr);
+    move_all(c, members, count, dt);
     for (i = 0; i < count; i++) {
         wgf_nav_priv_member_t *m = members[i];
         float x = 0.0f, z = 0.0f, speed;
