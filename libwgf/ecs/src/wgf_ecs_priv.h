@@ -67,6 +67,7 @@ typedef struct wgf_ecs_priv_arcade2d_t {
     wgf_actor_t ground;                /* the collider it stood on at its last tick, or 0: it carries it */
 } wgf_ecs_priv_arcade2d_t;
 
+#define WGF_ECS_PRIV_STILL 23 /* the numbers a capsule's tick begins from (wgf_ecs_arcade3d.c) */
 typedef struct wgf_ecs_priv_arcade3d_t {
     float width, height, depth;
     float vx, vy, vz, gravity, max_fall; /* max_fall 0: no limit */
@@ -78,6 +79,9 @@ typedef struct wgf_ecs_priv_arcade3d_t {
     float radius;       /* a capsule's; its height is `height` */
     float step_height, max_slope;
     float ground_normal[3]; /* a capsule's ground at its last tick, or 0, 0, 0 */
+    /* what a capsule's last tick began from, where it ended as it began: standing, it does so again */
+    bool still;
+    uint32_t still_from[WGF_ECS_PRIV_STILL];
 } wgf_ecs_priv_arcade3d_t;
 
 /* The store's ids of the components, made as it starts. */

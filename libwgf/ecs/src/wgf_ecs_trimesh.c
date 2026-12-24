@@ -35,6 +35,7 @@ static struct {
     entry_t *entries;
     int count, capacity;
     int tick;
+    uint32_t version; /* one more each time a mesh is made */
 } meshes;
 
 static void free_mesh(wgf_ecs_priv_trimesh_t *m)
@@ -109,6 +110,7 @@ static void make(entry_t *e)
     wgf_mat4_t into = wgf_mat4_identity();
     int t, k;
     free_mesh(m);
+    meshes.version++;
     e->made = false;
     if (actor_ptr == NULL) return;
     if (actor_ptr->parent != 0) into = wgf_mat4_invert(wgf_gfx_priv_actor_get_simulated_world(actor_ptr->parent));
@@ -186,6 +188,11 @@ wgf_ecs_priv_trimesh_t *wgf_ecs_priv_trimesh_of(wgf_actor_t actor)
         }
     }
     return e->made ? &e->mesh : NULL;
+}
+
+uint32_t wgf_ecs_priv_trimesh_version(void)
+{
+    return meshes.version;
 }
 
 int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], const float hi[3], int *out, int max)
@@ -292,41 +299,42 @@ static void sub3(const float a[3], const float b[3], float out[3])
 }
 
 /* Ericson's (Real-Time Collision Detection, 5.1.5): the triangle's regions in turn. */
-void wgf_ecs_priv_closest_on_triangle(const float p[3], const float *a, const float *b, const float *c,
+bool wgf_ecs_priv_closest_on_triangle(const float p[3], const float *a, const float *b, const float *c,
                                       float out[3])
 {
     float ab[3], ac[3], ap[3], bp[3], cp[3], d1, d2, d3, d4, d5, d6, va, vb, vc, v, w, denom;
     int k;
     sub3(b, a, ab), sub3(c, a, ac), sub3(p, a, ap);
     d1 = dot3(ab, ap), d2 = dot3(ac, ap);
-    if (d1 <= 0.0f && d2 <= 0.0f) { memcpy(out, a, sizeof(float) * 3); return; }
+    if (d1 <= 0.0f && d2 <= 0.0f) { memcpy(out, a, sizeof(float) * 3); return false; }
     sub3(p, b, bp);
     d3 = dot3(ab, bp), d4 = dot3(ac, bp);
-    if (d3 >= 0.0f && d4 <= d3) { memcpy(out, b, sizeof(float) * 3); return; }
+    if (d3 >= 0.0f && d4 <= d3) { memcpy(out, b, sizeof(float) * 3); return false; }
     vc = d1 * d4 - d3 * d2;
     if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f) {
         v = d1 / (d1 - d3);
         for (k = 0; k < 3; k++) out[k] = a[k] + ab[k] * v;
-        return;
+        return false;
     }
     sub3(p, c, cp);
     d5 = dot3(ab, cp), d6 = dot3(ac, cp);
-    if (d6 >= 0.0f && d5 <= d6) { memcpy(out, c, sizeof(float) * 3); return; }
+    if (d6 >= 0.0f && d5 <= d6) { memcpy(out, c, sizeof(float) * 3); return false; }
     vb = d5 * d2 - d1 * d6;
     if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f) {
         w = d2 / (d2 - d6);
         for (k = 0; k < 3; k++) out[k] = a[k] + ac[k] * w;
-        return;
+        return false;
     }
     va = d3 * d6 - d5 * d4;
     if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f) {
         w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
         for (k = 0; k < 3; k++) out[k] = b[k] + (c[k] - b[k]) * w;
-        return;
+        return false;
     }
     denom = 1.0f / (va + vb + vc);
     v = vb * denom, w = vc * denom;
     for (k = 0; k < 3; k++) out[k] = a[k] + ab[k] * v + ac[k] * w;
+    return true;
 }
 
 /* The nearest points of two segments (Ericson's 5.1.9), their distance squared. */
@@ -377,6 +385,15 @@ float wgf_ecs_priv_segment_triangle(const float p0[3], const float p1[3], const 
         float pa[3], qa[3];
         sub3(p0, a, pa), sub3(p1, a, qa);
         const float sp = dot3(pa, n), sq = dot3(qa, n);
+        if ((sp > 0.0f && sq > 0.0f) || (sp < 0.0f && sq < 0.0f)) {
+            /* on one side: the end nearer the plane, where it is over the triangle, is the nearest there is */
+            const float *end = fabsf(sp) <= fabsf(sq) ? p0 : p1;
+            if (wgf_ecs_priv_closest_on_triangle(end, a, b, c, on_triangle)) {
+                memcpy(on_segment, end, sizeof(float) * 3);
+                sub3(end, on_triangle, d);
+                return dot3(d, d);
+            }
+        }
         if ((sp <= 0.0f && sq >= 0.0f) || (sp >= 0.0f && sq <= 0.0f)) {
             const float t = sp != sq ? sp / (sp - sq) : 0.0f;
             float hit[3], on[3];

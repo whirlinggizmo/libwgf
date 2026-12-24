@@ -2,6 +2,7 @@
 #define WGF_ECS_TRIMESH_PRIV_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "wgf_actor.h"
 
@@ -26,6 +27,9 @@ typedef struct wgf_ecs_priv_trimesh_t {
  * the models under it change (a file loaded again). */
 wgf_ecs_priv_trimesh_t *wgf_ecs_priv_trimesh_of(wgf_actor_t actor);
 
+/* A number that is another once any collider's triangles are made, or made again. */
+uint32_t wgf_ecs_priv_trimesh_version(void);
+
 /* The triangles within `lo` to `hi`, each once: their indices into `out`, as many as fit in `max`.
  * Returns how many. */
 int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *mesh, const float lo[3], const float hi[3], int *out, int max);
@@ -37,8 +41,9 @@ bool wgf_ecs_priv_triangle_face(const float *v, float n[3]);
 /* Triangle `v`'s box, lo then hi, into `box`. */
 void wgf_ecs_priv_triangle_box(const float *v, float box[6]);
 
-/* The nearest point to `p` on the triangle a, b, c, into `out`. */
-void wgf_ecs_priv_closest_on_triangle(const float p[3], const float *a, const float *b, const float *c,
+/* The nearest point to `p` on the triangle a, b, c, into `out`; true where it is inside the triangle,
+ * not on its edge. */
+bool wgf_ecs_priv_closest_on_triangle(const float p[3], const float *a, const float *b, const float *c,
                                       float out[3]);
 
 /* The nearest points of the segment p0..p1 and the triangle `v` (9 floats): `on_segment` and

@@ -3787,3 +3787,13 @@ Its cost is about a third more: 50 agents 0.23 ms a tick, 300 1.2, 600 2.5, meas
 ## A 3D body that falls asleep is still touching (Rob's go, 2026-12-24)
 
 Jolt ends the contacts of bodies as they fall asleep, and libwgf raised that as CONTACT_END, or a sensor's TRIGGER_EXIT, half a second after a crate had come to rest in a goal; and as beginning again when it woke. The headers state that they are raised as two bodies stop touching, and Box2D's are. Such a pair is retained now, and looked at only as a body wakes (Jolt's activation listener): it ends if one of the two is awake and they don't touch, a step later than it woke, since a body woken in the middle of a step may not have been collided in it. A sensor created over a sleeping body wakes it, and so finds it.
+
+## Capsules on a mesh, cheaper for a crowd (milestone 3's ARPG suite, M3; Rob's go, 2026-12-24)
+
+M3 has 300 steered monsters on the web, and 600 natively, in 4 ms of physics at p95. libwgf-haxe measured 5.8 ms mean and 8.6 p95 for 300 on its page, 86% of it the bodies' step. Its room was made again in C from its kit (30,763 triangles) to work on, its places hashed each tick, so a change that isn't to change them is seen to.
+
+- **What isn't near isn't tested.** The triangles were collected once a tick, for the whole step up a ledge a capsule might try, and each was looked at in each of up to four rounds, twice. A capsule now collects what it reaches, again where it goes further, and is pushed out of those near it alone. A triangle's box is measured from the capsule's line, not from its box, and one whose plane is farther than the radius is passed by.
+- **A plain contact is found at once.** The end of the capsule's line nearer a triangle's plane, where it is over the triangle, is the nearest point there is: the other end and the three edges aren't tried.
+- **One that stands is passed by.** A tick that ends as it began, from the same numbers, would again; so it isn't run until one of them changes: its place, velocity, or settings, a box collider near it, a mesh, or a grid. The capsule test pushes a door at one, starts a lift under it, and takes its floor away.
+
+Measured natively on that room, the machine quiet, three runs each that agree, physics' mean and p95 with the agents' part in it: 50 chasing 1.93 and 2.97 ms before, 0.82 and 1.32 after; 300 chasing 7.4 and 9.5, then 4.6 and 7.2; 300 around a hero that stands 7.4 and 9.8, then 3.1 and 5.2; 600 chasing 10.2 and 12.3, then 7.0 and 9.9. In instructions, 300 chasing is a third of what it was. A shorter range for the crowd's avoidance was tried, and a finer grid over the mesh: neither was faster, and the first brought the waiting agents' jitter back.

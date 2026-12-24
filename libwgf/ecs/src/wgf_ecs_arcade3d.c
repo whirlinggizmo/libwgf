@@ -58,6 +58,14 @@ static struct {
     float *tri_face; /* each triangle's face (wgf_ecs_priv_triangle_face), three floats; 0, 0, 0 for one of no area */
     int tri_count, tri_capacity;
     int *near;
+    uint32_t scene, mesh_version; /* scene_of's, and what it compares with */
+    solid_t *scene_meshes;
+    int scene_mesh_count;
+    int *active, *rest; /* those a capsule is near as it is pushed out (activate), and room to sort them */
+    int active_count;
+    float active_at[3];           /* where it was then */
+    float near_lo[3], near_hi[3]; /* where the triangles are collected, this capsule's */
+    bool near_known;
     int near_capacity;
 } bodies;
 
@@ -263,6 +271,7 @@ static bool put_grid(wgf_actor_t parent, int *cells, int count, int columns, int
         memset(grid, 0, sizeof(*grid));
         grid->parent = parent;
     }
+    bodies.scene++;
     free(grid->cells);
     grid->cells = cells;
     grid->count = count;
@@ -324,6 +333,7 @@ bool wgf_arcade3d_clear_grid(wgf_actor_t parent)
 {
     grid_t *grid = grid_of(parent);
     if (grid == NULL) return false;
+    bodies.scene++;
     free(grid->cells);
     *grid = bodies.grids[--bodies.grid_count];
     return true;
@@ -392,6 +402,32 @@ static void moved_since(solid_t *s, int at)
             return;
         }
     }
+}
+
+/* A number that is another once a mesh collider, its triangles, or a grid is. Asked once a tick, for its
+ * first capsule. The boxes, which may move, are each capsule's own to look at (begins_from). */
+static uint32_t scene_of(void)
+{
+    const size_t size = sizeof(solid_t);
+    uint32_t version;
+    int i;
+    for (i = 0; i < bodies.mesh_count; i++) wgf_ecs_priv_trimesh_of(bodies.meshes[i].actor); /* made again now */
+    version = wgf_ecs_priv_trimesh_version();
+    if (version != bodies.mesh_version || bodies.mesh_count != bodies.scene_mesh_count ||
+        (bodies.mesh_count > 0 && memcmp(bodies.meshes, bodies.scene_meshes, size * (size_t)bodies.mesh_count) != 0)) {
+        bodies.scene++;
+        bodies.mesh_version = version;
+        bodies.scene_mesh_count = 0;
+        if (bodies.mesh_count > 0) {
+            solid_t *copy = (solid_t *)realloc(bodies.scene_meshes, size * (size_t)bodies.mesh_count);
+            if (copy != NULL) {
+                bodies.scene_meshes = copy;
+                bodies.scene_mesh_count = bodies.mesh_count;
+                memcpy(copy, bodies.meshes, size * (size_t)bodies.mesh_count);
+            }
+        }
+    }
+    return bodies.scene;
 }
 
 /* The solid box colliders' bounds this tick, into bodies.solids: every box collider switched
@@ -606,6 +642,7 @@ static void add_tri_with(const float v[9], const float *made_box, const float *m
         const int capacity = bodies.tri_capacity > 0 ? bodies.tri_capacity * 2 : 256;
         float *tri = (float *)realloc(bodies.tri, sizeof(float) * 9 * (size_t)capacity);
         float *boxes, *faces;
+        int *active;
         wgf_actor_t *from;
         if (tri == NULL) return;
         bodies.tri = tri;
@@ -615,6 +652,12 @@ static void add_tri_with(const float v[9], const float *made_box, const float *m
         boxes = (float *)realloc(bodies.tri_box, sizeof(float) * 6 * (size_t)capacity);
         if (boxes == NULL) return;
         bodies.tri_box = boxes;
+        active = (int *)realloc(bodies.active, sizeof(int) * (size_t)capacity);
+        if (active == NULL) return;
+        bodies.active = active;
+        active = (int *)realloc(bodies.rest, sizeof(int) * (size_t)capacity);
+        if (active == NULL) return;
+        bodies.rest = active;
         faces = (float *)realloc(bodies.tri_face, sizeof(float) * 3 * (size_t)capacity);
         if (faces == NULL) return;
         bodies.tri_face = faces;
@@ -704,6 +747,10 @@ static void collect(const wgf_gfx_priv_actor_t *actor_ptr, int32_t mask, int sol
 typedef struct capsule_t {
     float r, line, slope;
     float lift; /* its step height: an edge of walkable ground no higher above its bottom lifts it */
+    float way[3]; /* where it is going this tick, collected along at once */
+    const wgf_gfx_priv_actor_t *actor_ptr; /* and what is solid to it (collect) */
+    int32_t mask;
+    int solid_count;
 } capsule_t;
 
 /* What a capsule met as it was pushed out. */
@@ -714,6 +761,16 @@ typedef struct contact_t {
     float walls[8][3]; /* the walls' ways out, level */
     int wall_count;
 } contact_t;
+
+/* How far a box is from the line of the capsule at `pos`, squared: no farther than what is in it. */
+static inline float box_away(const capsule_t *c, const float pos[3], const float box[6])
+{
+    const float low = pos[1] - c->line, high = pos[1] + c->line;
+    const float x = pos[0] < box[0] ? box[0] - pos[0] : pos[0] > box[3] ? pos[0] - box[3] : 0.0f;
+    const float z = pos[2] < box[2] ? box[2] - pos[2] : pos[2] > box[5] ? pos[2] - box[5] : 0.0f;
+    const float y = high < box[1] ? box[1] - high : low > box[4] ? low - box[4] : 0.0f;
+    return x * x + y * y + z * z;
+}
 
 /* The capsule at `pos` pushed out of triangle `i`, if it is inside it; false if it isn't. Ground
  * pushes it straight up (so it doesn't slide down a slope it may stand on), and so does the edge
@@ -729,12 +786,15 @@ static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
     const float *box = bodies.tri_box + (size_t)i * 6, *cached = bodies.tri_face + (size_t)i * 3;
     float d2;
     int k;
-    /* outside the capsule's own box, it is farther than its radius: the exact test isn't needed */
-    if (box[0] > pos[0] + c->r || box[3] < pos[0] - c->r || box[2] > pos[2] + c->r || box[5] < pos[2] - c->r ||
-        box[1] > p1[1] + c->r || box[4] < p0[1] - c->r) {
-        return false;
-    }
+    /* its box farther than the radius: the exact test isn't needed */
+    if (box_away(c, pos, box) > c->r * c->r + 1e-6f) return false;
     if (cached[0] == 0.0f && cached[1] == 0.0f && cached[2] == 0.0f) return false; /* no area */
+    { /* its line on one side of the triangle's plane, farther than its radius from it: so is the triangle */
+        const float side = (p0[0] - v[0]) * cached[0] + (p0[2] - v[2]) * cached[2];
+        const float s0 = side + (p0[1] - v[1]) * cached[1], s1 = side + (p1[1] - v[1]) * cached[1];
+        const float clear = c->r + 1e-3f;
+        if ((s0 > clear && s1 > clear) || (s0 < -clear && s1 < -clear)) return false;
+    }
     d2 = wgf_ecs_priv_segment_triangle(p0, p1, v, s, q);
     if (d2 >= c->r * c->r - 1e-8f) return false;
     memcpy(face, cached, sizeof(face));
@@ -779,17 +839,59 @@ static bool push_out(const capsule_t *c, float pos[3], int i, contact_t *hit)
     return true;
 }
 
+/* The triangles near the capsule at `pos` into bodies.active, the walkable ones first: those whose
+ * boxes it is within `slack` of, along any axis, so they hold until it has moved by that. They are
+ * chosen from those collected, which are collected again, a little wider, where it reaches past them. */
+static void activate(const capsule_t *c, const float pos[3], float slack)
+{
+    const float reach = c->r + 1.75f * slack;
+    int i, first = 0, rest = 0;
+    float lo[3], hi[3];
+    bool within = bodies.near_known;
+    for (i = 0; i < 3; i++) {
+        lo[i] = pos[i] - reach - (i == 1 ? c->line : 0.0f);
+        hi[i] = pos[i] + reach + (i == 1 ? c->line : 0.0f);
+        within = within && lo[i] >= bodies.near_lo[i] && hi[i] <= bodies.near_hi[i];
+    }
+    if (!within) {
+        for (i = 0; i < 3; i++) {
+            bodies.near_lo[i] = lo[i] - slack - fmaxf(-c->way[i], 0.0f);
+            bodies.near_hi[i] = hi[i] + slack + fmaxf(c->way[i], 0.0f);
+        }
+        collect(c->actor_ptr, c->mask, c->solid_count, bodies.near_lo, bodies.near_hi);
+        bodies.near_known = true;
+    }
+    for (i = 0; i < bodies.tri_count; i++) {
+        if (box_away(c, pos, bodies.tri_box + (size_t)i * 6) > reach * reach) continue;
+        if (bodies.tri_face[(size_t)i * 3 + 1] >= c->slope) bodies.active[first++] = i; /* no area: 0 */
+        else bodies.rest[rest++] = i;
+    }
+    if (rest > 0) memcpy(bodies.active + first, bodies.rest, sizeof(int) * (size_t)rest);
+    bodies.active_count = first + rest;
+    memcpy(bodies.active_at, pos, sizeof(bodies.active_at));
+}
+
+static bool past(const float pos[3], float slack)
+{
+    return fabsf(pos[0] - bodies.active_at[0]) > slack || fabsf(pos[1] - bodies.active_at[1]) > slack ||
+           fabsf(pos[2] - bodies.active_at[2]) > slack;
+}
+
 /* The capsule at `pos` pushed out of every triangle it is inside: walkable faces first, so a step's
  * top lifts it before its side pushes it back. A few rounds, until nothing pushes it. */
 static void resolve(const capsule_t *c, float pos[3], contact_t *hit)
 {
-    int round, i, pass;
+    const float slack = c->r * 0.25f;
+    int round, i;
+    if (!bodies.near_known || past(pos, slack)) activate(c, pos, slack);
     for (round = 0; round < 4; round++) {
         bool pushed = false;
-        for (pass = 0; pass < 2; pass++) {
-            for (i = 0; i < bodies.tri_count; i++) {
-                const bool walkable = bodies.tri_face[(size_t)i * 3 + 1] >= c->slope; /* a face of no area: 0 */
-                if (walkable == (pass == 0) && push_out(c, pos, i, hit)) pushed = true;
+        for (i = 0; i < bodies.active_count; i++) {
+            if (!push_out(c, pos, bodies.active[i], hit)) continue;
+            pushed = true;
+            if (past(pos, slack)) { /* those near it now, from the first */
+                activate(c, pos, slack);
+                break;
             }
         }
         if (!pushed) break;
@@ -816,17 +918,53 @@ static float level_way(const float from[3], const float to[3])
     return dx * dx + dz * dz;
 }
 
+/* What a capsule's tick begins from: with these as they were, it ends as it did. */
+static void begins_from(const wgf_ecs_priv_arcade3d_t *b, const wgf_gfx_priv_actor_t *actor_ptr, int solid_count,
+                        uint32_t scene, float dt, uint32_t out[WGF_ECS_PRIV_STILL])
+{
+    const float across = 2.0f * b->radius * fmaxf(fabsf(actor_ptr->scale.x), fabsf(actor_ptr->scale.z)) + 0.1f;
+    const float tall = b->height * fabsf(actor_ptr->scale.y) + b->step_height + 0.1f;
+    const wgf_vec3_t p = actor_ptr->position;
+    uint32_t boxes = 2166136261u;
+    int i;
+    const float n[] = {actor_ptr->position.x, actor_ptr->position.y, actor_ptr->position.z,
+                       actor_ptr->scale.x, actor_ptr->scale.y, actor_ptr->scale.z,
+                       b->vx, b->vy, b->vz, b->gravity, b->max_fall, b->radius, b->height, b->step_height,
+                       b->max_slope, b->air_time, b->ground_normal[1], dt};
+    memcpy(out, n, sizeof(n));
+    out[18] = (uint32_t)b->solid_mask;
+    out[19] = b->ground;
+    out[20] = actor_ptr->parent;
+    out[21] = scene;
+    for (i = 0; i < solid_count; i++) { /* the boxes it could meet, where they are and how they moved */
+        const solid_t *s = &bodies.solids[i];
+        uint32_t words[sizeof(solid_t) / sizeof(uint32_t)];
+        size_t w;
+        if (s->lo[0] > p.x + across || s->hi[0] < p.x - across || s->lo[2] > p.z + across ||
+            s->hi[2] < p.z - across || s->lo[1] > p.y + tall || s->hi[1] < p.y - tall) {
+            continue;
+        }
+        memcpy(words, s, sizeof(words));
+        for (w = 0; w < sizeof(words) / sizeof(words[0]); w++) boxes = (boxes ^ words[w]) * 16777619u;
+    }
+    out[22] = boxes;
+}
+
 /* A capsule body moved through a tick: carried by the box it stood on, its velocity's way slid
  * along what is solid, stepping up a ledge it walks into and down one it walks off. */
 static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor_ptr, wgf_actor_t actor,
-                         int solid_count, float dt)
+                         int solid_count, uint32_t scene, float dt)
 {
+    const wgf_vec3_t began = actor_ptr->position;
+    uint32_t from[WGF_ECS_PRIV_STILL];
     const float sx = fabsf(actor_ptr->scale.x), sz = fabsf(actor_ptr->scale.z);
     const bool was_grounded = b->air_time == 0.0f && b->ground_normal[1] > 0.0f;
     capsule_t c;
     contact_t hit;
-    float pos[3], start[3], d[3], lo[3], hi[3], half, reach;
+    float pos[3], start[3], d[3], half;
     int i, k;
+    begins_from(b, actor_ptr, solid_count, scene, dt, from);
+    if (b->still && memcmp(from, b->still_from, sizeof(from)) == 0) return;
     c.r = b->radius * (sx > sz ? sx : sz);
     half = b->height * fabsf(actor_ptr->scale.y) * 0.5f;
     c.line = half - c.r > 0.0f ? half - c.r : 0.0f;
@@ -843,12 +981,11 @@ static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor
     if (b->max_fall > 0.0f && b->vy < -b->max_fall) b->vy = -b->max_fall;
     if (was_grounded && b->vy < 0.0f) b->vy = -b->gravity * dt; /* pressed to the ground, not falling through it */
     d[0] = b->vx * dt, d[1] = b->vy * dt, d[2] = b->vz * dt;
-    reach = b->step_height + c.r + 0.1f;
-    for (k = 0; k < 3; k++) {
-        lo[k] = fminf(pos[k], pos[k] + d[k]) - reach - (k == 1 ? half : c.r);
-        hi[k] = fmaxf(pos[k], pos[k] + d[k]) + reach + (k == 1 ? half : c.r);
-    }
-    collect(actor_ptr, b->solid_mask, solid_count, lo, hi);
+    memcpy(c.way, d, sizeof(c.way));
+    c.actor_ptr = actor_ptr;
+    c.mask = b->solid_mask;
+    c.solid_count = solid_count;
+    bodies.near_known = false;
     memcpy(start, pos, sizeof(pos));
     memset(&hit, 0, sizeof(hit));
     resolve(&c, pos, &hit);
@@ -916,6 +1053,14 @@ static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor
         b->air_time += dt;
     }
     b->ground = hit.ground ? hit.ground_actor : 0;
+    /* standing where it stood, to a micrometer: exactly there, and so again until something changes */
+    b->still = hit.ground && b->vx == 0.0f && b->vz == 0.0f && fabsf(pos[0] - began.x) < 1e-6f &&
+               fabsf(pos[1] - began.y) < 1e-6f && fabsf(pos[2] - began.z) < 1e-6f;
+    if (b->still) {
+        actor_ptr->position = began;
+        begins_from(b, actor_ptr, solid_count, scene, dt, b->still_from);
+        b->still = memcmp(from, b->still_from, sizeof(from)) == 0;
+    }
 }
 
 static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *colliders)
@@ -923,6 +1068,8 @@ static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *co
     void *fields[2];
     wgf_ecs_priv_id_t entity;
     int solid_count = -1; /* gathered once there is a body */
+    uint32_t scene = 0;
+    bool scene_known = false;
     if (!(dt > 0.0f)) return;
     wgf_ecs_priv_trimesh_tick();
     wgf_ecs_priv_store_walk(query);
@@ -937,7 +1084,9 @@ static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *co
         if (actor_ptr == NULL || wgf_gfx_priv_actor_is_stopped_in_tree(ref->actor)) continue;
         if (solid_count < 0) solid_count = gather_solids(colliders);
         if (b->shape == WGF_ARCADE3D_SHAPE_CAPSULE) {
-            capsule_step(b, actor_ptr, ref->actor, solid_count, dt);
+            if (!scene_known) scene = scene_of();
+            scene_known = true;
+            capsule_step(b, actor_ptr, ref->actor, solid_count, scene, dt);
             continue;
         }
         b->vy -= b->gravity * dt; /* y up: gravity pulls toward -y */
@@ -978,6 +1127,9 @@ static void stop(void)
     free(bodies.tri_box);
     free(bodies.tri_face);
     free(bodies.near);
+    free(bodies.active);
+    free(bodies.rest);
+    free(bodies.scene_meshes);
     memset(&bodies, 0, sizeof(bodies));
 }
 

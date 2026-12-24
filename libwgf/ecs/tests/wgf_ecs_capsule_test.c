@@ -25,7 +25,8 @@
  * their shapes: one of boards with open risers (a board's underside over the next riser, which reads
  * as a ceiling), and one of chamfered risers (a riser's top bevelled steeper than the max slope), each
  * of 0.375 steps, climbed to the top. cast_ray and overlap_sphere meet the mesh, and the settings and
- * their refusals. */
+ * their refusals. And one that stands, whose ticks are passed by while nothing changes, answers whatever
+ * does: a push, a door, a lift, a floor gone, its settings. */
 
 static int failures;
 
@@ -55,6 +56,110 @@ static void piece(wgf_actor_t level, wgf_mesh_t mesh, float x, float y, float z)
     wgf_resource_release(mesh);
     wgf_actor_set_position(model, x, y, z);
     wgf_actor_set_parent(model, level);
+}
+
+static wgf_actor_t box(wgf_actor_t parent, float x, float y, float z, float w, float h, float d)
+{
+    const wgf_actor_t actor = wgf_actor_create();
+    wgf_actor_set_parent(actor, parent);
+    wgf_actor_set_position(actor, x, y, z);
+    wgf_actor_add_component(actor, WGF_COMPONENT_COLLIDER);
+    wgf_collider_set_box(actor, w, h, d);
+    return actor;
+}
+
+/* One standing on the level's floor, then on a box: each thing that changes under it, or at it. */
+static void standing(wgf_actor_t layer, wgf_actor_t level, wgf_actor_t hero)
+{
+    wgf_actor_t door, lift;
+    wgf_vec3_t at;
+    int cells[1] = {1};
+    int i;
+    wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+    wgf_actor_set_position(hero, -8, 0.9f, 10);
+    ticks(120);
+    at = wgf_actor_get_position(hero);
+    ticks(120);
+    expect(wgf_actor_get_position(hero).x == at.x && wgf_actor_get_position(hero).y == at.y &&
+               wgf_actor_get_position(hero).z == at.z && near(at.y, 0.9f, 0.01f) && wgf_arcade3d_is_grounded(hero) &&
+               wgf_arcade3d_get_blocked(hero).y == -1,
+           "standing, it stays exactly there, grounded");
+    wgf_arcade3d_set_velocity(hero, 1, 0, 0);
+    ticks(30);
+    expect(near(wgf_actor_get_position(hero).x, at.x + 0.5f, 0.02f), "set moving, it goes");
+    wgf_arcade3d_set_velocity(hero, 0, 5, 0);
+    ticks(5);
+    expect(wgf_actor_get_position(hero).y > 1.1f && !wgf_arcade3d_is_grounded(hero), "and jumps");
+    ticks(120);
+    expect(near(wgf_actor_get_position(hero).y, 0.9f, 0.01f), "and lands");
+
+    /* a door slides into it, and appears in it */
+    at = wgf_actor_get_position(hero);
+    door = box(layer, at.x - 2, 1, at.z, 1, 2, 2);
+    ticks(30);
+    expect(wgf_actor_get_position(hero).x == at.x, "a door beside it doesn't move it");
+    for (i = 0; i < 90; i++) {
+        const wgf_vec3_t p = wgf_actor_get_position(door);
+        wgf_actor_set_position(door, p.x + 0.02f, p.y, p.z);
+        ticks(1);
+    }
+    expect(wgf_actor_get_position(hero).x > at.x + 0.6f, "one that slides into it pushes it");
+    wgf_actor_destroy(door, WGF_ACTOR_DESTROY_CHILDREN);
+    ticks(60);
+    at = wgf_actor_get_position(hero);
+    door = box(layer, at.x - 0.7f, 1, at.z, 1, 2, 2);
+    ticks(5);
+    expect(wgf_actor_get_position(hero).x > at.x + 0.1f, "one that appears in it, too");
+    wgf_actor_destroy(door, WGF_ACTOR_DESTROY_CHILDREN);
+
+    /* on a lift: still, then up, then gone */
+    lift = box(layer, -8, 3, 14, 3, 0.5f, 3);
+    wgf_actor_set_position(hero, -8, 4.2f, 14);
+    ticks(120);
+    at = wgf_actor_get_position(hero);
+    expect(near(at.y, 4.15f, 0.01f) && wgf_arcade3d_is_grounded(hero), "standing on a lift");
+    for (i = 0; i < 60; i++) {
+        const wgf_vec3_t p = wgf_actor_get_position(lift);
+        wgf_actor_set_position(lift, p.x + 0.01f, p.y + 0.02f, p.z);
+        ticks(1);
+    }
+    expect(near(wgf_actor_get_position(hero).y, 5.35f, 0.05f) && near(wgf_actor_get_position(hero).x, -7.4f, 0.05f),
+           "carried as it sets off");
+    ticks(60);
+    wgf_actor_set_enabled(lift, false);
+    ticks(10);
+    expect(wgf_actor_get_position(hero).y < 5.2f, "falling once the lift isn't solid");
+    ticks(120);
+    expect(near(wgf_actor_get_position(hero).y, 0.9f, 0.01f), "to the floor");
+    wgf_actor_destroy(lift, WGF_ACTOR_DESTROY_CHILDREN);
+
+    /* a grid cell set where it stands, and its settings */
+    ticks(60);
+    at = wgf_actor_get_position(hero);
+    expect(wgf_arcade3d_set_grid(layer, cells, 1, 1, 1, 0.3f, at.x - 0.15f, 0, at.z - 0.15f), "a cell under it");
+    ticks(10);
+    expect(near(wgf_actor_get_position(hero).y, 1.2f, 0.02f), "it stands on the cell");
+    wgf_arcade3d_clear_grid(layer);
+    ticks(30);
+    expect(near(wgf_actor_get_position(hero).y, 0.9f, 0.01f), "and on the floor as it is cleared");
+    ticks(30);
+    wgf_arcade3d_set_capsule(hero, 0.35f, 2.4f);
+    ticks(10);
+    expect(near(wgf_actor_get_position(hero).y, 1.2f, 0.02f), "taller, it stands higher");
+    wgf_arcade3d_set_capsule(hero, 0.35f, 1.8f);
+    ticks(60);
+    wgf_arcade3d_set_solid_mask(hero, 4);
+    ticks(10);
+    expect(wgf_actor_get_position(hero).y < 0.8f, "with a mask the floor isn't in, it falls");
+    wgf_arcade3d_set_solid_mask(hero, -1);
+
+    /* the level's mesh changed: a block put under it */
+    wgf_actor_set_position(hero, -8, 0.9f, 10);
+    wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+    ticks(60);
+    piece(level, wgf_mesh_create_cube(1, 0.3f, 1), -8, 0.15f, 10);
+    ticks(10);
+    expect(near(wgf_actor_get_position(hero).y, 1.2f, 0.02f), "a block added to the level lifts it");
 }
 
 /* A quad of two triangles, a to b to c to d counter-clockwise seen from its front, both faces. */
@@ -215,6 +320,8 @@ int main(void)
     expect(wgf_collider_overlap_sphere(layer, 0, 0.2f, 0, 0.25f, -1, met, 4) == 1 && met[0] == level &&
                wgf_collider_overlap_sphere(layer, 0, 2, 0, 0.25f, -1, met, 4) == 0,
            "a sphere touching the floor overlaps the mesh; one above it doesn't");
+
+    standing(layer, level, hero);
 
     { /* the dump names the mesh and the capsule as a scene file's lines do */
         const char *dumped = wgf_world_dump();
