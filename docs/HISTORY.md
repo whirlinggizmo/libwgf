@@ -3712,6 +3712,8 @@ What reaches an actor from a disabled one above it is now stored on it as paused
 
 Not changed: the physics worlds' bodies (`wgf_body2d.h`, `wgf_body3d.h`), which don't read paused either, and behaviors, which the bindings run by `wgf_actor_is_paused_in_tree`.
 
+Behaviors followed the same day (Rob's go): a binding asks `wgf_actor_is_enabled_in_tree` too before a tick or a frame, the JS one's here, so a behavior on a disabled actor isn't called, and can't enable its own actor again.
+
 ## A layer crossfades from its own last clip (milestone 3's ARPG suite, M2; Rob's go, 2026-12-23)
 
 libwgf-haxe chained a hero's swings on an animation layer: a clip played on a busy layer cut to it, whatever its fade, so the game took turns between two layers; and a clip played once began to fade in the update it ended in, so one played as COMPLETE was seen showed a frame leaning toward the clip below. A clip played on a busy layer is now crossfaded into from what the layer shows, as `wgf_model_play_animation`'s is on the base: its last clip, still moving at the layer's time scale, or amid another crossfade the pose held. What is crossed is the layer over what is under it, a node at a time, so two clips on different bones cross too, and the layer's weight (`wgf_model_get_layer_weight`) goes on from what it was. A clip played once is at its whole weight in the update it is COMPLETE in, and fades from the next. A fade runs on the frame's time, so it works on a layer held at a time scale of 0 and set by hand.

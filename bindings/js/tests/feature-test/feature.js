@@ -47,6 +47,15 @@ class Rock extends Behavior {
     }
 }
 
+// Two of these, one on a disabled actor: that one isn't ticked.
+const ticked = { on: 0, off: 0 };
+
+class Ticker extends Behavior {
+    onTick(dt) {
+        ticked[this.actor.getName()]++;
+    }
+}
+
 // The title scene: counted as it comes to the top and leaves it.
 let titleEntered = 0;
 let titleExited = 0;
@@ -1203,6 +1212,13 @@ function scenes() {
 function ecs() {
     scenes();
     Behavior.register("Rock", Rock);
+    Behavior.register("Ticker", Ticker);
+    for (const as of ["on", "off"]) {
+        const actor = Actor.create();
+        actor.addBehavior("Ticker");
+        actor.setName(as);
+        actor.setEnabled(as === "on");
+    }
     sceneFile = SceneFile.create("scenes/field.scene");
     pauseScene = Scene.createFromFile("scenes/pause.scene");
     expect(pauseScene !== null && pauseScene.scene.getFile() !== null, "a scene made from its file");
@@ -2108,6 +2124,7 @@ function finish() {
             && fetched.getHeaders().toLowerCase().includes("content-length: ") && fetched.getError() === ""
             && fetched.getText().includes("a request's own body, read back"), "a request's own body, read back");
     expect(rocksMade === 3, `the scene file's rocks assigned their behaviors (${rocksMade})`);
+    expect(ticked.on > 0 && ticked.off === 0, `a disabled actor's behavior isn't ticked (${ticked.on}, ${ticked.off})`);
     expect(titleEntered === 1 && titleExited === 1, `a screen's behavior notified it came and went (${titleEntered}, ${titleExited})`);
     expect(tiles !== null && tiles.getWidth() > 0 && tiles.getHeight() > 0, "a texture loaded");
     expect(Resource.getPath(tiles) === "textures/tiles.png" && Resource.getStatus(tiles) === ResourceStatus.READY, "a resource");

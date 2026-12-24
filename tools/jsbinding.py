@@ -56,7 +56,7 @@ LOCAL = {
 # parameter method's only for an application that names the method (behavior_calls).
 BEHAVIOR = 'Behavior'
 BEHAVIOR_CALLS = ['wgf_world_pop_events', 'wgf_handle_is_alive', 'wgf_actor_is_paused_in_tree',
-                  'wgf_loop_set_tick_while_suspended', 'wgf_loop_is_suspended_now', 'wgf_actor_get_behavior_name',
+                  'wgf_actor_is_enabled_in_tree', 'wgf_loop_set_tick_while_suspended', 'wgf_loop_is_suspended_now', 'wgf_actor_get_behavior_name',
                   'wgf_loop_get_tick_delta_time', 'wgf_loop_get_frame_delta_time']
 BEHAVIOR_METHODS = {'getParam': 'wgf_behavior_get_param', 'getParamNumber': 'wgf_behavior_get_param_number',
                     'getParamActor': 'wgf_behavior_get_param_actor', 'hasParam': 'wgf_behavior_has_param'}

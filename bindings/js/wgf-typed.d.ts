@@ -128,6 +128,10 @@ export declare class Handle {
  * actors that aren't suspendable tick while the game is suspended, and skips the game's own
  * tick then (Loop.isSuspendedNow).
  *
+ * Nor does a behavior whose actor is disabled in the tree (Actor.isEnabledInTree is false),
+ * as every update passes it by. So a behavior can't enable its own actor again: something else
+ * does, such as what spawns it.
+ *
  * A behavior is named by its actor and its id. The id is a number from 1 that the actor assigns
  * it when it is added. The behavior retains it until it is removed, and the actor never assigns it
  * to another of its behaviors.

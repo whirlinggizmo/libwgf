@@ -319,8 +319,9 @@ function behaviorHandle(actor) {
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
- * - `onTick` and `onFrame` before the application's own, skipped while the actor is paused in the
- *   tree (`wgf_actor_is_paused_in_tree`).
+ * - `onTick` and `onFrame` before the application's own, skipped while the actor is disabled or
+ *   paused in the tree (`wgf_actor_is_enabled_in_tree`, `wgf_actor_is_paused_in_tree`). So a
+ *   behavior can't enable its own actor again: something else does.
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
  * - `onSceneEnter` and `onSceneExit` when its actor is a scene.
@@ -486,6 +487,12 @@ function behaviorsOn() {
     wgf_loop_set_tick_while_suspended(true);
 }
 
+// Whether a behavior's actor is enabled and running, and everything above it.
+function behaviorRuns(behavior) {
+    const actor = behaviorHandle(behavior.actor);
+    return wgf_actor_is_enabled_in_tree(actor) && !wgf_actor_is_paused_in_tree(actor);
+}
+
 // What the run calls (app.js's `behaviors`), once a behavior is registered.
 const behaviorRun = {
     // Whether the game is suspended now, for any reason: the application's tick is skipped then.
@@ -496,7 +503,7 @@ const behaviorRun = {
         behaviorPoll();
         const dt = wgf_loop_get_tick_delta_time();
         for (const behavior of behaviorOrder.slice()) {
-            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behaviorHandle(behavior.actor))) {
+            if (behaviorIsLive(behavior) && behaviorRuns(behavior)) {
                 behavior.onTick(dt);
             }
         }
@@ -505,7 +512,7 @@ const behaviorRun = {
         behaviorPoll();
         const dt = wgf_loop_get_frame_delta_time();
         for (const behavior of behaviorOrder.slice()) {
-            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behaviorHandle(behavior.actor))) {
+            if (behaviorIsLive(behavior) && behaviorRuns(behavior)) {
                 behavior.onFrame(dt);
             }
         }

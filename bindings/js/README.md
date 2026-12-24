@@ -111,7 +111,7 @@ Behavior.register("Patrol", Patrol);
 - **A behavior sees actors as the typed layer's objects** once `wgf-typed.js` is loaded: `this.actor`, the `other` of a trigger or a contact, a scene's `from` and `to`, and `getParamActor`, with 0 as `null`. On `wgf.js` alone each is its handle. `Behavior.of` and `Behavior.all` accept either.
 
 - **The run creates one object for each behavior**, before the next tick or frame, and calls `onCreate`. It is never created inside the call that added it, so `Behavior.of(actor, "Patrol")` is null until then.
-- **Each tick and frame** it calls `onTick(dt)` and `onFrame(dt)` before the application's own, skipping a behavior whose actor is frozen (a scene under the top one).
+- **Each tick and frame** it calls `onTick(dt)` and `onFrame(dt)` before the application's own, skipping a behavior whose actor is paused (a scene under the top one) or disabled. A behavior can't enable its own actor again, as it isn't called: something else does.
 - **Events reach the actor's behaviors:** `onTriggerEnter` and `onTriggerExit` (colliders), `onContactBegin` and `onContactEnd` (bodies), `onSceneEnter` and `onSceneExit` (scenes), `onJointBreak` (2D joints).
 - **`onDestroy`** is called when the behavior is removed, its actor is destroyed, or the run ends.
 - **A tag** is a behavior name without a class (`Behavior.tag("Bullet")`): an object isn't created and a warning isn't logged. A name that isn't registered or tagged is logged once.
