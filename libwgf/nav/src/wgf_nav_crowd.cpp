@@ -22,8 +22,8 @@ const float kCreep = 0.15f;   // a patient agent left less than this of its spee
 const float kPatience = 0.25f; // once it has been for this many seconds: it comes up to its speed from slower
 const float kStill = 0.02f;   // a standing agent pushed slower than this, in units a second, stands
 
-// Crowded ground (wgf_navmesh_set_crowding). A member held up counts on the polygon past the narrowest gap
-// of its path just ahead, since a queue stands on the open floor before what it waits for. Detour charges a
+// Crowded ground (wgf_navmesh_set_crowding). A member held up counts on the polygon at the narrowest gap of its
+// path just ahead, since a queue stands on the open floor before what it waits for. Detour charges a
 // polygon by its area, one of 64: they are levels of cost here, each kStep dearer than the last.
 const int kLevels = 63;
 const float kStep = 1.15f;
@@ -215,7 +215,9 @@ void count_held(Crowd *c, wgf_nav_priv_member_t **members, int count, float crow
             dtVcopy(at, next);
             if (along < kAhead && width < narrowest - 0.01f) {
                 narrowest = width;
-                narrow = index_of(c, a->corridor.getPath()[k + 1]);
+                narrow = index_of(c, a->corridor.getPath()[k + 1]); // the tighter side of it: a stair, not its foot
+                const int before = index_of(c, a->corridor.getPath()[k]);
+                if (before >= 0 && (narrow < 0 || c->extent[before] < c->extent[narrow])) narrow = before;
             }
         }
         if (narrow >= 0) c->load[narrow] += fade * (1.0f + dtMin(m->stuck, kLongest));

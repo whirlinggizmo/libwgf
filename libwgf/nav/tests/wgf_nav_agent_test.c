@@ -26,7 +26,7 @@
  * at one side, capsules stepped by the ecs as a game's are. One walks around the wall to a place and
  * stops at its reach; one follows an actor that moves; two walk through each other's way without
  * meeting; twenty surround an actor, none inside another;
- * thirty at a door spread to the next; one that isn't steered is the
+ * thirty at a door spread to the next, and wait at a stair's foot, not on it; one that isn't steered is the
  * application's, avoided, and still says where it would go; one paused, disabled, or off the
  * navmesh isn't steered; one above its target hasn't arrived. The settings, their refusals, and
  * what goes with an actor destroyed. With a number of agents as its argument, how long a tick is. */
@@ -335,6 +335,58 @@ static int doors(float crowding, int *far_door, int *back)
     return t;
 }
 
+/* Thirty on the floor and up a stair 4 wide, an actor at its foot: those without room beside it wait on
+ * its own floor, where there is room, not on the stair, but for three behind those who fill its foot. */
+static void at_the_foot_of_a_stair(void)
+{
+    enum { PACK = 30, STEPS = 8 };
+    const wgf_actor_t room = wgf_actor_create(), was_level = level, hero = wgf_actor_create();
+    const wgf_navmesh_t was_nav = nav;
+    wgf_actor_t pack[PACK];
+    int i, up = 0, waiting = 0;
+    wgf_actor_set_parent(room, layer);
+    level = room;
+    piece(24, 1, 24, 60, -0.5f, 0);
+    for (i = 0; i < STEPS; i++) { /* 0.3 up and 0.5 on each, to a floor 2.4 up behind it */
+        const float top = 0.3f * (float)(i + 1);
+        piece(4, top, 0.5f, 60, 0.5f * top, -2.25f - 0.5f * (float)i);
+    }
+    piece(24, 2.4f, 6, 60, 1.2f, -9);
+    wgf_actor_add_component(room, WGF_COMPONENT_COLLIDER);
+    wgf_collider_set_mesh(room);
+    nav = wgf_navmesh_create();
+    wgf_navmesh_set_agent(nav, RADIUS, HEIGHT, 0.4f, 45);
+    wgf_navmesh_add_actor(nav, room);
+    wgf_core_priv_part_update(DT);
+    wgf_actor_set_parent(hero, layer);
+    wgf_actor_set_position(hero, 60, 0, -1);
+    for (i = 0; i < PACK; i++) {
+        const bool above = i % 3 == 0;
+        pack[i] = walker(56.0f + 0.8f * (float)(i % 10), above ? 2.4f : 0.0f, above ? -8.0f - (float)(i / 10) : 6.0f);
+        wgf_nav_agent_set_target_actor(pack[i], hero);
+        wgf_nav_agent_set_reach(pack[i], 1.5f);
+    }
+    for (i = 0; i < 2400; i++) tick();
+    for (i = 0; i < PACK; i++) {
+        if (wgf_nav_agent_has_arrived(pack[i])) continue;
+        waiting++;
+        up += wgf_actor_get_position(pack[i]).y > 0.5f * HEIGHT + 0.9f;
+        wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
+        pack[i] = 0;
+    }
+    printf("at the foot of a stair: %d wait, %d of them up it\n", waiting, up);
+    expect(waiting > 10 && up <= 3, "those that wait do so on the target's floor");
+    for (i = 0; i < PACK; i++) {
+        if (pack[i] != 0) wgf_actor_destroy(pack[i], WGF_ACTOR_DESTROY_CHILDREN);
+    }
+    tick();
+    wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(room, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_resource_release(nav);
+    nav = was_nav;
+    level = was_level;
+}
+
 static void a_crowd_at_a_door(void)
 {
     int far_door, back;
@@ -557,6 +609,7 @@ int main(int argc, char **argv)
         around_a_hero();
         a_fight();
         a_crowd_at_a_door();
+        at_the_foot_of_a_stair();
         not_steered();
         stopped();
         under_a_parent();

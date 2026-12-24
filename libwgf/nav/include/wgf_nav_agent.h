@@ -56,7 +56,8 @@ extern "C" {
  *
  * Agents that follow the same actor surround it:
  * - Each is given a place of its own around it, at its reach, and those that don't have room there
- *   wait in rings behind. An agent within the reach, steered or not, leaves room for the others
+ *   wait in rings behind, on the target's own floor while there is room on it, rather than on a
+ *   stair or another floor. An agent within the reach, steered or not, leaves room for the others
  *   beside it, wherever it stands, but not behind it.
  * - It retains its place until the target walks off, by twice its radius, or another stands there.
  *   Where room opens nearer the target, one of those waiting takes it, the one with the least way
