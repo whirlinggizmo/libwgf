@@ -3783,3 +3783,7 @@ Rob played M2 with steering: zombies jittered, and many stood while there was ro
 An agent's place is now its own until something takes it from it, and those who stand cover their own bearing alone. ARCHITECTURE.md's nav section states the rules. The test has a fight of 50 now, agents lunging and resting as they arrive: 100 turns over 45 degrees in 5 seconds before, 4 after. Pushing overlapping agents apart more slowly was tried, and left more of them inside each other, and more turns.
 
 Its cost is about a third more: 50 agents 0.23 ms a tick, 300 1.2, 600 2.5, measured as before.
+
+## A 3D body that falls asleep is still touching (Rob's go, 2026-12-24)
+
+Jolt ends the contacts of bodies as they fall asleep, and libwgf raised that as CONTACT_END, or a sensor's TRIGGER_EXIT, half a second after a crate had come to rest in a goal; and as beginning again when it woke. The headers state that they are raised as two bodies stop touching, and Box2D's are. Such a pair is retained now, and looked at only as a body wakes (Jolt's activation listener): it ends if one of the two is awake and they don't touch, a step later than it woke, since a body woken in the middle of a step may not have been collided in it. A sensor created over a sleeping body wakes it, and so finds it.

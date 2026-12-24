@@ -14,6 +14,7 @@
 #include <Jolt/Core/Memory.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Core/UnorderedMap.h>
+#include <Jolt/Physics/Body/BodyActivationListener.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollideShape.h>
@@ -53,37 +54,62 @@ constexpr BroadPhaseLayer NON_MOVING(0);
 constexpr BroadPhaseLayer MOVING(1);
 
 // Sensors' overlaps, counted per pair of bodies: a shape of many parts (a mesh, a
-// compound) touches a sensor with several, and enters and leaves it once.
-class Overlaps final : public ContactListener {
+// compound) touches a sensor with several, and enters and leaves it once. Jolt ends the contacts
+// of bodies that fall asleep; such a pair is still touching, so it is retained, its count 0, until
+// one of the two wakes and isn't touching the other.
+class Overlaps final : public ContactListener, public BodyActivationListener {
 public:
+    void OnBodyActivated(const BodyID &, uint64) override { mWoken = true; }
+    void OnBodyDeactivated(const BodyID &, uint64) override {}
+
     void OnContactAdded(const Body &a, const Body &b, const ContactManifold &, ContactSettings &) override
     {
         const bool sensor = a.IsSensor() || b.IsSensor();
         // two solid bodies touching: reported when one of them moves (a static pair never meets)
         if (!sensor && a.IsStatic() && b.IsStatic()) return;
         const uint64 key = Key(a.GetID(), b.GetID());
-        uint32 &count = mCounts[key];
-        if (count++ == 0) Note(true, a.IsSensor() ? a : b, a.IsSensor() ? b : a, !sensor);
+        auto found = mCounts.find(key);
+        if (found != mCounts.end()) { // another part of it, or a pair that slept
+            found->second++;
+            return;
+        }
+        mCounts[key] = 1;
+        Note(true, a.IsSensor() ? a : b, a.IsSensor() ? b : a, !sensor);
     }
 
     void OnContactRemoved(const SubShapeIDPair &pair) override
     {
         const uint64 key = Key(pair.GetBody1ID(), pair.GetBody2ID());
         auto found = mCounts.find(key);
-        if (found == mCounts.end()) return;
-        if (--found->second == 0) {
-            mCounts.erase(found);
-            mGone.push_back(key);
-        }
+        if (found == mCounts.end() || found->second == 0) return;
+        if (--found->second == 0) mGone.push_back(key);
     }
 
     // After a step: the pairs that stopped touching, reported now that the bodies can be read.
     void Settle(const BodyInterface &bodies)
     {
+        if (mWoken) { // a body woke: the pairs asleep looked at, each a second time a step later, since
+            mWoken = false; // a body woken in the middle of a step may not have been collided in it
+            size_t kept = 0;
+            for (Asleep pair : mAsleep) {
+                auto found = mCounts.find(pair.key);
+                if (found == mCounts.end() || found->second > 0) continue; // gone, or touching
+                const bool awake = Awake(pair.key, bodies);
+                if (awake && pair.woken) {
+                    End(pair.key, bodies);
+                    continue;
+                }
+                pair.woken = awake;
+                if (awake) mWoken = true;
+                mAsleep[kept++] = pair;
+            }
+            mAsleep.resize(kept);
+        }
         for (uint64 key : mGone) {
-            const BodyID a{uint32(key >> 32)}, b{uint32(key)};
-            const bool a_sensor = bodies.IsSensor(a), contact = !a_sensor && !bodies.IsSensor(b);
-            NoteIds(false, a_sensor ? a : b, a_sensor ? b : a, bodies, contact);
+            auto found = mCounts.find(key);
+            if (found == mCounts.end() || found->second > 0) continue;
+            if (Awake(key, bodies)) End(key, bodies);
+            else mAsleep.push_back({key, false});
         }
         mGone.clear();
     }
@@ -111,6 +137,24 @@ public:
     Array<wgf_physics3d_priv_overlap_t> mOut;
 
 private:
+    struct Asleep {
+        uint64 key;
+        bool woken; // one of the two was awake at the last step's end
+    };
+
+    static bool Awake(uint64 key, const BodyInterface &bodies)
+    {
+        return bodies.IsActive(BodyID(uint32(key >> 32))) || bodies.IsActive(BodyID(uint32(key)));
+    }
+
+    void End(uint64 key, const BodyInterface &bodies)
+    {
+        const BodyID a{uint32(key >> 32)}, b{uint32(key)};
+        const bool a_sensor = bodies.IsSensor(a), contact = !a_sensor && !bodies.IsSensor(b);
+        NoteIds(false, a_sensor ? a : b, a_sensor ? b : a, bodies, contact);
+        mCounts.erase(key);
+    }
+
     static uint64 Key(BodyID a, BodyID b)
     {
         const uint32 x = a.GetIndexAndSequenceNumber(), y = b.GetIndexAndSequenceNumber();
@@ -129,6 +173,8 @@ private:
 
     UnorderedMap<uint64, uint32> mCounts;
     Array<uint64> mGone;
+    Array<Asleep> mAsleep; // in the order they fell asleep
+    bool mWoken = false;
 };
 
 // Which bodies meet: two meet when either one's mask has the other's layer, as two colliders
@@ -406,6 +452,7 @@ bool wgf_physics3d_priv_jolt_start(float gx, float gy, float gz)
     world->system.Init(MAX_BODIES, 0, MAX_PAIRS, MAX_CONTACTS, world->broad, world->object_vs_broad, world->pairs);
     world->system.SetGravity(Vec3(gx, gy, gz));
     world->system.SetContactListener(&world->overlaps);
+    world->system.SetBodyActivationListener(&world->overlaps);
     return true;
 }
 
@@ -457,6 +504,8 @@ uint32_t wgf_physics3d_priv_jolt_body_create(const wgf_physics3d_priv_body_desc_
     BodyInterface &bodies = world->system.GetBodyInterface();
     Body *body = bodies.CreateBody(settings);
     if (body == nullptr) return WGF_PHYSICS3D_PRIV_NO_BODY; // out of bodies
+    // a sensor finds what is awake, so what is already in it is woken
+    if (d->sensor) bodies.ActivateBodiesInAABox(body->GetWorldSpaceBounds(), {}, {});
     bodies.AddBody(body->GetID(), motion == EMotionType::Static ? EActivation::DontActivate : EActivation::Activate);
     return body->GetID().GetIndexAndSequenceNumber();
 }

@@ -121,6 +121,71 @@ static void drain(void)
     while (event_count > 0);
 }
 
+static int count_of(wgf_world_event_t event, wgf_actor_t a, wgf_actor_t b)
+{
+    int i, n = 0;
+    for (i = 0; i < event_count; i++) {
+        n += events[4 * i] == (int)event && events[4 * i + 1] == (int)a && events[4 * i + 2] == (int)b;
+    }
+    return n;
+}
+
+/* Two crates, one on the other, in a sensor, that come to rest and fall asleep: they touch still,
+ * and are in it still, until they are moved. */
+static void asleep(wgf_actor_t layer)
+{
+    const wgf_actor_t level = put(layer, 0, 0, 0);
+    const wgf_actor_t floor =
+        body(level, 700, -0.5f, 0, WGF_BODY3D_TYPE_STATIC, WGF_BODY3D_SHAPE_BOX, 50, 1, 50);
+    const wgf_actor_t gate = body(level, 700, 1, 0, WGF_BODY3D_TYPE_SENSOR, WGF_BODY3D_SHAPE_BOX, 4, 4, 4);
+    const wgf_actor_t crate = body(level, 700, 0.6f, 0, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 1, 1, 1);
+    const wgf_actor_t top = body(level, 700, 1.7f, 0, WGF_BODY3D_TYPE_DYNAMIC, WGF_BODY3D_SHAPE_BOX, 1, 1, 1);
+    wgf_actor_t late;
+    drain();
+    step(180);
+    take();
+    expect(wgf_body3d_is_sleeping(crate) && wgf_body3d_is_sleeping(top), "crates asleep");
+    expect(count_of(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, crate) == 1 &&
+               count_of(WGF_WORLD_EVENT_CONTACT_BEGIN, crate, floor) == 1 &&
+               count_of(WGF_WORLD_EVENT_CONTACT_BEGIN, crate, top) >= 1,
+           "each began once");
+    expect(count_of(WGF_WORLD_EVENT_TRIGGER_EXIT, gate, crate) == 0 &&
+               count_of(WGF_WORLD_EVENT_CONTACT_END, crate, floor) == 0,
+           "falling asleep ends nothing");
+    wgf_body3d_add_impulse(crate, 0, 1, 0); /* woken where it is, and asleep again */
+    step(1);
+    expect(!wgf_body3d_is_sleeping(crate), "woken");
+    step(180);
+    take();
+    expect(wgf_body3d_is_sleeping(crate) && count_of(WGF_WORLD_EVENT_TRIGGER_EXIT, gate, crate) == 0 &&
+               count_of(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, crate) == 0 &&
+               count_of(WGF_WORLD_EVENT_CONTACT_END, crate, floor) == 0 &&
+               count_of(WGF_WORLD_EVENT_CONTACT_BEGIN, crate, floor) == 0,
+           "nor does waking begin anything");
+    wgf_actor_set_position(top, 710, 0.5f, 0); /* taken from its sleep to somewhere else */
+    step(5);
+    take();
+    expect(count_of(WGF_WORLD_EVENT_CONTACT_END, crate, top) == 1 &&
+               count_of(WGF_WORLD_EVENT_TRIGGER_EXIT, gate, top) == 1 &&
+               count_of(WGF_WORLD_EVENT_CONTACT_END, crate, floor) == 0,
+           "one moved away in its sleep has left, once");
+    step(120);
+    late = body(level, 700, 0.5f, 0, WGF_BODY3D_TYPE_SENSOR, WGF_BODY3D_SHAPE_BOX, 2, 2, 2);
+    step(5);
+    take();
+    expect(count_of(WGF_WORLD_EVENT_TRIGGER_ENTER, late, crate) == 1, "a sensor made over one asleep finds it");
+    step(120);
+    drain();
+    wgf_actor_destroy(crate, WGF_ACTOR_DESTROY_CHILDREN);
+    step(2);
+    take();
+    expect(count_of(WGF_WORLD_EVENT_TRIGGER_EXIT, gate, crate) == 1 &&
+               count_of(WGF_WORLD_EVENT_CONTACT_END, floor, crate) == 1,
+           "one destroyed in its sleep has left, once");
+    wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);
+    step(2);
+}
+
 /* Bodies whose actors are paused and disabled: a paused one stays, solid, its contacts kept, and
  * goes on as it was; a disabled one is out of the world until it is enabled. Vehicles with them. */
 static void stopped(wgf_actor_t layer)
@@ -156,13 +221,11 @@ static void stopped(wgf_actor_t layer)
     step(300);
     expect(fabsf(y_of(a) - 0.5f) < 0.05f, "to the floor");
 
-    wgf_body3d_add_impulse(a, 0, 0.01f, 0); /* awake: Jolt ends the contacts of a body falling asleep */
-    step(5);
     drain();
     wgf_actor_set_paused(a, true);
-    step(10);
+    step(60);
     wgf_actor_set_paused(a, false);
-    step(10);
+    step(60);
     take();
     expect(!told(WGF_WORLD_EVENT_CONTACT_END, a, floor) && !told(WGF_WORLD_EVENT_CONTACT_BEGIN, a, floor),
            "paused at rest, its contact goes on");
@@ -850,6 +913,7 @@ int main(void)
                    fabsf(wgf_body3d_get_velocity(walker).y) < 1e-4f,
                "and down again, still");
     }
+    asleep(layer);
     stopped(layer);
     wgf_gfx_priv_stop();
     expect(!wgf_actor_has_component(ball, WGF_COMPONENT_BODY3D), "stopped with gfx");
