@@ -23,8 +23,11 @@ target_compile_options(wgf_nav_recast PRIVATE
     "$<IF:$<CXX_COMPILER_ID:MSVC>,/GR-;/EHs-c-,-fno-exceptions;-fno-rtti>"
     # for size in a web release, as Jolt is
     "$<$<AND:$<PLATFORM_ID:Emscripten>,$<CONFIG:Release>>:-Oz>")
-# Their own sources: their code, compiled as it comes, its warnings not libwgf's
-set_source_files_properties(${recast_sources} ${detour_sources} ${crowd_sources} PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/w,-w>")
+# Their own sources: their code, compiled as it comes, its warnings not libwgf's. DetourCrowd's grid
+# hashes a place by a signed product that overflows 30 units from the origin, which C++ leaves
+# undefined and it takes to wrap: so it is made to
+set_source_files_properties(${recast_sources} ${detour_sources} ${crowd_sources} PROPERTIES
+    COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/w,-w;-fwrapv>")
 target_link_libraries(wgf PUBLIC wgf_nav_recast)
 
 # nav's C: its public calls, the navmeshes' part, the actors added, and the agents and their part
