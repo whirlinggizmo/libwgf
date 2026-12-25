@@ -208,6 +208,7 @@ typedef struct wgf_gfx_priv_actor_t {
         wgf_gfx_priv_layer2d_t layer2d;
         wgf_gfx_priv_shape2d_t shape2d;
         struct wgf_gfx_priv_emitter_t *emitter; /* malloc'd (emitter/wgf_gfx_emitter_priv.h) */
+        struct wgf_gfx_priv_trail_t *trail;     /* malloc'd (trail/wgf_gfx_trail.c) */
         struct wgf_gfx_priv_sprite_batch_t *sprite_batch; /* malloc'd (sprite/wgf_gfx_sprite_batch2d.c) */
         struct wgf_gfx_priv_tilemap_layer_t *tilemap_layer; /* malloc'd (tilemap/wgf_gfx_tilemap_layer.c) */
     } as;
@@ -429,6 +430,17 @@ typedef struct wgf_gfx_priv_clip2d_scene_file_t {
 } wgf_gfx_priv_clip2d_scene_file_t;
 void wgf_gfx_priv_set_clip2d_scene_file(const wgf_gfx_priv_clip2d_scene_file_t *hooks);
 const wgf_gfx_priv_clip2d_scene_file_t *wgf_gfx_priv_get_clip2d_scene_file(void);
+
+/* A scene file's way to trails (wgf_gfx_trail.c), set as trails are enabled (wgf_app_enable_trails), as
+ * clips' is: a trail created; a key of its line applied, its value parsed; and its line, as a scene file
+ * writes it, without its indent or end (borrowed until the next). NULL until enabled. */
+typedef struct wgf_gfx_priv_trail3d_scene_file_t {
+    wgf_actor_t (*create)(void);
+    void (*apply)(wgf_actor_t trail, const char *key, const double *numbers, const wgf_color_t *colors, bool truth);
+    const char *(*line)(wgf_actor_t trail);
+} wgf_gfx_priv_trail3d_scene_file_t;
+void wgf_gfx_priv_set_trail3d_scene_file(const wgf_gfx_priv_trail3d_scene_file_t *hooks);
+const wgf_gfx_priv_trail3d_scene_file_t *wgf_gfx_priv_get_trail3d_scene_file(void);
 
 /* A scene file's way to lights and 3D layers (wgf_gfx_layer3d_scene_file.c), set by the first 3D
  * layer's create, as the model's hooks are: a light created of `type` (wgf_light_type_t); a key of

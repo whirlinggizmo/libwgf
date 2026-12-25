@@ -32,6 +32,7 @@
 #include "wgf_sprite.h"
 #include "wgf_text.h"
 #include "wgf_time.h"
+#include "wgf_trail3d.h"
 
 /* Scene files, headless: a file of actor trees loaded as a resource, READY with its top actors
  * and prefabs; spawned, each actor of its kind as the file specifies, with its components,
@@ -279,6 +280,7 @@ int main(void)
 
     wgf_core_priv_init();
     wgf_gfx_priv_enable_emitters();
+    wgf_gfx_priv_enable_trails();
     wgf_gfx_priv_enable_gltf();
     wgf_scene_file_enable_reload(); /* what wgf serve does, to load its files again, scene files too */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below log, on purpose */
@@ -599,6 +601,29 @@ int main(void)
         expect(strstr(wgf_world_dump(), "model cube=1,1,1 tint=#FFFFFFFF cast_shadows=true receive_shadows=true "
                                         "visible=false\n") != NULL,
                "dumped hidden");
+        { /* a trail's keys, and dumped as written */
+            wgf_scene_file_t sword = load("scenes/sword.scene", "wgf-scene 2\n"
+                                                           "actor blade\n"
+                                                           "  trail3d edge_start=0,0.25,0 edge_end=0,1.5,0.5 "
+                                                           "emitting=true life=0.5 color=#7090C0,#00407000 "
+                                                           "alpha=blend visible=false\n"
+                                                           "  motion\n"
+                                                           "end\n");
+            wgf_actor_t blade;
+            expect(wgf_scene_file_spawn(sword, layer) == 1, "a trail made");
+            blade = wgf_actor_find(layer, "blade");
+            expect(wgf_actor_get_kind(blade) == WGF_ACTOR_KIND_TRAIL3D && wgf_trail3d_is_emitting(blade) &&
+                       wgf_trail3d_get_edge_start(blade).y == 0.25f && wgf_trail3d_get_edge_end(blade).z == 0.5f &&
+                       wgf_trail3d_get_life(blade) == 0.5f && wgf_trail3d_get_start_color(blade) == 0x7090C0FFu &&
+                       wgf_trail3d_get_end_color(blade) == 0x00407000u &&
+                       wgf_trail3d_get_alpha_mode(blade) == WGF_ALPHA_MODE_BLEND,
+                   "its keys");
+            expect(strstr(wgf_world_dump(), "trail3d edge_start=0,0.25,0 edge_end=0,1.5,0.5 emitting=true life=0.5 "
+                                            "color=#7090C0FF,#00407000 alpha=blend visible=false\n") != NULL,
+                   "and dumped");
+            wgf_actor_destroy(blade, WGF_ACTOR_DESTROY_CHILDREN);
+            wgf_resource_release(sword);
+        }
         { /* an emitter's keys, 3D, and dumped as written */
             wgf_scene_file_t fire = load("scenes/fire.scene", "wgf-scene 2\n"
                                                          "actor smoke\n"

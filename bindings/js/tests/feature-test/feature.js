@@ -25,7 +25,7 @@ const {
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
     SpriteFacing, Stage, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
-    TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch,
+    TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch, Trail3d,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
     UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Websocket, WebsocketStatus, Webtransport, WebtransportStatus, Window, WindowFlag, WindowOrientation, World, attach,
     getHeldObjectCount,
@@ -209,6 +209,8 @@ function init() {
     expect(!App.isCharactersEnabled() && App.enableCharacters() && App.isCharactersEnabled(), "characters enabled");
     expect(!App.isClipsEnabled() && App.enableClips() && App.isClipsEnabled(), "clips enabled");
     expect(!App.isEmittersEnabled() && App.enableEmitters() && App.isEmittersEnabled(), "emitters enabled");
+    expect(!App.isTrailsEnabled() && Trail3d.create() === null, "a trail before trails are enabled: refused");
+    expect(App.enableTrails() && App.isTrailsEnabled(), "trails enabled");
     expect(!App.isEnvironmentsEnabled() && App.enableEnvironments() && App.isEnvironmentsEnabled(), "environments enabled");
     expect(!App.isGltfEnabled() && App.enableGltf() && App.isGltfEnabled(), "gltf enabled");
     expect(!App.isPhysics2dEnabled() && App.enablePhysics2d() && App.isPhysics2dEnabled(), "physics2d enabled");
@@ -635,6 +637,19 @@ function makeLayer() {
     expect(layer3d.setBackground(sky, 0.25) && layer3d.getBackground() === sky
         && layer3d.getBackgroundBlur() === 0.25, "its background");
     Resource.release(sky); // the layer retains its own
+    const trail = Trail3d.create();
+    trail.setParent(layer3d);
+    expect(trail.getKind() === ActorKind.TRAIL3D && !trail.isEmitting() && trail.setEdge(0, 0.25, 0, 0, 1.5, 0.5)
+        && near(trail.getEdgeStart().y, 0.25) && near(trail.getEdgeEnd().z, 0.5) && !trail.setEdge(NaN, 0, 0, 0, 1, 0),
+        "a trail, and its edge");
+    expect(trail.setLife(0.5) && near(trail.getLife(), 0.5) && !trail.setLife(0)
+        && trail.setColor(Color.get(ColorStock.RED), Color.make(0, 64, 112, 0))
+        && trail.getStartColor() === Color.get(ColorStock.RED) && trail.getEndColor() === Color.make(0, 64, 112, 0),
+        "its life and its colors");
+    expect(trail.getAlphaMode() === AlphaMode.ADD && trail.setAlphaMode(AlphaMode.BLEND)
+        && trail.getAlphaMode() === AlphaMode.BLEND && !trail.setAlphaMode(AlphaMode.MASK)
+        && trail.setEmitting(true) && trail.isEmitting() && trail.clear(), "added or blended, emitting, cleared");
+    trail.destroy(ActorDestroy.DESTROY_CHILDREN);
     const smoke = Emitter3d.create();
     smoke.setParent(layer3d);
     expect(smoke.setTexture(tiles) && smoke.getTexture() === tiles && smoke.setTexture(0),

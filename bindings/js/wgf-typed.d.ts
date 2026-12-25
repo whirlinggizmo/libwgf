@@ -11663,6 +11663,119 @@ export declare class TilemapLayer extends ActorKindBase {
     getObjectActor(object: number): Actor | null;
 }
 
+// type Trail3d
+/**
+ * A 3D trail: the ribbon a moving edge leaves behind it, such as a sword's as it is swung.
+ *
+ * The edge is the line between two points in the trail's own space, which move with its actor: a
+ * blade's base and its tip. Give the trail a parent that moves, such as the joint of a character's
+ * hand. While it emits, the ribbon stays in the layer where the edge passed, and each part of it
+ * fades out over the trail's life.
+ *
+ * - The edge is read as its layer is drawn, so it is where the hand is drawn, animation and all.
+ * - The ribbon curves between frames, so a fast swing doesn't have corners.
+ * - It is unlit, and drawn from both sides. The models in front of it hide it, and it doesn't hide
+ *   anything. It doesn't cast a shadow, and isn't culled.
+ * - It is advanced once a frame, by the frame's time. It isn't advanced while it, or an actor above
+ *   it, is disabled or paused.
+ * - A frame its layer isn't drawn in, or it is hidden in, ends the ribbon there: the next part isn't
+ *   joined to it.
+ * - The ribbon goes with the trail as it is destroyed.
+ *
+ * Trails are actors (Actor): place, parent, and destroy them with the actor calls.
+ */
+export declare class Trail3d extends ActorKindBase {
+    /**
+     * Creates a trail that doesn't emit yet: its edge is from (0, 0, 0) to (0, 1, 0), its life 0.2
+     * seconds, and its color white, fading to a transparent white, drawn added (ADD).
+     *
+     * Trails are an optional part, enabled with App.enableTrails (App).
+     *
+     * Returns null if trails aren't enabled (logged once), or there isn't room for another actor.
+     */
+    static create(): Trail3d | null;
+    /**
+     * Sets or gets the edge that leaves the ribbon: its two ends, in the trail's own space.
+     *
+     * The setter returns false, and doesn't change anything, if a number isn't finite.
+     */
+    setEdge(start_x: number, start_y: number, start_z: number, end_x: number, end_y: number, end_z: number): boolean;
+    /**
+     * Sets or gets the edge that leaves the ribbon: its two ends, in the trail's own space.
+     *
+     * See setEdge for the rest.
+     */
+    getEdgeStart<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getEdgeStart(into?: Vec3 | null): Vec3;
+    /**
+     * Sets or gets the edge that leaves the ribbon: its two ends, in the trail's own space.
+     *
+     * See setEdge for the rest.
+     */
+    getEdgeEnd<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getEdgeEnd(into?: Vec3 | null): Vec3;
+    /**
+     * Sets or gets whether the edge leaves a ribbon as it moves (default: off).
+     *
+     * Turned off, what it has left still fades out. Turned on again, it starts another ribbon, which
+     * isn't joined to the last.
+     */
+    setEmitting(emitting: boolean): boolean;
+    /**
+     * Sets or gets whether the edge leaves a ribbon as it moves (default: off).
+     *
+     * See setEmitting for the rest.
+     */
+    isEmitting(): boolean;
+    /**
+     * Sets or gets the seconds each part of the ribbon lasts (default: 0.2).
+     *
+     * The setter returns false, and doesn't change anything, for a life that isn't above 0 and finite.
+     */
+    setLife(seconds: number): boolean;
+    /**
+     * Sets or gets the seconds each part of the ribbon lasts (default: 0.2).
+     *
+     * See setLife for the rest.
+     */
+    getLife(): number;
+    /**
+     * Sets or gets the ribbon's color: `start` where the edge is now, blended to `end` where it is
+     * about to go (default: white, to a transparent white).
+     */
+    setColor(start: Color, end: Color): boolean;
+    /**
+     * Sets or gets the ribbon's color: `start` where the edge is now, blended to `end` where it is
+     * about to go (default: white, to a transparent white).
+     */
+    getStartColor(): Color;
+    /**
+     * Sets or gets the ribbon's color: `start` where the edge is now, blended to `end` where it is
+     * about to go (default: white, to a transparent white).
+     */
+    getEndColor(): Color;
+    /**
+     * Sets or gets how the ribbon is drawn over what is behind it (default: ADD).
+     *
+     * - ADD glows: its color is added, by its alpha, after everything see-through.
+     * - BLEND covers: it is drawn among the see-through models, sorted by where the trail is.
+     *
+     * The setter returns false, and doesn't change anything, for another mode.
+     */
+    setAlphaMode(mode: AlphaMode): boolean;
+    /**
+     * Sets or gets how the ribbon is drawn over what is behind it (default: ADD).
+     *
+     * See setAlphaMode for the rest.
+     */
+    getAlphaMode(): AlphaMode;
+    /**
+     * Removes the ribbon at once, such as when what the trail is on is put somewhere else. The next part
+     * isn't joined to it.
+     */
+    clear(): boolean;
+}
+
 // type Action
 /**
  * Input actions: what the player means, such as "steer", "fire", or "pause".
@@ -11999,6 +12112,7 @@ export declare const App: {
      *   It starts as physics2d does. Characters and vehicles are enabled apart from it, and require it.
      * - shadows: a light that casts (Light.setShadowCasting), and a scene file's light's
      *   `shadows=true`. A light's other shadow settings are stored either way.
+     * - trails: ribbon trails (Trail3d), and a scene file's `trail3d` lines.
      * - vehicles: the vehicle component (Vehicle), about 46 KB, and a scene file's `vehicle`
      *   lines.
      *
@@ -12135,6 +12249,18 @@ export declare const App: {
      * See enableArcade2d for the rest.
      */
     readonly isShadowsEnabled: () => boolean;
+    /**
+     * Enables one of libwgf's optional parts, or returns whether it is enabled.
+     *
+     * See enableArcade2d for the rest.
+     */
+    readonly enableTrails: () => boolean;
+    /**
+     * Enables one of libwgf's optional parts, or returns whether it is enabled.
+     *
+     * See enableArcade2d for the rest.
+     */
+    readonly isTrailsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
@@ -17774,8 +17900,8 @@ export type ActorDestroy = 0 | 1;
 export declare const ActorDestroy: { readonly DESTROY_CHILDREN: ActorDestroy; readonly KEEP_CHILDREN: ActorDestroy; };
 
 // type ActorKind
-export type ActorKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
-export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; readonly CLIP2D: ActorKind; };
+export type ActorKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
+export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; readonly CLIP2D: ActorKind; readonly TRAIL3D: ActorKind; };
 
 // type AlphaMode
 export type AlphaMode = 0 | 1 | 2 | 3 | 4 | 5;

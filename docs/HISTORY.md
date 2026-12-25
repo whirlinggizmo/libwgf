@@ -3878,3 +3878,14 @@ A blob (`wgf_model_set_shadow_shape`) was a flat ellipse, a third of the model's
 - **The noise stays on the ground.** Counted by the map's texels it moved over the ground with the camera. It is counted from the world's origin under a sun: with the camera moved, two pictures of still blobs, one laid over the other, differ by 0.04 of a grey level on average, from 0.88. That needed the map to move by whole texels, which it didn't (above).
 - **Under the model.** A blob was raised off the ground to clear the bias, and under a slanted sun its shadow landed 13 cm to the side (Rob: she is nearer its edge than its middle). Only its depth is brought nearer the light now. By how much was a tenth of the model's height at first, so a short model's blob was lost to the bias; it is worked out from the light's bias and the size of a texel.
 - **Its size** is from the model at rest. The posed box moved with each stride, and a box as wide as the arms at rest makes an ellipse of them, so it is a circle of the same area.
+
+## Ribbon trails (milestone 3's ARPG suite; Rob's go on the shape, 2026-12-24)
+
+Asked for by libwgf-haxe for the hero's sword, and the ribbon trails of the ROADMAP's spell effects: `wgf_trail3d.h`, an actor whose edge leaves a ribbon as it moves, enabled by `wgf_app_enable_trails`. Gyre's Trail3d was read for what it does. What was decided:
+
+- **Its place is its parent's.** A trail is put under what moves, a hand's joint, and isn't told where it is. The edge is read as the layer is drawn, not in the frame's update: a game turns joints after the clip has posed them, and the ribbon is on the blade as it is seen.
+- **It doesn't emit as it is created**, where Gyre's does: a sword leaves a ribbon only while it cuts.
+- **Curved between frames.** A stroke is about seven frames at 30 a second. Each end of the edge follows a cubic through its samples; a blade swung 0.3 radians a frame, which straight pieces cut inside its circle by 1.1%, is within 0.1% of it.
+- **The kinds a 3D layer has drawn for it are a pair now.** Emitters' hook became one a kind, which trails share, so a layer doesn't know either part.
+
+A trail with nothing to show costs its place in the walk. `gfx-trails` is the example: the Adventurer's slash, and a comet.

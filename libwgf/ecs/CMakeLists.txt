@@ -70,7 +70,8 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              wgf_ecs_scene_file_reload.c wgf_ecs_scene_from_file.c list_scene_files
                              wgf_ecs_priv_scene_file_parse
                              wgf_gfx_priv_shadow_install wgf_light_set_shadow_casting
-                             wgf_gfx_clip2d.c wgf_gfx_emitter.c wgf_gfx_emitter_scene_file.c wgf_gfx_mesh_gltf.c
+                             wgf_gfx_clip2d.c wgf_gfx_emitter.c wgf_gfx_emitter_scene_file.c wgf_gfx_trail.c
+                             wgf_gfx_mesh_gltf.c
                              wgf_gfx_model_file.c wgf_gfx_environment.c wgf_gfx_font_bitmap_read.c
                              wgf_ecs_arcade2d.c wgf_ecs_arcade3d.c wgf_physics2d.c wgf_physics3d.c
                              wgf_physics3d_character.c wgf_physics3d_vehicle.c)

@@ -758,7 +758,8 @@ export declare const WGF_ACTOR_KIND_EMITTER3D: 13;
 export declare const WGF_ACTOR_KIND_SPRITE_BATCH: 14;
 export declare const WGF_ACTOR_KIND_TILEMAP_LAYER: 15;
 export declare const WGF_ACTOR_KIND_CLIP2D: 16;
-export type wgf_actor_kind_t = typeof WGF_ACTOR_KIND_NONE | typeof WGF_ACTOR_KIND_PLAIN | typeof WGF_ACTOR_KIND_LAYER2D | typeof WGF_ACTOR_KIND_SPRITE | typeof WGF_ACTOR_KIND_CAMERA2D | typeof WGF_ACTOR_KIND_TEXT | typeof WGF_ACTOR_KIND_SHAPE2D | typeof WGF_ACTOR_KIND_EMITTER2D | typeof WGF_ACTOR_KIND_CAMERA3D | typeof WGF_ACTOR_KIND_LAYER3D | typeof WGF_ACTOR_KIND_LIGHT | typeof WGF_ACTOR_KIND_MODEL | typeof WGF_ACTOR_KIND_SHAPE3D | typeof WGF_ACTOR_KIND_EMITTER3D | typeof WGF_ACTOR_KIND_SPRITE_BATCH | typeof WGF_ACTOR_KIND_TILEMAP_LAYER | typeof WGF_ACTOR_KIND_CLIP2D;
+export declare const WGF_ACTOR_KIND_TRAIL3D: 17;
+export type wgf_actor_kind_t = typeof WGF_ACTOR_KIND_NONE | typeof WGF_ACTOR_KIND_PLAIN | typeof WGF_ACTOR_KIND_LAYER2D | typeof WGF_ACTOR_KIND_SPRITE | typeof WGF_ACTOR_KIND_CAMERA2D | typeof WGF_ACTOR_KIND_TEXT | typeof WGF_ACTOR_KIND_SHAPE2D | typeof WGF_ACTOR_KIND_EMITTER2D | typeof WGF_ACTOR_KIND_CAMERA3D | typeof WGF_ACTOR_KIND_LAYER3D | typeof WGF_ACTOR_KIND_LIGHT | typeof WGF_ACTOR_KIND_MODEL | typeof WGF_ACTOR_KIND_SHAPE3D | typeof WGF_ACTOR_KIND_EMITTER3D | typeof WGF_ACTOR_KIND_SPRITE_BATCH | typeof WGF_ACTOR_KIND_TILEMAP_LAYER | typeof WGF_ACTOR_KIND_CLIP2D | typeof WGF_ACTOR_KIND_TRAIL3D;
 
 /**
  * What wgf_actor_destroy does with the actor's children.
@@ -12421,6 +12422,109 @@ export declare function wgf_tilemap_layer_paint_terrain(layer: wgf_actor_t | 0, 
 export declare function wgf_tilemap_layer_get_object_actor(layer: wgf_actor_t | 0, object: number): wgf_actor_t;
 
 /**
+ * Creates a trail that doesn't emit yet: its edge is from (0, 0, 0) to (0, 1, 0), its life 0.2
+ * seconds, and its color white, fading to a transparent white, drawn added (ADD).
+ *
+ * Trails are an optional part, enabled with wgf_app_enable_trails (wgf_app.h).
+ *
+ * Returns 0 if trails aren't enabled (logged once), or there isn't room for another actor.
+ */
+export declare function wgf_trail3d_create(): wgf_actor_t;
+
+/**
+ * Sets or gets the edge that leaves the ribbon: its two ends, in the trail's own space.
+ *
+ * The setter returns false, and doesn't change anything, if a number isn't finite.
+ */
+export declare function wgf_trail3d_set_edge(trail: wgf_actor_t | 0, start_x: number, start_y: number, start_z: number, end_x: number, end_y: number, end_z: number): boolean;
+
+/**
+ * Sets or gets the edge that leaves the ribbon: its two ends, in the trail's own space.
+ *
+ * See wgf_trail3d_set_edge for the rest.
+ */
+export declare function wgf_trail3d_get_edge_start<T extends number[] | Float32Array | Float64Array>(trail: wgf_actor_t | 0, into: T): T;
+export declare function wgf_trail3d_get_edge_start(trail: wgf_actor_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Sets or gets the edge that leaves the ribbon: its two ends, in the trail's own space.
+ *
+ * See wgf_trail3d_set_edge for the rest.
+ */
+export declare function wgf_trail3d_get_edge_end<T extends number[] | Float32Array | Float64Array>(trail: wgf_actor_t | 0, into: T): T;
+export declare function wgf_trail3d_get_edge_end(trail: wgf_actor_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Sets or gets whether the edge leaves a ribbon as it moves (default: off).
+ *
+ * Turned off, what it has left still fades out. Turned on again, it starts another ribbon, which
+ * isn't joined to the last.
+ */
+export declare function wgf_trail3d_set_emitting(trail: wgf_actor_t | 0, emitting: boolean): boolean;
+
+/**
+ * Sets or gets whether the edge leaves a ribbon as it moves (default: off).
+ *
+ * See wgf_trail3d_set_emitting for the rest.
+ */
+export declare function wgf_trail3d_is_emitting(trail: wgf_actor_t | 0): boolean;
+
+/**
+ * Sets or gets the seconds each part of the ribbon lasts (default: 0.2).
+ *
+ * The setter returns false, and doesn't change anything, for a life that isn't above 0 and finite.
+ */
+export declare function wgf_trail3d_set_life(trail: wgf_actor_t | 0, seconds: number): boolean;
+
+/**
+ * Sets or gets the seconds each part of the ribbon lasts (default: 0.2).
+ *
+ * See wgf_trail3d_set_life for the rest.
+ */
+export declare function wgf_trail3d_get_life(trail: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets the ribbon's color: `start` where the edge is now, blended to `end` where it is
+ * about to go (default: white, to a transparent white).
+ */
+export declare function wgf_trail3d_set_color(trail: wgf_actor_t | 0, start: wgf_color_t, end: wgf_color_t): boolean;
+
+/**
+ * Sets or gets the ribbon's color: `start` where the edge is now, blended to `end` where it is
+ * about to go (default: white, to a transparent white).
+ */
+export declare function wgf_trail3d_get_start_color(trail: wgf_actor_t | 0): wgf_color_t;
+
+/**
+ * Sets or gets the ribbon's color: `start` where the edge is now, blended to `end` where it is
+ * about to go (default: white, to a transparent white).
+ */
+export declare function wgf_trail3d_get_end_color(trail: wgf_actor_t | 0): wgf_color_t;
+
+/**
+ * Sets or gets how the ribbon is drawn over what is behind it (default: ADD).
+ *
+ * - ADD glows: its color is added, by its alpha, after everything see-through.
+ * - BLEND covers: it is drawn among the see-through models, sorted by where the trail is.
+ *
+ * The setter returns false, and doesn't change anything, for another mode.
+ */
+export declare function wgf_trail3d_set_alpha_mode(trail: wgf_actor_t | 0, mode: wgf_alpha_mode_t): boolean;
+
+/**
+ * Sets or gets how the ribbon is drawn over what is behind it (default: ADD).
+ *
+ * See wgf_trail3d_set_alpha_mode for the rest.
+ */
+export declare function wgf_trail3d_get_alpha_mode(trail: wgf_actor_t | 0): wgf_alpha_mode_t;
+
+/**
+ * Removes the ribbon at once, such as when what the trail is on is put somewhere else. The next part
+ * isn't joined to it.
+ */
+export declare function wgf_trail3d_clear(trail: wgf_actor_t | 0): boolean;
+
+/**
  * Sets or gets the volume of every voice, multiplied into each voice's own.
  *
  * - 1 plays the voices as they are.
@@ -17764,6 +17868,7 @@ export declare function wgf_app_is_autopilot_enabled(): boolean;
  *   It starts as physics2d does. Characters and vehicles are enabled apart from it, and require it.
  * - shadows: a light that casts (wgf_light_set_shadow_casting), and a scene file's light's
  *   `shadows=true`. A light's other shadow settings are stored either way.
+ * - trails: ribbon trails (wgf_trail3d.h), and a scene file's `trail3d` lines.
  * - vehicles: the vehicle component (wgf_vehicle.h), about 46 KB, and a scene file's `vehicle`
  *   lines.
  *
@@ -17921,6 +18026,20 @@ export declare function wgf_app_enable_shadows(): boolean;
  * See wgf_app_enable_arcade2d for the rest.
  */
 export declare function wgf_app_is_shadows_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_trails(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_trails_enabled(): boolean;
 
 /**
  * Enables one of libwgf's optional parts, or returns whether it is enabled.

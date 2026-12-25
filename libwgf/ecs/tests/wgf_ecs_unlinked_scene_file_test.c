@@ -32,7 +32,8 @@ static void init(void *user)
     enabled = wgf_app_is_arcade2d_enabled() + wgf_app_is_arcade3d_enabled() + wgf_app_is_bitmap_fonts_enabled() +
               wgf_app_is_characters_enabled() + wgf_app_is_clips_enabled() + wgf_app_is_emitters_enabled() +
               wgf_app_is_environments_enabled() + wgf_app_is_gltf_enabled() + wgf_app_is_physics2d_enabled() +
-              wgf_app_is_physics3d_enabled() + wgf_app_is_shadows_enabled() + wgf_app_is_vehicles_enabled();
+              wgf_app_is_physics3d_enabled() + wgf_app_is_shadows_enabled() + wgf_app_is_trails_enabled() +
+              wgf_app_is_vehicles_enabled();
 }
 
 static void tick(void *user)

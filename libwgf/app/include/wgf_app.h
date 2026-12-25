@@ -123,6 +123,7 @@ WGF_API bool wgf_app_is_autopilot_enabled(void);
  *   It starts as physics2d does. Characters and vehicles are enabled apart from it, and require it.
  * - shadows: a light that casts (wgf_light_set_shadow_casting), and a scene file's light's
  *   `shadows=true`. A light's other shadow settings are stored either way.
+ * - trails: ribbon trails (wgf_trail3d.h), and a scene file's `trail3d` lines.
  * - vehicles: the vehicle component (wgf_vehicle.h), about 46 KB, and a scene file's `vehicle`
  *   lines.
  *
@@ -153,6 +154,8 @@ WGF_API bool wgf_app_enable_physics3d(void);
 WGF_API bool wgf_app_is_physics3d_enabled(void);
 WGF_API bool wgf_app_enable_shadows(void);
 WGF_API bool wgf_app_is_shadows_enabled(void);
+WGF_API bool wgf_app_enable_trails(void);
+WGF_API bool wgf_app_is_trails_enabled(void);
 WGF_API bool wgf_app_enable_vehicles(void);
 WGF_API bool wgf_app_is_vehicles_enabled(void);
 

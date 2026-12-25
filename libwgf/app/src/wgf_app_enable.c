@@ -66,6 +66,11 @@ bool wgf_app_is_shadows_enabled(void)
     return enabled[WGF_APP_PRIV_ENABLED_SHADOWS];
 }
 
+bool wgf_app_is_trails_enabled(void)
+{
+    return enabled[WGF_APP_PRIV_ENABLED_TRAILS];
+}
+
 bool wgf_app_is_vehicles_enabled(void)
 {
     return enabled[WGF_APP_PRIV_ENABLED_VEHICLES];

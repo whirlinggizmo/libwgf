@@ -22,6 +22,7 @@ wgf_layer(app
         src/wgf_app_enable_physics2d.c
         src/wgf_app_enable_physics3d.c
         src/wgf_app_enable_shadows.c
+        src/wgf_app_enable_trails.c
         src/wgf_app_enable_vehicles.c
         src/wgf_app_frame_stats.c
         src/wgf_app_options.c

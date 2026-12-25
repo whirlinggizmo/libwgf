@@ -64,6 +64,7 @@ typedef enum wgf_core_priv_part_order_t {
                                        (libwgf/gfx/src/sprite/wgf_gfx_sprite_run.c) */
     WGF_CORE_PRIV_PART_PARTICLES, /* emitters (libwgf/gfx/src/emitter/wgf_gfx_emitter.c): after the ecs, which may
                                      end one */
+    WGF_CORE_PRIV_PART_TRAILS,    /* 3D trails (libwgf/gfx/src/trail/wgf_gfx_trail.c) */
     WGF_CORE_PRIV_PART_UI,        /* layout and widgets (ui/) */
     WGF_CORE_PRIV_PART_AUDIO,     /* sounds, voices, the mixer (audio/) */
     WGF_CORE_PRIV_PART_TEXT_BUFFERS, /* text buffers (libwgf/asset/src/wgf_asset_text_buffer.c), before the asset

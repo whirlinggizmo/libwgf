@@ -30,6 +30,7 @@ wgf_layer(gfx
         src/emitter/wgf_gfx_emitter2d.c
         src/emitter/wgf_gfx_emitter3d.c
         src/emitter/wgf_gfx_emitter_scene_file.c
+        src/trail/wgf_gfx_trail.c
         src/material/wgf_gfx_material.c
         src/material/wgf_gfx_material_custom.c
         src/material/wgf_gfx_shader.c
@@ -165,6 +166,7 @@ if(WGF_TESTS)
         wgf_test(gfx wgf_gfx_tilemap_terrain_test)
         wgf_test(gfx wgf_gfx_tilemap_grids_test)
         wgf_test(gfx wgf_gfx_emitter_test)
+        wgf_test(gfx wgf_gfx_trail_test)
         wgf_test(gfx wgf_gfx_target_test)
         wgf_test(gfx wgf_gfx_shader_test)
         wgf_test(gfx wgf_gfx_cubemap_test)

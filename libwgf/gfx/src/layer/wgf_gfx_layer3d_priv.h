@@ -75,11 +75,16 @@ typedef bool (*wgf_gfx_priv_layer3d_scaled_t)(wgf_actor_t layer, wgf_actor_t cam
                                               void (*draw)(wgf_actor_t layer, wgf_actor_t camera, bool screen));
 void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled);
 
-typedef struct wgf_gfx_priv_particle_hooks_t {
-    int (*record)(wgf_actor_t emitter, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y, int *mode);
+/* What draws an actor of a kind whose part draws it itself, a 3D emitter or a trail: set as its part is
+ * installed, NULL as it stops. `record` is asked in the layer's walk, with where the actor is drawn in
+ * the layer, the view, and the camera's right and up: it returns the draw's index, or -1 for none, and
+ * its wgf_alpha_mode_t; `draw` then draws it in its place among the layer's. */
+typedef struct wgf_gfx_priv_self_drawn_t {
+    int (*record)(wgf_actor_t actor, const wgf_mat4_t *world, const float view_proj[16], wgf_vec3_t axis_x,
+                  wgf_vec3_t axis_y, int *mode);
     void (*draw)(int index);
-} wgf_gfx_priv_particle_hooks_t;
-void wgf_gfx_priv_set_particle_hooks(const wgf_gfx_priv_particle_hooks_t *hooks);
+} wgf_gfx_priv_self_drawn_t;
+void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_drawn_t *drawn);
 
 /* For tests: how many parts the frame's layer draws retained (after culling), and how many
  * lights part `item` of them is lit by (-1 for none). */

@@ -1223,7 +1223,7 @@ static void stop(void)
         sg_destroy_sampler(px.white_sampler);
     }
     for (i = 0; i < px.lingering_count; i++) emitter_free(px.lingering[i].emitter);
-    wgf_gfx_priv_set_particle_hooks(NULL);
+    wgf_gfx_priv_set_self_drawn(WGF_ACTOR_KIND_EMITTER3D, NULL);
     free(px.particles);
     free(px.draws);
     free(px.emitters); /* the emitters themselves go with the actors */
@@ -1253,15 +1253,17 @@ static void draw_2d(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, co
 
 /* On a 3D layer, through its hook: the particles recorded, and their alpha mode, which
  * specifies where among the layer's parts they are drawn. */
-static int record_3d(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y, int *mode)
+static int record_3d(wgf_actor_t actor, const wgf_mat4_t *world, const float view_proj[16], wgf_vec3_t axis_x,
+                     wgf_vec3_t axis_y, int *mode)
 {
     const wgf_gfx_priv_emitter_t *e = wgf_gfx_priv_emitter_of_at(actor, false, NULL);
+    (void)world; /* its particles are where they were born */
     if (e == NULL) return -1;
     *mode = (int)e->alpha_mode;
     return wgf_gfx_priv_emitter_record(actor, view_proj, axis_x, axis_y);
 }
 
-static const wgf_gfx_priv_particle_hooks_t particle_hooks = {record_3d, wgf_gfx_priv_emitter_draw};
+static const wgf_gfx_priv_self_drawn_t self_drawn = {record_3d, wgf_gfx_priv_emitter_draw};
 
 static wgf_core_priv_part_t part = {.name = "particles",
                                     .layer = WGF_CORE_PRIV_PART_LAYER_GFX,
@@ -1278,7 +1280,7 @@ static const wgf_gfx_priv_actor_kind_t kind_3d = {free_actor, NULL, NULL, NULL, 
 static void install(void)
 {
     wgf_core_priv_part_install(&part);
-    wgf_gfx_priv_set_particle_hooks(&particle_hooks);
+    wgf_gfx_priv_set_self_drawn(WGF_ACTOR_KIND_EMITTER3D, &self_drawn);
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_EMITTER2D, &kind_2d);
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_EMITTER3D, &kind_3d);
 }

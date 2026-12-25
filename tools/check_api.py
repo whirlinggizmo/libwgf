@@ -107,6 +107,8 @@ GETTERS_PAIRED = {
                           'wgf_emitter3d_get_frame_rate'),
     'wgf_emitter3d_set_size': ('wgf_emitter3d_get_size_key_value', 'wgf_emitter3d_get_size_variance'),
     'wgf_emitter3d_set_color': ('wgf_emitter3d_get_color_key_value',),
+    'wgf_trail3d_set_edge': ('wgf_trail3d_get_edge_start', 'wgf_trail3d_get_edge_end'),
+    'wgf_trail3d_set_color': ('wgf_trail3d_get_start_color', 'wgf_trail3d_get_end_color'),
     'wgf_shape3d_set_cube': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_size'),
     'wgf_shape3d_set_sphere': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_radius'),
     'wgf_shape3d_set_rectangle': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_size'),
@@ -145,7 +147,7 @@ RESOURCE_TYPES = {'wgf_sound_t', 'wgf_scene_file_t', 'wgf_environment_t', 'wgf_t
 # on a sprite, wgf_motion_* on an actor with motion, wgf_layer2d_* on a 2D layer.
 ACTOR_FACETS = ('sprite', 'text', 'shape2d', 'shape3d', 'emitter2d', 'model', 'light', 'camera2d', 'camera3d',
                 'clip2d', 'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'layer2d', 'layer3d', 'body', 'vehicle',
-                'tilemap_layer', 'nav_agent')
+                'tilemap_layer', 'nav_agent', 'trail3d')
 
 # Sections whose names begin with their layer's, each with why; every other section doesn't name its
 # layer (CONVENTIONS.md, "Naming"). A decision, not a backlog.

@@ -74,7 +74,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
       'clip2d', 'emitter2d', 'color', 'image']),
     ('Draw in 3D: models, materials, lights, shadows',
      ['model', 'blend_space', 'mesh', 'material', 'shader', 'light', 'environment', 'cubemap', 'camera3d', 'shape3d',
-      'emitter3d']),
+      'emitter3d', 'trail3d']),
     ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'easing', 'spline']),
     ('Input: keys, mouse, touch, gamepads, actions', ['input', 'action', 'keyboard', 'mouse', 'gamepad', 'touch', 'tilt',
                                                       'pointer']),

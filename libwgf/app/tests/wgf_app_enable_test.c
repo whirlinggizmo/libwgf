@@ -19,6 +19,7 @@
 #include "wgf_physics2d.h"
 #include "wgf_physics3d.h"
 #include "wgf_resource.h"
+#include "wgf_trail3d.h"
 #include "wgf_window.h"
 
 /* The optional parts' enables (wgf_app.h): each part off until its call, so what asks for it is
@@ -50,6 +51,7 @@ static void on_init(void *user)
     expect(!wgf_app_is_emitters_enabled() && wgf_emitter2d_create() == 0 && wgf_emitter3d_create() == 0,
            "an emitter before emitters are enabled: refused");
     expect(!wgf_app_is_clips_enabled() && wgf_clip2d_create() == 0, "a clip before clips are enabled: refused");
+    expect(!wgf_app_is_trails_enabled() && wgf_trail3d_create() == 0, "a trail before trails are enabled: refused");
     expect(!wgf_app_is_gltf_enabled() && wgf_mesh_create("models/none.glb") == 0,
            "a glTF file's mesh before glTF is enabled: refused");
     expect(!wgf_app_is_environments_enabled() && wgf_environment_create("none.hdr") == 0,
@@ -84,6 +86,9 @@ static void on_init(void *user)
     expect(wgf_app_enable_clips() && wgf_app_is_clips_enabled(), "clips enabled");
     made = wgf_clip2d_create();
     expect(made != 0 && wgf_actor_get_kind(made) == WGF_ACTOR_KIND_CLIP2D, "a clip then");
+    expect(wgf_app_enable_trails() && wgf_app_is_trails_enabled(), "trails enabled");
+    made = wgf_trail3d_create();
+    expect(made != 0 && wgf_actor_get_kind(made) == WGF_ACTOR_KIND_TRAIL3D, "a trail then");
     expect(wgf_app_enable_environments() && wgf_app_is_environments_enabled(), "environments enabled");
     made = wgf_environment_create("none.hdr");
     expect(made != 0, "an environment then");

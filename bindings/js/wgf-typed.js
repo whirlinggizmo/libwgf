@@ -2846,6 +2846,38 @@ export class TilemapLayer extends Actor {
     getObjectActor(object) { return wrapActor(raw.wgf_tilemap_layer_get_object_actor(this.handle, object)); }
 }
 actorKinds[15] = TilemapLayer;
+// wgf: class Trail3d extends Actor
+export class Trail3d extends Actor {
+    // wgf: member static create call calls wgf_trail3d_create wgf_actor_get_kind uses Actor
+    static create() { return wrapActor(raw.wgf_trail3d_create()); }
+    // wgf: member setEdge call calls wgf_trail3d_set_edge
+    setEdge(start_x, start_y, start_z, end_x, end_y, end_z) { return raw.wgf_trail3d_set_edge(this.handle, start_x, start_y, start_z, end_x, end_y, end_z); }
+    // wgf: member getEdgeStart call calls wgf_trail3d_get_edge_start
+    getEdgeStart(into) { return raw.wgf_trail3d_get_edge_start(this.handle, into); }
+    // wgf: member getEdgeEnd call calls wgf_trail3d_get_edge_end
+    getEdgeEnd(into) { return raw.wgf_trail3d_get_edge_end(this.handle, into); }
+    // wgf: member setEmitting call calls wgf_trail3d_set_emitting
+    setEmitting(emitting) { return raw.wgf_trail3d_set_emitting(this.handle, emitting); }
+    // wgf: member isEmitting call calls wgf_trail3d_is_emitting
+    isEmitting() { return raw.wgf_trail3d_is_emitting(this.handle); }
+    // wgf: member setLife call calls wgf_trail3d_set_life
+    setLife(seconds) { return raw.wgf_trail3d_set_life(this.handle, seconds); }
+    // wgf: member getLife call calls wgf_trail3d_get_life
+    getLife() { return raw.wgf_trail3d_get_life(this.handle); }
+    // wgf: member setColor call calls wgf_trail3d_set_color
+    setColor(start, end) { return raw.wgf_trail3d_set_color(this.handle, start, end); }
+    // wgf: member getStartColor call calls wgf_trail3d_get_start_color
+    getStartColor() { return raw.wgf_trail3d_get_start_color(this.handle); }
+    // wgf: member getEndColor call calls wgf_trail3d_get_end_color
+    getEndColor() { return raw.wgf_trail3d_get_end_color(this.handle); }
+    // wgf: member setAlphaMode call calls wgf_trail3d_set_alpha_mode
+    setAlphaMode(mode) { return raw.wgf_trail3d_set_alpha_mode(this.handle, mode); }
+    // wgf: member getAlphaMode call calls wgf_trail3d_get_alpha_mode
+    getAlphaMode() { return raw.wgf_trail3d_get_alpha_mode(this.handle); }
+    // wgf: member clear call calls wgf_trail3d_clear
+    clear() { return raw.wgf_trail3d_clear(this.handle); }
+}
+actorKinds[17] = Trail3d;
 // wgf: namespace Action
 export const Action = Object.freeze({
     // wgf: member bindKey call calls wgf_action_bind_key
@@ -2949,6 +2981,10 @@ export const App = Object.freeze({
     enableShadows: raw.wgf_app_enable_shadows,
     // wgf: member isShadowsEnabled call calls wgf_app_is_shadows_enabled
     isShadowsEnabled: raw.wgf_app_is_shadows_enabled,
+    // wgf: member enableTrails call calls wgf_app_enable_trails
+    enableTrails: raw.wgf_app_enable_trails,
+    // wgf: member isTrailsEnabled call calls wgf_app_is_trails_enabled
+    isTrailsEnabled: raw.wgf_app_is_trails_enabled,
     // wgf: member enableVehicles call calls wgf_app_enable_vehicles
     enableVehicles: raw.wgf_app_enable_vehicles,
     // wgf: member isVehiclesEnabled call calls wgf_app_is_vehicles_enabled
@@ -4249,7 +4285,7 @@ raw.wrapBehaviorActors?.(wrapActor);
 // wgf: enum ActorDestroy
 export const ActorDestroy = Object.freeze({ DESTROY_CHILDREN: 0, KEEP_CHILDREN: 1 });
 // wgf: enum ActorKind
-export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16 });
+export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16, TRAIL3D: 17 });
 // wgf: enum AlphaMode
 export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, MULTIPLY: 4, PREMULTIPLIED: 5 });
 // wgf: enum Arcade3dShape

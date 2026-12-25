@@ -303,6 +303,9 @@ emitter2d  texture="path"  source_rect=x,y,w,h  frames=columns,rows,count,per_se
 emitter3d  as emitter2d, in 3D: spawn_box=hx,hy,hz | spawn_sphere=r,
            velocity=x,y,z[,spread[,variance]], gravity=x,y,z (wgf_emitter3d.h; created once a
            layer3d has been, as a model is)
+trail3d    edge_start=x,y,z  edge_end=x,y,z  emitting=true|false  life=seconds  color=#..,#..
+           alpha=add|blend (wgf_trail3d.h): the ribbon its edge leaves as it moves (in an
+           application that has enabled trails, wgf_app_enable_trails)
 model      a glTF file, path="path" (its nodes created under it once it loads; in an application
            with glTF, one that calls wgf_mesh_create, as a game's exports are), or a
            generated mesh (wgf_mesh.h), its create call's parameters in order:

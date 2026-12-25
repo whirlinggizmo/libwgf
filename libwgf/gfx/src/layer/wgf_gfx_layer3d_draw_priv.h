@@ -31,7 +31,8 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
     float value;     /* its model's instance value (wgf_model_set_instance_value); 0 for what doesn't have one */
     bool blended;    /* drawn after the opaque ones, back to front, depth not written */
     bool additive;   /* an ADD emitter's: after the blended ones */
-    int particles;   /* an emitter's draw (the particles part's); -1, a model's part */
+    int self_drawn;  /* an emitter's or a trail's draw, its own part's; -1, a model's part */
+    void (*draw_self)(int index); /* what draws it */
     int sprite;      /* a see-through sprite's, into the frame's sprites, until it is recorded; -1 none */
     int sprite_batch, sprite_batches; /* sprites: their first batch and how many (0: in the one before) */
     int text;        /* a text's: its index into the draw's texts until recorded, then its side layer; -1 none */

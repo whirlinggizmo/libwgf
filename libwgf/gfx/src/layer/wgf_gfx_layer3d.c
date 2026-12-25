@@ -136,7 +136,8 @@ static wgf_gfx_priv_layer3d_scaled_t layer3d_scaled;
 /* render's depth clear (wgf_gfx_render_clear_depth.c), set by the first layer set to clear it, so
    an application that doesn't doesn't link it */
 static void (*clear_depth)(void);
-static wgf_gfx_priv_particle_hooks_t particle_hooks;       /* the particles part's, once installed */
+static wgf_gfx_priv_self_drawn_t emitters_drawn, trails_drawn; /* the particles' and the trails' parts', once
+                                                                 installed */
 
 void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill)
 {
@@ -153,13 +154,10 @@ void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled)
     layer3d_scaled = scaled;
 }
 
-void wgf_gfx_priv_set_particle_hooks(const wgf_gfx_priv_particle_hooks_t *hooks)
+void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_drawn_t *drawn)
 {
-    if (hooks != NULL) {
-        particle_hooks = *hooks;
-    } else {
-        memset(&particle_hooks, 0, sizeof(particle_hooks));
-    }
+    static const wgf_gfx_priv_self_drawn_t none;
+    *(kind == WGF_ACTOR_KIND_TRAIL3D ? &trails_drawn : &emitters_drawn) = drawn != NULL ? *drawn : none;
 }
 
 void wgf_gfx_priv_set_environment_hooks(const wgf_gfx_priv_environment_hooks_t *hooks)
@@ -515,7 +513,8 @@ static void linear_color(wgf_color_t color, float out[4])
 static bool drawn(int type)
 {
     return type == WGF_ACTOR_KIND_LIGHT || type == WGF_ACTOR_KIND_MODEL || type == WGF_ACTOR_KIND_EMITTER3D ||
-           type == WGF_ACTOR_KIND_SPRITE || type == WGF_ACTOR_KIND_TEXT || type == WGF_ACTOR_KIND_SHAPE3D;
+           type == WGF_ACTOR_KIND_TRAIL3D || type == WGF_ACTOR_KIND_SPRITE || type == WGF_ACTOR_KIND_TEXT ||
+           type == WGF_ACTOR_KIND_SHAPE3D;
 }
 
 /* Walks the tree from `root`, depth first, as a 2D layer walks it. A disabled actor is skipped
@@ -671,7 +670,7 @@ static void item_key(const item_t *item, group_key_t *key)
 static bool same_group(const item_t *a, const item_t *b)
 {
     group_key_t ka, kb;
-    if (a->particles >= 0 || b->particles >= 0) return false; /* an emitter's draw is its own */
+    if (a->self_drawn >= 0 || b->self_drawn >= 0) return false; /* an emitter's or a trail's draw is its own */
     if (a->sprite >= 0 || b->sprite >= 0 || a->sprite_batch >= 0 || b->sprite_batch >= 0) return false; /* sprites' */
     if (a->text >= 0 || b->text >= 0) return false; /* a text's layer is its own */
     item_key(a, &ka);
@@ -829,7 +828,7 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, const 
     item->material = blob_material;
     item->sided_known = true;
     item->world = wgf_mat4_from_trs(center, wgf_quat_identity(), radii);
-    item->particles = -1;
+    item->self_drawn = -1;
     item->sprite = item->sprite_batch = item->text = -1;
     item->mesh = blob_mesh;
     item->tint[3] = strength;
@@ -943,7 +942,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->skinned = skinned && primitive.skin.id != SG_INVALID_ID;
         item->joint_base = item->skinned ? joint_base : 0;
         item->world = item->skinned ? skin_world : *world;
-        item->particles = -1;
+        item->self_drawn = -1;
         item->sprite = item->sprite_batch = item->text = -1;
         item->sprite_batches = 0;
         item->additive = false;
@@ -978,22 +977,27 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     if (blob_owner != NULL) blob_item(blob_handle, blob_owner, w);
 }
 
-/* A 3D emitter's particles, recorded through the particles part's hook: an item drawn
- * with the opaque parts (OPAQUE, MASK), among the see-through ones by where it is (BLEND),
- * or after them (ADD). Not culled, not casting or receiving anything. */
-static void visit_emitter(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
+/* A 3D emitter's particles or a trail's ribbon, recorded through its part's hook: an item drawn with the
+ * opaque parts (OPAQUE, MASK), among the see-through ones by where it is (BLEND), or after them (ADD).
+ * Not culled, not casting or receiving anything. */
+static void visit_self_drawn(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world,
+                             void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
+    const wgf_gfx_priv_self_drawn_t *drawn = actor_ptr->type == WGF_ACTOR_KIND_EMITTER3D ? &emitters_drawn
+                                             : actor_ptr->type == WGF_ACTOR_KIND_TRAIL3D ? &trails_drawn
+                                                                                         : NULL;
     layer_draw_t *draw = &frame.draws[frame.draw_count];
     item_t *item;
     int index, mode = WGF_ALPHA_MODE_ADD;
-    if (actor_ptr->type != WGF_ACTOR_KIND_EMITTER3D || particle_hooks.record == NULL) return;
-    index = particle_hooks.record(actor, draw->clip_proj.m, w->right, w->up, &mode);
+    if (drawn == NULL || drawn->record == NULL) return;
+    index = drawn->record(actor, world, draw->clip_proj.m, w->right, w->up, &mode);
     if (index < 0 || !grow((void **)&frame.items, &frame.item_capacity, frame.item_count + 1, sizeof(item_t))) return;
     item = &frame.items[frame.item_count];
     memset(item, 0, sizeof(*item));
     item->world = wgf_mat4_identity(); /* its record goes unread */
-    item->particles = index;
+    item->self_drawn = index;
+    item->draw_self = drawn->draw;
     item->sprite = item->sprite_batch = item->text = -1;
     item->blended = mode == WGF_ALPHA_MODE_BLEND || mode == WGF_ALPHA_MODE_ADD;
     item->additive = mode == WGF_ALPHA_MODE_ADD;
@@ -1011,7 +1015,7 @@ static item_t *new_item(void)
     item = &frame.items[frame.item_count];
     memset(item, 0, sizeof(*item));
     item->world = wgf_mat4_identity(); /* its record goes unread */
-    item->particles = item->sprite = item->sprite_batch = item->text = -1;
+    item->self_drawn = item->sprite = item->sprite_batch = item->text = -1;
     return item;
 }
 
@@ -1419,7 +1423,7 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     draw->light_count = frame.light_count - draw->first_light;
     draw->first = frame.item_count;
     visit_each(visit_model, &w);
-    visit_each(visit_emitter, &w);
+    visit_each(visit_self_drawn, &w);
     /* its sprites: the depth-tested ones grouped into one item, the added ones into another,
        each blended one an item of its own until the sort has placed it */
     w.sprite_view = wgf_gfx_priv_sprite_view_of(camera_world);
@@ -1936,8 +1940,8 @@ static void draw_items(const layer_draw_t *draw, int i, int end, bool lit, const
 {
     while (i < end) {
         int last = i;
-        if (frame.items[i].particles >= 0) { /* an emitter's, through the same viewport */
-            particle_hooks.draw(frame.items[i].particles); /* set: there is an emitter */
+        if (frame.items[i].self_drawn >= 0) { /* an emitter's or a trail's, through the same viewport */
+            frame.items[i].draw_self(frame.items[i].self_drawn);
             i++;
             continue;
         }

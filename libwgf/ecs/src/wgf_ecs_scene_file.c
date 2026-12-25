@@ -213,6 +213,18 @@ static const kind_t kinds[] = {
       {"velocity", V_NUM35},
       {"gravity", V_NUM3}},
      false},
+    {"trail3d",
+     ROLE_KIND,
+     WGF_ACTOR_KIND_TRAIL3D,
+     {{"edge_start", V_NUM3},
+      {"edge_end", V_NUM3},
+      {"emitting", V_BOOL},
+      {"life", V_NUM},
+      {"color", V_COLOR2},
+      {"alpha", V_ALPHA},
+      {"visible", V_BOOL},
+      {"pickable", V_BOOL}},
+     false},
     {"voice",
      ROLE_COMPONENT,
      WGF_COMPONENT_VOICE,
@@ -1256,6 +1268,11 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             apply_emitter(actor, key, v, after);
             break;
         case KIND + WGF_ACTOR_KIND_CAMERA2D: wgf_camera2d_set_zoom(actor, f(v, 0)); break;
+        case KIND + WGF_ACTOR_KIND_TRAIL3D: { /* set: it made the trail */
+            const wgf_gfx_priv_trail3d_scene_file_t *hooks = wgf_gfx_priv_get_trail3d_scene_file();
+            if (hooks != NULL) hooks->apply(actor, key, v->n, v->colors, v->truth);
+            break;
+        }
         case KIND + WGF_ACTOR_KIND_CLIP2D: { /* set: it made the clip */
             const wgf_gfx_priv_clip2d_scene_file_t *hooks = wgf_gfx_priv_get_clip2d_scene_file();
             if (hooks != NULL) hooks->set_size(actor, f(v, 0), f(v, 1));
@@ -1430,6 +1447,17 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thi
             if (!logged) {
                 wgf_log_error("wgf_scene_file: a clip2d: clips aren't enabled (wgf_app_enable_clips): a plain actor "
                               "made in its place");
+            }
+            logged = true;
+            return wgf_actor_create();
+        }
+        case WGF_ACTOR_KIND_TRAIL3D: { /* and trails' */
+            static bool logged;
+            const wgf_gfx_priv_trail3d_scene_file_t *hooks = wgf_gfx_priv_get_trail3d_scene_file();
+            if (hooks != NULL) return hooks->create();
+            if (!logged) {
+                wgf_log_error("wgf_scene_file: a trail3d: trails aren't enabled (wgf_app_enable_trails): a plain "
+                              "actor made in its place");
             }
             logged = true;
             return wgf_actor_create();
