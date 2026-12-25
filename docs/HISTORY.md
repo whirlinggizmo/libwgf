@@ -3888,4 +3888,6 @@ Asked for by libwgf-haxe for the hero's sword, and the ribbon trails of the ROAD
 - **Curved between frames.** A stroke is about seven frames at 30 a second. Each end of the edge follows a cubic through its samples; a blade swung 0.3 radians a frame, which straight pieces cut inside its circle by 1.1%, is within 0.1% of it.
 - **The kinds a 3D layer has drawn for it are a pair now.** Emitters' hook became one a kind, which trails share, so a layer doesn't know either part.
 
+- **Once a pixel.** Rob saw thin bright lines in the ribbon in play (libwgf-haxe's stills of M2; Gyre's has them, fainter). A blade turns about a point near its hilt, so parts of the ribbon next to each other cross as they are seen, and the triangles they are made of overlap in slivers as long as the blade, added twice. A stencil bit marks the pixels a ribbon has drawn. A pixel test turns a blade about a point of its own: 600 pixels were wrong, and none are.
+
 A trail with nothing to show costs its place in the walk. `gfx-trails` is the example: the Adventurer's slash, and a comet.

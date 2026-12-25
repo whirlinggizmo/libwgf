@@ -26,12 +26,16 @@
  * wgf_app_enable_trails. Its frame's update advances each trail's clock. As a 3D layer's draw meets a
  * trail (through the hook that emitters are drawn by), its edge is read where it is drawn, once a
  * frame, and its ribbon's triangles are written for the frame: between two samples of the edge, a
- * curve through them and those on either side, by when each was. All ribbons are in one buffer, a
- * draw each. */
+ * curve through them and those on either side, by when each was. All ribbons are in one buffer. Each is
+ * drawn once a pixel, however it folds as it is seen: a blade that turns about its own hilt leaves parts
+ * that cross, whose triangles would overlap in slivers, each a bright line where the ribbon is added. A
+ * bit of the stencil (the screen's and every target's have one) marks the pixels drawn, and the same
+ * triangles drawn again, without a color, take the marks off for the next. */
 
 #define PIECES_A_SECOND 240.0f /* a ribbon is cut so finely between two samples: a frame at 60 has four */
 #define PIECES_MOST 16
 #define SAMPLES_MOST 4096      /* the oldest go, past it */
+#define MARK 0x80              /* the stencil's bit; a document's clip masks count from 1 (ui/) */
 
 /* Where the edge was. */
 typedef struct sample_t {
@@ -64,7 +68,7 @@ typedef struct ribbon_t {
 static struct {
     bool ready;
     sg_shader shader;
-    sg_pipeline pipelines[2]; /* BLEND, ADD */
+    sg_pipeline pipelines[2], unmark; /* BLEND, ADD; and what takes the marks off */
     sg_buffer buffer;
     int buffer_capacity;
     vertex_t *vertices; /* the frame's, for all trails */
@@ -195,12 +199,13 @@ static void put(vertex_t *v, wgf_vec3_t at, const uint8_t color[4])
     memcpy(v->color, color, sizeof(v->color));
 }
 
-/* The ribbon's triangles into the frame's vertices: how many. */
+/* The ribbon's triangles into the frame's vertices, the newest first, as the first at a pixel is what is
+ * drawn there: how many. */
 static int write_ribbon(const wgf_gfx_priv_trail_t *t)
 {
     const int first = tx.vertex_count;
     int i, k, end;
-    for (i = 0; i + 1 < t->count; i++) {
+    for (i = t->count - 2; i >= 0; i--) {
         const sample_t *a = &t->samples[i], *b = &t->samples[i + 1];
         const float dt = b->time - a->time, oldest = t->clock - t->life;
         wgf_vec3_t from[2], to[2], last[2], next[2];
@@ -218,10 +223,10 @@ static int write_ribbon(const wgf_gfx_priv_trail_t *t)
         for (end = 0; end < 2; end++) {
             from[end] = speed_at(t, i, end);
             to[end] = speed_at(t, i + 1, end);
-            last[end] = between(t, i, end, from[end], to[end], begin);
+            last[end] = b->end[end];
         }
-        color_at(t, (t->clock - a->time - begin * dt) / t->life, last_color);
-        for (k = 1; k <= pieces; k++) {
+        color_at(t, (t->clock - b->time) / t->life, last_color);
+        for (k = pieces - 1; k >= 0; k--) {
             const float u = begin + (1.0f - begin) * (float)k / (float)pieces;
             vertex_t *v = &tx.vertices[tx.vertex_count];
             for (end = 0; end < 2; end++) next[end] = between(t, i, end, from[end], to[end], u);
@@ -254,11 +259,23 @@ static void ensure_gpu(void)
     desc.colors[0].blend.dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
     desc.colors[0].blend.src_factor_alpha = SG_BLENDFACTOR_ONE;
     desc.colors[0].blend.dst_factor_alpha = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    desc.stencil.enabled = true;
+    desc.stencil.front.compare = SG_COMPAREFUNC_NOT_EQUAL; /* not marked yet */
+    desc.stencil.front.fail_op = desc.stencil.front.depth_fail_op = SG_STENCILOP_KEEP;
+    desc.stencil.front.pass_op = SG_STENCILOP_REPLACE;
+    desc.stencil.back = desc.stencil.front;
+    desc.stencil.read_mask = desc.stencil.write_mask = desc.stencil.ref = MARK;
     desc.label = "wgf-trails";
     tx.pipelines[0] = sg_make_pipeline(&desc);
     desc.colors[0].blend.dst_factor_rgb = SG_BLENDFACTOR_ONE;
     desc.colors[0].blend.dst_factor_alpha = SG_BLENDFACTOR_ONE;
     tx.pipelines[1] = sg_make_pipeline(&desc);
+    desc.colors[0].blend.enabled = false;
+    desc.colors[0].write_mask = SG_COLORMASK_NONE;
+    desc.stencil.front.compare = SG_COMPAREFUNC_ALWAYS;
+    desc.stencil.back = desc.stencil.front;
+    desc.stencil.ref = 0;
+    tx.unmark = sg_make_pipeline(&desc);
     tx.ready = true;
 }
 
@@ -317,15 +334,18 @@ static void draw(int index)
     const ribbon_t *ribbon;
     trail_params_t params;
     sg_bindings bind;
+    int i;
     if (index < 0 || index >= tx.ribbon_count || tx.buffer.id == SG_INVALID_ID) return;
     ribbon = &tx.ribbons[index];
-    sg_apply_pipeline(tx.pipelines[ribbon->additive ? 1 : 0]);
     memset(&bind, 0, sizeof(bind));
     bind.vertex_buffers[0] = tx.buffer;
-    sg_apply_bindings(&bind);
     memcpy(params.view_proj, ribbon->view_proj, sizeof(params.view_proj));
-    sg_apply_uniforms(UB_trail_params, &SG_RANGE(params));
-    sg_draw(ribbon->first, ribbon->count, 1);
+    for (i = 0; i < 2; i++) {
+        sg_apply_pipeline(i == 1 ? tx.unmark : tx.pipelines[ribbon->additive ? 1 : 0]);
+        sg_apply_bindings(&bind);
+        sg_apply_uniforms(UB_trail_params, &SG_RANGE(params));
+        sg_draw(ribbon->first, ribbon->count, 1);
+    }
 }
 
 static void end_frame(void)
@@ -360,6 +380,7 @@ static void stop(void)
         if (tx.buffer.id != SG_INVALID_ID) sg_destroy_buffer(tx.buffer);
         sg_destroy_pipeline(tx.pipelines[0]);
         sg_destroy_pipeline(tx.pipelines[1]);
+        sg_destroy_pipeline(tx.unmark);
         sg_destroy_shader(tx.shader);
     }
     wgf_gfx_priv_set_self_drawn(WGF_ACTOR_KIND_TRAIL3D, NULL);

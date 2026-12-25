@@ -189,6 +189,7 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_cubemap_window_test)
     wgf_window_test(gfx wgf_gfx_rounded_window_test)
     wgf_window_test(gfx wgf_gfx_clip2d_window_test)
+    wgf_window_test(gfx wgf_gfx_trail_window_test)
     wgf_window_test(gfx wgf_gfx_depth_window_test)
     foreach(test wgf_gfx_shader_window_test wgf_gfx_effect_window_test wgf_gfx_cubemap_window_test)
         if(TARGET ${test}) # the tests' packed shaders, from where they are

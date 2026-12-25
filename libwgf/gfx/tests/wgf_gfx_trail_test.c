@@ -116,19 +116,19 @@ static void swung(void)
         if (!near(r, 1.0f, 0.001f) && !near(r, 2.0f, 0.002f)) off++;
     }
     expect(off == 0, "on the blade's circles between the frames too: no corners");
-    newest = angle_of(&v[count - 1]), oldest = angle_of(&v[0]);
+    newest = angle_of(&v[0]), oldest = angle_of(&v[count - 1]);
     expect(near(remainderf(newest - wgf_actor_get_rotation(hand).z, 6.2831853f), 0, 1e-3f), "it ends at the blade");
     expect(near(remainderf(newest - oldest, 6.2831853f), 0.2f * 30.0f * 0.3f, 0.02f), "and is as long as its life");
-    expect(v[count - 1].color[0] == 200 && v[count - 1].color[3] == 255 && v[0].color[2] >= 198 && v[0].color[3] <= 2,
+    expect(v[0].color[0] == 200 && v[0].color[3] == 255 && v[count - 1].color[2] >= 198 && v[count - 1].color[3] <= 2,
            "its colors blended from the blade to its oldest end");
     { /* the same swing, looked at later: the oldest part is cut where its life ends, not at a frame's */
         const wgf_gfx_priv_trail_vertex_t *later;
         const int more = frame(1.0f / 90.0f, &later);
-        expect(more > 0 && later[0].color[3] <= 2, "its oldest end is wherever its life ends");
+        expect(more > 0 && later[more - 1].color[3] <= 2, "its oldest end is wherever its life ends");
     }
     wgf_trail3d_set_emitting(trail, false);
     count = swing(3, 0.3f, &v);
-    expect(count > 0 && v[count - 1].color[3] < 255, "off, what is left fades out where it is");
+    expect(count > 0 && v[0].color[3] < 255, "off, what is left fades out where it is");
     expect(swing(5, 0.3f, &v) == 0, "and is gone after its life");
 }
 
@@ -186,8 +186,8 @@ static void carried(void)
     wgf_actor_set_position(body, 3, 5, 0);
     wgf_actor_snap(body);
     count = frame(1.0f / 60.0f, &v);
-    expect(count == 3 * 4 * 6 && near(v[0].x, 0, 1e-4f) && near(v[0].y, 5, 1e-4f) && near(v[1].y, 7, 1e-4f) &&
-               near(v[count - 1].x, 3, 1e-4f),
+    expect(count == 3 * 4 * 6 && near(v[0].x, 3, 1e-4f) && near(v[0].y, 5, 1e-4f) && near(v[1].y, 7, 1e-4f) &&
+               near(v[count - 1].x, 0, 1e-4f),
            "in the layer where its parent carried it, by its parent's scale");
     wgf_trail3d_set_life(trail, 0.2f);
     wgf_trail3d_set_emitting(trail, true);
