@@ -309,10 +309,10 @@ layout(binding=1) uniform wgf_frame {
     vec4 wgf_sh[9];               /* the environment's irradiance / pi, spherical harmonics (xyz) */
     /* shadows: up to four casting lights, a layer of one map each. A light's slot is
      * wgf_light_spot[i].z (-1: none); the rest is per slot */
-    mat4 wgf_shadow_mat[4];       /* world -> that light's clip space */
+    mat4 wgf_shadow_mat[4];       /* world -> that light's clip space; a point light's: -> from the light */
     vec4 wgf_shadow_params[4];    /* x 1/map size, y a texel in world units, z/w bias constant, slope */
-    vec4 wgf_shadow_tint[4];      /* rgb what a shadow retains (linear), w bias texels -> depth */
-    vec4 wgf_shadow_extra[4];     /* x strength; a perspective (spot) map: y/z its near and far, w 1 */
+    vec4 wgf_shadow_tint[4];      /* rgb what a shadow retains (linear), w bias texels -> depth; a point light's: its view's share */
+    vec4 wgf_shadow_extra[4];     /* x strength; a perspective (spot) map: y/z its near and far, w 1; a point light's w 2 */
     vec4 wgf_shadow_map;          /* x 1 = the map's first row is its top */
     vec4 wgf_shadow_filter;        /* its light's wgf_light_shadow_filter_t: 0 hard, 1 soft, 2 softer */
 };
@@ -402,6 +402,39 @@ const vec2 WGF_SHADOW_TAPS[14] = vec2[14](vec2(0.0, 0.0),
     vec2(-1.0, -1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 0.0), vec2(0.0, 0.0),
     vec2(1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0, 1.0));
 
+/* How much of the point light in shadow slot `slot` reaches `pos` on a surface facing `n`: the built-in
+ * shading's local_factor, whole for one (its comments say how). */
+float wgf_shadow_point(int slot, vec3 pos, vec3 n, float slant) {
+    vec4 params = wgf_shadow_params[slot];
+    vec4 extra = wgf_shadow_extra[slot];
+    float side = wgf_shadow_tint[slot].w; /* a view's share of the map */
+    vec3 from = pos + wgf_shadow_mat[slot][3].xyz; /* from the light */
+    vec3 along = abs(from);
+    from += n * (params.y * (1.0 + 2.0 * slant) * max(along.x, max(along.y, along.z)) / extra.z);
+    along = abs(from);
+    bool x = along.x >= max(along.y, along.z);
+    bool y = !x && along.y >= along.z;
+    vec3 view = x ? from.zyx : y ? from.xzy : from; /* across it, up it, and along its axis */
+    vec2 corner = x ? vec2(0.0, 0.0) : y ? vec2(2.0, 0.0) : vec2(1.0, 1.0);
+    if (view.z < 0.0) {
+        corner = x ? vec2(1.0, 0.0) : y ? vec2(0.0, 1.0) : vec2(2.0, 1.0);
+    }
+    float z = max(abs(view.z), extra.y);
+    /* a view is a little wider than its right angle: two texels each side */
+    vec2 uv = (corner + view.xy * ((0.5 - 2.0 * params.x / side) / z) + 0.5) * side;
+    uv.y = wgf_shadow_map.x > 0.5 ? 1.0 - uv.y : uv.y;
+    float slack = max(z - (params.z + params.w * slant) * params.y * (z / extra.z), extra.y);
+    float depth = clamp((extra.z - extra.y * extra.z / slack) / (extra.z - extra.y), 0.0, 1.0);
+    vec4 tap = vec4(uv, float(slot), depth);
+    float spread = 0.5 * params.x * dot(wgf_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3))));
+    vec4 across = vec4(spread, 0.0, 0.0, 0.0), down = across.yxzw;
+    float lit = 0.25 * (texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp), tap - across - down) +
+                        texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp), tap + across - down) +
+                        texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp), tap - across + down) +
+                        texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp), tap + across + down));
+    return mix(1.0, lit, extra.x); /* past the light's reach it doesn't light anything */
+}
+
 /* How much of light `i` reaches `pos`: 1 in the open, 0 in shadow, in between across the
  * edge; the built-in shading's shadow_factor, whole (its comments say why each step is as
  * it is). Every light without a map returns 1. */
@@ -411,8 +444,11 @@ float wgf_shadow(int i, vec3 pos, vec3 n) {
         return 1.0; /* no map: this light casts none, or this model receives none */
     }
     vec3 normal = normalize(n);
-    vec3 to_light = -normalize(wgf_light_dir_type[i].xyz);
-    float slant = 1.0 - clamp(dot(normal, to_light), 0.0, 1.0);
+    vec3 to_light = wgf_light_dir_type[i].w > 0.5 ? wgf_light_pos_range[i].xyz - pos : -wgf_light_dir_type[i].xyz;
+    float slant = 1.0 - clamp(dot(normal, normalize(to_light)), 0.0, 1.0);
+    if (wgf_shadow_extra[slot].w > 1.5) {
+        return wgf_shadow_point(slot, pos, normal, slant);
+    }
     vec4 clip = wgf_shadow_mat[slot] * vec4(pos + normal * (wgf_shadow_params[slot].y * (1.0 + 2.0 * slant)), 1.0);
     vec3 ndc = clip.xyz / max(abs(clip.w), 1e-6) * sign(clip.w);
     vec2 uv = ndc.xy * 0.5 + 0.5;

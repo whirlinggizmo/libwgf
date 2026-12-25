@@ -6,7 +6,8 @@
  * (fs_unlit), and a lit one's (fs_lit) with only the parts a draw uses, each of shadows,
  * environment, and maps (normal, metallic-roughness, occlusion, emissive textures, a tint mask), named in that
  * order; each with the alpha test (_test) or without; and without it, one with a sun's shadows alone
- * (sun). A lit shader with everything in it costs a phone's GPU as much when the parts are skipped
+ * (sun), and one with point and spot lights'
+ * alone (local). A lit shader with everything in it costs a phone's GPU as much when the parts are skipped
  * at run time.
  * Each part's placement, its normals' matrix, and its tint are its record in the frame's
  * instance texture (wgf_gfx_instance.glsl), so a run of parts alike in everything else
@@ -38,10 +39,13 @@
  *   9 spherical-harmonic coefficients, xyz each), with env_tex (its GGX-prefiltered cube, a
  *   mip a roughness step) and brdf_tex (the split-sum table: A, B by n.v and roughness),
  *   and its shadows, a slot a casting light (up to 4, each a layer of one depth array):
- *   u_shadow_mat[s]     world -> that light's clip space (GL's -1..1 depth)
+ *   u_shadow_mat[s]     world -> that light's clip space (GL's -1..1 depth);
+ *                       a point light's: world -> from the light
  *   u_shadow_params[s]  x 1 / map size, y a texel in world units, z/w bias constant, slope (texels)
- *   u_shadow_tint[s]    rgb what a shadow leaves behind (linear), w bias texels -> depth units
- *   u_shadow_extra[s]   x strength; a perspective (spot) map: y/z its near and far, w 1
+ *   u_shadow_tint[s]    rgb what a shadow leaves behind (linear), w bias texels -> depth units;
+ *                       a point light's: a view's share of the map
+ *   u_shadow_extra[s]   x strength; a perspective (spot) map: y/z its near and far, w 1; a point light's
+ *                       six views: w 2
  *   u_shadow_map        x 1 = the map's first row is its top
  *   u_shadow_filter[s]  its light's wgf_light_shadow_filter_t: 0 hard, 1 soft, 2 softer
  * fs_lights, the model's lights:
@@ -293,6 +297,60 @@ float spot_factor(float cos_angle, float cos_inner, float cos_outer) {
     return smoothstep(cos_outer, cos_inner, cos_angle);
 }
 
+#if defined(WGF_SHADOWS) && !defined(WGF_SUN)
+/* As shadow_factor below, for a point light, or a spot at its hard or soft filter: a perspective map's math,
+ * and 4 samples written out, as far apart as the light's filter spreads them. On an integrated GPU, in
+ * shadow_factor's loop with a sun's math beside its own, 4 torches in a hall took 14.5 ms of a 39 ms
+ * frame, and 3.5 so.
+ * A point light's map has six views, three across and two up (wgf_gfx_priv_shadow_fit_point): the point is
+ * in that of the axis it is farthest along, that distance its depth. A view doesn't have an edge to fade
+ * at: past it is the next one. Texels grow with the distance, and so do the step along the normal and the
+ * slack in depth. */
+float local_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
+    if (u_material.z < 0.5) {
+        return 1.0; /* this surface doesn't receive */
+    }
+    float slant = 1.0 - clamp(n_dot_l, 0.0, 1.0);
+    vec4 params = u_shadow_params[slot];
+    vec4 extra = u_shadow_extra[slot];
+    bool point = extra.w > 1.5;
+    vec4 at = u_shadow_mat[slot] * vec4(world_pos, 1.0); /* a point light's: from the light */
+    vec3 along = abs(at.xyz);
+    float far_part = (point ? max(along.x, max(along.y, along.z)) : at.w) / extra.z;
+    at += u_shadow_mat[slot] * vec4(n * (params.y * (1.0 + 2.0 * slant) * far_part), 0.0);
+    vec3 view = at.xyw; /* across the view, up it, and along it */
+    vec2 corner = vec2(0.0);
+    float side = 1.0, reach = 0.5;
+    if (point) {
+        along = abs(at.xyz);
+        bool x = along.x >= max(along.y, along.z);
+        bool y = !x && along.y >= along.z;
+        view = x ? at.zyx : y ? at.xzy : at.xyz;
+        corner = x ? vec2(0.0, 0.0) : y ? vec2(2.0, 0.0) : vec2(1.0, 1.0);
+        if (view.z < 0.0) {
+            corner = x ? vec2(1.0, 0.0) : y ? vec2(0.0, 1.0) : vec2(2.0, 1.0);
+        }
+        side = u_shadow_tint[slot].w; /* a view's share of the map */
+        reach = 0.5 - 2.0 * params.x / side; /* a view is a little wider than its right angle: two texels each side */
+    }
+    float z = max(abs(view.z), extra.y);
+    vec2 in_view = view.xy * (reach / z);
+    vec2 uv = (corner + in_view + 0.5) * side;
+    uv.y = u_shadow_map.x > 0.5 ? 1.0 - uv.y : uv.y;
+    float slack = max(z - (params.z + params.w * slant) * params.y * (z / extra.z), extra.y);
+    float depth = clamp((extra.z - extra.y * extra.z / slack) / (extra.z - extra.y), 0.0, 1.0);
+    vec2 to_edge = 1.0 - 2.0 * abs(in_view);
+    float edge = point ? 1.0 : clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * step(0.0, at.w) * step(z, extra.z);
+    float spread = 0.5 * params.x * dot(u_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3))));
+    vec4 tap = vec4(uv, float(slot), depth), across = vec4(spread, 0.0, 0.0, 0.0), down = across.yxzw;
+    float lit = 0.25 * (texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across - down) +
+                        texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap + across - down) +
+                        texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across + down) +
+                        texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap + across + down));
+    return mix(1.0, lit, edge * extra.x);
+}
+#endif
+
 #ifdef WGF_SUN
 /* As shadow_factor below, for the one casting light a layer usually has, a sun, at its hard or soft filter:
  * slot 0 of the arrays, an orthographic map's math, and its samples written out. On an integrated GPU,
@@ -325,7 +383,7 @@ float sun_factor(vec3 world_pos, vec3 n, float n_dot_l) {
     }
     return mix(1.0, lit, edge * u_shadow_extra[0].x);
 }
-#elif defined(WGF_SHADOWS)
+#elif defined(WGF_SHADOWS) && !defined(WGF_LOCAL)
 /* The shadow filters' samples, in texels: hard's (1), soft's (4), softer's (9). */
 const vec2 SHADOW_TAPS[14] = vec2[14](vec2(0.0, 0.0),
     vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5, 0.5),
@@ -495,7 +553,12 @@ void main() {
 #elif defined(WGF_SHADOWS)
         int slot = int(u_light_spot[i].z);
         if (slot >= 0) {
-            float lit_here = shadow_factor(slot, v_world_pos, n, n_dot_l);
+#ifdef WGF_LOCAL
+            float lit_here = local_factor(slot, v_world_pos, n, n_dot_l);
+#else
+            float lit_here = u_shadow_extra[slot].w > 1.5 ? local_factor(slot, v_world_pos, n, n_dot_l)
+                                                          : shadow_factor(slot, v_world_pos, n, n_dot_l);
+#endif
             /* the tint stands in for light a shadow "keeps", deepest where it's darkest */
             color += u_shadow_tint[slot].rgb * (1.0 - lit_here) * c_diff;
             falloff *= lit_here;
@@ -721,6 +784,34 @@ void main() {
 @include_block model_fs
 @end
 
+@fs fs_lit_local
+#define WGF_SHADOWS
+#define WGF_LOCAL
+@include_block model_fs
+@end
+
+@fs fs_lit_local_maps
+#define WGF_SHADOWS
+#define WGF_LOCAL
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_local_env
+#define WGF_SHADOWS
+#define WGF_LOCAL
+#define WGF_ENVIRONMENT
+@include_block model_fs
+@end
+
+@fs fs_lit_local_env_maps
+#define WGF_SHADOWS
+#define WGF_LOCAL
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+@include_block model_fs
+@end
+
 /* The programs: one with everything a vertex shader's draw may bind, for each vertex shader, which the
  * layer makes every variant from, putting in the variant's fragment shader and leaving out the
  * bindings it doesn't declare; and one for each fragment shader, so its text is generated. */
@@ -749,3 +840,7 @@ void main() {
 @program model_lit_sun_maps vs fs_lit_sun_maps
 @program model_lit_sun_env vs fs_lit_sun_env
 @program model_lit_sun_env_maps vs fs_lit_sun_env_maps
+@program model_lit_local vs fs_lit_local
+@program model_lit_local_maps vs fs_lit_local_maps
+@program model_lit_local_env vs fs_lit_local_env
+@program model_lit_local_env_maps vs fs_lit_local_env_maps

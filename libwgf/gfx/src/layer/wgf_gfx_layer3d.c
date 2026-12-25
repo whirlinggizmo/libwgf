@@ -557,13 +557,30 @@ static void visit_each(visit_t visit, void *user)
     for (i = 0; i < seen.count; i++) visit(seen.actors[i].actor, seen.actors[i].actor_ptr, &seen.actors[i].world, user);
 }
 
+typedef struct walk_models_t {
+    bool culling;
+    float planes[6][4];
+    wgf_vec3_t eye, forward;
+    wgf_vec3_t right, up; /* the camera's: a particle quad's before its spin */
+    wgf_gfx_priv_sprite_view_t sprite_view; /* the billboards' axes */
+    int sprite_camera;                      /* the batch's camera for this draw; -1 until a sprite */
+    bool orthographic;
+} walk_models_t;
+
 static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
+    const walk_models_t *w = (const walk_models_t *)user;
+    const wgf_gfx_priv_layer3d_light_t *light;
     layer_draw_t *draw;
     (void)actor;
-    (void)user;
-    if (actor_ptr->type != WGF_ACTOR_KIND_LIGHT || frame.light_count - frame.draws[frame.draw_count].first_light >=
-                                                    WGF_GFX_PRIV_MAX_LAYER_LIGHTS) {
+    if (actor_ptr->type != WGF_ACTOR_KIND_LIGHT) return;
+    if (frame.light_count - frame.draws[frame.draw_count].first_light >= WGF_GFX_PRIV_MAX_LAYER_LIGHTS) {
+        static bool logged;
+        if (!logged) {
+            wgf_log_warn("wgf_layer3d_draw: more than %d lights reach the view; the rest don't light it",
+                         WGF_GFX_PRIV_MAX_LAYER_LIGHTS);
+        }
+        logged = true;
         return;
     }
     if (!grow((void **)&frame.lights, &frame.light_capacity, frame.light_count + 1,
@@ -572,6 +589,13 @@ static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     }
     wgf_gfx_priv_light_resolve(actor_ptr, *world, &frame.lights[frame.light_count]);
     draw = &frame.draws[frame.draw_count];
+    light = &frame.lights[frame.light_count];
+    /* one whose range ends short of the view doesn't light anything in it. One that casts stays: another
+       view of the layer reads the same maps, by the same slots */
+    if (w->culling && !light->shadow_casting && light->type != WGF_LIGHT_TYPE_DIRECTIONAL && light->range > 0.0f) {
+        const wgf_vec3_t reach = wgf_vec3_make(light->range, light->range, light->range);
+        if (outside(w->planes, wgf_vec3_sub(light->position, reach), wgf_vec3_add(light->position, reach))) return;
+    }
     if (frame.lights[frame.light_count].shadow_casting && draw->shadow_count < WGF_GFX_PRIV_MAX_SHADOW_LIGHTS) {
         frame.lights[frame.light_count].shadow_slot = draw->shadow_count; /* the first 4 to cast, in tree order */
         draw->shadow_lights[draw->shadow_count++] = frame.light_count;
@@ -586,24 +610,26 @@ static bool shadow_reaches_view(const layer_draw_t *draw, const float planes[6][
     int i;
     for (i = 0; i < draw->shadow_count; i++) {
         const wgf_gfx_priv_layer3d_light_t *light = &frame.lights[draw->shadow_lights[i]];
-        const wgf_vec3_t step = wgf_vec3_scale(light->direction, wgf_gfx_priv_shadow_reach(light));
+        const float reach = wgf_gfx_priv_shadow_reach(light);
+        const wgf_vec3_t step = wgf_vec3_scale(light->direction, reach);
         const wgf_vec3_t far_lo = wgf_vec3_add(lo, step), far_hi = wgf_vec3_add(hi, step);
         const wgf_vec3_t swept_lo = wgf_vec3_make(fminf(lo.x, far_lo.x), fminf(lo.y, far_lo.y), fminf(lo.z, far_lo.z));
         const wgf_vec3_t swept_hi = wgf_vec3_make(fmaxf(hi.x, far_hi.x), fmaxf(hi.y, far_hi.y), fmaxf(hi.z, far_hi.z));
+        if (light->type == WGF_LIGHT_TYPE_POINT) {
+            /* all it reaches, where any of that is in view, whichever way each shadow falls: a view of
+               its map is retained while the same casters stand in it, however the camera moves */
+            const wgf_vec3_t at = light->position, out = wgf_vec3_make(reach, reach, reach);
+            const wgf_vec3_t near_lo = wgf_vec3_sub(at, out), near_hi = wgf_vec3_add(at, out);
+            if (lo.x <= near_hi.x && hi.x >= near_lo.x && lo.y <= near_hi.y && hi.y >= near_lo.y &&
+                lo.z <= near_hi.z && hi.z >= near_lo.z && !outside(planes, near_lo, near_hi)) {
+                return true;
+            }
+            continue;
+        }
         if (!outside(planes, swept_lo, swept_hi)) return true;
     }
     return false;
 }
-
-typedef struct walk_models_t {
-    bool culling;
-    float planes[6][4];
-    wgf_vec3_t eye, forward;
-    wgf_vec3_t right, up; /* the camera's: a particle quad's before its spin */
-    wgf_gfx_priv_sprite_view_t sprite_view; /* the billboards' axes */
-    int sprite_camera;                      /* the batch's camera for this draw; -1 until a sprite */
-    bool orthographic;
-} walk_models_t;
 
 /* How a point drawn `offset` nearer the camera moves: along the line from it to the eye, so it
  * stays where it is on the screen (an orthographic camera's lines are its forward's). */
@@ -1418,7 +1444,7 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     /* its lights first, every model lit by the same list; then its models */
     draw->first_light = frame.light_count;
     gather(layer);
-    visit_each(visit_light, NULL);
+    visit_each(visit_light, &w);
     draw = &frame.draws[frame.draw_count];
     draw->light_count = frame.light_count - draw->first_light;
     draw->first = frame.item_count;
@@ -1557,14 +1583,16 @@ static float alpha_cutoff(const item_t *item, const wgf_gfx_priv_material_t *mat
 
 /* What a model's shader is made of: its vertex shader (static, skinned, or a skinned primitive's
  * rigid triangles without the joints' blend), and its fragment shader, unlit, or lit with only
- * the parts the draw uses (shadows, a sun's alone or any lights', an environment's light, the
- * material's maps); each with the alpha test or without (a material that doesn't cut any pixel
+ * the parts the draw uses (shadows, a sun's alone, point and spot lights' alone, or any lights', an
+ * environment's light, the material's maps); each with the alpha test or without (a material that doesn't cut any pixel
  * away doesn't pay for it). A phone's GPU sets a shader's registers by all of it, so a part skipped at
  * run time still costs. */
 typedef struct {
     bool skinned, rigid, alpha_tested, unlit, shadows, environment, maps;
-    bool sun; /* the shadows are one directional light's, at the hard or soft filter, and nothing is cut away: a
-                 cheaper lookup's, whose shaders are for that alone, as each is text an application downloads */
+    /* the shadows are one directional light's, at the hard or soft filter, or point lights' and spots' at
+       those, and nothing is cut away: a cheaper lookup's, whose shaders are for that alone, as each is text an
+       application downloads */
+    bool sun, local;
 } shader_kind_t;
 
 /* The kind's index in frame.shaders: its vertex shader's, times its fragment shaders' count, plus
@@ -1573,8 +1601,8 @@ static int shader_index(const shader_kind_t *kind)
 {
     const int vertex = !kind->skinned ? 0 : kind->rigid ? 2 : 1;
     const int parts = (kind->shadows ? 1 : 0) + (kind->environment ? 2 : 0) + (kind->maps ? 4 : 0);
-    const int fragment = kind->shadows && kind->sun ? 18 + parts / 2
-                                                    : (kind->alpha_tested ? 0 : 1) + (kind->unlit ? 0 : 2 + 2 * parts);
+    const int whole = (kind->alpha_tested ? 0 : 1) + (kind->unlit ? 0 : 2 + 2 * parts);
+    const int fragment = !kind->shadows ? whole : kind->sun ? 18 + parts / 2 : kind->local ? 22 + parts / 2 : whole;
     return vertex * MODEL_FRAGMENTS + fragment;
 }
 
@@ -1588,7 +1616,8 @@ static const char *fragment_source(sg_backend backend, int fragment)
         fs_lit_maps_source_##b, fs_lit_shadows_maps_test_source_##b, fs_lit_shadows_maps_source_##b,                   \
         fs_lit_env_maps_test_source_##b, fs_lit_env_maps_source_##b, fs_lit_shadows_env_maps_test_source_##b,          \
         fs_lit_shadows_env_maps_source_##b, fs_lit_sun_source_##b, fs_lit_sun_env_source_##b,                          \
-        fs_lit_sun_maps_source_##b, fs_lit_sun_env_maps_source_##b
+        fs_lit_sun_maps_source_##b, fs_lit_sun_env_maps_source_##b, fs_lit_local_source_##b,                          \
+        fs_lit_local_env_source_##b, fs_lit_local_maps_source_##b, fs_lit_local_env_maps_source_##b
 #if defined(SOKOL_GLCORE)
     static const uint8_t *const glcore[MODEL_FRAGMENTS] = {FRAGMENTS(glsl410)};
     if (backend == SG_BACKEND_GLCORE) return (const char *)glcore[fragment];
@@ -1855,7 +1884,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         scene.u_shadow_extra[i][0] = slot->strength;
         scene.u_shadow_extra[i][1] = slot->near_z;
         scene.u_shadow_extra[i][2] = slot->far_z;
-        scene.u_shadow_extra[i][3] = slot->perspective ? 1.0f : 0.0f;
+        scene.u_shadow_extra[i][3] = slot->point ? 2.0f : slot->perspective ? 1.0f : 0.0f;
         scene.u_shadow_filter[i] = (float)slot->filter;
     }
     scene.u_shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;
@@ -1878,6 +1907,9 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         lights.u_light_spot[i][1] = l->cos_outer;
         lights.u_light_spot[i][2] = shadow->valid && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
         if (lights.u_light_spot[i][2] >= 0.0f && item->receiving) {
+            const bool local = l->type == WGF_LIGHT_TYPE_POINT ||
+                               (l->type == WGF_LIGHT_TYPE_SPOT && l->shadow_filter != WGF_LIGHT_SHADOW_FILTER_SOFTER);
+            kind.local = local && !kind.alpha_tested && (kind.local || !kind.shadows);
             kind.shadows = true;
             kind.sun = !kind.alpha_tested && shadow->count == 1 && !shadow->slots[0].perspective &&
                        shadow->slots[0].filter != WGF_LIGHT_SHADOW_FILTER_SOFTER;
@@ -2206,16 +2238,17 @@ bool wgf_gfx_priv_layer3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out)
     return false;
 }
 
-bool wgf_gfx_priv_layer3d_caster(int index, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_gfx_priv_mesh_primitive_t *primitive,
-                                 wgf_material_t *material)
+bool wgf_gfx_priv_layer3d_caster(int index, wgf_gfx_priv_caster_t *out)
 {
     const item_t *item = index >= 0 && index < frame.item_count ? &frame.items[index] : NULL;
     if (item == NULL || !item->casting || item->blended) return false; /* see-through parts don't cast */
-    *lo = item->box_lo;
-    *hi = item->box_hi;
-    *material = item->material;
-    if (!wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, primitive)) return false;
-    if (!item->skinned) primitive->skin.id = SG_INVALID_ID; /* drawn as its node places it */
+    out->lo = item->box_lo;
+    out->hi = item->box_hi;
+    out->material = item->material;
+    out->world = &item->world;
+    out->alpha = item->tint[3];
+    if (!wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &out->primitive)) return false;
+    if (!item->skinned) out->primitive.skin.id = SG_INVALID_ID; /* drawn as its node places it */
     return !item->skinned || frame.joints_written;
 }
 

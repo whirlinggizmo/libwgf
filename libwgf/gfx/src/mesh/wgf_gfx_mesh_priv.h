@@ -42,6 +42,7 @@ typedef struct wgf_gfx_priv_mesh_primitive_t {
     /* the shadow pass's: its indices, each vertex the first of its place (and joints and
        weights); SG_INVALID_ID where they are the same, or its vertices change */
     sg_buffer shadow_indices;
+    bool changing; /* its vertices change in place (wgf_mesh_set_positions, ...) */
     int material;
     wgf_vec3_t bounds_min, bounds_max;
 } wgf_gfx_priv_mesh_primitive_t;

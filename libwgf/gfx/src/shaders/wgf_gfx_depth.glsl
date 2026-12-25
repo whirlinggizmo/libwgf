@@ -148,7 +148,15 @@ void main() {
 }
 @end
 
+/* A triangle over the viewport at the far end: one view of a map cleared, its other views retained. */
+@vs vs_depth_clear
+void main() {
+    gl_Position = vec4(gl_VertexIndex == 1 ? 3.0 : -1.0, gl_VertexIndex == 2 ? 3.0 : -1.0, 1.0, 1.0);
+}
+@end
+
 @program depth vs_depth fs_depth
+@program depth_clear vs_depth_clear fs_depth
 @program depth_blob vs_depth_blob fs_depth_blob
 @program depth_test vs_depth_test fs_depth_test
 @program depth_skinned vs_depth_skinned fs_depth

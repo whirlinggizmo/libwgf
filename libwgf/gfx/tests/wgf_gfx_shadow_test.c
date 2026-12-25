@@ -48,10 +48,10 @@ static void test_state(void)
     CHECK(!wgf_light_is_shadow_casting(sun)); /* off until requested: a map costs a pass */
     CHECK(wgf_light_set_shadow_casting(sun, true) && wgf_light_is_shadow_casting(sun));
     CHECK(wgf_light_set_shadow_casting(sun, false) && !wgf_light_is_shadow_casting(sun));
-    /* spot lights cast too; point lights would require six maps, so they don't */
+    /* spot and point lights cast too */
     CHECK(wgf_light_set_shadow_casting(spot, true) && wgf_light_is_shadow_casting(spot));
-    CHECK(!wgf_light_set_shadow_casting(point, true) && !wgf_light_is_shadow_casting(point));
-    CHECK(wgf_light_set_shadow_casting(point, false)); /* turning it off is always fine */
+    CHECK(wgf_light_set_shadow_casting(point, true) && wgf_light_is_shadow_casting(point));
+    CHECK(wgf_light_set_shadow_casting(point, false) && !wgf_light_is_shadow_casting(point));
 
     /* the settings accept sensible values and refuse silly ones */
     CHECK(wgf_light_get_shadow_distance(sun) == 50.0f && wgf_light_get_shadow_map_size(sun) == 2048 &&
@@ -211,6 +211,37 @@ static void test_fit_spot(void)
     }
 }
 
+/* A point light's six views: each has what is along its axis in its middle, near to far, and a little
+ * past a right angle, so between them they cover every way from it. */
+static void test_fit_point(void)
+{
+    static const float ways[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    const wgf_vec3_t at = wgf_vec3_make(3.0f, 2.0f, -1.0f);
+    int view, i;
+    for (view = 0; view < 6; view++) {
+        const wgf_gfx_priv_shadow_fit_t fit = wgf_gfx_priv_shadow_fit_point(at, view, 7.0f, 0.07f, 341);
+        const wgf_vec3_t way = wgf_vec3_make(ways[view][0], ways[view][1], ways[view][2]);
+        const wgf_vec3_t near = to_light_clip(fit.view_proj, wgf_vec3_add(at, wgf_vec3_scale(way, 0.07f)));
+        const wgf_vec3_t far = to_light_clip(fit.view_proj, wgf_vec3_add(at, wgf_vec3_scale(way, 7.0f)));
+        /* the corner of its right angle */
+        const wgf_vec3_t side = wgf_vec3_make(way.x != 0 ? way.x : 1, way.y != 0 ? way.y : 1, way.z != 0 ? way.z : 1);
+        const wgf_vec3_t edge = to_light_clip(fit.view_proj, wgf_vec3_add(at, side));
+        CHECK_NEAR(near.x, 0.0f, 1e-3f);
+        CHECK_NEAR(near.y, 0.0f, 1e-3f);
+        CHECK_NEAR(near.z, -1.0f, 1e-3f);
+        CHECK_NEAR(far.z, 1.0f, 1e-3f);
+        CHECK_NEAR(edge.x, 1.0f - 4.0f / 341.0f, 1e-4f);
+        CHECK_NEAR(edge.y, 1.0f - 4.0f / 341.0f, 1e-4f);
+        CHECK(fit.perspective && fit.texel_world > 0.0f);
+    }
+    for (i = -1; i < 2; i += 2) { /* nonsense in, something sane out */
+        const wgf_gfx_priv_shadow_fit_t silly = wgf_gfx_priv_shadow_fit_point(at, 0, (float)i * -1.0f, -1.0f, 0);
+        CHECK(silly.texel_world > 0.0f && silly.depth_range > 0.0f);
+    }
+}
+
+static int item_lights; /* the lights the last frame's first part was lit by */
+
 /* A frame of `layer`, ended: how many casters went into its shadow maps (every layer's),
  * the layers drawn, and the parts the layer retained (drawn, or retained for their shadows). */
 static int shadow_draws(wgf_actor_t layer, int *layers, int *kept)
@@ -220,6 +251,7 @@ static int shadow_draws(wgf_actor_t layer, int *layers, int *kept)
     wgf_gfx_priv_begin_frame();
     wgf_layer3d_draw(layer);
     if (kept != NULL) *kept = wgf_gfx_priv_layer3d_get_item_count();
+    item_lights = wgf_gfx_priv_layer3d_get_item_lights(0);
     wgf_gfx_priv_end_frame();
     if (layers != NULL) *layers = wgf_gfx_priv_shadow_get_layers();
     return wgf_gfx_priv_shadow_get_casters();
@@ -301,6 +333,113 @@ static void test_casters(void)
         (void)aside;
     }
 
+    wgf_resource_release(cube);
+    wgf_resource_release(plane);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+/* A view whose casters all stand as they did isn't drawn again; one that changed is, alone. */
+static void test_still(void)
+{
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t lamp = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+    const wgf_mesh_t cube = wgf_mesh_create_cube(0.2f, 0.2f, 0.2f), plane = wgf_mesh_create_plane(20, 20, 0);
+    wgf_actor_t floor, left, right;
+    wgf_actor_set_position(camera, 0, 5, 12);
+    wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_position(lamp, 0, 2, 0);
+    wgf_light_set_range(lamp, 8);
+    wgf_light_set_shadow_casting(lamp, true);
+    wgf_actor_set_parent(lamp, layer);
+    floor = add_model(layer, plane, 0, 0, 0);
+    wgf_model_set_shadow_casting(floor, false);
+    left = add_model(layer, cube, -3, 2, 0);
+    right = add_model(layer, cube, 3, 2, 0);
+    CHECK(shadow_draws(layer, NULL, NULL) == 2 && wgf_gfx_priv_shadow_get_draw_calls() == 2);
+    CHECK(shadow_draws(layer, NULL, NULL) == 2 && wgf_gfx_priv_shadow_get_draw_calls() == 0); /* both retained */
+    wgf_light_set_intensity(lamp, 3); /* a flicker isn't a move, and neither is the camera's */
+    wgf_actor_set_position(camera, 0.5f, 5, 12);
+    wgf_actor_snap(camera);
+    CHECK(shadow_draws(layer, NULL, NULL) == 2 && wgf_gfx_priv_shadow_get_draw_calls() == 0);
+    wgf_actor_set_position(right, 3, 2.1f, 0);
+    wgf_actor_snap(right);
+    CHECK(shadow_draws(layer, NULL, NULL) == 2 && wgf_gfx_priv_shadow_get_draw_calls() == 1); /* its view alone */
+    wgf_actor_set_visible(left, false);
+    CHECK(shadow_draws(layer, NULL, NULL) == 1 && wgf_gfx_priv_shadow_get_draw_calls() == 0); /* cleared alone */
+    wgf_actor_set_visible(left, true);
+    CHECK(shadow_draws(layer, NULL, NULL) == 2 && wgf_gfx_priv_shadow_get_draw_calls() == 1);
+    wgf_light_set_shadow_map_size(lamp, 1024); /* another map: every view */
+    CHECK(shadow_draws(layer, NULL, NULL) == 2 && wgf_gfx_priv_shadow_get_draw_calls() == 2);
+    wgf_actor_set_position(lamp, 0, 2.1f, 0);
+    wgf_actor_snap(lamp);
+    CHECK(shadow_draws(layer, NULL, NULL) == 2 && wgf_gfx_priv_shadow_get_draw_calls() == 2);
+    wgf_resource_release(cube);
+    wgf_resource_release(plane);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
+/* A point light: one layer of the map for its six views, a caster drawn into the views it is in; one out
+ * of the camera's view retained where its shadow, away from the light, may reach it. And lights past the
+ * reach of the view left out, so a layer may have more of them than one draw considers. */
+static void test_point(void)
+{
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t lamp = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+    const wgf_mesh_t cube = wgf_mesh_create_cube(0.2f, 0.2f, 0.2f), plane = wgf_mesh_create_plane(20, 20, 0);
+    wgf_actor_t floor, box, behind, last;
+    int layers, kept, i;
+    wgf_actor_set_position(camera, 0, 5, 12);
+    wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_position(lamp, 0, 2, 0);
+    wgf_light_set_range(lamp, 8);
+    wgf_light_set_shadow_casting(lamp, true);
+    wgf_actor_set_parent(lamp, layer);
+    floor = add_model(layer, plane, 0, 0, 0);
+    wgf_model_set_shadow_casting(floor, false);
+    box = add_model(layer, cube, 0, 1, 0);
+    CHECK(shadow_draws(layer, &layers, NULL) == 1 && layers == 1); /* straight under it: the one view */
+    wgf_actor_set_position(box, 1, 1, 0);
+    wgf_actor_snap(box);
+    CHECK(shadow_draws(layer, &layers, NULL) == 2 && layers == 1); /* between two: both */
+    wgf_actor_set_position(box, 30, 1, 0);
+    wgf_actor_snap(box);
+    CHECK(shadow_draws(layer, NULL, &kept) == 0 && kept == 1); /* past its reach */
+    wgf_actor_set_position(box, 1, 1, 0);
+    wgf_actor_snap(box);
+    /* behind the camera, in the lamp's reach: retained while any of that is in view, whichever way its
+       shadow falls, so the camera's moves don't change what the map has */
+    behind = add_model(layer, cube, 0, 5, 18);
+    wgf_actor_set_position(lamp, 0, 5.5f, 20);
+    wgf_actor_snap(lamp);
+    (void)shadow_draws(layer, NULL, &kept);
+    CHECK(kept == 3);
+    wgf_actor_set_position(lamp, 0, 5, 30);
+    wgf_actor_set_position(behind, 0, 5, 29);
+    wgf_actor_snap(lamp);
+    wgf_actor_snap(behind);
+    (void)shadow_draws(layer, NULL, &kept);
+    CHECK(kept == 2);
+    wgf_actor_destroy(behind, WGF_ACTOR_DESTROY_CHILDREN);
+    /* 300 lights away from the view, then one in it, which lights the floor */
+    wgf_actor_destroy(lamp, WGF_ACTOR_DESTROY_CHILDREN);
+    for (i = 0; i < 300; i++) {
+        last = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+        wgf_light_set_range(last, 3);
+        wgf_actor_set_position(last, 100 + (float)i, 0, 0);
+        wgf_actor_set_parent(last, layer);
+    }
+    (void)shadow_draws(layer, NULL, NULL);
+    CHECK(item_lights == 0);
+    last = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+    wgf_light_set_range(last, 3);
+    wgf_actor_set_position(last, 0, 1, 0);
+    wgf_actor_set_parent(last, layer);
+    (void)shadow_draws(layer, NULL, NULL);
+    CHECK(item_lights == 1);
     wgf_resource_release(cube);
     wgf_resource_release(plane);
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
@@ -432,7 +571,10 @@ int main(void)
     wgf_log_set_level(WGF_LOG_LEVEL_INFO);
     test_fit();
     test_fit_spot();
+    test_fit_point();
     test_casters();
+    test_point();
+    test_still();
     test_file_root();
     test_blob();
     wgf_gfx_priv_stop();

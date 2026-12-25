@@ -52,25 +52,42 @@ wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_directional(const wgf_gfx_priv
 wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_spot(wgf_vec3_t position, wgf_vec3_t direction, float cos_outer,
                                                        float distance, float near_plane, int map_size);
 
-/* How far a casting light's shadows reach: its distance, or a spot's range when nearer. */
+/* A point light's six views, one each way along the axes (+x, -x, +y, -y, +z, -z), side by side in its
+ * one layer of the map, three across and two up, each a third of the map's size. A view is a little
+ * wider than a right angle, WGF_GFX_PRIV_POINT_BORDER texels each side, so a filter's samples at its edge are
+ * its own. */
+#define WGF_GFX_PRIV_POINT_VIEWS 6
+#define WGF_GFX_PRIV_POINT_BORDER 2
+static inline int wgf_gfx_priv_point_view_size(int map_size)
+{
+    return map_size / 3;
+}
+
+/* View `view` of a point light at `position`, out to `distance`, `view_size` texels across. Across it
+ * are the two other axes, in the order the model shader reads them. Pure. */
+wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_point(wgf_vec3_t position, int view, float distance,
+                                                        float near_plane, int view_size);
+
+/* How far a casting light's shadows reach: its distance, or a spot or point light's range when nearer. */
 static inline float wgf_gfx_priv_shadow_reach(const wgf_gfx_priv_layer3d_light_t *light)
 {
-    return light->type == WGF_LIGHT_TYPE_SPOT && light->range > 0.0f && light->range < light->shadow_distance
+    return light->type != WGF_LIGHT_TYPE_DIRECTIONAL && light->range > 0.0f && light->range < light->shadow_distance
                ? light->range
                : light->shadow_distance;
 }
 
 /* One casting light's layer, and how the model shader reads it. */
 typedef struct wgf_gfx_priv_shadow_slot_t {
-    wgf_mat4_t view_proj;            /* world -> that light's clip space */
+    wgf_mat4_t view_proj;            /* world -> that light's clip space; a point light's: -> from the light */
     float texel;                     /* 1 / map size, for the sampling kernel */
     float bias_constant, bias_slope; /* in shadow texels */
-    float bias_scale;                /* texels -> the map's depth units */
+    float bias_scale;                /* texels -> the map's depth units; a point light's: a view's share of the map */
     float texel_world;               /* world units one texel covers */
     float strength;
     int filter; /* wgf_light_shadow_filter_t */
     float tint[3]; /* linear */
     bool perspective; /* the fit's */
+    bool point;       /* a point light's six views */
     float near_z, far_z;
 } wgf_gfx_priv_shadow_slot_t;
 
@@ -99,11 +116,17 @@ typedef struct wgf_gfx_priv_shadow_frame_t {
 bool wgf_gfx_priv_layer3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out);
 
 /* Item `item` of the frame's as a caster: an opaque part of a model that casts, its box in
- * the layer, its primitive (its `skin` SG_INVALID_ID unless it is drawn skinned), and its
- * material; where it stands is its record in the frame's instance texture
- * (wgf_gfx_priv_layer3d_record). False for any other. */
-bool wgf_gfx_priv_layer3d_caster(int item, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_gfx_priv_mesh_primitive_t *primitive,
-                                 wgf_material_t *material);
+ * the layer, its primitive (its `skin` SG_INVALID_ID unless it is drawn skinned), its material,
+ * and its placement and tint's alpha (a blob's strength); it is drawn from its record in the frame's
+ * instance texture (wgf_gfx_priv_layer3d_record). False for any other. */
+typedef struct wgf_gfx_priv_caster_t {
+    wgf_vec3_t lo, hi;
+    wgf_gfx_priv_mesh_primitive_t primitive;
+    wgf_material_t material;
+    const wgf_mat4_t *world; /* until the frame ends */
+    float alpha;
+} wgf_gfx_priv_caster_t;
+bool wgf_gfx_priv_layer3d_caster(int item, wgf_gfx_priv_caster_t *out);
 /* Whether casters `a` and `b` can go up as one draw: the same mesh, primitive, and material
  * (what the depth pass binds and alpha-tests with). */
 bool wgf_gfx_priv_layer3d_same_caster(int a, int b);
@@ -129,7 +152,8 @@ void wgf_gfx_priv_layer3d_set_blob_source(wgf_gfx_priv_blob_source_t source);
 void wgf_gfx_priv_shadow_install(void);
 
 /* For tests and the shadow benchmark: the draws the last frame's depth pass made (every
- * layer's; a run of alike casters one), the casters in them, and how many layers it drew. */
+ * layer's; a run of alike casters one), the casters in its maps, those of a view retained from a frame
+ * before among them, and how many layers it has. */
 int wgf_gfx_priv_shadow_get_draw_calls(void);
 int wgf_gfx_priv_shadow_get_casters(void);
 int wgf_gfx_priv_shadow_get_layers(void);

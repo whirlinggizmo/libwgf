@@ -27189,7 +27189,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/gfx/include/wgf_light.h",
-   "doc": "Sets or gets whether the light casts shadows (default: off).\n\nA casting light draws what it can see into a depth map once a frame. Surfaces behind another\nsurface are then darkened. Shadows are off by default because a map costs a pass and its\nmemory.\n\n- Models cast and receive shadows (wgf_model_set_shadow_casting and\n  wgf_model_set_shadow_receiving; both on by default). Their see-through parts don't cast\n  anything.\n- Directional and spot lights cast. A point light doesn't: turning it on is refused (returns\n  false, warned), since it would require six maps, one each way.\n- Up to 4 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a\n  light lights the layer without shadowing it.\n- Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it\n  (a HUD's) is lit without shadows.\n- A model out of the camera's view still casts when its shadow reaches the view.\n\nShadows are an optional part, enabled with wgf_app_enable_shadows (wgf_app.h). Until then,\nturning casting on is refused (returns false, logged once)."
+   "doc": "Sets or gets whether the light casts shadows (default: off).\n\nA casting light draws what it can see into a depth map once a frame. Surfaces behind another\nsurface are then darkened. Shadows are off by default because a map costs a pass and its\nmemory.\n\n- Models cast and receive shadows (wgf_model_set_shadow_casting and\n  wgf_model_set_shadow_receiving; both on by default). Their see-through parts don't cast\n  anything.\n- A point light casts every way from it, into six views that share its map. Each view a model is in\n  draws the model once more, so its map costs more than a spot's. The model it hangs in, such as a\n  lantern's, shadows it too, unless that model's casting is turned off.\n- Up to 4 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a\n  light lights the layer without shadowing it.\n- Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it\n  (a HUD's) is lit without shadows.\n- A model out of the camera's view still casts when its shadow reaches the view.\n\nShadows are an optional part, enabled with wgf_app_enable_shadows (wgf_app.h). Until then,\nturning casting on is refused (returns false, logged once)."
   },
   {
    "name": "wgf_light_is_shadow_casting",
@@ -27234,7 +27234,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/gfx/include/wgf_light.h",
-   "doc": "Sets or gets how far the light's shadows reach, in units (default: 50).\n\n- A directional light covers that much of what the camera sees. It uses one map, fitted\n  around the view and snapped to its texels (no cascades). So a shorter distance yields a\n  sharper shadow.\n- A spot light covers its cone out to this distance or its range, whichever is nearer.\n\nset_shadow_distance returns false, and doesn't change anything, for a distance of 0 or less."
+   "doc": "Sets or gets how far the light's shadows reach, in units (default: 50).\n\n- A directional light covers that much of what the camera sees. It uses one map, fitted\n  around the view and snapped to its texels (no cascades). So a shorter distance yields a\n  sharper shadow.\n- A spot light covers its cone out to this distance or its range, whichever is nearer.\n- A point light covers every way from it, as far as a spot light does.\n\nset_shadow_distance returns false, and doesn't change anything, for a distance of 0 or less."
   },
   {
    "name": "wgf_light_get_shadow_distance",
@@ -27279,7 +27279,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/gfx/include/wgf_light.h",
-   "doc": "Sets or gets the size of the light's shadow map, in pixels each way (default: 2048).\n\nThe size is clamped to 256..4096 and rounded down to a power of two. Bigger is sharper and\nslower. The casting lights share one map, so they all receive the largest size any of them\nrequested. get_shadow_map_size returns the size the GPU allocates.\n\nset_shadow_map_size returns false for a size below 1."
+   "doc": "Sets or gets the size of the light's shadow map, in pixels each way (default: 2048).\n\nThe size is clamped to 256..4096 and rounded down to a power of two. Bigger is sharper and\nslower. The casting lights share one map, so they all receive the largest size any of them\nrequested. A point light's six views divide its map, each a third of the size across.\nget_shadow_map_size returns the size the GPU allocates.\n\nset_shadow_map_size returns false for a size below 1."
   },
   {
    "name": "wgf_light_get_shadow_map_size",
@@ -27369,7 +27369,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/gfx/include/wgf_light.h",
-   "doc": "Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).\n\nThe samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,\n50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at\nHARD. Each casting light keeps its own, so a sun can be soft and a small spot hard.\n\nset_shadow_filter returns false, and doesn't change anything, for a value not in\nwgf_light_shadow_filter_t."
+   "doc": "Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).\n\nThe samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,\n50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at\nHARD. Each casting light keeps its own, so a sun can be soft and a small spot hard.\n\nA point light's shadows are always 4 samples, apart by none of it, half a texel, or a whole one.\n\nset_shadow_filter returns false, and doesn't change anything, for a value not in\nwgf_light_shadow_filter_t."
   },
   {
    "name": "wgf_light_get_shadow_filter",
@@ -51383,7 +51383,7 @@
    ],
    "flags": false,
    "header": "libwgf/gfx/include/wgf_light.h",
-   "doc": "A light: an actor that lights the layer it is on (wgf_layer3d.h).\n\nPlace and aim it with the actor calls (wgf_actor_look_at). A light shines down its -z.\n\n- Lighting isn't implicit. A layer without lights or ambient light is black.\n- Each model is lit by the up to 8 lights that reach it most, by their brightness and their\n  falloff at its box. Point and spot lights whose range doesn't reach a model are skipped\n  for it.\n- A light shines while it is enabled (with every actor above it) and visible (wgf_actor.h).\n  Hiding it turns it off, and leaves its children as they are, such as a lamp's bulb model\n  under it.\n- Parameters follow glTF's KHR_lights_punctual, and shading follows glTF's materials\n  (wgf_material.h). So lights from glTF tools look the same here.\n- Light colors are sRGB. Lighting happens in linear space.\n- A white directional light of intensity pi (about 3) fully lights a white, rough,\n  non-metal surface facing it.\n- Point and spot lights fall off with the inverse square of distance. They fade smoothly to\n  nothing at their range (0: no limit).\n- Setters store values even where they don't apply to the light's type, such as a range on\n  a directional light.\n- Directional and spot lights can cast shadows (below), turned on for each light."
+   "doc": "A light: an actor that lights the layer it is on (wgf_layer3d.h).\n\nPlace and aim it with the actor calls (wgf_actor_look_at). A light shines down its -z.\n\n- Lighting isn't implicit. A layer without lights or ambient light is black.\n- Each model is lit by the up to 8 lights that reach it most, by their brightness and their\n  falloff at its box. Point and spot lights whose range doesn't reach a model are skipped\n  for it.\n- A light shines while it is enabled (with every actor above it) and visible (wgf_actor.h).\n  Hiding it turns it off, and leaves its children as they are, such as a lamp's bulb model\n  under it.\n- Parameters follow glTF's KHR_lights_punctual, and shading follows glTF's materials\n  (wgf_material.h). So lights from glTF tools look the same here.\n- Light colors are sRGB. Lighting happens in linear space.\n- A white directional light of intensity pi (about 3) fully lights a white, rough,\n  non-metal surface facing it.\n- Point and spot lights fall off with the inverse square of distance. They fade smoothly to\n  nothing at their range (0: no limit).\n- Setters store values even where they don't apply to the light's type, such as a range on\n  a directional light.\n- Any light can cast shadows (below), turned on for each light.\n- A model is lit by the 8 lights that reach it most, of the up to 256 of its layer that reach the\n  camera's view. So give a point or spot light a range: one without a range reaches everything."
   },
   {
    "name": "wgf_light_shadow_filter_t",

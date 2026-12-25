@@ -1174,6 +1174,7 @@ bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_me
     primitive->shadow_indices = !p->dynamic && sg_query_buffer_state(p->shadow_index_buffer) == SG_RESOURCESTATE_VALID
                                     ? p->shadow_index_buffer
                                     : (sg_buffer){SG_INVALID_ID};
+    primitive->changing = p->dynamic;
     primitive->material = p->material;
     primitive->bounds_min = p->bounds_min;
     primitive->bounds_max = p->bounds_max;

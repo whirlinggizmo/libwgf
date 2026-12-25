@@ -139,7 +139,7 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
         out->shadow_extra[i][0] = slot->strength;
         out->shadow_extra[i][1] = slot->near_z;
         out->shadow_extra[i][2] = slot->far_z;
-        out->shadow_extra[i][3] = slot->perspective ? 1.0f : 0.0f;
+        out->shadow_extra[i][3] = slot->point ? 2.0f : slot->perspective ? 1.0f : 0.0f;
         out->shadow_filter[i] = (float)slot->filter;
     }
     out->shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;

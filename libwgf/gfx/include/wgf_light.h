@@ -32,7 +32,9 @@ extern "C" {
  *   nothing at their range (0: no limit).
  * - Setters store values even where they don't apply to the light's type, such as a range on
  *   a directional light.
- * - Directional and spot lights can cast shadows (below), turned on for each light. */
+ * - Any light can cast shadows (below), turned on for each light.
+ * - A model is lit by the 8 lights that reach it most, of the up to 256 of its layer that reach the
+ *   camera's view. So give a point or spot light a range: one without a range reaches everything. */
 typedef enum wgf_light_type_t {
     WGF_LIGHT_TYPE_DIRECTIONAL = 0, /* direction only, infinitely far: the sun, the moon */
     WGF_LIGHT_TYPE_POINT = 1,       /* from a point, every way: a lamp, a torch */
@@ -81,8 +83,9 @@ WGF_API wgf_vec2_t wgf_light_get_spot_cone(wgf_actor_t light);
  * - Models cast and receive shadows (wgf_model_set_shadow_casting and
  *   wgf_model_set_shadow_receiving; both on by default). Their see-through parts don't cast
  *   anything.
- * - Directional and spot lights cast. A point light doesn't: turning it on is refused (returns
- *   false, warned), since it would require six maps, one each way.
+ * - A point light casts every way from it, into six views that share its map. Each view a model is in
+ *   draws the model once more, so its map costs more than a spot's. The model it hangs in, such as a
+ *   lantern's, shadows it too, unless that model's casting is turned off.
  * - Up to 4 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a
  *   light lights the layer without shadowing it.
  * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
@@ -100,6 +103,7 @@ WGF_API bool wgf_light_is_shadow_casting(wgf_actor_t light);
  *   around the view and snapped to its texels (no cascades). So a shorter distance yields a
  *   sharper shadow.
  * - A spot light covers its cone out to this distance or its range, whichever is nearer.
+ * - A point light covers every way from it, as far as a spot light does.
  *
  * set_shadow_distance returns false, and doesn't change anything, for a distance of 0 or less. */
 WGF_API bool wgf_light_set_shadow_distance(wgf_actor_t light, float distance);
@@ -109,7 +113,8 @@ WGF_API float wgf_light_get_shadow_distance(wgf_actor_t light);
  *
  * The size is clamped to 256..4096 and rounded down to a power of two. Bigger is sharper and
  * slower. The casting lights share one map, so they all receive the largest size any of them
- * requested. get_shadow_map_size returns the size the GPU allocates.
+ * requested. A point light's six views divide its map, each a third of the size across.
+ * get_shadow_map_size returns the size the GPU allocates.
  *
  * set_shadow_map_size returns false for a size below 1. */
 WGF_API bool wgf_light_set_shadow_map_size(wgf_actor_t light, int size);
@@ -134,6 +139,8 @@ typedef enum wgf_light_shadow_filter_t {
  * The samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,
  * 50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at
  * HARD. Each casting light keeps its own, so a sun can be soft and a small spot hard.
+ *
+ * A point light's shadows are always 4 samples, apart by none of it, half a texel, or a whole one.
  *
  * set_shadow_filter returns false, and doesn't change anything, for a value not in
  * wgf_light_shadow_filter_t. */

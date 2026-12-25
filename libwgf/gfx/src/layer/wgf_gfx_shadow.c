@@ -55,7 +55,11 @@ static struct {
     sg_shader shaders[CASTER_KINDS];
     sg_pipeline pipelines[CASTER_KINDS];
     int draw_calls, last_draw_calls, last_layers;
-    int casters, last_casters; /* the instances drawn, every layer's */
+    int casters, last_casters; /* the instances in the maps, every layer's */
+    /* what each layer's views have in them (view_print); 0: nothing that can be retained */
+    uint64_t prints[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][WGF_GFX_PRIV_POINT_VIEWS];
+    sg_shader clear_shader; /* clears one view of a layer, others retained */
+    sg_pipeline clear_pipeline;
 } sm;
 
 /* ------------------------------------------------------------------ the calls ---- */
@@ -78,11 +82,6 @@ bool wgf_light_set_shadow_casting(wgf_actor_t light, bool casting)
 {
     wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
     if (actor_ptr == NULL) return false;
-    if (casting && actor_ptr->as.light.type == WGF_LIGHT_TYPE_POINT) {
-        wgf_log_warn("wgf_light_set_shadow_casting: a point light doesn't cast shadows (it would require six maps, "
-                     "one each way)");
-        return false;
-    }
     if (casting && wgf_gfx_priv_get_light_shadows() == NULL) {
         static bool logged;
         if (!logged) wgf_log_error("wgf_light_set_shadow_casting: shadows aren't enabled (wgf_app_enable_shadows)");
@@ -455,6 +454,37 @@ wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_spot(wgf_vec3_t position, wgf_
     return fit;
 }
 
+wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_point(wgf_vec3_t position, int view, float distance,
+                                                        float near_plane, int view_size)
+{
+    const int axis = view / 2;
+    const int across = axis == 0 ? 2 : 0, up = axis == 1 ? 2 : 1; /* the model shader's */
+    const float at[3] = {position.x, position.y, position.z}, way = view % 2 == 0 ? 1.0f : -1.0f;
+    float narrow, depth, *m;
+    wgf_gfx_priv_shadow_fit_t fit;
+    if (!(distance > 0.0f)) distance = 1.0f;
+    if (!(near_plane > 0.0f) || near_plane >= distance) near_plane = distance * 0.01f;
+    if (view_size < 8 * WGF_GFX_PRIV_POINT_BORDER) view_size = 8 * WGF_GFX_PRIV_POINT_BORDER;
+    narrow = 1.0f - 2.0f * (float)WGF_GFX_PRIV_POINT_BORDER / (float)view_size;
+    depth = (distance + near_plane) / (distance - near_plane);
+    memset(&fit, 0, sizeof(fit));
+    m = fit.view_proj.m;
+    m[across * 4] = narrow;
+    m[12] = -narrow * at[across];
+    m[up * 4 + 1] = narrow;
+    m[13] = -narrow * at[up];
+    m[axis * 4 + 2] = way * depth; /* GL's depth, -1 to 1, of the distance along the axis */
+    m[14] = -way * depth * at[axis] - 2.0f * distance * near_plane / (distance - near_plane);
+    m[axis * 4 + 3] = way;
+    m[15] = -way * at[axis];
+    fit.depth_range = distance;
+    fit.perspective = true;
+    fit.near_z = near_plane;
+    fit.far_z = distance;
+    fit.texel_world = 2.0f * distance / (narrow * (float)view_size); /* at the far end, as a spot's */
+    return fit;
+}
+
 static wgf_gfx_priv_shadow_fit_t fit_light(const wgf_gfx_priv_layer3d_light_t *light,
                                            const wgf_gfx_priv_shadow_camera_t *camera, int map_size)
 {
@@ -489,6 +519,7 @@ static void free_map(void)
     sm.map_view.id = sm.map.id = SG_INVALID_ID;
     sm.own_texture = 0;
     sm.size = sm.layers = 0;
+    memset(sm.prints, 0, sizeof(sm.prints));
 }
 
 /* The map at `size` with `layers` layers, made on first use and again when either changes;
@@ -546,13 +577,13 @@ static bool ensure_map(int size, int layers, bool coarse)
     return sg_query_image_state(sm.map) == SG_RESOURCESTATE_VALID;
 }
 
-/* Open a depth-only pass into layer `layer`, cleared and stored (sokol's default for depth is
+/* Open a depth-only pass into layer `layer`, cleared or with what it has, and stored (sokol's default for depth is
  * to discard it, which WebGPU takes at its word). */
-static void begin_layer(int layer)
+static void begin_layer(int layer, bool clear)
 {
     sg_pass pass;
     memset(&pass, 0, sizeof(pass));
-    pass.action.depth.load_action = SG_LOADACTION_CLEAR;
+    pass.action.depth.load_action = clear ? SG_LOADACTION_CLEAR : SG_LOADACTION_LOAD;
     pass.action.depth.store_action = SG_STOREACTION_STORE;
     pass.action.depth.clear_value = 1.0f;
     pass.action.stencil.load_action = SG_LOADACTION_DONTCARE;
@@ -614,6 +645,26 @@ static sg_pipeline caster_pipeline(int kind)
 
 /* ------------------------------------------------------------------- the pass ---- */
 
+/* The open pass's viewport cleared: a triangle over it at the far end, whatever is there. */
+static void clear_view(void)
+{
+    if (sm.clear_pipeline.id == SG_INVALID_ID) {
+        sg_pipeline_desc desc;
+        sm.clear_shader = sg_make_shader(depth_clear_shader_desc(shader_backend()));
+        memset(&desc, 0, sizeof(desc));
+        desc.shader = sm.clear_shader;
+        desc.depth.compare = SG_COMPAREFUNC_ALWAYS;
+        desc.depth.write_enabled = true;
+        desc.depth.pixel_format = SG_PIXELFORMAT_DEPTH;
+        desc.colors[0].pixel_format = SG_PIXELFORMAT_NONE;
+        desc.sample_count = 1;
+        desc.label = "wgf-depth-clear";
+        sm.clear_pipeline = sg_make_pipeline(&desc);
+    }
+    sg_apply_pipeline(sm.clear_pipeline);
+    sg_draw(0, 3, 1);
+}
+
 /* A view's six planes (Gribb and Hartmann), each ax + by + cz + d >= 0 inside. */
 static void frustum_planes(const wgf_mat4_t *m, float planes[6][4])
 {
@@ -636,102 +687,198 @@ static bool outside(float planes[6][4], wgf_vec3_t lo, wgf_vec3_t hi)
     return false;
 }
 
-/* Whether item `i` of the frame's casts into this layer: a caster the light's fit reaches. */
-static bool casts(float planes[6][4], int i, wgf_gfx_priv_mesh_primitive_t *primitive, wgf_material_t *material)
-{
-    wgf_vec3_t lo, hi;
-    return wgf_gfx_priv_layer3d_caster(i, &lo, &hi, primitive, material) && !outside(planes, lo, hi);
-}
-
 /* How much nearer `light` a blob is cast than it is, so its ground reads it whole: past the light's
  * bias, and the two texels a sample may reach across, on level ground. Nearer, the bias leaves stripes
  * of it, or none. */
 static float blob_lift_of(const wgf_gfx_priv_layer3d_light_t *light, float texel_world)
 {
-    const float slant = 1.0f - fabsf(wgf_vec3_normalize(light->direction).y);
+    /* a point light's reaches ground at every slant */
+    const float slant =
+        light->type == WGF_LIGHT_TYPE_POINT ? 1.0f : 1.0f - fabsf(wgf_vec3_normalize(light->direction).y);
     return texel_world * (3.0f + 2.0f * slant + light->shadow_bias_constant + light->shadow_bias_slope * slant);
 }
 
-/* The casters of `job` that the light's fit reaches into the open layer, through its
- * `view_proj`: each where its instance record places it, a run of alike ones (the same mesh,
- * primitive, and material) a draw, as libwgt's. */
-static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view_proj, float blob_lift)
+/* A caster of the job's, looked up once for every view it is drawn into. */
+typedef struct near_t {
+    wgf_gfx_priv_caster_t caster;
+    int item, kind;
+    sg_view base_view; /* an alpha-tested one's texture */
+    sg_sampler base_sampler;
+    float cutoff;
+    uint64_t print; /* what it draws, but not where in the frame's records; 0: it may change every frame */
+} near_t;
+
+static struct {
+    near_t *casters;
+    int count, capacity;
+} near;
+
+static uint64_t print_of(uint64_t h, const void *data, size_t size)
 {
-    float planes[6][4];
-    const int end = job->first + job->count;
-    sg_view instances, joints;
-    sg_sampler instance_sampler, joint_sampler;
-    int i = job->first, applied = -1; /* the caster kind whose pipeline is applied */
-    if (!wgf_gfx_priv_layer3d_instances(&instances, &instance_sampler)) return; /* the records didn't fit */
-    frustum_planes(&view_proj, planes);
-    while (i < end) {
-        wgf_gfx_priv_mesh_primitive_t primitive, next_primitive;
-        wgf_material_t material_handle, next_material;
+    const unsigned char *bytes = (const unsigned char *)data;
+    size_t i;
+    for (i = 0; i + 4 <= size; i += 4) {
+        uint32_t word;
+        memcpy(&word, bytes + i, 4);
+        h = (h ^ word) * 1099511628211ULL;
+        h ^= h >> 29;
+    }
+    return h;
+}
+
+/* The casters of `job`, each with what its draws bind. */
+static void look_up_casters(const wgf_gfx_priv_shadow_frame_t *job)
+{
+    int i;
+    near.count = 0;
+    if (job->count > near.capacity) {
+        near_t *grown = (near_t *)realloc(near.casters, (size_t)job->count * sizeof(near_t));
+        if (grown == NULL) return;
+        near.casters = grown;
+        near.capacity = job->count;
+    }
+    for (i = job->first; i < job->first + job->count; i++) {
+        near_t *n = &near.casters[near.count];
         const wgf_gfx_priv_material_t *material;
-        vs_depth_params_t vs;
-        sg_bindings bindings;
-        int last, kind;
-        if (!casts(planes, i, &primitive, &material_handle)) {
-            i++;
-            continue;
-        }
-        for (last = i; last + 1 < end && casts(planes, last + 1, &next_primitive, &next_material) &&
-                       wgf_gfx_priv_layer3d_same_caster(i, last + 1);
-             last++) {
-        }
-        material = wgf_gfx_priv_material_get(material_handle);
-        if (material == NULL) {
-            i = last + 1;
-            continue;
-        }
-        memset(&bindings, 0, sizeof(bindings));
-        kind = 0;
-        if (primitive.skin.id != SG_INVALID_ID && wgf_gfx_priv_layer3d_joints(&joints, &joint_sampler)) {
-            kind |= CASTER_SKINNED;
-            bindings.views[VIEW_joint_tex] = joints;
-            bindings.samplers[SMP_joint_smp] = joint_sampler;
-        }
+        memset(n, 0, sizeof(*n));
+        if (!wgf_gfx_priv_layer3d_caster(i, &n->caster)) continue;
+        material = wgf_gfx_priv_material_get(n->caster.material);
+        if (material == NULL) continue;
+        n->item = i;
+        if (n->caster.primitive.skin.id != SG_INVALID_ID) n->kind |= CASTER_SKINNED;
         if (material->alpha_mode == WGF_ALPHA_MODE_MASK && material->alpha_cutoff > 0.0f) {
             /* a cut-out casts the shape it draws; without a texture, all of it */
             const wgf_gfx_priv_material_texture_t *base = &material->textures[WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR];
-            sg_view view;
             sg_sampler sampler;
             int width, height;
             bool placeholder;
-            if (base->texture != 0 &&
-                wgf_gfx_priv_texture_get_binding(base->texture, &view, &sampler, &width, &height, &placeholder)) {
-                kind |= CASTER_TESTED;
-                bindings.views[VIEW_base_color_tex] = view;
-                bindings.samplers[SMP_base_color_smp] =
-                    wgf_gfx_priv_texture_sampler(base->wrap_u, base->wrap_v, base->filter, base->mipmaps);
+            if (base->texture != 0 && wgf_gfx_priv_texture_get_binding(base->texture, &n->base_view, &sampler, &width,
+                                                                       &height, &placeholder)) {
+                n->kind |= CASTER_TESTED;
+                n->base_sampler = wgf_gfx_priv_texture_sampler(base->wrap_u, base->wrap_v, base->filter, base->mipmaps);
+                n->cutoff = material->alpha_cutoff;
             }
         }
-        if (material_handle == blob_material && blob_shader_desc != NULL) kind = CASTER_BLOB;
+        if (n->caster.material == blob_material && blob_shader_desc != NULL) n->kind = CASTER_BLOB;
+        if (!(n->kind & (CASTER_SKINNED | CASTER_TESTED)) && !n->caster.primitive.changing) {
+            const uint32_t drawn[4] = {n->caster.primitive.positions.id, n->caster.primitive.indices.id,
+                                       (uint32_t)n->caster.primitive.index_count, (uint32_t)n->kind};
+            n->print = print_of(1469598103934665603ULL, drawn, sizeof(drawn));
+            n->print = print_of(n->print, n->caster.world->m, sizeof(n->caster.world->m));
+            if (n->kind == CASTER_BLOB) n->print = print_of(n->print, &n->caster.alpha, sizeof(n->caster.alpha));
+            n->print |= 1u; /* never 0 */
+        }
+        near.count++;
+    }
+}
+
+/* What the light's fit draws, the same whatever order its casters are in; 0 where one of them may
+ * change every frame: posed by a skin, cut out by a texture (which may be drawn into), or a mesh whose
+ * vertices are. Also counts them. */
+static uint64_t view_print(const wgf_mat4_t *view_proj, float planes[6][4], float blob_lift)
+{
+    uint64_t sum = print_of(print_of(1469598103934665603ULL, view_proj->m, sizeof(view_proj->m)), &blob_lift,
+                            sizeof(blob_lift));
+    bool still = true;
+    int i;
+    for (i = 0; i < near.count; i++) {
+        const near_t *n = &near.casters[i];
+        if (outside(planes, n->caster.lo, n->caster.hi)) continue;
+        sm.casters++;
+        still = still && n->print != 0;
+        sum += n->print;
+    }
+    return still ? sum | 1u : 0;
+}
+
+/* The casters that the light's fit reaches, into the open pass's viewport through its `view_proj`:
+ * each where its instance record places it, a run of alike ones (the same mesh, primitive, and
+ * material) a draw, as libwgt's. */
+static void draw_casters(const wgf_mat4_t *view_proj, float planes[6][4], float blob_lift)
+{
+    sg_view instances, joints;
+    sg_sampler instance_sampler, joint_sampler;
+    int i = 0, applied = -1; /* the caster kind whose pipeline is applied */
+    if (!wgf_gfx_priv_layer3d_instances(&instances, &instance_sampler)) return; /* the records didn't fit */
+    while (i < near.count) {
+        const near_t *n = &near.casters[i];
+        const int kind = n->kind;
+        vs_depth_params_t vs;
+        sg_bindings bindings;
+        int last;
+        if (outside(planes, n->caster.lo, n->caster.hi)) {
+            i++;
+            continue;
+        }
+        for (last = i; last + 1 < near.count && near.casters[last + 1].item == near.casters[last].item + 1 &&
+                       !outside(planes, near.casters[last + 1].caster.lo, near.casters[last + 1].caster.hi) &&
+                       wgf_gfx_priv_layer3d_same_caster(n->item, near.casters[last + 1].item);
+             last++) {
+        }
+        memset(&bindings, 0, sizeof(bindings));
+        if (kind & CASTER_SKINNED) {
+            if (!wgf_gfx_priv_layer3d_joints(&joints, &joint_sampler)) { /* a caster is skinned only with them */
+                i = last + 1;
+                continue;
+            }
+            bindings.views[VIEW_joint_tex] = joints;
+            bindings.samplers[SMP_joint_smp] = joint_sampler;
+        }
+        if (kind & CASTER_TESTED) {
+            bindings.views[VIEW_base_color_tex] = n->base_view;
+            bindings.samplers[SMP_base_color_smp] = n->base_sampler;
+        }
         if (kind != applied) {
             sg_apply_pipeline(caster_pipeline(kind));
             applied = kind;
         }
-        wgf_gfx_priv_mesh_bind(&bindings, &primitive, caster_locations[kind]);
-        if (!(kind & CASTER_TESTED) && primitive.shadow_indices.id != SG_INVALID_ID) {
-            bindings.index_buffer = primitive.shadow_indices; /* each place drawn once: no texture read */
+        wgf_gfx_priv_mesh_bind(&bindings, &n->caster.primitive, caster_locations[kind]);
+        if (!(kind & CASTER_TESTED) && n->caster.primitive.shadow_indices.id != SG_INVALID_ID) {
+            bindings.index_buffer = n->caster.primitive.shadow_indices; /* each place drawn once: no texture read */
         }
         bindings.views[VIEW_instance_tex] = instances;
         bindings.samplers[SMP_instance_smp] = instance_sampler;
         sg_apply_bindings(&bindings);
         memset(&vs, 0, sizeof(vs));
-        memcpy(vs.light_view_proj, view_proj.m, sizeof(vs.light_view_proj));
-        vs.instance_base[0] = (float)wgf_gfx_priv_layer3d_record(i);
+        memcpy(vs.light_view_proj, view_proj->m, sizeof(vs.light_view_proj));
+        vs.instance_base[0] = (float)wgf_gfx_priv_layer3d_record(n->item);
         vs.instance_base[1] = (float)sm.size;
         vs.instance_base[2] = blob_lift;
         sg_apply_uniforms(UB_vs_depth_params, &SG_RANGE(vs));
         if (kind & CASTER_TESTED) {
-            const float values[4] = {material->alpha_cutoff, 0.0f, 0.0f, 0.0f};
+            const float values[4] = {n->cutoff, 0.0f, 0.0f, 0.0f};
             sg_apply_uniforms(UB_fs_depth_params, &SG_RANGE(values));
         }
-        sg_draw(0, primitive.index_count, last - i + 1);
+        sg_draw(0, n->caster.primitive.index_count, last - i + 1);
         sm.draw_calls++;
-        sm.casters += last - i + 1;
         i = last + 1;
+    }
+}
+
+/* One layer's views, `count` of them (a point light's six, or one), drawn where they aren't what the
+ * layer has already: a view whose casters all stand as they did, and is cast from the same place, is
+ * retained. With none to draw, a pass isn't opened; with some, theirs alone are cleared. */
+static void draw_layer(int layer, const wgf_gfx_priv_shadow_fit_t *fits, int count, int across, float blob_lift)
+{
+    float planes[WGF_GFX_PRIV_POINT_VIEWS][6][4];
+    uint64_t prints[WGF_GFX_PRIV_POINT_VIEWS];
+    int stale = 0, view;
+    for (view = 0; view < count; view++) {
+        frustum_planes(&fits[view].view_proj, planes[view]);
+        prints[view] = view_print(&fits[view].view_proj, planes[view], blob_lift);
+        stale += prints[view] == 0 || prints[view] != sm.prints[layer][view];
+    }
+    if (stale == 0) return;
+    begin_layer(layer, stale == count);
+    for (view = 0; view < count; view++) {
+        if (prints[view] != 0 && prints[view] == sm.prints[layer][view]) continue;
+        if (count > 1) sg_apply_viewport(view % 3 * across, view / 3 * across, across, across, false);
+        if (stale < count) clear_view();
+        draw_casters(&fits[view].view_proj, planes[view], blob_lift);
+    }
+    sg_end_pass();
+    for (view = 0; view < WGF_GFX_PRIV_POINT_VIEWS; view++) {
+        sm.prints[layer][view] = view < count ? prints[view] : 0;
     }
 }
 
@@ -750,26 +897,45 @@ static void flush(void)
     }
     for (i = 0; i < job.light_count; i++) { /* the layers share one size: the largest requested */
         if (job.lights[i]->shadow_map_size > size) size = job.lights[i]->shadow_map_size;
-        if (job.lights[i]->type == WGF_LIGHT_TYPE_SPOT) coarse = false;
+        if (job.lights[i]->type != WGF_LIGHT_TYPE_DIRECTIONAL) coarse = false;
     }
     if (!ensure_map(size, job.light_count, coarse)) {
         sm.last_draw_calls = sm.last_casters = 0;
         return;
     }
+    look_up_casters(&job);
     for (i = 0; i < job.light_count; i++) {
         const wgf_gfx_priv_layer3d_light_t *light = job.lights[i];
-        const wgf_gfx_priv_shadow_fit_t fit = fit_light(light, &job.camera, size);
+        const bool point = light->type == WGF_LIGHT_TYPE_POINT;
+        wgf_gfx_priv_shadow_fit_t fit;
         wgf_gfx_priv_shadow_slot_t *slot = &job.binding->slots[i];
-        begin_layer(i);
-        draw_casters(&job, fit.view_proj, blob_lift_of(light, fit.texel_world));
-        sg_end_pass();
+        if (point) {
+            const float reach = wgf_gfx_priv_shadow_reach(light);
+            const int across = wgf_gfx_priv_point_view_size(size);
+            wgf_gfx_priv_shadow_fit_t fits[WGF_GFX_PRIV_POINT_VIEWS];
+            int view;
+            for (view = 0; view < WGF_GFX_PRIV_POINT_VIEWS; view++) {
+                fits[view] = wgf_gfx_priv_shadow_fit_point(light->position, view, reach, reach * 0.01f, across);
+            }
+            fit = fits[0];
+            draw_layer(i, fits, WGF_GFX_PRIV_POINT_VIEWS, across, blob_lift_of(light, fit.texel_world));
+        } else {
+            fit = fit_light(light, &job.camera, size);
+            draw_layer(i, &fit, 1, size, blob_lift_of(light, fit.texel_world));
+        }
         slot->view_proj = fit.view_proj;
+        slot->point = point;
+        if (point) { /* the shader picks the view, and works out its place */
+            slot->view_proj = wgf_mat4_from_trs(wgf_vec3_scale(light->position, -1.0f), wgf_quat_identity(),
+                                                wgf_vec3_make(1.0f, 1.0f, 1.0f));
+        }
         slot->texel = 1.0f / (float)size;
         slot->bias_constant = light->shadow_bias_constant;
         slot->bias_slope = light->shadow_bias_slope;
         /* the bias is given in texels, which is what acne is made of; the shader works in
            the map's depth units, so carry the conversion with it */
         slot->bias_scale = fit.depth_range > 0.0f ? fit.texel_world / fit.depth_range : 0.0f;
+        if (point) slot->bias_scale = (float)wgf_gfx_priv_point_view_size(size) / (float)size;
         slot->texel_world = fit.texel_world;
         slot->strength = light->shadow_strength;
         slot->filter = light->shadow_filter;
@@ -813,8 +979,14 @@ static void stop(void)
         sg_destroy_pipeline(sm.pipelines[i]);
         sg_destroy_shader(sm.shaders[i]);
     }
+    if (sm.clear_pipeline.id != SG_INVALID_ID) {
+        sg_destroy_pipeline(sm.clear_pipeline);
+        sg_destroy_shader(sm.clear_shader);
+    }
     if (sm.sampler.id != SG_INVALID_ID) sg_destroy_sampler(sm.sampler);
     free_map();
+    free(near.casters);
+    memset(&near, 0, sizeof(near));
     memset(&sm, 0, sizeof(sm));
 }
 
@@ -822,6 +994,7 @@ static void stop(void)
  * (so not freed: its number may be another's now), is made again as a light next casts. */
 static void restore(void)
 {
+    memset(sm.prints, 0, sizeof(sm.prints)); /* and what the others had in them is gone too */
     if (sm.own_texture == 0) return;
     sm.own_texture = 0;
     free_map();

@@ -3891,3 +3891,15 @@ Asked for by libwgf-haxe for the hero's sword, and the ribbon trails of the ROAD
 - **Once a pixel.** Rob saw thin bright lines in the ribbon in play (libwgf-haxe's stills of M2; Gyre's has them, fainter). A blade turns about a point near its hilt, so parts of the ribbon next to each other cross as they are seen, and the triangles they are made of overlap in slivers as long as the blade, added twice. A stencil bit marks the pixels a ribbon has drawn. A pixel test turns a blade about a point of its own: 600 pixels were wrong, and none are.
 
 A trail with nothing to show costs its place in the walk. `gfx-trails` is the example: the Adventurer's slash, and a comet.
+
+## Point lights cast shadows (milestone 3's ARPG suite, 2026-12-24)
+
+Asked for by libwgf-haxe for M4's torches: a hall of 100 point lights, 50 zombies, and 4 lights that cast. `wgf_light_set_shadow_casting` accepts a point light, which it refused since a cube takes six maps. No call is new. Timed on an integrated GPU (UHD 630, Edge, 1920 x 1037, 4 samples a pixel), each run twice, within 0.2 ms of each other.
+
+- **Six views in one layer.** A light still has one layer of the depth array, its six views three across and two up, each a third of its size. A cube map a light was the other way: 4 more textures bound to every lit shader, and six passes a light where one does.
+- **Its own lookup.** Through the lookup for any light, 4 torches took 14.5 ms of a 39.4 ms frame: that lookup works out a sun's math, a spot's, and a point's, and loops over its samples. A lookup with a perspective map's math alone and 4 samples written out takes 3.5. It serves spots too, so a part lit by a torch and by the hero's spot keeps to it. A desktop GPU (RTX 4080) couldn't tell them apart, as its clock follows its load.
+- **Views retained.** A view of any light's map where nothing moved isn't drawn again. A torch that flickers keeps its map; one that moves doesn't.
+- **The scene as it was then**: 23.5 ms of GPU time without shadows, 26.8 with the hero's spot, 30.7 with 3 torches too, 33 ms between frames. The maps are 2.3 of it whatever their size (2048 or 1024), so their cost is their vertices.
+- **More lights than a layer considered.** A layer's draw considered its first 64 lights and left out the rest without a word, so the hall, of 85 lights then, was short of 21. It considers 256, leaves out those whose range doesn't reach the view, and warns when that isn't enough.
+
+The pixels are held to geometry: a light over a floor in a ring of balls, the room turned so that its floor is on each of the light's six sides and across their seams, each pixel compared to whether a ball is between it and the light; then with views retained, and one ball moved among them. The lookup for any light is as fast as before: M3 at the softest filter, 100 zombies on the laptop and 10 on a phone.

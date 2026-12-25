@@ -88,7 +88,7 @@ From the references, for a crowd of lit, animated characters in a town at night 
 
 1. **Instancing's next phase** (wgrender-c's PLAN-instancing phase 5, not built by either): a light set per instance, so characters under different torches still share a draw; see-through runs; and libwgf's own, from shadowbench: a material's factors in the instance record (its color, metal, roughness, emissive), so parts that differ only in those numbers, a tinted crowd's, share a draw too, since every separate draw costs the browser's GPU process (HISTORY.md, "shadowbench's cliff"). And from scene-depot (step 13), the CPU a model costs when it didn't change: one walk of the layer's tree a draw where there are six, a model's normal matrix and linear tint retained until its transform or tint changes, and a 3D label's layout retained until its text changes.
 2. **Sprites that cast shadows** (alpha-tested quads in the depth pass) and **lit particles** (spells and torches lit by the layer's lights: wgrender-c's "mostly wiring", the lights picked from an emitter's bounds): both open in wgrender-c and libwgt.
-3. **Point-light shadows**, for the lanterns and torches a village at night is lit by: six maps a light, one each way (a cube, or six layers of the depth array), where today a point light's casting is refused (`wgf_light.h`); open in libwgt's TASKS, and left open by milestone 2 since the racer's sun didn't require any (HISTORY.md, "Milestone 2's plan"). How many may cast at once is the plan's to measure, as shadowbench measured the directional and spot maps.
+3. **Point-light shadows**: built (HISTORY.md, "Point lights cast shadows").
 
 ## Distribution: when the API settles
 

@@ -12,7 +12,7 @@
  * is lit by the up to 8 of them that reach it most. */
 
 #define WGF_GFX_PRIV_MAX_DRAW_LIGHTS 8   /* lights a model is drawn with (the shader's array) */
-#define WGF_GFX_PRIV_MAX_LAYER_LIGHTS 64 /* lights considered in one layer's draw */
+#define WGF_GFX_PRIV_MAX_LAYER_LIGHTS 256 /* lights considered in one layer's draw */
 
 /* A light as it shades, in its layer's space. */
 typedef struct wgf_gfx_priv_layer3d_light_t {
@@ -23,7 +23,7 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
     float range;          /* 0 = unlimited */
     float cos_inner;
     float cos_outer;
-    bool shadow_casting;  /* set to cast (a point light never does) */
+    bool shadow_casting;  /* set to cast */
     int shadow_slot;      /* its layer of the frame's shadow map; -1 none (the layer's draw assigns it one) */
     float shadow_distance;
     int shadow_map_size;

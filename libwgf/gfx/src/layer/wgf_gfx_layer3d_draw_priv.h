@@ -14,7 +14,7 @@
 
 /* A model's fragment shaders (wgf_gfx_model.glsl): unlit, and lit with any of shadows,
  * environment, and maps, each with the alpha test or without. */
-#define MODEL_FRAGMENTS 22
+#define MODEL_FRAGMENTS 26
 
 /* A layer's frame as wgf_gfx_layer3d.c records it -- its items, its draws, and the GPU's
  * objects they are drawn with -- for the code that draws an item it doesn't: a custom

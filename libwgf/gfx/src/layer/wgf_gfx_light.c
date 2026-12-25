@@ -124,7 +124,7 @@ void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_
     out->range = light_ptr->as.light.range;
     out->cos_inner = draw_cos(light_ptr->as.light.inner_angle);
     out->cos_outer = draw_cos(light_ptr->as.light.outer_angle);
-    out->shadow_casting = light_ptr->as.light.shadow_casting && out->type != WGF_LIGHT_TYPE_POINT;
+    out->shadow_casting = light_ptr->as.light.shadow_casting;
     out->shadow_slot = -1;
     out->shadow_distance = light_ptr->as.light.shadow_distance;
     out->shadow_map_size = light_ptr->as.light.shadow_map_size;
