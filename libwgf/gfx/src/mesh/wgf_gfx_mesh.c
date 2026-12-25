@@ -51,9 +51,10 @@ static void destroy_buffers(primitive_t *primitive)
     if (primitive->skin_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->skin_buffer);
     if (primitive->shadow_index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->shadow_index_buffer);
     if (primitive->ordered_index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->ordered_index_buffer);
+    if (primitive->smooth_normal_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->smooth_normal_buffer);
     primitive->position_buffer.id = primitive->attribute_buffer.id = SG_INVALID_ID;
     primitive->index_buffer.id = primitive->skin_buffer.id = primitive->shadow_index_buffer.id = SG_INVALID_ID;
-    primitive->ordered_index_buffer.id = SG_INVALID_ID;
+    primitive->ordered_index_buffer.id = primitive->smooth_normal_buffer.id = SG_INVALID_ID;
 }
 
 void wgf_gfx_priv_mesh_free_data(mesh_t *mesh_ptr)

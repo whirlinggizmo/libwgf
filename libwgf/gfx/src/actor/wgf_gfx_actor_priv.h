@@ -146,6 +146,7 @@ typedef struct wgf_gfx_priv_model_t {
        `blob_frame` recorded already (wgf_gfx_layer3d.c), so a file's tree casts one */
     unsigned char shadow_shape;
     unsigned char max_shadows; /* how many of its lights may shadow it, plus 1; 0: not set */
+    struct wgf_gfx_priv_outline_t *outline; /* its outline (wgf_gfx_outline.c), once set; malloc'd, NULL for none */
     float blob_radius, blob_strength; /* 0: from its size at rest; how much of the light it blocks */
     unsigned blob_frame;
     int blob_draw;

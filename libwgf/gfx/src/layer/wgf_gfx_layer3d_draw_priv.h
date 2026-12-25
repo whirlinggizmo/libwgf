@@ -50,6 +50,7 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
     bool highlights_whole; /* and each of its lights shows all of its own */
     bool casting, receiving; /* shadows: its model's */
     unsigned char shadowed;  /* which of its lights shadow it: a bit each, by their place in `lights` */
+    int outline;             /* its model's outline among the frame's, from 1 (wgf_gfx_outline.c); 0 none */
     bool shadow_only;        /* out of view, retained for its shadow: drawn into the shadow map alone */
     wgf_vec3_t box_lo, box_hi; /* its model's box in the layer */
     /* a sprite drawn with a material: a quad shaded as a model's part is, seen from both sides,

@@ -10123,6 +10123,70 @@ export declare class Model extends ActorKindBase {
      */
     getMaxShadows(): number;
     /**
+     * Sets or gets an outline around the model, in a color of its own, over what hides it (default:
+     * Outline.NONE).
+     *
+     * - The line is drawn outside the model, against its edge, and never over it. Where a wall hides half of
+     *   a model, HIDDEN's line follows the hidden half and ends at the wall's edge.
+     * - What hides it is what is opaque on its layer. Its own body doesn't, nor does another outlined model
+     *   in front of it, and models that overlap have one line around them all. Where a shader leaves a hole
+     *   in a wall, what is seen through it isn't hidden.
+     * - A part hidden by little, a foot sunk in a floor, isn't: by less than a twentieth of the model's size.
+     * - It is drawn after the layer's opaque models, under its see-through ones. A see-through model has one too.
+     * - It is the model's mesh that is outlined, as its joints pose it: a custom shader that moves its vertices
+     *   doesn't move its outline.
+     * - The model is drawn twice more, without lights, and a third time with a fill: its vertices are what that
+     *   costs.
+     *
+     * Set on a glTF file's root, the outline is the whole file's: the settings below too. A node given any of
+     * them has its own, which begin as its root's.
+     *
+     * setOutline returns false for a value that isn't a Outline. For an actor that isn't a model, each setter
+     * here returns false, and each getter 0.
+     */
+    setOutline(when: Outline): boolean;
+    /**
+     * Sets or gets an outline around the model, in a color of its own, over what hides it (default:
+     * Outline.NONE).
+     *
+     * See setOutline for the rest.
+     */
+    getOutline(): Outline;
+    /**
+     * Sets or gets the outline's color (default: white). Its alpha is how strong it is: 0 is no line.
+     */
+    setOutlineColor(color: Color): boolean;
+    /**
+     * Sets or gets the outline's color (default: white). Its alpha is how strong it is: 0 is no line.
+     */
+    getOutlineColor(): Color;
+    /**
+     * Sets or gets the outline's width, in the screen's pixels (default: 2), the same at any distance. A screen
+     * with a DPI scale has that many more in the line. 0 is no line.
+     *
+     * setOutlineWidth returns false for a width below 0, or one that isn't finite.
+     */
+    setOutlineWidth(width: number): boolean;
+    /**
+     * Sets or gets the outline's width, in the screen's pixels (default: 2), the same at any distance. A screen
+     * with a DPI scale has that many more in the line. 0 is no line.
+     *
+     * See setOutlineWidth for the rest.
+     */
+    getOutlineWidth(): number;
+    /**
+     * Sets or gets a color drawn over the model inside its outline, where the outline shows (default:
+     * transparent, nothing drawn). Its alpha is how much of the model it covers. With a width of 0 it is a flat
+     * silhouette without a line.
+     */
+    setOutlineFillColor(color: Color): boolean;
+    /**
+     * Sets or gets a color drawn over the model inside its outline, where the outline shows (default:
+     * transparent, nothing drawn). Its alpha is how much of the model it covers. With a width of 0 it is a flat
+     * silhouette without a line.
+     */
+    getOutlineFillColor(): Color;
+    /**
      * Sets or gets what the model casts (default: MESH).
      *
      * A BLOB is a flat, round shadow with a soft edge at the model's feet (its origin's height),
@@ -18115,6 +18179,10 @@ export declare const NetSessionKind: { readonly NONE: NetSessionKind; readonly W
 // type NetStat
 export type NetStat = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export declare const NetStat: { readonly RTT: NetStat; readonly RTT_MIN: NetStat; readonly RTT_VARIANCE: NetStat; readonly PACKETS_SENT: NetStat; readonly PACKETS_LOST: NetStat; readonly BYTES_SENT: NetStat; readonly BYTES_RECEIVED: NetStat; };
+
+// type Outline
+export type Outline = 0 | 1 | 2 | 3;
+export declare const Outline: { readonly NONE: Outline; readonly HIDDEN: Outline; readonly VISIBLE: Outline; readonly BOTH: Outline; };
 
 // type PlayState
 export type PlayState = 0 | 1 | 2 | 3;

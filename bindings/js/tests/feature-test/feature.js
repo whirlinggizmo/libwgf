@@ -21,7 +21,7 @@ const {
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Navmesh, Net, NetEventType, NetListener, NetSession, NetSessionKind, NetStat,
     Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
-    PresentationMode, Probe, Rng, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
+    Outline, PresentationMode, Probe, Rng, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
     SpriteFacing, Stage, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
@@ -758,6 +758,14 @@ function makeLayer() {
         && model.setShadowCasting(true) && model.setShadowReceiving(true), "a model's shadows, cast and received");
     expect(model.getMaxShadows() === 4 && model.setMaxShadows(8) && model.getMaxShadows() === 8
         && model.setMaxShadows(4), "how many lights can shadow it");
+    expect(model.getOutline() === Outline.NONE && model.getOutlineWidth() === 2
+        && model.getOutlineColor() === Color.get(ColorStock.WHITE), "a model without an outline");
+    expect(model.setOutline(Outline.BOTH) && model.getOutline() === Outline.BOTH && !model.setOutline(4)
+        && model.setOutlineWidth(3) && model.getOutlineWidth() === 3 && !model.setOutlineWidth(-1)
+        && model.setOutlineColor(Color.get(ColorStock.GOLD))
+        && model.getOutlineColor() === Color.get(ColorStock.GOLD)
+        && model.setOutlineFillColor(Color.get(ColorStock.BLUE))
+        && model.getOutlineFillColor() === Color.get(ColorStock.BLUE), "its outline, its line, and its fill");
     expect(model.getShadowShape() === ShadowShape.MESH && model.setShadowShape(ShadowShape.BLOB)
         && model.getShadowShape() === ShadowShape.BLOB && !model.setShadowShape(2)
         && model.setShadowShape(ShadowShape.MESH), "a model's shadow: its meshes, or a blob");

@@ -14,6 +14,7 @@
 #include "render/wgf_gfx_shader_warm_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
 #include "layer/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_outline_priv.h"
 #include "layer/wgf_gfx_shadow_priv.h"
 #include "sprite/wgf_gfx_sprite3d_priv.h"
 #include "layer/wgf_gfx_layer3d_draw_priv.h"
@@ -159,6 +160,15 @@ void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_
 {
     static const wgf_gfx_priv_self_drawn_t none = {NULL, NULL};
     *(kind == WGF_ACTOR_KIND_TRAIL3D ? &trails_drawn : &emitters_drawn) = drawn != NULL ? *drawn : none;
+}
+
+/* The outlines' part's (wgf_gfx_outline.c), set by the first model given an outline; NULL until then. */
+static wgf_gfx_priv_outline_hooks_t outlines;
+
+void wgf_gfx_priv_set_outline_hooks(const wgf_gfx_priv_outline_hooks_t *hooks)
+{
+    static const wgf_gfx_priv_outline_hooks_t none = {NULL, NULL};
+    outlines = hooks != NULL ? *hooks : none;
 }
 
 void wgf_gfx_priv_set_environment_hooks(const wgf_gfx_priv_environment_hooks_t *hooks)
@@ -1028,6 +1038,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
                                                             box_lo, box_hi, item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                                 : 0;
         finish_lights(draw, item, max_shadows);
+        item->outline = 0;
+        if (outlines.record != NULL) outlines.record(actor_ptr, item);
         {
             group_key_t key;
             item_key(item, &key);
@@ -2145,6 +2157,10 @@ static void replay(int index)
     if (frame.instances_written) draw_items(draw, draw->first, i, lit, &env); /* else the records didn't fit */
     if (draw->shapes >= 0) { /* sokol_gl's layer, through the same viewport */
         wgf_gfx_priv_render_draw_side_layer(draw->shapes);
+        sg_apply_viewport(draw->viewport[0], draw->viewport[1], draw->viewport[2], draw->viewport[3], true);
+    }
+    if (frame.instances_written && outlines.draw != NULL) { /* over what is opaque, under what is see-through */
+        outlines.draw(&frame, draw);
         sg_apply_viewport(draw->viewport[0], draw->viewport[1], draw->viewport[2], draw->viewport[3], true);
     }
     if (frame.instances_written) draw_items(draw, i, draw->first + draw->count, lit, &env);

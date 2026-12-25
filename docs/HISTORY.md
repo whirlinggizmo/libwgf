@@ -3935,3 +3935,13 @@ Rob, on the ARPG suite's M4 at its high level: most zombies cast no shadow. Four
 - **Fewer casters asked of each view.** A light's casters are found once by its reach, not in each of its six views.
 - **On the desk** (RTX 4080, high: 2880 x 1620, the frame rate uncapped so the GPU's clock is steady), a frame is 2.3 ms with 4 casting lights at 4096, 3.5 with 12, and 7.0 with 16, whose maps are then 1 GB; with 16 at 2048 (256 MB) it is 3.2. So for many lights a smaller map.
 - **Packed shaders.** wgf.glsl's block grew, so a `.wgfshader` is format 4, and one packed before is refused by name ("pack it again").
+
+## Outlines (Rob's go on the calls, 2026-12-25)
+
+For the ARPG suite's M4, where walls hide the hero and the zombies: a line around what is hidden, over what hides it. `wgf_model_set_outline` (none, hidden, visible, both), and its color, width, and fill color (Rob's: the fill from the start, a color whose alpha is its strength, transparent by default). A line in plain view, for what is selected, is the same draws with the other depth test.
+
+- **The line is outside the edge**, and one line is around models that overlap, so a crowd behind a wall is one shape, not each body drawn over the next. The stencil holds the shapes; the grown models are drawn outside them.
+- **Two draws for a line.** The plan marked what is in plain view and what is hidden apart, three draws. A line's own depth test tells them apart, so its shapes are marked in one; a fill requires the three.
+- **Hidden by a little isn't hidden**: a twentieth of a model's size, or each foot on the ground had a line.
+- **What it costs**, M4 with its 50 zombies and the hero all outlined: at medium on an integrated GPU (UHD 630, Edge, 1080p) a line takes 24.7 to 26.8 ms of GPU time a frame, a line and a fill 28.6; at low, a line 14.6 to 15.3. On the desk (RTX 4080, high, the frame rate uncapped) a frame is 3.35 ms without, 3.75 with a line, and 4.05 with both. It is the vertices: a body is drawn two or three times more.
+- **Checked** by `wgf_gfx_outline_window_test`: a ball, and a cube with hard edges, half behind a wall, each pixel held to how far it is from the shape's edge; and by `wgf_gfx_outline_test`, the settings, a file's nodes, and the draws. `gfx-outline` is the example.

@@ -70,6 +70,7 @@ wgf_layer(gfx
         src/mesh/wgf_gfx_soup.c
         src/layer/wgf_gfx_light.c
         src/layer/wgf_gfx_model.c
+        src/layer/wgf_gfx_outline.c
         src/layer/wgf_gfx_model_file.c
         src/layer/wgf_gfx_shadow.c
         src/layer/wgf_gfx_environment.c
@@ -137,6 +138,7 @@ if(WGF_TESTS)
         wgf_test(gfx wgf_gfx_merge_test)
         wgf_test(gfx wgf_gfx_layer3d_test)
         wgf_test(gfx wgf_gfx_shadow_test)
+        wgf_test(gfx wgf_gfx_outline_test)
         wgf_test(gfx wgf_gfx_environment_test)
         wgf_test(gfx wgf_gfx_shape3d_test)
         wgf_test(gfx wgf_gfx_text_test)
@@ -190,6 +192,7 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_rounded_window_test)
     wgf_window_test(gfx wgf_gfx_clip2d_window_test)
     wgf_window_test(gfx wgf_gfx_trail_window_test)
+    wgf_window_test(gfx wgf_gfx_outline_window_test)
     wgf_window_test(gfx wgf_gfx_light_specular_window_test)
     wgf_window_test(gfx wgf_gfx_shadow_point_window_test)
     wgf_window_test(gfx wgf_gfx_depth_window_test)

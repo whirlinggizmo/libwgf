@@ -1022,6 +1022,15 @@ export declare const WGF_LIGHT_SHADOW_FILTER_SOFTER: 2;
 export type wgf_light_shadow_filter_t = typeof WGF_LIGHT_SHADOW_FILTER_HARD | typeof WGF_LIGHT_SHADOW_FILTER_SOFT | typeof WGF_LIGHT_SHADOW_FILTER_SOFTER;
 
 /**
+ * When a model's outline shows (wgf_model_set_outline).
+ */
+export declare const WGF_OUTLINE_NONE: 0;
+export declare const WGF_OUTLINE_HIDDEN: 1;
+export declare const WGF_OUTLINE_VISIBLE: 2;
+export declare const WGF_OUTLINE_BOTH: 3;
+export type wgf_outline_t = typeof WGF_OUTLINE_NONE | typeof WGF_OUTLINE_HIDDEN | typeof WGF_OUTLINE_VISIBLE | typeof WGF_OUTLINE_BOTH;
+
+/**
  * What a model casts into a light's shadow map.
  */
 export declare const WGF_SHADOW_SHAPE_MESH: 0;
@@ -10369,6 +10378,78 @@ export declare function wgf_model_set_max_shadows(model: wgf_actor_t | 0, count:
  * See wgf_model_set_max_shadows for the rest.
  */
 export declare function wgf_model_get_max_shadows(model: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets an outline around the model, in a color of its own, over what hides it (default:
+ * WGF_OUTLINE_NONE).
+ *
+ * - The line is drawn outside the model, against its edge, and never over it. Where a wall hides half of
+ *   a model, HIDDEN's line follows the hidden half and ends at the wall's edge.
+ * - What hides it is what is opaque on its layer. Its own body doesn't, nor does another outlined model
+ *   in front of it, and models that overlap have one line around them all. Where a shader leaves a hole
+ *   in a wall, what is seen through it isn't hidden.
+ * - A part hidden by little, a foot sunk in a floor, isn't: by less than a twentieth of the model's size.
+ * - It is drawn after the layer's opaque models, under its see-through ones. A see-through model has one too.
+ * - It is the model's mesh that is outlined, as its joints pose it: a custom shader that moves its vertices
+ *   doesn't move its outline.
+ * - The model is drawn twice more, without lights, and a third time with a fill: its vertices are what that
+ *   costs.
+ *
+ * Set on a glTF file's root, the outline is the whole file's: the settings below too. A node given any of
+ * them has its own, which begin as its root's.
+ *
+ * set_outline returns false for a value that isn't a wgf_outline_t. For an actor that isn't a model, each setter
+ * here returns false, and each getter 0.
+ */
+export declare function wgf_model_set_outline(model: wgf_actor_t | 0, when: wgf_outline_t): boolean;
+
+/**
+ * Sets or gets an outline around the model, in a color of its own, over what hides it (default:
+ * WGF_OUTLINE_NONE).
+ *
+ * See wgf_model_set_outline for the rest.
+ */
+export declare function wgf_model_get_outline(model: wgf_actor_t | 0): wgf_outline_t;
+
+/**
+ * Sets or gets the outline's color (default: white). Its alpha is how strong it is: 0 is no line.
+ */
+export declare function wgf_model_set_outline_color(model: wgf_actor_t | 0, color: wgf_color_t): boolean;
+
+/**
+ * Sets or gets the outline's color (default: white). Its alpha is how strong it is: 0 is no line.
+ */
+export declare function wgf_model_get_outline_color(model: wgf_actor_t | 0): wgf_color_t;
+
+/**
+ * Sets or gets the outline's width, in the screen's pixels (default: 2), the same at any distance. A screen
+ * with a DPI scale has that many more in the line. 0 is no line.
+ *
+ * set_outline_width returns false for a width below 0, or one that isn't finite.
+ */
+export declare function wgf_model_set_outline_width(model: wgf_actor_t | 0, width: number): boolean;
+
+/**
+ * Sets or gets the outline's width, in the screen's pixels (default: 2), the same at any distance. A screen
+ * with a DPI scale has that many more in the line. 0 is no line.
+ *
+ * See wgf_model_set_outline_width for the rest.
+ */
+export declare function wgf_model_get_outline_width(model: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets a color drawn over the model inside its outline, where the outline shows (default:
+ * transparent, nothing drawn). Its alpha is how much of the model it covers. With a width of 0 it is a flat
+ * silhouette without a line.
+ */
+export declare function wgf_model_set_outline_fill_color(model: wgf_actor_t | 0, color: wgf_color_t): boolean;
+
+/**
+ * Sets or gets a color drawn over the model inside its outline, where the outline shows (default:
+ * transparent, nothing drawn). Its alpha is how much of the model it covers. With a width of 0 it is a flat
+ * silhouette without a line.
+ */
+export declare function wgf_model_get_outline_fill_color(model: wgf_actor_t | 0): wgf_color_t;
 
 /**
  * Sets or gets what the model casts (default: MESH).

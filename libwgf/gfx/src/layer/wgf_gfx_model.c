@@ -97,6 +97,8 @@ static void model_free(wgf_actor_t model, wgf_gfx_priv_actor_t *actor_ptr)
     int slot;
     if (actor_ptr->as.model.file_root && file_part != NULL) file_part->forget(model);
     wgf_gfx_priv_model_tree_free(actor_ptr->as.model.tree);
+    free(actor_ptr->as.model.outline);
+    actor_ptr->as.model.outline = NULL;
     actor_ptr->as.model.tree = NULL;
     if (actor_ptr->as.model.animation != NULL && animation_free != NULL) animation_free(actor_ptr->as.model.animation);
     actor_ptr->as.model.animation = NULL;

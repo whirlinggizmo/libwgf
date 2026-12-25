@@ -44,6 +44,10 @@ typedef struct wgf_gfx_priv_mesh_record_primitive_t {
        weights, which is all a depth pass reads (a hard edge's or a seam's copies drawn once);
        SG_INVALID_ID where that isn't fewer vertices, or not made yet (wgf_gfx_priv_mesh_upload) */
     sg_buffer shadow_index_buffer;
+    /* its normals smoothed over each place, for an outline's line: SG_INVALID_ID until it is outlined, and made
+       again as `written` isn't `smoothed` (wgf_gfx_outline.c) */
+    sg_buffer smooth_normal_buffer;
+    unsigned smoothed;
     /* a mesh made from numbers changed in place (wgf_mesh_set_positions, ...): its vertices
        changed since they were last sent, its tangents to make again before they are, and
        its vertex buffer one the GPU expects to change (made so by its first change), last

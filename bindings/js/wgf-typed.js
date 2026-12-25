@@ -2466,6 +2466,22 @@ export class Model extends Actor {
     setMaxShadows(count) { return raw.wgf_model_set_max_shadows(this.handle, count); }
     // wgf: member getMaxShadows call calls wgf_model_get_max_shadows
     getMaxShadows() { return raw.wgf_model_get_max_shadows(this.handle); }
+    // wgf: member setOutline call calls wgf_model_set_outline
+    setOutline(when) { return raw.wgf_model_set_outline(this.handle, when); }
+    // wgf: member getOutline call calls wgf_model_get_outline
+    getOutline() { return raw.wgf_model_get_outline(this.handle); }
+    // wgf: member setOutlineColor call calls wgf_model_set_outline_color
+    setOutlineColor(color) { return raw.wgf_model_set_outline_color(this.handle, color); }
+    // wgf: member getOutlineColor call calls wgf_model_get_outline_color
+    getOutlineColor() { return raw.wgf_model_get_outline_color(this.handle); }
+    // wgf: member setOutlineWidth call calls wgf_model_set_outline_width
+    setOutlineWidth(width) { return raw.wgf_model_set_outline_width(this.handle, width); }
+    // wgf: member getOutlineWidth call calls wgf_model_get_outline_width
+    getOutlineWidth() { return raw.wgf_model_get_outline_width(this.handle); }
+    // wgf: member setOutlineFillColor call calls wgf_model_set_outline_fill_color
+    setOutlineFillColor(color) { return raw.wgf_model_set_outline_fill_color(this.handle, color); }
+    // wgf: member getOutlineFillColor call calls wgf_model_get_outline_fill_color
+    getOutlineFillColor() { return raw.wgf_model_get_outline_fill_color(this.handle); }
     // wgf: member setShadowShape call calls wgf_model_set_shadow_shape
     setShadowShape(shape) { return raw.wgf_model_set_shadow_shape(this.handle, shape); }
     // wgf: member getShadowShape call calls wgf_model_get_shadow_shape
@@ -4376,6 +4392,8 @@ export const NetEventType = Object.freeze({ NONE: 0, REQUEST: 1, OPEN: 2, MESSAG
 export const NetSessionKind = Object.freeze({ NONE: 0, WEBSOCKET: 1, WEBTRANSPORT: 2 });
 // wgf: enum NetStat
 export const NetStat = Object.freeze({ RTT: 0, RTT_MIN: 1, RTT_VARIANCE: 2, PACKETS_SENT: 3, PACKETS_LOST: 4, BYTES_SENT: 5, BYTES_RECEIVED: 6 });
+// wgf: enum Outline
+export const Outline = Object.freeze({ NONE: 0, HIDDEN: 1, VISIBLE: 2, BOTH: 3 });
 // wgf: enum PlayState
 export const PlayState = Object.freeze({ STOPPED: 0, PLAYING: 1, PAUSED: 2, COMPLETE: 3 });
 // wgf: enum PresentationMode
