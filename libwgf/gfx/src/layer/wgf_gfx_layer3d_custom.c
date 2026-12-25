@@ -35,12 +35,11 @@ typedef struct frame_block_t {
     float light_spot[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][4];
     float env[4];
     float sh[9][4];
-    float shadow_mat[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][16];
-    float shadow_params[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][4];
-    float shadow_tint[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][4];
-    float shadow_extra[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][4];
+    float shadow_mat[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][16];
+    float shadow_params[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][4];
+    float shadow_tint[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][4];
+    float shadow_extra[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][4];
     float shadow_map[4];
-    float shadow_filter[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
 } frame_block_t;
 
 /* wgf.glsl's locations of a mesh's attributes: the mesh's attributes in order, a skinned
@@ -87,8 +86,7 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
                        const wgf_gfx_priv_shadow_binding_t *shadow, const wgf_gfx_priv_env_lighting_t *env,
                        frame_block_t *out)
 {
-    const bool receiving = item->receiving && shadow->valid;
-    int i;
+    int i, shadows = 0;
     memset(out, 0, sizeof(*out));
     out->camera_time[0] = draw->camera_position.x;
     out->camera_time[1] = draw->camera_position.y;
@@ -117,7 +115,13 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
         out->light_spot[i][0] = l->cos_inner;
         out->light_spot[i][1] = l->cos_outer;
         out->light_spot[i][3] = l->specular;
-        out->light_spot[i][2] = receiving && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
+        out->light_spot[i][2] = -1.0f;
+        if (shadow->valid && l->shadow_slot >= 0 && l->shadow_slot < shadow->count && (item->shadowed >> i & 1) != 0) {
+            wgf_gfx_priv_shadow_slot_write(&shadow->slots[l->shadow_slot], out->shadow_mat[shadows],
+                                           out->shadow_params[shadows], out->shadow_tint[shadows],
+                                           out->shadow_extra[shadows]);
+            out->light_spot[i][2] = (float)shadows++;
+        }
     }
     if (env != NULL) {
         out->env[0] = draw->environment_intensity;
@@ -126,24 +130,8 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
         out->env[3] = draw_sin(draw->environment_rotation);
         for (i = 0; i < 9; i++) memcpy(out->sh[i], env->sh.c[i], sizeof(env->sh.c[i]));
     }
-    for (i = 0; receiving && i < shadow->count; i++) {
-        const wgf_gfx_priv_shadow_slot_t *slot = &shadow->slots[i];
-        memcpy(out->shadow_mat[i], slot->view_proj.m, sizeof(out->shadow_mat[i]));
-        out->shadow_params[i][0] = slot->texel;
-        out->shadow_params[i][1] = slot->texel_world;
-        out->shadow_params[i][2] = slot->bias_constant;
-        out->shadow_params[i][3] = slot->bias_slope;
-        out->shadow_tint[i][0] = slot->tint[0];
-        out->shadow_tint[i][1] = slot->tint[1];
-        out->shadow_tint[i][2] = slot->tint[2];
-        out->shadow_tint[i][3] = slot->bias_scale;
-        out->shadow_extra[i][0] = slot->strength;
-        out->shadow_extra[i][1] = slot->near_z;
-        out->shadow_extra[i][2] = slot->far_z;
-        out->shadow_extra[i][3] = slot->point ? 2.0f : slot->perspective ? 1.0f : 0.0f;
-        out->shadow_filter[i] = (float)slot->filter;
-    }
     out->shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;
+    out->shadow_map[1] = shadow->texel;
 }
 
 /* `view` and `sampler` at `program`'s slots for libwgf's texture `which`, where it has one. */

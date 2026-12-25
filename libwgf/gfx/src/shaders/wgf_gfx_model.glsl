@@ -37,17 +37,18 @@
  *   its environment's light: u_env (x intensity, 0 none; y the prefiltered cube's last mip;
  *   z/w the cosine and sine of its rotation about +y) and u_sh[9] (its irradiance over pi,
  *   9 spherical-harmonic coefficients, xyz each), with env_tex (its GGX-prefiltered cube, a
- *   mip a roughness step) and brdf_tex (the split-sum table: A, B by n.v and roughness),
- *   and its shadows, a slot a casting light (up to 4, each a layer of one depth array):
+ *   mip a roughness step) and brdf_tex (the split-sum table: A, B by n.v and roughness)
+ * fs_shadows, a shadowed model's alone: a slot for each of its lights that shadows it (up to 8), its map a layer
+ *   of one depth array:
  *   u_shadow_mat[s]     world -> that light's clip space (GL's -1..1 depth);
  *                       a point light's: world -> from the light
- *   u_shadow_params[s]  x 1 / map size, y a texel in world units, z/w bias constant, slope (texels)
+ *   u_shadow_params[s]  x its layer of the map times 4, plus its light's wgf_light_shadow_filter_t (0 hard,
+ *                       1 soft, 2 softer), y a texel in world units, z/w bias constant, slope (texels)
  *   u_shadow_tint[s]    rgb what a shadow leaves behind (linear), w bias texels -> depth units;
  *                       a point light's: a view's share of the map
  *   u_shadow_extra[s]   x strength; a perspective (spot) map: y/z its near and far, w 1; a point light's
  *                       six views: w 2
- *   u_shadow_map        x 1 = the map's first row is its top
- *   u_shadow_filter[s]  its light's wgf_light_shadow_filter_t: 0 hard, 1 soft, 2 softer
+ *   u_shadow_map        x 1 = the map's first row is its top, y 1 / its size
  * fs_lights, the model's lights:
  *   u_light_pos_range[i]  xyz position, w range (0 = unlimited)
  *   u_light_dir_type[i]   xyz direction the light travels, w type (0 directional, 1 point, 2 spot)
@@ -287,13 +288,16 @@ layout(binding=2) uniform fs_scene {
     vec4 u_tonemap;
     vec4 u_env;
     vec4 u_sh[9];
-    mat4 u_shadow_mat[4];
-    vec4 u_shadow_params[4];
-    vec4 u_shadow_tint[4];
-    vec4 u_shadow_extra[4];
-    vec4 u_shadow_map;
-    vec4 u_shadow_filter;
 };
+#ifdef WGF_SHADOWS
+layout(binding=4) uniform fs_shadows {
+    mat4 u_shadow_mat[8];
+    vec4 u_shadow_params[8];
+    vec4 u_shadow_tint[8];
+    vec4 u_shadow_extra[8];
+    vec4 u_shadow_map;
+};
+#endif
 layout(binding=3) uniform fs_lights {
     vec4 u_light_pos_range[8];
     vec4 u_light_dir_type[8];
@@ -392,6 +396,8 @@ float local_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
     float slant = 1.0 - clamp(n_dot_l, 0.0, 1.0);
     vec4 params = u_shadow_params[slot];
     vec4 extra = u_shadow_extra[slot];
+    float texel = u_shadow_map.y;
+    int which = int(params.x + 0.5); /* its layer times 4, and its filter */
     bool point = extra.w > 1.5;
     vec4 at = u_shadow_mat[slot] * vec4(world_pos, 1.0); /* a point light's: from the light */
     vec3 along = abs(at.xyz);
@@ -410,7 +416,7 @@ float local_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
             corner = x ? vec2(1.0, 0.0) : y ? vec2(0.0, 1.0) : vec2(2.0, 1.0);
         }
         side = u_shadow_tint[slot].w; /* a view's share of the map */
-        reach = 0.5 - 2.0 * params.x / side; /* a view is a little wider than its right angle: two texels each side */
+        reach = 0.5 - 2.0 * texel / side; /* a view is a little wider than its right angle: two texels each side */
     }
     float z = max(abs(view.z), extra.y);
     vec2 in_view = view.xy * (reach / z);
@@ -420,8 +426,8 @@ float local_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
     float depth = clamp((extra.z - extra.y * extra.z / slack) / (extra.z - extra.y), 0.0, 1.0);
     vec2 to_edge = 1.0 - 2.0 * abs(in_view);
     float edge = point ? 1.0 : clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * step(0.0, at.w) * step(z, extra.z);
-    float spread = 0.5 * params.x * dot(u_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3))));
-    vec4 tap = vec4(uv, float(slot), depth), across = vec4(spread, 0.0, 0.0, 0.0), down = across.yxzw;
+    float spread = 0.5 * texel * float(which % 4);
+    vec4 tap = vec4(uv, float(which / 4), depth), across = vec4(spread, 0.0, 0.0, 0.0), down = across.yxzw;
     float lit = 0.25 * (texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across - down) +
                         texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap + across - down) +
                         texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across + down) +
@@ -439,6 +445,7 @@ float sun_factor(vec3 world_pos, vec3 n, float n_dot_l) {
         return 1.0; /* this surface doesn't receive */
     }
     vec4 params = u_shadow_params[0];
+    int which = int(params.x + 0.5); /* its layer times 4, and its filter */
     float slant = 1.0 - clamp(n_dot_l, 0.0, 1.0);
     vec3 at = world_pos + n * (params.y * (1.0 + 2.0 * slant));
     vec3 ndc = (u_shadow_mat[0] * vec4(at, 1.0)).xyz;
@@ -449,12 +456,12 @@ float sun_factor(vec3 world_pos, vec3 n, float n_dot_l) {
     }
     float depth = uvz.z - (params.z + params.w * slant) * u_shadow_tint[0].w;
     float edge = clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * step(depth, 1.0);
-    vec4 tap = vec4(uvz.xy, 0.0, clamp(depth, 0.0, 1.0));
+    vec4 tap = vec4(uvz.xy, float(which / 4), clamp(depth, 0.0, 1.0));
     float lit;
-    if (u_shadow_filter.x < 0.5) {
+    if (which % 4 == 0) {
         lit = texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap);
     } else {
-        vec4 across = vec4(0.5 * params.x, 0.0, 0.0, 0.0), down = across.yxzw;
+        vec4 across = vec4(0.5 * u_shadow_map.y, 0.0, 0.0, 0.0), down = across.yxzw;
         lit = 0.25 * (texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across - down) +
                       texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap + across - down) +
                       texture(sampler2DArrayShadow(shadow_tex, shadow_smp), tap - across + down) +
@@ -514,15 +521,16 @@ float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
     float inside = step(0.0, min(to_edge.x, to_edge.y)) * step(depth, 1.0) * step(0.0, clip.w);
     float edge = clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * inside;
 
-    float texel = u_shadow_params[slot].x;
+    float texel = u_shadow_map.y;
+    int which = int(u_shadow_params[slot].x + 0.5); /* its layer times 4, and its filter */
     vec2 at = clamp(uv, vec2(texel), vec2(1.0 - texel));
     /* the light's filter: 1 sample, 4 (a 2 x 2 grid, half a texel out), or 9 (a 3 x 3 grid, a
        texel apart), each sample the GPU's blend of the map's four nearest texels; one loop over
        a run of SHADOW_TAPS, as three branches cost a phone's GPU a millisecond more */
-    int kernel = int(dot(u_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3)))) + 0.5);
+    int kernel = which % 4;
     int first = kernel == 0 ? 0 : kernel == 1 ? 1 : 5;
     int count = kernel == 0 ? 1 : kernel == 1 ? 4 : 9;
-    vec4 tap = vec4(at, float(slot), clamp(depth, 0.0, 1.0));
+    vec4 tap = vec4(at, float(which / 4), clamp(depth, 0.0, 1.0));
     float lit = 0.0;
     for (int i = 0; i < count; i++) {
         vec4 at_tap = tap + vec4(SHADOW_TAPS[first + i] * texel, 0.0, 0.0);
@@ -670,12 +678,6 @@ layout(binding=2) uniform fs_scene {
     vec4 u_tonemap;
     vec4 u_env;
     vec4 u_sh[9];
-    mat4 u_shadow_mat[4];
-    vec4 u_shadow_params[4];
-    vec4 u_shadow_tint[4];
-    vec4 u_shadow_extra[4];
-    vec4 u_shadow_map;
-    vec4 u_shadow_filter;
 };
 layout(binding=0) uniform texture2D base_color_tex;
 layout(binding=0) uniform sampler base_color_smp;

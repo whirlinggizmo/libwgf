@@ -32,7 +32,7 @@
 #define LIGHT_UP 1.5f
 
 static int failures, frames;
-static wgf_actor_t layer, room, light, ball_models[BALLS];
+static wgf_actor_t layer, room, light, floor_model, ball_models[BALLS];
 static float balls[BALLS][3];
 static unsigned char lit[SIZE * SIZE * 4], shadowed[SIZE * SIZE * 4];
 
@@ -109,6 +109,7 @@ static void place(int ball, float x, float y, float z)
 
 static void on_frame(void *user)
 {
+    int i, most;
     (void)user;
     if (++frames < 2) return;
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
@@ -133,6 +134,33 @@ static void on_frame(void *user)
     draw(lit);
     wgf_light_set_shadow_casting(light, true);
     compare("and back to the side");
+    /* six more that cast, too faint to see, their maps made first: this one's is the seventh layer, and,
+       without a highlight, it is the last of the floor's lights, its shadow the seventh the shader reads */
+    wgf_light_set_shadow_casting(light, false);
+    for (i = 0; i < 6; i++) {
+        const wgf_actor_t faint = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+        wgf_light_set_intensity(faint, 0.0001f);
+        wgf_actor_set_position(faint, 0.1f * (float)i, 0.5f, 0.2f);
+        wgf_light_set_shadow_casting(faint, true);
+        wgf_actor_set_parent(faint, layer);
+    }
+    wgf_light_set_specular(light, 0);
+    wgf_model_set_max_shadows(floor_model, 8);
+    draw(lit);
+    wgf_light_set_shadow_casting(light, true);
+    compare("the seventh light's");
+    wgf_model_set_max_shadows(floor_model, 1); /* the strongest alone: still this one's */
+    compare("the strongest's alone");
+    wgf_model_set_max_shadows(floor_model, 0);
+    for (i = 0; i < BALLS; i++) wgf_model_set_max_shadows(ball_models[i], 0);
+    draw(shadowed);
+    for (i = 0, most = 0; i < SIZE * SIZE * 4; i++) { /* but for rounding: the faint ones shadowed it before */
+        if (abs(shadowed[i] - lit[i]) > most) most = abs(shadowed[i] - lit[i]);
+    }
+    if (most > 1) {
+        printf("FAIL: a room set to no shadows has some: a pixel differs by %d\n", most);
+        failures++;
+    }
     exit(failures == 0 ? 0 : 1);
 }
 
@@ -140,9 +168,9 @@ static void on_init(void *user)
 {
     const wgf_actor_t camera = wgf_camera3d_create();
     const wgf_mesh_t floor_mesh = wgf_mesh_create_plane(30, 30, 0), ball_mesh = wgf_mesh_create_sphere(RADIUS, 32, 48);
-    const wgf_actor_t floor_model = wgf_model_create(floor_mesh);
     int i;
     (void)user;
+    floor_model = wgf_model_create(floor_mesh);
     wgf_app_enable_shadows();
     layer = wgf_layer3d_create();
     wgf_layer3d_set_tonemap(layer, WGF_LAYER3D_TONEMAP_NONE, 0);

@@ -37,6 +37,7 @@
 #define SHADOW_PULLBACK 50.0f /* world units the light's near plane is pulled back */
 #define MAP_SIZE_MIN 256
 #define MAP_SIZE_MAX 4096
+#define ROOMY_FRAMES 300 /* a map with twice the layers in use is retained this long */
 #define CASTER_SKINNED 1 /* a caster kind's bits: posed by its joints */
 #define CASTER_TESTED 2  /* alpha-tested, by its base color texture */
 #define CASTER_BLOB 4    /* a blob, alone: its strength a share of the map's texels */
@@ -58,6 +59,8 @@ static struct {
     int casters, last_casters; /* the instances in the maps, every layer's */
     /* what each layer's views have in them (view_print); 0: nothing that can be retained */
     uint64_t prints[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][WGF_GFX_PRIV_POINT_VIEWS];
+    wgf_actor_t owners[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS]; /* whose light each layer was last drawn for */
+    int roomy; /* the frames in a row at most half of the layers were used */
     sg_shader clear_shader; /* clears one view of a layer, others retained */
     sg_pipeline clear_pipeline;
 } sm;
@@ -210,6 +213,21 @@ bool wgf_model_is_shadow_casting(wgf_actor_t model)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
     return actor_ptr != NULL && !actor_ptr->as.model.shadow_off;
+}
+
+bool wgf_model_set_max_shadows(wgf_actor_t model, int count)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL) return false;
+    count = count < 0 ? 0 : (count > WGF_GFX_PRIV_MAX_DRAW_LIGHTS ? WGF_GFX_PRIV_MAX_DRAW_LIGHTS : count);
+    actor_ptr->as.model.max_shadows = (unsigned char)(count + 1);
+    return true;
+}
+
+int wgf_model_get_max_shadows(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? wgf_gfx_priv_model_max_shadows(actor_ptr) : 0;
 }
 
 bool wgf_model_set_shadow_receiving(wgf_actor_t model, bool receiving)
@@ -520,16 +538,23 @@ static void free_map(void)
     sm.own_texture = 0;
     sm.size = sm.layers = 0;
     memset(sm.prints, 0, sizeof(sm.prints));
+    memset(sm.owners, 0, sizeof(sm.owners));
 }
 
-/* The map at `size` with `layers` layers, made on first use and again when either changes;
- * `coarse`: 16 bits of depth suffice (a directional light's depth is even along its range; a
- * spot's is coarsest where its shadow lands), and a map already finer is retained. Returns
- * false (warned once) when the backend can't sample a depth array. */
+/* The map at `size` with room for `layers` lights, made on first use, and again as the size changes, more
+ * room is needed, or half of it has been to spare for a while (ROOMY_FRAMES): a game that turns casting on
+ * and off as its camera moves doesn't have every light's made again each time. `coarse`: 16 bits of depth
+ * suffice (a directional light's depth is even along its range; a spot's is coarsest where its shadow
+ * lands), and a map already finer is retained. Returns false (warned once) when the backend can't sample a
+ * depth array. */
 static bool ensure_map(int size, int layers, bool coarse)
 {
     int i;
-    if (sm.size == size && sm.layers == layers && (coarse || !sm.coarse) && sm.map.id != SG_INVALID_ID) return true;
+    sm.roomy = layers * 2 <= sm.layers ? sm.roomy + 1 : 0;
+    if (sm.size == size && sm.layers >= layers && sm.roomy < ROOMY_FRAMES && (coarse || !sm.coarse) &&
+        sm.map.id != SG_INVALID_ID) {
+        return true;
+    }
     if (!depth_sampling_supported()) {
         if (!sm.unsupported) {
             wgf_log_warn("wgf_gfx_shadow: this graphics backend can't sample a shadow map; shadows are off");
@@ -538,6 +563,7 @@ static bool ensure_map(int size, int layers, bool coarse)
         return false;
     }
     free_map();
+    sm.roomy = 0;
     sm.own_texture = coarse ? wgf_gfx_priv_shadow_map_make(size, layers) : 0;
     sm.coarse = coarse;
     {
@@ -711,7 +737,34 @@ typedef struct near_t {
 static struct {
     near_t *casters;
     int count, capacity;
+    int *mine; /* those the light being drawn could reach */
+    int mine_count, mine_capacity;
 } near;
+
+/* The casters `light` could reach, by its reach's box: a point light's six views, and each is asked of
+ * every caster twice, would otherwise be most of the pass's time. */
+static void casters_near(const wgf_gfx_priv_layer3d_light_t *light)
+{
+    const float reach = wgf_gfx_priv_shadow_reach(light);
+    const wgf_vec3_t at = light->position;
+    const bool local = light->type != WGF_LIGHT_TYPE_DIRECTIONAL;
+    int i;
+    near.mine_count = 0;
+    if (near.count > near.mine_capacity) {
+        int *grown = (int *)realloc(near.mine, (size_t)near.capacity * sizeof(int));
+        if (grown == NULL) return;
+        near.mine = grown;
+        near.mine_capacity = near.capacity;
+    }
+    for (i = 0; i < near.count; i++) {
+        const wgf_vec3_t lo = near.casters[i].caster.lo, hi = near.casters[i].caster.hi;
+        if (local && (lo.x > at.x + reach || hi.x < at.x - reach || lo.y > at.y + reach || hi.y < at.y - reach ||
+                      lo.z > at.z + reach || hi.z < at.z - reach)) {
+            continue;
+        }
+        near.mine[near.mine_count++] = i;
+    }
+}
 
 static uint64_t print_of(uint64_t h, const void *data, size_t size)
 {
@@ -781,8 +834,8 @@ static uint64_t view_print(const wgf_mat4_t *view_proj, float planes[6][4], floa
                             sizeof(blob_lift));
     bool still = true;
     int i;
-    for (i = 0; i < near.count; i++) {
-        const near_t *n = &near.casters[i];
+    for (i = 0; i < near.mine_count; i++) {
+        const near_t *n = &near.casters[near.mine[i]];
         if (outside(planes, n->caster.lo, n->caster.hi)) continue;
         sm.casters++;
         still = still && n->print != 0;
@@ -800,8 +853,8 @@ static void draw_casters(const wgf_mat4_t *view_proj, float planes[6][4], float 
     sg_sampler instance_sampler, joint_sampler;
     int i = 0, applied = -1; /* the caster kind whose pipeline is applied */
     if (!wgf_gfx_priv_layer3d_instances(&instances, &instance_sampler)) return; /* the records didn't fit */
-    while (i < near.count) {
-        const near_t *n = &near.casters[i];
+    while (i < near.mine_count) {
+        const near_t *n = &near.casters[near.mine[i]];
         const int kind = n->kind;
         vs_depth_params_t vs;
         sg_bindings bindings;
@@ -810,10 +863,12 @@ static void draw_casters(const wgf_mat4_t *view_proj, float planes[6][4], float 
             i++;
             continue;
         }
-        for (last = i; last + 1 < near.count && near.casters[last + 1].item == near.casters[last].item + 1 &&
-                       !outside(planes, near.casters[last + 1].caster.lo, near.casters[last + 1].caster.hi) &&
-                       wgf_gfx_priv_layer3d_same_caster(n->item, near.casters[last + 1].item);
-             last++) {
+        for (last = i; last + 1 < near.mine_count; last++) { /* the run: alike, their records one after another */
+            const near_t *next = &near.casters[near.mine[last + 1]];
+            if (next->item != n->item + last + 1 - i || outside(planes, next->caster.lo, next->caster.hi) ||
+                !wgf_gfx_priv_layer3d_same_caster(n->item, next->item)) {
+                break;
+            }
         }
         memset(&bindings, 0, sizeof(bindings));
         if (kind & CASTER_SKINNED) {
@@ -882,13 +937,36 @@ static void draw_layer(int layer, const wgf_gfx_priv_shadow_fit_t *fits, int cou
     }
 }
 
+/* Each of the job's lights' layer of the map: the one it had, where it had one, so that what the layer
+ * has of it is retained as other lights start or stop casting; else a free one. */
+static void assign_layers(const wgf_gfx_priv_shadow_frame_t *job, int layers[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS])
+{
+    bool taken[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS] = {false};
+    int i, k;
+    for (i = 0; i < job->light_count; i++) {
+        layers[i] = -1;
+        for (k = 0; k < sm.layers && layers[i] < 0; k++) {
+            if (!taken[k] && sm.owners[k] == job->lights[i]->actor) layers[i] = k;
+        }
+        if (layers[i] >= 0) taken[layers[i]] = true;
+    }
+    for (i = 0; i < job->light_count; i++) {
+        for (k = 0; k < sm.layers && layers[i] < 0; k++) {
+            if (taken[k]) continue;
+            layers[i] = k;
+            taken[k] = true;
+            sm.owners[k] = job->lights[i]->actor;
+        }
+    }
+}
+
 /* The part's flush, before the frame's pass: the layer draw with casting lights, each
  * light's caster drawn into its layer, and how to read them passed to its shading. */
 static void flush(void)
 {
     wgf_gfx_priv_shadow_frame_t job;
     bool coarse = true;
-    int size = 0, i;
+    int layers[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS], size = 0, i;
     sm.draw_calls = sm.casters = 0;
     sm.last_layers = 0;
     if (!wgf_gfx_priv_layer3d_shadow_frame(&job)) {
@@ -903,12 +981,14 @@ static void flush(void)
         sm.last_draw_calls = sm.last_casters = 0;
         return;
     }
+    assign_layers(&job, layers);
     look_up_casters(&job);
     for (i = 0; i < job.light_count; i++) {
         const wgf_gfx_priv_layer3d_light_t *light = job.lights[i];
         const bool point = light->type == WGF_LIGHT_TYPE_POINT;
         wgf_gfx_priv_shadow_fit_t fit;
         wgf_gfx_priv_shadow_slot_t *slot = &job.binding->slots[i];
+        casters_near(light);
         if (point) {
             const float reach = wgf_gfx_priv_shadow_reach(light);
             const int across = wgf_gfx_priv_point_view_size(size);
@@ -918,10 +998,10 @@ static void flush(void)
                 fits[view] = wgf_gfx_priv_shadow_fit_point(light->position, view, reach, reach * 0.01f, across);
             }
             fit = fits[0];
-            draw_layer(i, fits, WGF_GFX_PRIV_POINT_VIEWS, across, blob_lift_of(light, fit.texel_world));
+            draw_layer(layers[i], fits, WGF_GFX_PRIV_POINT_VIEWS, across, blob_lift_of(light, fit.texel_world));
         } else {
             fit = fit_light(light, &job.camera, size);
-            draw_layer(i, &fit, 1, size, blob_lift_of(light, fit.texel_world));
+            draw_layer(layers[i], &fit, 1, size, blob_lift_of(light, fit.texel_world));
         }
         slot->view_proj = fit.view_proj;
         slot->point = point;
@@ -929,7 +1009,7 @@ static void flush(void)
             slot->view_proj = wgf_mat4_from_trs(wgf_vec3_scale(light->position, -1.0f), wgf_quat_identity(),
                                                 wgf_vec3_make(1.0f, 1.0f, 1.0f));
         }
-        slot->texel = 1.0f / (float)size;
+        slot->layer = layers[i];
         slot->bias_constant = light->shadow_bias_constant;
         slot->bias_slope = light->shadow_bias_slope;
         /* the bias is given in texels, which is what acne is made of; the shader works in
@@ -949,6 +1029,7 @@ static void flush(void)
     job.binding->map = sm.map_view;
     job.binding->sampler = sm.sampler;
     job.binding->flipped = sg_query_features().origin_top_left;
+    job.binding->texel = 1.0f / (float)size;
     job.binding->count = job.light_count;
     job.binding->valid = true;
     sm.last_draw_calls = sm.draw_calls;
@@ -986,6 +1067,7 @@ static void stop(void)
     if (sm.sampler.id != SG_INVALID_ID) sg_destroy_sampler(sm.sampler);
     free_map();
     free(near.casters);
+    free(near.mine);
     memset(&near, 0, sizeof(near));
     memset(&sm, 0, sizeof(sm));
 }

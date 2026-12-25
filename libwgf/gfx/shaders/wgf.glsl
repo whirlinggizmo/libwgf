@@ -73,8 +73,8 @@
  *   wgf_environment_brdf(n_dot_v, roughness)   split-sum scale (x) and bias (y): specular
  *                         reflection = wgf_environment_specular(...) * (f0 * x + y)
  *   wgf_shadow(i, pos, n)  how much of light i reaches `pos` on a surface facing `n`: 1 in
- *                         the open, 0 in shadow. A light that casts (up to four a layer)
- *                         has a map; the rest, and every light on a model that doesn't
+ *                         the open, 0 in shadow. A light that casts has a map, and
+ *                         shadows a model up to its wgf_model_set_max_shadows; the rest, and every light on a model that doesn't
  *                         receive shadows, are 1. Multiply it into that light's share, as
  *                         built-in materials do; it has the light's shadow strength in it,
  *                         and fades out where the light's map ends
@@ -309,14 +309,13 @@ layout(binding=1) uniform wgf_frame {
     vec4 wgf_light_spot[8];       /* x cos(inner angle), y cos(outer angle), z shadow slot (-1: none), w its highlight */
     vec4 wgf_env;                 /* x intensity (0 none), y the cube's last mip, z/w cos/sin of its rotation */
     vec4 wgf_sh[9];               /* the environment's irradiance / pi, spherical harmonics (xyz) */
-    /* shadows: up to four casting lights, a layer of one map each. A light's slot is
+    /* shadows: a slot for each of the model's lights that shadows it, its map a layer of one. A light's slot is
      * wgf_light_spot[i].z (-1: none); the rest is per slot */
-    mat4 wgf_shadow_mat[4];       /* world -> that light's clip space; a point light's: -> from the light */
-    vec4 wgf_shadow_params[4];    /* x 1/map size, y a texel in world units, z/w bias constant, slope */
-    vec4 wgf_shadow_tint[4];      /* rgb what a shadow retains (linear), w bias texels -> depth; a point light's: its view's share */
-    vec4 wgf_shadow_extra[4];     /* x strength; a perspective (spot) map: y/z its near and far, w 1; a point light's w 2 */
-    vec4 wgf_shadow_map;          /* x 1 = the map's first row is its top */
-    vec4 wgf_shadow_filter;        /* its light's wgf_light_shadow_filter_t: 0 hard, 1 soft, 2 softer */
+    mat4 wgf_shadow_mat[8];       /* world -> that light's clip space; a point light's: -> from the light */
+    vec4 wgf_shadow_params[8];    /* x its layer times 4 + its filter, y a texel in world units, z/w bias constant, slope */
+    vec4 wgf_shadow_tint[8];      /* rgb what a shadow retains (linear), w bias texels -> depth; a point light's: its view's share */
+    vec4 wgf_shadow_extra[8];     /* x strength; a perspective (spot) map: y/z its near and far, w 1; a point light's w 2 */
+    vec4 wgf_shadow_map;          /* x 1 = the map's first row is its top, y 1/its size */
 };
 layout(binding=8) uniform textureCube wgf_env_tex;
 layout(binding=8) uniform sampler wgf_env_smp; /* the BRDF table shares it: both are linear, clamped */
@@ -411,6 +410,8 @@ const vec2 WGF_SHADOW_TAPS[14] = vec2[14](vec2(0.0, 0.0),
 float wgf_shadow_point(int slot, vec3 pos, vec3 n, float slant) {
     vec4 params = wgf_shadow_params[slot];
     vec4 extra = wgf_shadow_extra[slot];
+    float texel = wgf_shadow_map.y;
+    int which = int(params.x + 0.5); /* its layer times 4, and its filter */
     float side = wgf_shadow_tint[slot].w; /* a view's share of the map */
     vec3 from = pos + wgf_shadow_mat[slot][3].xyz; /* from the light */
     vec3 along = abs(from);
@@ -425,12 +426,12 @@ float wgf_shadow_point(int slot, vec3 pos, vec3 n, float slant) {
     }
     float z = max(abs(view.z), extra.y);
     /* a view is a little wider than its right angle: two texels each side */
-    vec2 uv = (corner + view.xy * ((0.5 - 2.0 * params.x / side) / z) + 0.5) * side;
+    vec2 uv = (corner + view.xy * ((0.5 - 2.0 * texel / side) / z) + 0.5) * side;
     uv.y = wgf_shadow_map.x > 0.5 ? 1.0 - uv.y : uv.y;
     float slack = max(z - (params.z + params.w * slant) * params.y * (z / extra.z), extra.y);
     float depth = clamp((extra.z - extra.y * extra.z / slack) / (extra.z - extra.y), 0.0, 1.0);
-    vec4 tap = vec4(uv, float(slot), depth);
-    float spread = 0.5 * params.x * dot(wgf_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3))));
+    vec4 tap = vec4(uv, float(which / 4), depth);
+    float spread = 0.5 * texel * float(which % 4);
     vec4 across = vec4(spread, 0.0, 0.0, 0.0), down = across.yxzw;
     float lit = 0.25 * (texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp), tap - across - down) +
                         texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp), tap + across - down) +
@@ -471,13 +472,14 @@ float wgf_shadow(int i, vec3 pos, vec3 n) {
     vec2 to_edge = 1.0 - abs(ndc.xy);
     float inside = step(0.0, min(to_edge.x, to_edge.y)) * step(depth, 1.0) * step(0.0, clip.w);
     float edge = clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * inside;
-    float texel = wgf_shadow_params[slot].x;
+    float texel = wgf_shadow_map.y;
+    int which = int(wgf_shadow_params[slot].x + 0.5); /* its layer times 4, and its filter */
     vec2 at = clamp(uv, vec2(texel), vec2(1.0 - texel));
     /* the light's filter: the built-in shading's (its comments say why it is one loop) */
-    int kernel = int(dot(wgf_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3)))) + 0.5);
+    int kernel = which % 4;
     int first = kernel == 0 ? 0 : kernel == 1 ? 1 : 5;
     int count = kernel == 0 ? 1 : kernel == 1 ? 4 : 9;
-    vec4 tap = vec4(at, float(slot), clamp(depth, 0.0, 1.0));
+    vec4 tap = vec4(at, float(which / 4), clamp(depth, 0.0, 1.0));
     float lit = 0.0;
     for (int k = 0; k < count; k++) {
         vec4 at_tap = tap + vec4(WGF_SHADOW_TAPS[first + k] * texel, 0.0, 0.0);

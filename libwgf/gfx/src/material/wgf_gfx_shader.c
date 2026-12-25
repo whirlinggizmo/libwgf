@@ -24,8 +24,9 @@
  * then; the materials drawn by it check their values against it again (its `loads`). A part, installed
  * by the first shader created; its stop, after the materials that retain shaders, frees them. */
 
-#define FORMAT_VERSION 3 /* 2: a surface's skinned program beside its static one; 3: a skinned
-                            vertex's joints packed (wgf.glsl) */
+#define FORMAT_VERSION 4 /* 2: a surface's skinned program beside its static one; 3: a skinned
+                            vertex's joints packed (wgf.glsl);
+                             4: its lights' shadows, eight slots of wgf_frame */
 #define GLSL_NAME_MAX 128 /* a texture-sampler pair joins two names: longer than the parameters' */
 #define NAMES_MAX 64
 

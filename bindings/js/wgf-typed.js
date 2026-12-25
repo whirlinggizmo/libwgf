@@ -2462,6 +2462,10 @@ export class Model extends Actor {
     setShadowReceiving(receiving) { return raw.wgf_model_set_shadow_receiving(this.handle, receiving); }
     // wgf: member isShadowReceiving call calls wgf_model_is_shadow_receiving
     isShadowReceiving() { return raw.wgf_model_is_shadow_receiving(this.handle); }
+    // wgf: member setMaxShadows call calls wgf_model_set_max_shadows
+    setMaxShadows(count) { return raw.wgf_model_set_max_shadows(this.handle, count); }
+    // wgf: member getMaxShadows call calls wgf_model_get_max_shadows
+    getMaxShadows() { return raw.wgf_model_get_max_shadows(this.handle); }
     // wgf: member setShadowShape call calls wgf_model_set_shadow_shape
     setShadowShape(shape) { return raw.wgf_model_set_shadow_shape(this.handle, shape); }
     // wgf: member getShadowShape call calls wgf_model_get_shadow_shape

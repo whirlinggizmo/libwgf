@@ -62,8 +62,9 @@ extern char **environ;
 #endif
 
 #define TOOL "wgf-pack-shader"
-#define FORMAT_VERSION 3 /* 2: a surface's skinned program beside its static one; 3: a skinned
-                            vertex's joints packed (wgf.glsl) */
+#define FORMAT_VERSION 4 /* 2: a surface's skinned program beside its static one; 3: a skinned
+                            vertex's joints packed (wgf.glsl);
+                             4: its lights' shadows, eight slots of wgf_frame */
 #define FS_PARAMS_BINDING 2
 #define VS_PARAMS_BINDING 3
 #define MAX_TEXTURES 8

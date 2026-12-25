@@ -3925,3 +3925,13 @@ For the ARPG suite's M4 on an integrated GPU (UHD 630, Edge, 1080p; a hall of 10
 - **The twins are small.** Each lit shader has one, compiled for a part with some lights of each kind; for a part with none, the layer leaves the first loop out as it joins the text. They share every function but their own, so a 3D application is 3.1 KB of gzip larger.
 
 A custom shader reads it as `wgf_light_specular(i)`. Before this, an earlier range test, cheaper specular terms, a loop without branches, and highlights for a part's strongest three lights were each tried in the loop itself, and none was faster in M4 than the loop as it is.
+
+## Sixteen casting lights, and how many shadow a model its own (Rob's go, 2026-12-25)
+
+Rob, on the ARPG suite's M4 at its high level: most zombies cast no shadow. Four lights cast in a layer, and 72 to 92 are in its view. Sixteen may now, and how many of a model's lights shadow it is the model's (`wgf_model_set_max_shadows`, 0 to 8, 4 by default; Rob's, in place of a layer's). A model is shadowed by the strongest of its lights that cast.
+
+- **What a draw is sent is its own.** The shaders read a layer's four slots before; they read up to eight of the model's now, each naming its layer of the map, so sixteen cost a shader what four did. The slots are a uniform block of their own, sent with a shadowed draw alone: sent with every draw, as they were, eight cost the desk's main thread about 0.05 ms a frame. M4's medium level on the laptop (one casting light) went from 24.85 to 24.6 ms of GPU time.
+- **A light keeps its map.** M4 picks which lights cast as the hero moves. A light has the same layer of the map while it casts, and the map isn't made again as the count falls, so the rest are retained.
+- **Fewer casters asked of each view.** A light's casters are found once by its reach, not in each of its six views.
+- **On the desk** (RTX 4080, high: 2880 x 1620, the frame rate uncapped so the GPU's clock is steady), a frame is 2.3 ms with 4 casting lights at 4096, 3.5 with 12, and 7.0 with 16, whose maps are then 1 GB; with 16 at 2048 (256 MB) it is 3.2. So for many lights a smaller map.
+- **Packed shaders.** wgf.glsl's block grew, so a `.wgfshader` is format 4, and one packed before is refused by name ("pack it again").

@@ -62,7 +62,8 @@ WGF_API float wgf_light_get_intensity(wgf_actor_t light);
  * The highlight is the light's reflection (specular); the rest of its light is unchanged. At 0 the
  * light costs less on every pixel it reaches: a hall of 100 lights took an integrated GPU a sixth less
  * time a frame with every light at 0, and a twelfth less with its torches alone at 1. A share between
- * them costs a little more than 1 does. So for many small lights, such as candles, use 0.
+ * them costs a little more than 1 does. So for many small lights, such as candles, use 0. A metal shows
+ * nothing of a light but its highlight, so it is black under lights at 0.
  *
  * It is clamped to 0..1. set_specular returns false for a number that isn't one. */
 WGF_API bool wgf_light_set_specular(wgf_actor_t light, float amount);
@@ -97,8 +98,11 @@ WGF_API wgf_vec2_t wgf_light_get_spot_cone(wgf_actor_t light);
  * - A point light casts every way from it, into six views that share its map. Each view a model is in
  *   draws the model once more, so its map costs more than a spot's. The model it hangs in, such as a
  *   lantern's, shadows it too, unless that model's casting is turned off.
- * - Up to 4 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a
- *   light lights the layer without shadowing it.
+ * - Up to 16 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a
+ *   light lights the layer without shadowing it. Of them, a model is shadowed by the 4 that reach it
+ *   most, or as many as it is set to (wgf_model_set_max_shadows).
+ * - Each casting light has a map of its own, all of one size: 16 lights at 2048 take 256 MB of the
+ *   GPU's memory.
  * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
  *   (a HUD's) is lit without shadows.
  * - A model out of the camera's view still casts when its shadow reaches the view.
@@ -146,6 +150,9 @@ typedef enum wgf_light_shadow_filter_t {
 } wgf_light_shadow_filter_t;
 
 /* Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
+ *
+ * A blob's shadow (wgf_model_set_shadow_shape) is a scatter of the map's texels, which SOFT and SOFTER
+ * blend into a soft edge; HARD shows it as a pattern.
  *
  * The samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,
  * 50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at

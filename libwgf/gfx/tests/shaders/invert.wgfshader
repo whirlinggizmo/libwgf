@@ -1,4 +1,4 @@
-wgfshader 3
+wgfshader 4
 kind screen
 param amount float fs 0
 program screen glsl410

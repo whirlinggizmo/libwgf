@@ -756,6 +756,8 @@ function makeLayer() {
     expect(model.isShadowCasting() && model.setShadowCasting(false) && !model.isShadowCasting()
         && model.isShadowReceiving() && model.setShadowReceiving(false) && !model.isShadowReceiving()
         && model.setShadowCasting(true) && model.setShadowReceiving(true), "a model's shadows, cast and received");
+    expect(model.getMaxShadows() === 4 && model.setMaxShadows(8) && model.getMaxShadows() === 8
+        && model.setMaxShadows(4), "how many lights can shadow it");
     expect(model.getShadowShape() === ShadowShape.MESH && model.setShadowShape(ShadowShape.BLOB)
         && model.getShadowShape() === ShadowShape.BLOB && !model.setShadowShape(2)
         && model.setShadowShape(ShadowShape.MESH), "a model's shadow: its meshes, or a blob");

@@ -1,4 +1,4 @@
-wgfshader 3
+wgfshader 4
 kind surface
 param dir vec3 fs 0
 texture sky
@@ -11,7 +11,7 @@ attr 3 texcoord1
 attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1200 wgf_frame 75
+ub 1 fragment 1632 wgf_frame 102
 ub 2 fragment 16 params 1
 view 0 fragment sky cube float
 view 1 fragment tint_tex 2d float
@@ -105,10 +105,10 @@ void main()
 }
 
 
-source fs 3214
+source fs 3215
 #version 410
 
-uniform vec4 wgf_frame[75];
+uniform vec4 wgf_frame[102];
 uniform vec4 params[1];
 uniform samplerCube sky_sky_smp;
 uniform sampler2D tint_tex_tint_smp;
@@ -173,25 +173,25 @@ void wgf_output_untinted(inout vec3 color, float alpha)
         discard;
     }
     color *= wgf_frame[2].z;
-    int _231 = int(wgf_frame[2].y + 0.5);
-    if (_231 == 1)
+    int _230 = int(wgf_frame[2].y + 0.5);
+    if (_230 == 1)
     {
         vec3 param = color;
-        vec3 _239 = wgf_tonemap_neutral(param);
-        color = _239;
+        vec3 _238 = wgf_tonemap_neutral(param);
+        color = _238;
     }
     else
     {
-        if (_231 == 2)
+        if (_230 == 2)
         {
             vec3 param_1 = color;
-            vec3 _247 = wgf_tonemap_aces(param_1);
-            color = _247;
+            vec3 _246 = wgf_tonemap_aces(param_1);
+            color = _246;
         }
     }
     vec3 param_2 = color;
-    vec3 _252 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_252, alpha);
+    vec3 _251 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_251, alpha);
 }
 
 void wgf_output(vec3 color, float alpha)
@@ -220,7 +220,7 @@ attr 5 color0
 attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1200 wgf_frame 75
+ub 1 fragment 1632 wgf_frame 102
 ub 2 fragment 16 params 1
 view 0 fragment sky cube float
 view 1 fragment tint_tex 2d float
@@ -354,10 +354,10 @@ void main()
 }
 
 
-source fs 3214
+source fs 3215
 #version 410
 
-uniform vec4 wgf_frame[75];
+uniform vec4 wgf_frame[102];
 uniform vec4 params[1];
 uniform samplerCube sky_sky_smp;
 uniform sampler2D tint_tex_tint_smp;
@@ -422,25 +422,25 @@ void wgf_output_untinted(inout vec3 color, float alpha)
         discard;
     }
     color *= wgf_frame[2].z;
-    int _231 = int(wgf_frame[2].y + 0.5);
-    if (_231 == 1)
+    int _230 = int(wgf_frame[2].y + 0.5);
+    if (_230 == 1)
     {
         vec3 param = color;
-        vec3 _239 = wgf_tonemap_neutral(param);
-        color = _239;
+        vec3 _238 = wgf_tonemap_neutral(param);
+        color = _238;
     }
     else
     {
-        if (_231 == 2)
+        if (_230 == 2)
         {
             vec3 param_1 = color;
-            vec3 _247 = wgf_tonemap_aces(param_1);
-            color = _247;
+            vec3 _246 = wgf_tonemap_aces(param_1);
+            color = _246;
         }
     }
     vec3 param_2 = color;
-    vec3 _252 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_252, alpha);
+    vec3 _251 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_251, alpha);
 }
 
 void wgf_output(vec3 color, float alpha)
@@ -467,7 +467,7 @@ attr 3 texcoord1
 attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1200 wgf_frame 75
+ub 1 fragment 1632 wgf_frame 102
 ub 2 fragment 16 params 1
 view 0 fragment sky cube float
 view 1 fragment tint_tex 2d float
@@ -561,12 +561,12 @@ void main()
 }
 
 
-source fs 3353
+source fs 3354
 #version 300 es
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[75];
+uniform highp vec4 wgf_frame[102];
 uniform highp vec4 params[1];
 uniform highp samplerCube sky_sky_smp;
 uniform highp sampler2D tint_tex_tint_smp;
@@ -631,25 +631,25 @@ void wgf_output_untinted(inout highp vec3 color, highp float alpha)
         discard;
     }
     color *= wgf_frame[2].z;
-    int _231 = int(wgf_frame[2].y + 0.5);
-    if (_231 == 1)
+    int _230 = int(wgf_frame[2].y + 0.5);
+    if (_230 == 1)
     {
         highp vec3 param = color;
-        highp vec3 _239 = wgf_tonemap_neutral(param);
-        color = _239;
+        highp vec3 _238 = wgf_tonemap_neutral(param);
+        color = _238;
     }
     else
     {
-        if (_231 == 2)
+        if (_230 == 2)
         {
             highp vec3 param_1 = color;
-            highp vec3 _247 = wgf_tonemap_aces(param_1);
-            color = _247;
+            highp vec3 _246 = wgf_tonemap_aces(param_1);
+            color = _246;
         }
     }
     highp vec3 param_2 = color;
-    highp vec3 _252 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_252, alpha);
+    highp vec3 _251 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_251, alpha);
 }
 
 void wgf_output(highp vec3 color, highp float alpha)
@@ -678,7 +678,7 @@ attr 5 color0
 attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1200 wgf_frame 75
+ub 1 fragment 1632 wgf_frame 102
 ub 2 fragment 16 params 1
 view 0 fragment sky cube float
 view 1 fragment tint_tex 2d float
@@ -812,12 +812,12 @@ void main()
 }
 
 
-source fs 3353
+source fs 3354
 #version 300 es
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[75];
+uniform highp vec4 wgf_frame[102];
 uniform highp vec4 params[1];
 uniform highp samplerCube sky_sky_smp;
 uniform highp sampler2D tint_tex_tint_smp;
@@ -882,25 +882,25 @@ void wgf_output_untinted(inout highp vec3 color, highp float alpha)
         discard;
     }
     color *= wgf_frame[2].z;
-    int _231 = int(wgf_frame[2].y + 0.5);
-    if (_231 == 1)
+    int _230 = int(wgf_frame[2].y + 0.5);
+    if (_230 == 1)
     {
         highp vec3 param = color;
-        highp vec3 _239 = wgf_tonemap_neutral(param);
-        color = _239;
+        highp vec3 _238 = wgf_tonemap_neutral(param);
+        color = _238;
     }
     else
     {
-        if (_231 == 2)
+        if (_230 == 2)
         {
             highp vec3 param_1 = color;
-            highp vec3 _247 = wgf_tonemap_aces(param_1);
-            color = _247;
+            highp vec3 _246 = wgf_tonemap_aces(param_1);
+            color = _246;
         }
     }
     highp vec3 param_2 = color;
-    highp vec3 _252 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_252, alpha);
+    highp vec3 _251 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_251, alpha);
 }
 
 void wgf_output(highp vec3 color, highp float alpha)

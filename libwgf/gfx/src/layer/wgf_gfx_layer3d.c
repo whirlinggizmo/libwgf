@@ -34,7 +34,7 @@
 #include "wgf_math_draw_trig_priv.h"
 
 /* Layers: libwgt's scene, without its picking. A draw walks the layer's tree as it is
- * now -- its lights (the first 4 that cast shadows each given a slot of the frame's shadow
+ * now -- its lights (the first 16 that cast shadows each given a slot of the frame's shadow
  * map), then its models, each part of a model's mesh an item: placed, culled against the
  * camera's view (a caster out of view retained for the shadow pass alone when its shadow
  * reaches the view), given its lights; the opaque ones sorted to bring alike ones together,
@@ -574,7 +574,6 @@ static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     const walk_models_t *w = (const walk_models_t *)user;
     const wgf_gfx_priv_layer3d_light_t *light;
     layer_draw_t *draw;
-    (void)actor;
     if (actor_ptr->type != WGF_ACTOR_KIND_LIGHT) return;
     if (frame.light_count - frame.draws[frame.draw_count].first_light >= WGF_GFX_PRIV_MAX_LAYER_LIGHTS) {
         static bool logged;
@@ -590,6 +589,7 @@ static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         return;
     }
     wgf_gfx_priv_light_resolve(actor_ptr, *world, &frame.lights[frame.light_count]);
+    frame.lights[frame.light_count].actor = actor;
     draw = &frame.draws[frame.draw_count];
     light = &frame.lights[frame.light_count];
     /* one whose range ends short of the view doesn't light anything in it. One that casts stays: another
@@ -599,7 +599,7 @@ static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         if (outside(w->planes, wgf_vec3_sub(light->position, reach), wgf_vec3_add(light->position, reach))) return;
     }
     if (frame.lights[frame.light_count].shadow_casting && draw->shadow_count < WGF_GFX_PRIV_MAX_SHADOW_LIGHTS) {
-        frame.lights[frame.light_count].shadow_slot = draw->shadow_count; /* the first 4 to cast, in tree order */
+        frame.lights[frame.light_count].shadow_slot = draw->shadow_count; /* the first to cast, in tree order */
         draw->shadow_lights[draw->shadow_count++] = frame.light_count;
     }
     frame.light_count++;
@@ -662,6 +662,7 @@ typedef struct group_key_t {
     wgf_mesh_t mesh;
     int primitive;
     bool blended, double_sided, mirrored, skinned, receiving, shadow_only;
+    unsigned char shadowed;
     int light_count, lights[WGF_GFX_PRIV_MAX_DRAW_LIGHTS];
     bool material_sprite; /* and what a sprite's draw sets: its texture and its alpha cutoff */
     uint32_t base_view, base_sampler;
@@ -688,6 +689,7 @@ static void item_key(const item_t *item, group_key_t *key)
     }
     key->skinned = item->skinned;
     key->receiving = item->receiving;
+    key->shadowed = item->shadowed;
     key->shadow_only = item->shadow_only;
     key->light_count = item->light_count;
     for (i = 0; i < item->light_count; i++) key->lights[i] = item->lights[i];
@@ -874,6 +876,35 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, const 
     frame.item_count++;
 }
 
+/* An item's lights as selected, the strongest first: the first `max_shadows` of them that cast are those
+ * that shadow it, and those with a highlight are moved first. */
+static void finish_lights(const layer_draw_t *draw, item_t *item, int max_shadows)
+{
+    const wgf_gfx_priv_layer3d_light_t *lights = &frame.lights[draw->first_light];
+    int by[WGF_GFX_PRIV_MAX_DRAW_LIGHTS], count = 0, i, k;
+    item->shadowed = 0;
+    for (i = 0; item->receiving && i < item->light_count && count < max_shadows; i++) {
+        if (lights[item->lights[i]].shadow_slot >= 0) by[count++] = item->lights[i];
+    }
+    item->highlights =
+        wgf_gfx_priv_light_highlights_first(lights, item->lights, item->light_count, &item->highlights_whole);
+    for (i = 0; i < item->light_count; i++) {
+        for (k = 0; k < count; k++) {
+            if (by[k] == item->lights[i]) item->shadowed |= (unsigned char)(1u << i);
+        }
+    }
+}
+
+int wgf_gfx_priv_model_max_shadows(const wgf_gfx_priv_actor_t *model_ptr)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = model_ptr->from_file ? wgf_gfx_priv_actor_raw(model_ptr->file_root) : NULL;
+    int count = model_ptr->as.model.max_shadows;
+    if (count == 0 && root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL) {
+        count = root_ptr->as.model.max_shadows;
+    }
+    return count > 0 ? count - 1 : WGF_GFX_PRIV_MODEL_SHADOWS;
+}
+
 /* Whether `actor_ptr`'s model casts and receives shadows: its own settings, and a glTF file's
  * node its root's too (wgf_model_set_shadow_casting), so a file's root turns off its tree's. */
 static void shadow_settings(const wgf_gfx_priv_actor_t *actor_ptr, bool *casts, bool *receives)
@@ -896,7 +927,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     wgf_color_t tint_color = actor_ptr->as.model.tint;
     wgf_color_t mask_tint;
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
-    int count = 0, p, joint_base = -1;
+    int count = 0, p, joint_base = -1, max_shadows;
     bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored, casts, receives;
     wgf_gfx_priv_actor_t *blob_owner = NULL; /* the model whose blob it casts in place of its parts */
     wgf_actor_t blob_handle = 0;
@@ -932,6 +963,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
     }
     shadow_settings(actor_ptr, &casts, &receives);
+    max_shadows = wgf_gfx_priv_model_max_shadows(actor_ptr);
     if (casts && blob_source != NULL) { /* a blob in place of its parts: its own shape, or a file's node its root's */
         wgf_gfx_priv_actor_t *owner =
             actor_ptr->from_file ? wgf_gfx_priv_actor_raw(actor_ptr->file_root) : wgf_gfx_priv_actor_raw(actor);
@@ -995,8 +1027,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
                                 ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
                                                             box_lo, box_hi, item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                                 : 0;
-        item->highlights = wgf_gfx_priv_light_highlights_first(&frame.lights[draw->first_light], item->lights,
-                                                               item->light_count, &item->highlights_whole);
+        finish_lights(draw, item, max_shadows);
         {
             group_key_t key;
             item_key(item, &key);
@@ -1075,8 +1106,7 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
                                                         item->box_lo, item->box_hi, item->lights,
                                                         WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                             : 0;
-    item->highlights = wgf_gfx_priv_light_highlights_first(&frame.lights[draw->first_light], item->lights,
-                                                           item->light_count, &item->highlights_whole);
+    finish_lights(draw, item, WGF_GFX_PRIV_MODEL_SHADOWS);
     item_key(item, &key);
     item->group = key_hash(&key);
     frame.item_count++;
@@ -1770,6 +1800,9 @@ static sg_shader model_shader(const shader_kind_t *kind)
         desc.fragment_func.source =
             fragment_source(backend, index % MODEL_FRAGMENTS, index / (3 * MODEL_FRAGMENTS));
         if (kind->unlit) memset(&desc.uniform_blocks[UB_fs_lights], 0, sizeof(desc.uniform_blocks[UB_fs_lights]));
+        if (!kind->shadows) {
+            memset(&desc.uniform_blocks[UB_fs_shadows], 0, sizeof(desc.uniform_blocks[UB_fs_shadows]));
+        }
         for (i = 0; i < SG_MAX_VIEW_BINDSLOTS; i++) {
             if (desc.views[i].texture.stage == SG_SHADERSTAGE_FRAGMENT && !declares_view(kind, i)) {
                 memset(&desc.views[i], 0, sizeof(desc.views[i]));
@@ -1845,6 +1878,13 @@ static sg_view texture_view(const wgf_gfx_priv_material_texture_t *texture, sg_v
     return fallback;
 }
 
+/* Whether light `i` of `item`'s, `l`, shadows it: chosen for it, its map drawn. */
+static bool shadowed_by(const item_t *item, int i, const wgf_gfx_priv_layer3d_light_t *l,
+                        const wgf_gfx_priv_shadow_binding_t *shadow)
+{
+    return shadow->valid && l->shadow_slot >= 0 && l->shadow_slot < shadow->count && (item->shadowed >> i & 1) != 0;
+}
+
 /* Items `first` to `first + count - 1`, alike (same_group), as one draw: their records
  * are side by side in the instance texture. `lit`: the draw's environment, READY, in
  * `env`. */
@@ -1867,9 +1907,11 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     vs_params_t vs;
     fs_params_t fs;
     fs_scene_t scene;
+    fs_shadows_t shadow_data;
     fs_lights_t lights;
     sg_bindings bindings;
     shader_kind_t kind;
+    int shadows = 0; /* the lights that shadow it, so far */
     const wgf_gfx_priv_material_texture_t *mask;
     bool masked;
     int t, i;
@@ -1945,6 +1987,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     }
 
     memset(&scene, 0, sizeof(scene));
+    memset(&shadow_data, 0, sizeof(shadow_data));
     scene.u_camera_pos[0] = draw->camera_position.x;
     scene.u_camera_pos[1] = draw->camera_position.y;
     scene.u_camera_pos[2] = draw->camera_position.z;
@@ -1958,24 +2001,8 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         scene.u_env[3] = draw_sin(draw->environment_rotation);
         for (i = 0; i < 9; i++) memcpy(scene.u_sh[i], env->sh.c[i], sizeof(env->sh.c[i]));
     }
-    for (i = 0; shadow->valid && i < shadow->count; i++) {
-        const wgf_gfx_priv_shadow_slot_t *slot = &shadow->slots[i];
-        memcpy(scene.u_shadow_mat[i], slot->view_proj.m, sizeof(scene.u_shadow_mat[i]));
-        scene.u_shadow_params[i][0] = slot->texel;
-        scene.u_shadow_params[i][1] = slot->texel_world;
-        scene.u_shadow_params[i][2] = slot->bias_constant;
-        scene.u_shadow_params[i][3] = slot->bias_slope;
-        scene.u_shadow_tint[i][0] = slot->tint[0];
-        scene.u_shadow_tint[i][1] = slot->tint[1];
-        scene.u_shadow_tint[i][2] = slot->tint[2];
-        scene.u_shadow_tint[i][3] = slot->bias_scale;
-        scene.u_shadow_extra[i][0] = slot->strength;
-        scene.u_shadow_extra[i][1] = slot->near_z;
-        scene.u_shadow_extra[i][2] = slot->far_z;
-        scene.u_shadow_extra[i][3] = slot->point ? 2.0f : slot->perspective ? 1.0f : 0.0f;
-        scene.u_shadow_filter[i] = (float)slot->filter;
-    }
-    scene.u_shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;
+    shadow_data.u_shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;
+    shadow_data.u_shadow_map[1] = shadow->texel;
 
     memset(&lights, 0, sizeof(lights));
     for (i = 0; i < item->light_count; i++) {
@@ -1994,14 +2021,19 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         lights.u_light_spot[i][0] = l->cos_inner;
         lights.u_light_spot[i][1] = l->cos_outer;
         lights.u_light_spot[i][3] = l->specular;
-        lights.u_light_spot[i][2] = shadow->valid && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
-        if (lights.u_light_spot[i][2] >= 0.0f && item->receiving) {
+        lights.u_light_spot[i][2] = -1.0f;
+        if (shadowed_by(item, i, l, shadow)) { /* its slot's data, in the draw's next */
             const bool local = l->type == WGF_LIGHT_TYPE_POINT ||
                                (l->type == WGF_LIGHT_TYPE_SPOT && l->shadow_filter != WGF_LIGHT_SHADOW_FILTER_SOFTER);
+            const int at = shadows++;
+            wgf_gfx_priv_shadow_slot_write(&shadow->slots[l->shadow_slot], shadow_data.u_shadow_mat[at],
+                                           shadow_data.u_shadow_params[at], shadow_data.u_shadow_tint[at],
+                                           shadow_data.u_shadow_extra[at]);
+            lights.u_light_spot[i][2] = (float)at;
             kind.local = local && !kind.alpha_tested && (kind.local || !kind.shadows);
+            kind.sun = !kind.alpha_tested && shadows == 1 && l->type == WGF_LIGHT_TYPE_DIRECTIONAL &&
+                       l->shadow_filter != WGF_LIGHT_SHADOW_FILTER_SOFTER;
             kind.shadows = true;
-            kind.sun = !kind.alpha_tested && shadow->count == 1 && !shadow->slots[0].perspective &&
-                       shadow->slots[0].filter != WGF_LIGHT_SHADOW_FILTER_SOFTER;
         }
     }
     if (!kind.unlit) {
@@ -2052,6 +2084,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             sg_apply_uniforms(UB_fs_params, &SG_RANGE(fs));
             sg_apply_uniforms(UB_fs_scene, &SG_RANGE(scene));
             if (!kind.unlit) sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
+    if (kind.shadows) sg_apply_uniforms(UB_fs_shadows, &SG_RANGE(shadow_data));
             sg_draw(begin, end - begin, count);
             frame.draw_calls++;
         }
@@ -2381,6 +2414,11 @@ int wgf_gfx_priv_layer3d_get_draw_calls(void)
 int wgf_gfx_priv_layer3d_get_item_count(void)
 {
     return frame.item_count;
+}
+
+int wgf_gfx_priv_layer3d_get_item_shadowed(int item)
+{
+    return item >= 0 && item < frame.item_count ? frame.items[item].shadowed : -1;
 }
 
 int wgf_gfx_priv_layer3d_get_item_highlights(int item)

@@ -12,10 +12,12 @@
  * is lit by the up to 8 of them that reach it most. */
 
 #define WGF_GFX_PRIV_MAX_DRAW_LIGHTS 8   /* lights a model is drawn with (the shader's array) */
+#define WGF_GFX_PRIV_MODEL_SHADOWS 4     /* of them, how many shadow a model by default */
 #define WGF_GFX_PRIV_MAX_LAYER_LIGHTS 256 /* lights considered in one layer's draw */
 
 /* A light as it shades, in its layer's space. */
 typedef struct wgf_gfx_priv_layer3d_light_t {
+    wgf_actor_t actor;
     int type;             /* wgf_light_type_t */
     wgf_vec3_t radiance;  /* linear color * intensity */
     wgf_vec3_t position;
@@ -25,7 +27,7 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
     float cos_inner;
     float cos_outer;
     bool shadow_casting;  /* set to cast */
-    int shadow_slot;      /* its layer of the frame's shadow map; -1 none (the layer's draw assigns it one) */
+    int shadow_slot;      /* its slot among the draw's casting lights; -1 none (the layer's draw assigns it one) */
     float shadow_distance;
     int shadow_map_size;
     float shadow_strength;
@@ -91,6 +93,10 @@ typedef struct wgf_gfx_priv_self_drawn_t {
 } wgf_gfx_priv_self_drawn_t;
 void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_drawn_t *drawn);
 
+/* How many of its lights may shadow a model: its own count, or, a glTF file's node without one, its
+ * root's (wgf_model_set_max_shadows). */
+int wgf_gfx_priv_model_max_shadows(const wgf_gfx_priv_actor_t *model_ptr);
+
 /* For tests: how many parts the frame's layer draws retained (after culling), and how many
  * lights part `item` of them is lit by (-1 for none). */
 int wgf_gfx_priv_layer3d_get_item_count(void);
@@ -99,6 +105,8 @@ int wgf_gfx_priv_layer3d_get_draw_calls(void);
 int wgf_gfx_priv_layer3d_get_item_lights(int item);
 /* And how many of them, its first, have a highlight. */
 int wgf_gfx_priv_layer3d_get_item_highlights(int item);
+/* And which of them shadow it, a bit each. */
+int wgf_gfx_priv_layer3d_get_item_shadowed(int item);
 /* For tests: item `item`'s placement (a skinned part's its root's); and the joint matrices
  * the frame's draws wrote so far, and matrix `index` of them. False for one it hasn't. */
 bool wgf_gfx_priv_layer3d_get_item_world(int item, wgf_mat4_t *world);

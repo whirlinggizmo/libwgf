@@ -341,7 +341,7 @@ static int surface_file(char *out, size_t size)
     static const char *const program_lines = "attr 0 position\nattr 1 normal\nattr 2 texcoord0\nattr 3 texcoord1\n"
                                              "attr 4 tangent\nattr 5 color0\n"
                                              "ub 0 vertex 80 wgf_object 5\n"
-                                             "ub 1 fragment 1184 wgf_frame 74\n"
+                                             "ub 1 fragment 1616 wgf_frame 101\n"
                                              "ub 2 fragment 16 params 1\n"
                                              "view 0 fragment sky cube float\n"
                                              "view 1 fragment tint_tex 2d float\n"
@@ -355,7 +355,7 @@ static int surface_file(char *out, size_t size)
                                              "source vs 4\nmain\n"
                                              "source fs 4\nmain\n";
     return snprintf(out, size,
-                    "wgfshader 3\nkind surface\nparam dir vec3 fs 0\ntexture sky\ntexture tint_tex\n"
+                    "wgfshader 4\nkind surface\nparam dir vec3 fs 0\ntexture sky\ntexture tint_tex\n"
                     "program model glsl410\n%s"
                     "program model_skinned glsl410\n%s"
                     "end\n",

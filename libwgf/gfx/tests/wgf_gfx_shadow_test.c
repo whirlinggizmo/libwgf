@@ -240,7 +240,8 @@ static void test_fit_point(void)
     }
 }
 
-static int item_lights; /* the lights the last frame's first part was lit by */
+static int item_lights;   /* the lights the last frame's first part was lit by */
+static int item_shadowed; /* and which of them shadow it */
 
 /* A frame of `layer`, ended: how many casters went into its shadow maps (every layer's),
  * the layers drawn, and the parts the layer retained (drawn, or retained for their shadows). */
@@ -252,6 +253,7 @@ static int shadow_draws(wgf_actor_t layer, int *layers, int *kept)
     wgf_layer3d_draw(layer);
     if (kept != NULL) *kept = wgf_gfx_priv_layer3d_get_item_count();
     item_lights = wgf_gfx_priv_layer3d_get_item_lights(0);
+    item_shadowed = wgf_gfx_priv_layer3d_get_item_shadowed(0);
     wgf_gfx_priv_end_frame();
     if (layers != NULL) *layers = wgf_gfx_priv_shadow_get_layers();
     return wgf_gfx_priv_shadow_get_casters();
@@ -380,6 +382,55 @@ static void test_still(void)
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
+/* A layer's 16 casting lights, of which a part is shadowed by the strongest of its own that cast, as many as
+ * its model is set to; and a light that starts or stops casting leaves the others' maps as they are. */
+static void test_many(void)
+{
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
+    const wgf_mesh_t cube = wgf_mesh_create_cube(0.2f, 0.2f, 0.2f);
+    wgf_actor_t model, lamps[20];
+    int layers, i, shadowed;
+    wgf_actor_set_position(camera, 0, 5, 12);
+    wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    model = add_model(layer, cube, 0, 0, 0);
+    CHECK(wgf_model_get_max_shadows(model) == 4 && wgf_model_get_max_shadows(0) == 0);
+    CHECK(wgf_model_set_max_shadows(model, 20) && wgf_model_get_max_shadows(model) == 8);
+    CHECK(wgf_model_set_max_shadows(model, -1) && wgf_model_get_max_shadows(model) == 0);
+    CHECK(!wgf_model_set_max_shadows(camera, 2) && wgf_model_set_max_shadows(model, 4));
+    for (i = 0; i < 20; i++) { /* the later, the nearer, and so the stronger */
+        lamps[i] = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+        wgf_light_set_range(lamps[i], 10);
+        wgf_actor_set_position(lamps[i], 0.01f * (float)i, 5.0f - 0.2f * (float)i, 0);
+        wgf_light_set_shadow_casting(lamps[i], true);
+        wgf_actor_set_parent(lamps[i], layer);
+    }
+    (void)shadow_draws(layer, &layers, NULL);
+    CHECK(layers == 16 && item_lights == 8);
+    /* its 8 are the last 8, of which the last 4 don't cast, past the 16: the 4 before them shadow it */
+    shadowed = item_shadowed;
+    CHECK(shadowed == 0xF0);
+    wgf_model_set_max_shadows(model, 2);
+    (void)shadow_draws(layer, NULL, NULL);
+    CHECK(item_shadowed == 0x30);
+    wgf_model_set_max_shadows(model, 0);
+    CHECK(shadow_draws(layer, NULL, NULL) > 0 && item_shadowed == 0);
+    /* each map retained; one light stops, and another starts in its layer: its map alone is drawn */
+    CHECK(shadow_draws(layer, NULL, NULL) > 0 && wgf_gfx_priv_shadow_get_draw_calls() == 0);
+    wgf_light_set_shadow_casting(lamps[0], false);
+    CHECK(shadow_draws(layer, &layers, NULL) > 0 && layers == 16 && wgf_gfx_priv_shadow_get_draw_calls() == 1);
+    for (i = 1; i < 14; i++) wgf_light_set_shadow_casting(lamps[i], false);
+    CHECK(shadow_draws(layer, &layers, NULL) > 0 && layers == 6 && wgf_gfx_priv_shadow_get_draw_calls() == 3);
+    wgf_light_set_shadow_casting(lamps[15], false);
+    CHECK(shadow_draws(layer, &layers, NULL) > 0 && layers == 5 && wgf_gfx_priv_shadow_get_draw_calls() == 0);
+    /* half of it to spare for a while: a smaller map, drawn whole once */
+    for (i = 0; i < 400; i++) (void)shadow_draws(layer, NULL, NULL);
+    CHECK(shadow_draws(layer, &layers, NULL) > 0 && layers == 5 && wgf_gfx_priv_shadow_get_draw_calls() == 0);
+    wgf_resource_release(cube);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 /* A point light: one layer of the map for its six views, a caster drawn into the views it is in; one out
  * of the camera's view retained where its shadow, away from the light, may reach it. And lights past the
  * reach of the view left out, so a layer may have more of them than one draw considers. */
@@ -496,6 +547,11 @@ static void test_file_root(void)
     CHECK(shadow_draws(layer, NULL, NULL) == 0); /* nothing receives, the tree's parts by their root: no pass */
     wgf_model_set_shadow_receiving(root, true);
     CHECK(shadow_draws(layer, NULL, NULL) == 2); /* the tree's parts receive again */
+    /* its nodes' count its root's, and a node's own */
+    wgf_model_set_max_shadows(root, 7);
+    CHECK(wgf_model_get_max_shadows(wgf_actor_find(root, "body")) == 7);
+    wgf_model_set_max_shadows(wgf_actor_find(root, "body/arm"), 1);
+    CHECK(wgf_model_get_max_shadows(wgf_actor_find(root, "body/arm")) == 1 && wgf_model_get_max_shadows(root) == 7);
     wgf_resource_release(plane);
     wgf_resource_release(file);
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
@@ -575,6 +631,7 @@ int main(void)
     test_casters();
     test_point();
     test_still();
+    test_many();
     test_file_root();
     test_blob();
     wgf_gfx_priv_stop();

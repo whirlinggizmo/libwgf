@@ -1,4 +1,4 @@
-wgfshader 3
+wgfshader 4
 kind screen
 param strength float fs 0
 param radius float fs 4

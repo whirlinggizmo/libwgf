@@ -9758,7 +9758,8 @@ export declare class Light extends ActorKindBase {
      * The highlight is the light's reflection (specular); the rest of its light is unchanged. At 0 the
      * light costs less on every pixel it reaches: a hall of 100 lights took an integrated GPU a sixth less
      * time a frame with every light at 0, and a twelfth less with its torches alone at 1. A share between
-     * them costs a little more than 1 does. So for many small lights, such as candles, use 0.
+     * them costs a little more than 1 does. So for many small lights, such as candles, use 0. A metal shows
+     * nothing of a light but its highlight, so it is black under lights at 0.
      *
      * It is clamped to 0..1. setSpecular returns false for a number that isn't one.
      */
@@ -9812,8 +9813,11 @@ export declare class Light extends ActorKindBase {
      * - A point light casts every way from it, into six views that share its map. Each view a model is in
      *   draws the model once more, so its map costs more than a spot's. The model it hangs in, such as a
      *   lantern's, shadows it too, unless that model's casting is turned off.
-     * - Up to 4 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a
-     *   light lights the layer without shadowing it.
+     * - Up to 16 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a
+     *   light lights the layer without shadowing it. Of them, a model is shadowed by the 4 that reach it
+     *   most, or as many as it is set to (Model.setMaxShadows).
+     * - Each casting light has a map of its own, all of one size: 16 lights at 2048 take 256 MB of the
+     *   GPU's memory.
      * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
      *   (a HUD's) is lit without shadows.
      * - A model out of the camera's view still casts when its shadow reaches the view.
@@ -9877,6 +9881,9 @@ export declare class Light extends ActorKindBase {
     getShadowStrength(): number;
     /**
      * Sets or gets how the light's shadow edges are filtered (default: LightShadowFilter.SOFT).
+     *
+     * A blob's shadow (Model.setShadowShape) is a scatter of the map's texels, which SOFT and SOFTER
+     * blend into a soft edge; HARD shows it as a pattern.
      *
      * The samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,
      * 50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at
@@ -10097,6 +10104,24 @@ export declare class Model extends ActorKindBase {
      * See setShadowCasting for the rest.
      */
     isShadowReceiving(): boolean;
+    /**
+     * Sets or gets how many lights can shadow the model at once, 0..8 (default: 4).
+     *
+     * A model is lit by the 8 lights that reach it most (Light). Of those that cast shadows, the
+     * strongest `count` shadow it; the others light it without a shadow. More is closer to the truth and
+     * costs more on every pixel of the model. Pieces of one floor given different counts, or fewer than
+     * cast on them, may show a line where they meet.
+     *
+     * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
+     * to 0..8. getMaxShadows returns 0 for a handle that isn't a model.
+     */
+    setMaxShadows(count: number): boolean;
+    /**
+     * Sets or gets how many lights can shadow the model at once, 0..8 (default: 4).
+     *
+     * See setMaxShadows for the rest.
+     */
+    getMaxShadows(): number;
     /**
      * Sets or gets what the model casts (default: MESH).
      *

@@ -12,7 +12,7 @@
 #include "wgf_vec3.h"
 
 /* Shadow maps, libwgt's (wgrender's wgr_shadow): once a frame, before anything is shaded,
- * each casting light of the frame's first layer draw with any (up to 4) draws the casters
+ * each casting light of the frame's first layer draw with any (up to 16) draws the casters
  * into its layer of one depth array, and the model shader compares each surface against it
  * through a comparison sampler. A part (wgf_gfx_shadow.c), installed by the first light set
  * to cast, so an application that never casts doesn't link any of it: the layer records what the pass
@@ -20,7 +20,7 @@
  * the casters out of view whose shadows reach it), and binds what the pass made, or an
  * empty map when actors didn't cast. */
 
-#define WGF_GFX_PRIV_MAX_SHADOW_LIGHTS 4
+#define WGF_GFX_PRIV_MAX_SHADOW_LIGHTS 16 /* a layer's draw's; a model is shadowed by up to its lights, 8 */
 
 /* What a light sees: the world -> its clip matrix (GL's -1..1 depth), the world size of
  * one shadow texel, and the world depth its map spans. */
@@ -79,7 +79,7 @@ static inline float wgf_gfx_priv_shadow_reach(const wgf_gfx_priv_layer3d_light_t
 /* One casting light's layer, and how the model shader reads it. */
 typedef struct wgf_gfx_priv_shadow_slot_t {
     wgf_mat4_t view_proj;            /* world -> that light's clip space; a point light's: -> from the light */
-    float texel;                     /* 1 / map size, for the sampling kernel */
+    int layer;                       /* its layer of the map */
     float bias_constant, bias_slope; /* in shadow texels */
     float bias_scale;                /* texels -> the map's depth units; a point light's: a view's share of the map */
     float texel_world;               /* world units one texel covers */
@@ -100,7 +100,26 @@ typedef struct wgf_gfx_priv_shadow_binding_t {
     int count;
     wgf_gfx_priv_shadow_slot_t slots[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
     bool flipped; /* the map's first row is its top */
+    float texel;  /* 1 / the map's size */
 } wgf_gfx_priv_shadow_binding_t;
+
+/* `slot` as the lit shaders read one (wgf_gfx_model.glsl's u_shadow_*, wgf.glsl's wgf_shadow_*). */
+static inline void wgf_gfx_priv_shadow_slot_write(const wgf_gfx_priv_shadow_slot_t *slot, float mat[16],
+                                                  float params[4], float tint[4], float extra[4])
+{
+    int i;
+    for (i = 0; i < 16; i++) mat[i] = slot->view_proj.m[i];
+    params[0] = (float)(slot->layer * 4 + slot->filter);
+    params[1] = slot->texel_world;
+    params[2] = slot->bias_constant;
+    params[3] = slot->bias_slope;
+    for (i = 0; i < 3; i++) tint[i] = slot->tint[i];
+    tint[3] = slot->bias_scale;
+    extra[0] = slot->strength;
+    extra[1] = slot->near_z;
+    extra[2] = slot->far_z;
+    extra[3] = slot->point ? 2.0f : slot->perspective ? 1.0f : 0.0f;
+}
 
 /* The layer draw the pass draws for, from the layer (wgf_gfx_layer3d.c): the frame's first
  * with a casting light, something that casts, and something that receives. Its camera, its

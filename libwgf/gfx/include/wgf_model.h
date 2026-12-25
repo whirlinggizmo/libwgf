@@ -128,6 +128,18 @@ WGF_API bool wgf_model_is_shadow_casting(wgf_actor_t model);
 WGF_API bool wgf_model_set_shadow_receiving(wgf_actor_t model, bool receiving);
 WGF_API bool wgf_model_is_shadow_receiving(wgf_actor_t model);
 
+/* Sets or gets how many lights can shadow the model at once, 0..8 (default: 4).
+ *
+ * A model is lit by the 8 lights that reach it most (wgf_light.h). Of those that cast shadows, the
+ * strongest `count` shadow it; the others light it without a shadow. More is closer to the truth and
+ * costs more on every pixel of the model. Pieces of one floor given different counts, or fewer than
+ * cast on them, may show a line where they meet.
+ *
+ * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
+ * to 0..8. get_max_shadows returns 0 for a handle that isn't a model. */
+WGF_API bool wgf_model_set_max_shadows(wgf_actor_t model, int count);
+WGF_API int wgf_model_get_max_shadows(wgf_actor_t model);
+
 /* What a model casts into a light's shadow map. */
 typedef enum wgf_shadow_shape_t {
     WGF_SHADOW_SHAPE_MESH = 0, /* its meshes, posed: its own silhouette */
