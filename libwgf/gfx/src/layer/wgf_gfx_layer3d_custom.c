@@ -116,6 +116,7 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
         out->light_radiance[i][2] = l->radiance.z;
         out->light_spot[i][0] = l->cos_inner;
         out->light_spot[i][1] = l->cos_outer;
+        out->light_spot[i][3] = l->specular;
         out->light_spot[i][2] = receiving && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
     }
     if (env != NULL) {

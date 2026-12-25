@@ -28,7 +28,7 @@
  *   u_pbr             x metallic, y roughness, z occlusion strength, w the tint mask's channel
  *                     and 1 (0: no mask)
  *   u_material        x alpha cutoff (0: no alpha test), y number of lights (0..8),
- *                     z 1 = it receives shadows
+ *                     z 1 = it receives shadows, w how many of the lights, its first, have a highlight
  *   u_uv_row0[i], u_uv_row1[i]  texture slot i (base color, metallic-roughness, normal,
  *                     occlusion, emissive, tint mask): xyz the rows of its 2x3 texture transform,
  *                     u_uv_row0[i].w its texture coordinate set (0 or 1)
@@ -52,7 +52,8 @@
  *   u_light_pos_range[i]  xyz position, w range (0 = unlimited)
  *   u_light_dir_type[i]   xyz direction the light travels, w type (0 directional, 1 point, 2 spot)
  *   u_light_radiance[i]   rgb color * intensity (linear)
- *   u_light_spot[i]       x cos(inner), y cos(outer), z its shadow slot (-1: none)
+ *   u_light_spot[i]       x cos(inner), y cos(outer), z its shadow slot (-1: none), w how much of its
+ *                         highlight shows
  * The BRDF follows the glTF 2.0 specification, appendix B (Lambert diffuse, GGX / Smith
  * height-correlated specular, Schlick Fresnel).
  */
@@ -192,6 +193,84 @@ void main() {
  * glTF's MASK), and without, for every other material. A shader that can discard a pixel keeps
  * mobile GPUs from rejecting hidden pixels before shading them (early depth): the robots took 19%
  * less time a frame on a phone without it. */
+/* A light's reach of the pixel: which way it is (l), how much of it arrives (falloff), and how far the surface
+ * faces it (n_dot_l); a light that doesn't reach it is passed by. The lit loops' first part, both. */
+@block light_reach
+        vec3 light_dir;
+        float falloff = 1.0;
+        int type = int(u_light_dir_type[i].w + 0.5);
+        if (type == 0) {
+            light_dir = normalize(u_light_dir_type[i].xyz);
+        } else {
+            vec3 to_frag = v_world_pos - u_light_pos_range[i].xyz;
+            float d = length(to_frag);
+            light_dir = d > 1e-6 ? to_frag / d : vec3(0.0, -1.0, 0.0);
+            falloff = attenuation(d, u_light_pos_range[i].w);
+            if (type == 2) {
+                falloff *= spot_factor(dot(light_dir, normalize(u_light_dir_type[i].xyz)),
+                                       u_light_spot[i].x, u_light_spot[i].y);
+            }
+        }
+        vec3 l = -light_dir;
+        float n_dot_l = dot(n, l);
+        if (n_dot_l <= 0.0 || falloff <= 0.0) {
+            continue;
+        }
+@end
+
+/* A light with a map shadowed by it; the rest light the layer as before. The lit loops' second part. */
+@block light_shadow
+        /* a light with a map is shadowed by it; the rest light the layer as before */
+#ifdef WGF_SUN
+        if (u_light_spot[i].z >= 0.0) {
+            float lit_here = sun_factor(v_world_pos, n, n_dot_l);
+            color += u_shadow_tint[0].rgb * (1.0 - lit_here) * c_diff; /* as below */
+            falloff *= lit_here;
+        }
+#elif defined(WGF_SHADOWS)
+        int slot = int(u_light_spot[i].z);
+        if (slot >= 0) {
+#ifdef WGF_LOCAL
+            float lit_here = local_factor(slot, v_world_pos, n, n_dot_l);
+#else
+            float lit_here = u_shadow_extra[slot].w > 1.5 ? local_factor(slot, v_world_pos, n, n_dot_l)
+                                                          : shadow_factor(slot, v_world_pos, n, n_dot_l);
+#endif
+            /* the tint stands in for light a shadow "keeps", deepest where it's darkest */
+            color += u_shadow_tint[slot].rgb * (1.0 - lit_here) * c_diff;
+            falloff *= lit_here;
+        }
+#endif
+@end
+
+/* The loop over a part's first `count` lights, each with its highlight: main's own, or lights_full's. */
+@block lights_full_loop
+    for (int i = 0; i < 8; i++) {
+        if (i >= count) {
+            break;
+        }
+@include_block light_reach
+        vec3 h = normalize(l + v);
+        float n_dot_h = clamp(dot(n, h), 0.0, 1.0);
+        float v_dot_h = clamp(dot(v, h), 0.0, 1.0);
+
+        vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - v_dot_h, 5.0);
+        float dd = n_dot_h * n_dot_h * (alpha_sq - 1.0) + 1.0;
+        float distribution = alpha_sq / (PI * dd * dd);
+        float gv = n_dot_l * sqrt(n_dot_v * n_dot_v * (1.0 - alpha_sq) + alpha_sq);
+        float gl = n_dot_v * sqrt(n_dot_l * n_dot_l * (1.0 - alpha_sq) + alpha_sq);
+        float visibility = 0.5 / max(gv + gl, 1e-6);
+
+        vec3 diffuse = (1.0 - fresnel) * c_diff / PI;
+        vec3 specular = fresnel * distribution * visibility;
+#ifdef WGF_LIGHTS_MIXED
+        specular *= u_light_spot[i].w; /* how much of it shows: where every light's is all of it, not read */
+#endif
+@include_block light_shadow
+        color += u_light_radiance[i].rgb * falloff * n_dot_l * (diffuse + specular);
+    }
+@end
+
 @block model_fs
 const float PI = 3.14159265359;
 layout(binding=1) uniform fs_params {
@@ -455,6 +534,46 @@ float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
 }
 #endif
 
+#if defined(WGF_LIGHTS_PLAIN) || defined(WGF_LIGHTS_MIXED)
+/* The light of the part's first `count` lights, each with its highlight (wgf_light_set_specular). */
+vec3 lights_full(int count, vec3 n, vec3 v, float n_dot_v, float alpha_sq, vec3 f0, vec3 c_diff) {
+    vec3 color = vec3(0.0);
+@include_block lights_full_loop
+    return color;
+}
+
+/* The light of the part's lights from `first` up to `count`, without a highlight: a diffuse term alone. */
+vec3 lights_plain(int first, int count, vec3 n, vec3 c_diff) {
+    vec3 color = vec3(0.0);
+    for (int i = first; i < 8; i++) {
+        if (i >= count) {
+            break;
+        }
+@include_block light_reach
+@include_block light_shadow
+        color += u_light_radiance[i].rgb * (falloff * n_dot_l / PI) * c_diff;
+    }
+    return color;
+}
+
+/* The part's lights where some of them, or all, don't have a highlight (wgf_light_set_specular): those with
+ * one first (u_material.w of them), in the loop main has for a part whose lights all have one, then the
+ * rest. As written here for some, or for one that shows a part of its own; for none, WGF_LIGHTS_PLAIN. Which is the draw's to say, not a pixel's: on
+ * an integrated GPU a second loop in every shader, told at run time where to start, cost a hall's every
+ * pixel 0.85 ms a frame, these functions in place of main's own loop 0.6, and a highlight scaled by its
+ * light's share another 0.6, where the highlight is 3.5 of its 22. So a part whose lights all have one is drawn as it was, and the layer joins this form's text for
+ * another (fragment_source). */
+vec3 lit_by(vec3 n, vec3 v, float n_dot_v, float alpha_sq, vec3 f0, vec3 c_diff) {
+#if defined(WGF_LIGHTS_PLAIN)
+    return lights_plain(0, int(u_material.y), n, c_diff);
+#else
+    int highlights = int(u_material.w);
+    return lights_full(highlights, n, v, n_dot_v, alpha_sq, f0, c_diff) +
+           lights_plain(highlights, int(u_material.y), n, c_diff);
+#endif
+}
+#endif
+
 void main() {
     vec4 base_sample = texture(sampler2D(base_color_tex, base_color_smp), tex_uv(0));
     vec4 base = vec4(srgb_to_linear(base_sample.rgb), base_sample.a) * u_base_color * v_color;
@@ -505,67 +624,12 @@ void main() {
 
     vec3 color = u_ambient.rgb * (c_diff + f0) * ao;
 
-    int count = int(u_material.y);
-    for (int i = 0; i < 8; i++) {
-        if (i >= count) {
-            break;
-        }
-        vec3 light_dir;
-        float falloff = 1.0;
-        int type = int(u_light_dir_type[i].w + 0.5);
-        if (type == 0) {
-            light_dir = normalize(u_light_dir_type[i].xyz);
-        } else {
-            vec3 to_frag = v_world_pos - u_light_pos_range[i].xyz;
-            float d = length(to_frag);
-            light_dir = d > 1e-6 ? to_frag / d : vec3(0.0, -1.0, 0.0);
-            falloff = attenuation(d, u_light_pos_range[i].w);
-            if (type == 2) {
-                falloff *= spot_factor(dot(light_dir, normalize(u_light_dir_type[i].xyz)),
-                                       u_light_spot[i].x, u_light_spot[i].y);
-            }
-        }
-        vec3 l = -light_dir;
-        float n_dot_l = dot(n, l);
-        if (n_dot_l <= 0.0 || falloff <= 0.0) {
-            continue;
-        }
-        vec3 h = normalize(l + v);
-        float n_dot_h = clamp(dot(n, h), 0.0, 1.0);
-        float v_dot_h = clamp(dot(v, h), 0.0, 1.0);
-
-        vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - v_dot_h, 5.0);
-        float dd = n_dot_h * n_dot_h * (alpha_sq - 1.0) + 1.0;
-        float distribution = alpha_sq / (PI * dd * dd);
-        float gv = n_dot_l * sqrt(n_dot_v * n_dot_v * (1.0 - alpha_sq) + alpha_sq);
-        float gl = n_dot_v * sqrt(n_dot_l * n_dot_l * (1.0 - alpha_sq) + alpha_sq);
-        float visibility = 0.5 / max(gv + gl, 1e-6);
-
-        vec3 diffuse = (1.0 - fresnel) * c_diff / PI;
-        vec3 specular = fresnel * distribution * visibility;
-        /* a light with a map is shadowed by it; the rest light the layer as before */
-#ifdef WGF_SUN
-        if (u_light_spot[i].z >= 0.0) {
-            float lit_here = sun_factor(v_world_pos, n, n_dot_l);
-            color += u_shadow_tint[0].rgb * (1.0 - lit_here) * c_diff; /* as below */
-            falloff *= lit_here;
-        }
-#elif defined(WGF_SHADOWS)
-        int slot = int(u_light_spot[i].z);
-        if (slot >= 0) {
-#ifdef WGF_LOCAL
-            float lit_here = local_factor(slot, v_world_pos, n, n_dot_l);
+#if defined(WGF_LIGHTS_PLAIN) || defined(WGF_LIGHTS_MIXED)
+    color += lit_by(n, v, n_dot_v, alpha_sq, f0, c_diff);
 #else
-            float lit_here = u_shadow_extra[slot].w > 1.5 ? local_factor(slot, v_world_pos, n, n_dot_l)
-                                                          : shadow_factor(slot, v_world_pos, n, n_dot_l);
+    int count = int(u_material.y);
+@include_block lights_full_loop
 #endif
-            /* the tint stands in for light a shadow "keeps", deepest where it's darkest */
-            color += u_shadow_tint[slot].rgb * (1.0 - lit_here) * c_diff;
-            falloff *= lit_here;
-        }
-#endif
-        color += u_light_radiance[i].rgb * falloff * n_dot_l * (diffuse + specular);
-    }
 
 #ifdef WGF_ENVIRONMENT
     if (u_env.x > 0.0) {
@@ -815,6 +879,189 @@ void main() {
 /* The programs: one with everything a vertex shader's draw may bind, for each vertex shader, which the
  * layer makes every variant from, putting in the variant's fragment shader and leaving out the
  * bindings it doesn't declare; and one for each fragment shader, so its text is generated. */
+/* Each lit shader again for a part whose lights don't all have a highlight (lit_by): as compiled, for some of
+ * them; for none, the layer swaps in lit_by as fs_donor_plain has it, which isn't a shader a draw uses. */
+@fs fs_lit_test_some
+#define WGF_ALPHA_TEST
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_some
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_test_some
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_some
+#define WGF_SHADOWS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_env_test_some
+#define WGF_ALPHA_TEST
+#define WGF_ENVIRONMENT
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_env_some
+#define WGF_ENVIRONMENT
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env_test_some
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env_some
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_maps_test_some
+#define WGF_ALPHA_TEST
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_maps_some
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_maps_test_some
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_maps_some
+#define WGF_SHADOWS
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_env_maps_test_some
+#define WGF_ALPHA_TEST
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_env_maps_some
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env_maps_test_some
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env_maps_some
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_sun_some
+#define WGF_SHADOWS
+#define WGF_SUN
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_sun_maps_some
+#define WGF_SHADOWS
+#define WGF_SUN
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_sun_env_some
+#define WGF_SHADOWS
+#define WGF_SUN
+#define WGF_ENVIRONMENT
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_sun_env_maps_some
+#define WGF_SHADOWS
+#define WGF_SUN
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_local_some
+#define WGF_SHADOWS
+#define WGF_LOCAL
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_local_maps_some
+#define WGF_SHADOWS
+#define WGF_LOCAL
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_local_env_some
+#define WGF_SHADOWS
+#define WGF_LOCAL
+#define WGF_ENVIRONMENT
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_lit_local_env_maps_some
+#define WGF_SHADOWS
+#define WGF_LOCAL
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+#define WGF_LIGHTS_MIXED
+@include_block model_fs
+@end
+
+@fs fs_donor_plain
+#define WGF_LIGHTS_PLAIN
+@include_block model_fs
+@end
+
 @program model vs fs_lit_shadows_env_maps_test
 @program model_skinned vs_skinned fs_lit_shadows_env_maps_test
 @program model_rigid vs_skinned_rigid fs_lit_shadows_env_maps_test
@@ -844,3 +1091,28 @@ void main() {
 @program model_lit_local_maps vs fs_lit_local_maps
 @program model_lit_local_env vs fs_lit_local_env
 @program model_lit_local_env_maps vs fs_lit_local_env_maps
+@program lit_test_some vs fs_lit_test_some
+@program lit_some vs fs_lit_some
+@program lit_shadows_test_some vs fs_lit_shadows_test_some
+@program lit_shadows_some vs fs_lit_shadows_some
+@program lit_env_test_some vs fs_lit_env_test_some
+@program lit_env_some vs fs_lit_env_some
+@program lit_shadows_env_test_some vs fs_lit_shadows_env_test_some
+@program lit_shadows_env_some vs fs_lit_shadows_env_some
+@program lit_maps_test_some vs fs_lit_maps_test_some
+@program lit_maps_some vs fs_lit_maps_some
+@program lit_shadows_maps_test_some vs fs_lit_shadows_maps_test_some
+@program lit_shadows_maps_some vs fs_lit_shadows_maps_some
+@program lit_env_maps_test_some vs fs_lit_env_maps_test_some
+@program lit_env_maps_some vs fs_lit_env_maps_some
+@program lit_shadows_env_maps_test_some vs fs_lit_shadows_env_maps_test_some
+@program lit_shadows_env_maps_some vs fs_lit_shadows_env_maps_some
+@program lit_sun_some vs fs_lit_sun_some
+@program lit_sun_maps_some vs fs_lit_sun_maps_some
+@program lit_sun_env_some vs fs_lit_sun_env_some
+@program lit_sun_env_maps_some vs fs_lit_sun_env_maps_some
+@program lit_local_some vs fs_lit_local_some
+@program lit_local_maps_some vs fs_lit_local_maps_some
+@program lit_local_env_some vs fs_lit_local_env_some
+@program lit_local_env_maps_some vs fs_lit_local_env_maps_some
+@program donor_plain vs fs_donor_plain

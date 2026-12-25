@@ -61,6 +61,8 @@
  *   wgf_light(i, pos, out to_light)   light i's radiance arriving at world position `pos`
  *                         (linear rgb, attenuated), and the unit direction from `pos`
  *                         toward the light
+ *   wgf_light_specular(i)  how much of light i's highlight shows, 0..1 (wgf_light_set_specular):
+ *                         times its specular term. The lights with one are the first
  *   wgf_environment_intensity()   the layer's environment lighting strength (0: none;
  *                         the functions below then return black)
  *   wgf_environment_diffuse(n)    light from the environment arriving around normal n
@@ -304,7 +306,7 @@ layout(binding=1) uniform wgf_frame {
     vec4 wgf_light_pos_range[8];  /* xyz position, w range (0 unlimited) */
     vec4 wgf_light_dir_type[8];   /* xyz direction the light travels, w type (0 directional, 1 point, 2 spot) */
     vec4 wgf_light_radiance[8];   /* rgb color x intensity, linear */
-    vec4 wgf_light_spot[8];       /* x cos(inner angle), y cos(outer angle), z shadow slot (-1: none) */
+    vec4 wgf_light_spot[8];       /* x cos(inner angle), y cos(outer angle), z shadow slot (-1: none), w its highlight */
     vec4 wgf_env;                 /* x intensity (0 none), y the cube's last mip, z/w cos/sin of its rotation */
     vec4 wgf_sh[9];               /* the environment's irradiance / pi, spherical harmonics (xyz) */
     /* shadows: up to four casting lights, a layer of one map each. A light's slot is
@@ -365,6 +367,8 @@ vec3 wgf_light(int i, vec3 pos, out vec3 to_light) {
     }
     return wgf_light_radiance[i].rgb * falloff;
 }
+
+float wgf_light_specular(int i) { return wgf_light_spot[i].w; }
 
 float wgf_environment_intensity() { return wgf_env.x; }
 

@@ -30,6 +30,7 @@ wgf_actor_t wgf_light_create(wgf_light_type_t type)
     actor_ptr->as.light.type = (int)type;
     actor_ptr->as.light.color = 0xFFFFFFFFu;
     actor_ptr->as.light.intensity = 1.0f;
+    actor_ptr->as.light.specular = 1.0f;
     actor_ptr->as.light.inner_angle = PI / 6.0f; /* wgrender's default cone */
     actor_ptr->as.light.outer_angle = PI / 4.0f;
     actor_ptr->as.light.shadow_distance = 50.0f; /* libwgt's shadow defaults (wgf_light.h) */
@@ -108,6 +109,20 @@ wgf_vec2_t wgf_light_get_spot_cone(wgf_actor_t light)
     return wgf_vec2_make(actor_ptr->as.light.inner_angle, actor_ptr->as.light.outer_angle);
 }
 
+bool wgf_light_set_specular(wgf_actor_t light, float amount)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    if (actor_ptr == NULL || isnan(amount)) return false;
+    actor_ptr->as.light.specular = amount < 0.0f ? 0.0f : (amount > 1.0f ? 1.0f : amount);
+    return true;
+}
+
+float wgf_light_get_specular(wgf_actor_t light)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    return actor_ptr != NULL ? actor_ptr->as.light.specular : 0.0f;
+}
+
 /* -------------------------------------------------------------- shading ---- */
 
 void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_t world,
@@ -122,6 +137,7 @@ void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_
     out->position = wgf_mat4_get_translation(world);
     out->direction = wgf_vec3_normalize(wgf_mat4_transform_direction(world, wgf_vec3_make(0.0f, 0.0f, -1.0f)));
     out->range = light_ptr->as.light.range;
+    out->specular = light_ptr->as.light.specular;
     out->cos_inner = draw_cos(light_ptr->as.light.inner_angle);
     out->cos_outer = draw_cos(light_ptr->as.light.outer_angle);
     out->shadow_casting = light_ptr->as.light.shadow_casting;
@@ -217,4 +233,19 @@ int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int co
         out_indices[at] = i;
     }
     return chosen;
+}
+
+int wgf_gfx_priv_light_highlights_first(const wgf_gfx_priv_layer3d_light_t *lights, int *indices, int count,
+                                        bool *whole)
+{
+    int without[WGF_GFX_PRIV_MAX_DRAW_LIGHTS], with = 0, rest = 0, i;
+    if (count > WGF_GFX_PRIV_MAX_DRAW_LIGHTS) count = WGF_GFX_PRIV_MAX_DRAW_LIGHTS;
+    *whole = true;
+    for (i = 0; i < count; i++) {
+        *whole = *whole && lights[indices[i]].specular == 1.0f;
+        if (lights[indices[i]].specular > 0.0f) indices[with++] = indices[i];
+        else without[rest++] = indices[i];
+    }
+    for (i = 0; i < rest; i++) indices[with + i] = without[i];
+    return with;
 }

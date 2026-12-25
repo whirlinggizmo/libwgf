@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "f18ed22388b89ead" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8bcb75e6d04fc43e" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -13585,6 +13585,33 @@ export function wgf_light_set_intensity(light, intensity) {
  */
 export function wgf_light_get_intensity(light) {
     const value = host["_wgf_light_get_intensity"](light);
+    return value;
+}
+
+// wgf: call wgf_light_set_specular
+/**
+ * Sets or gets how much of the light's highlight shows on shiny surfaces, 0..1 (default: 1, all of it).
+ *
+ * The highlight is the light's reflection (specular); the rest of its light is unchanged. At 0 the
+ * light costs less on every pixel it reaches: a hall of 100 lights took an integrated GPU a sixth less
+ * time a frame with every light at 0, and a twelfth less with its torches alone at 1. A share between
+ * them costs a little more than 1 does. So for many small lights, such as candles, use 0.
+ *
+ * It is clamped to 0..1. set_specular returns false for a number that isn't one.
+ */
+export function wgf_light_set_specular(light, amount) {
+    const value = host["_wgf_light_set_specular"](light, amount);
+    return value !== 0;
+}
+
+// wgf: call wgf_light_get_specular
+/**
+ * Sets or gets how much of the light's highlight shows on shiny surfaces, 0..1 (default: 1, all of it).
+ *
+ * See wgf_light_set_specular for the rest.
+ */
+export function wgf_light_get_specular(light) {
+    const value = host["_wgf_light_get_specular"](light);
     return value;
 }
 

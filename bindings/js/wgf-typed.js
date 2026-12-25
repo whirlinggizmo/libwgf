@@ -2388,6 +2388,10 @@ export class Light extends Actor {
     setIntensity(intensity) { return raw.wgf_light_set_intensity(this.handle, intensity); }
     // wgf: member getIntensity call calls wgf_light_get_intensity
     getIntensity() { return raw.wgf_light_get_intensity(this.handle); }
+    // wgf: member setSpecular call calls wgf_light_set_specular
+    setSpecular(amount) { return raw.wgf_light_set_specular(this.handle, amount); }
+    // wgf: member getSpecular call calls wgf_light_get_specular
+    getSpecular() { return raw.wgf_light_get_specular(this.handle); }
     // wgf: member setRange call calls wgf_light_set_range
     setRange(range) { return raw.wgf_light_set_range(this.handle, range); }
     // wgf: member getRange call calls wgf_light_get_range

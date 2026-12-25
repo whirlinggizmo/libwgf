@@ -21,6 +21,7 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
     wgf_vec3_t position;
     wgf_vec3_t direction; /* normalized, the way the light travels */
     float range;          /* 0 = unlimited */
+    float specular;       /* how much of its highlight shows, 0..1: at 0, the cheaper loop's */
     float cos_inner;
     float cos_outer;
     bool shadow_casting;  /* set to cast */
@@ -42,6 +43,10 @@ void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_
  * lights' order. Writes indices into `lights` and returns how many. */
 int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, wgf_vec3_t world_min,
                               wgf_vec3_t world_max, int *out_indices, int max_out);
+/* The `count` selected, those with a highlight moved before those without, each kind in its order;
+ * returns how many have one, and whether each of them shows all of it. The shader's first loop is theirs. */
+int wgf_gfx_priv_light_highlights_first(const wgf_gfx_priv_layer3d_light_t *lights, int *indices, int count,
+                                        bool *whole);
 
 /* The particles part's hooks (wgf_gfx_emitter.c), set by the first emitter, so a layer
  * doesn't name a part: `record` records a 3D emitter's particles for the frame through
@@ -92,6 +97,8 @@ int wgf_gfx_priv_layer3d_get_item_count(void);
 /* For tests: the draws the last frame's shading pass made (a run of alike parts one draw). */
 int wgf_gfx_priv_layer3d_get_draw_calls(void);
 int wgf_gfx_priv_layer3d_get_item_lights(int item);
+/* And how many of them, its first, have a highlight. */
+int wgf_gfx_priv_layer3d_get_item_highlights(int item);
 /* For tests: item `item`'s placement (a skinned part's its root's); and the joint matrices
  * the frame's draws wrote so far, and matrix `index` of them. False for one it hasn't. */
 bool wgf_gfx_priv_layer3d_get_item_world(int item, wgf_mat4_t *world);

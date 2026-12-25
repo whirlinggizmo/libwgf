@@ -725,6 +725,8 @@ function makeLayer() {
         && sun.getColor() === Color.get(ColorStock.GOLD), "a light's color");
     expect(sun.setIntensity(3) && sun.getIntensity() === 3 && sun.setRange(20) && sun.getRange() === 20,
         "its strength");
+    expect(sun.getSpecular() === 1 && sun.setSpecular(0.25) && sun.getSpecular() === 0.25 && sun.setSpecular(1),
+        "how much of its highlight shows");
     expect(sun.setSpotCone(0.25, 0.5) && sun.getSpotCone().x === 0.25 && sun.getSpotCone().y === 0.5,
         "its cone");
     sun.setParent(layer3d);

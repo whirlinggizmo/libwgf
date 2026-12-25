@@ -141,6 +141,32 @@ static void test_instancing(void)
     for (i = 0; i < 10; i++) wgf_model_set_shadow_receiving(cubes[i], false);
     expect(drawn_in(layer, &draws) == 50 && draws == 2, "ones that don't receive shadows apart");
     for (i = 0; i < 10; i++) wgf_model_set_shadow_receiving(cubes[i], true);
+    { /* a light's highlight: all of it by default, clamped; those with one are a part's first lights */
+        const wgf_actor_t plain = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
+        const wgf_actor_t shiny = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
+        int with, lights;
+        expect(wgf_light_get_specular(plain) == 1.0f && wgf_light_set_specular(plain, 7.0f) &&
+                   wgf_light_get_specular(plain) == 1.0f && wgf_light_set_specular(plain, -1.0f) &&
+                   wgf_light_get_specular(plain) == 0.0f && !wgf_light_set_specular(plain, NAN) &&
+                   !wgf_light_set_specular(layer, 0.5f) && wgf_light_get_specular(layer) == 0.0f,
+               "a light's highlight: its default, clamped, refused");
+        wgf_actor_set_parent(plain, layer); /* found first, and as strong */
+        wgf_actor_set_parent(shiny, layer);
+        wgf_gfx_priv_begin_frame();
+        wgf_layer3d_draw(layer);
+        lights = wgf_gfx_priv_layer3d_get_item_lights(0);
+        with = wgf_gfx_priv_layer3d_get_item_highlights(0);
+        wgf_gfx_priv_end_frame();
+        expect(lights == 2 && with == 1, "one of a part's two lights has a highlight");
+        wgf_light_set_specular(plain, 0.5f);
+        wgf_gfx_priv_begin_frame();
+        wgf_layer3d_draw(layer);
+        with = wgf_gfx_priv_layer3d_get_item_highlights(0);
+        wgf_gfx_priv_end_frame();
+        expect(with == 2, "both, once it has some");
+        wgf_actor_destroy(plain, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(shiny, WGF_ACTOR_DESTROY_CHILDREN);
+    }
     { /* a point light that reaches only the left of them: two sets of lights */
         const wgf_actor_t light = wgf_light_create(WGF_LIGHT_TYPE_POINT);
         wgf_light_set_range(light, 2.0f);

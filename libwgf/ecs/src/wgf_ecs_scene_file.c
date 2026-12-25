@@ -271,6 +271,7 @@ static const kind_t kinds[] = {
       {"intensity", V_NUM},
       {"range", V_NUM},
       {"cone", V_NUM2},
+      {"specular", V_NUM},
       {"shadows", V_BOOL},
       {"shadow_distance", V_NUM},
       {"shadow_map_size", V_INT},

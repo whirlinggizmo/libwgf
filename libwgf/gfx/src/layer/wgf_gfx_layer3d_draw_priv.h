@@ -46,6 +46,8 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
     uint64_t group;  /* its group key's hash: alike opaque ones sorted together */
     int lights[WGF_GFX_PRIV_MAX_DRAW_LIGHTS]; /* into the draw's lights */
     int light_count;
+    int highlights; /* how many of them, its first, have a highlight (wgf_light_set_specular) */
+    bool highlights_whole; /* and each of its lights shows all of its own */
     bool casting, receiving; /* shadows: its model's */
     bool shadow_only;        /* out of view, retained for its shadow: drawn into the shadow map alone */
     wgf_vec3_t box_lo, box_hi; /* its model's box in the layer */
@@ -97,9 +99,10 @@ typedef struct wgf_gfx_priv_layer3d_frame_t {
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
-    char *fragments[MODEL_FRAGMENTS]; /* each fragment shader's text, joined when first required */
-    sg_pipeline pipelines[8 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
+    sg_shader shaders[3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
+    char *fragments[3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop, joined when
+                                             first required */
+    sg_pipeline pipelines[8 * 3 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;

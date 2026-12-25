@@ -218,7 +218,7 @@ static void stop(void)
     memset(&sorting, 0, sizeof(sorting));
     free(frame.instances);
     free(frame.joints);
-    for (i = 0; i < MODEL_FRAGMENTS; i++) free(frame.fragments[i]);
+    for (i = 0; i < (int)(sizeof(frame.fragments) / sizeof(frame.fragments[0])); i++) free(frame.fragments[i]);
     if (frame.joint_image.id != SG_INVALID_ID) {
         sg_destroy_view(frame.joint_view);
         sg_destroy_image(frame.joint_image);
@@ -232,7 +232,7 @@ static void stop(void)
         for (i = 0; i < (int)(sizeof(frame.pipelines) / sizeof(frame.pipelines[0])); i++) {
             if (frame.pipelines[i].id != SG_INVALID_ID) sg_destroy_pipeline(frame.pipelines[i]);
         }
-        for (i = 0; i < 3 * MODEL_FRAGMENTS; i++) {
+        for (i = 0; i < (int)(sizeof(frame.shaders) / sizeof(frame.shaders[0])); i++) {
             if (frame.shaders[i].id != SG_INVALID_ID) sg_destroy_shader(frame.shaders[i]);
         }
         sg_destroy_view(frame.white_view);
@@ -995,6 +995,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
                                 ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
                                                             box_lo, box_hi, item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                                 : 0;
+        item->highlights = wgf_gfx_priv_light_highlights_first(&frame.lights[draw->first_light], item->lights,
+                                                               item->light_count, &item->highlights_whole);
         {
             group_key_t key;
             item_key(item, &key);
@@ -1073,6 +1075,8 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
                                                         item->box_lo, item->box_hi, item->lights,
                                                         WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                             : 0;
+    item->highlights = wgf_gfx_priv_light_highlights_first(&frame.lights[draw->first_light], item->lights,
+                                                           item->light_count, &item->highlights_whole);
     item_key(item, &key);
     item->group = key_hash(&key);
     frame.item_count++;
@@ -1613,29 +1617,39 @@ typedef struct {
        those, and nothing is cut away: a cheaper lookup's, whose shaders are for that alone, as each is text an
        application downloads */
     bool sun, local;
+    /* its light loop's form: every light of the part with all of its highlight, none with any, or neither
+       (LIGHTS_FULL and the others; wgf_light_set_specular) */
+    int lights;
 } shader_kind_t;
 
-/* The kind's index in frame.shaders: its vertex shader's, times its fragment shaders' count, plus
- * its fragment shader's, numbered as model_shader's table. */
+enum { LIGHTS_FULL, LIGHTS_PLAIN, LIGHTS_MIXED, LIGHTS_KINDS };
+
+/* The kind's index in frame.shaders: its light loop's form, its vertex shader's, and its fragment shader's,
+ * numbered as fragment_source's table. */
 static int shader_index(const shader_kind_t *kind)
 {
     const int vertex = !kind->skinned ? 0 : kind->rigid ? 2 : 1;
     const int parts = (kind->shadows ? 1 : 0) + (kind->environment ? 2 : 0) + (kind->maps ? 4 : 0);
     const int whole = (kind->alpha_tested ? 0 : 1) + (kind->unlit ? 0 : 2 + 2 * parts);
     const int fragment = !kind->shadows ? whole : kind->sun ? 18 + parts / 2 : kind->local ? 22 + parts / 2 : whole;
-    return vertex * MODEL_FRAGMENTS + fragment;
+    return ((kind->unlit ? LIGHTS_FULL : kind->lights) * 3 + vertex) * MODEL_FRAGMENTS + fragment;
 }
 
-/* Fragment shader `fragment`'s text (numbered as shader_index's) for `backend`, joined from the functions it
- * shares with the others (tools/gen_shaders.py's share_functions) the first time, and retained. NULL where the
- * backend doesn't have it, or memory ran out. */
-static const char *fragment_source(sg_backend backend, int fragment)
+/* Fragment shader `fragment`'s text (numbered as shader_index's) for `backend`, for a part whose lights all
+ * have a highlight (LIGHTS_FULL), or whose lights don't (the shader's twin, compiled for some of them: for
+ * none, with the function that calls the loops swapped for that form's, and the loop with highlights left
+ * out). Joined from the functions it shares with the others (tools/gen_shaders.py's share_functions) the first
+ * time, and retained. NULL where the backend doesn't have it, or memory ran out. */
+static const char *fragment_source(sg_backend backend, int fragment, int lights)
 {
-    const uint8_t *parts = NULL, *text = NULL;
+    const uint8_t *parts = NULL, *text = NULL, *swap = NULL;
     const uint32_t *ends = NULL;
+    const int slot = lights * MODEL_FRAGMENTS + fragment;
+    const bool twin = lights != LIGHTS_FULL && fragment >= 2; /* an unlit one doesn't have any */
+    uint8_t list[64];
     size_t length = 0;
     char *joined;
-    int i;
+    int count = 0, swaps = 0, i, k;
 #define FRAGMENTS(b)                                                                                                   \
     fs_unlit_test_parts_##b, fs_unlit_parts_##b, fs_lit_test_parts_##b, fs_lit_parts_##b,                              \
     fs_lit_shadows_test_parts_##b, fs_lit_shadows_parts_##b, fs_lit_env_test_parts_##b, fs_lit_env_parts_##b,          \
@@ -1645,35 +1659,61 @@ static const char *fragment_source(sg_backend backend, int fragment)
     fs_lit_shadows_env_maps_parts_##b, fs_lit_sun_parts_##b, fs_lit_sun_env_parts_##b, fs_lit_sun_maps_parts_##b,      \
     fs_lit_sun_env_maps_parts_##b, fs_lit_local_parts_##b, fs_lit_local_env_parts_##b, fs_lit_local_maps_parts_##b,    \
     fs_lit_local_env_maps_parts_##b
+#define TWINS(b)                                                                                                       \
+    fs_lit_test_some_parts_##b, fs_lit_some_parts_##b, fs_lit_shadows_test_some_parts_##b,                             \
+    fs_lit_shadows_some_parts_##b, fs_lit_env_test_some_parts_##b, fs_lit_env_some_parts_##b,                          \
+    fs_lit_shadows_env_test_some_parts_##b, fs_lit_shadows_env_some_parts_##b, fs_lit_maps_test_some_parts_##b,        \
+    fs_lit_maps_some_parts_##b, fs_lit_shadows_maps_test_some_parts_##b, fs_lit_shadows_maps_some_parts_##b,           \
+    fs_lit_env_maps_test_some_parts_##b, fs_lit_env_maps_some_parts_##b,                                               \
+    fs_lit_shadows_env_maps_test_some_parts_##b, fs_lit_shadows_env_maps_some_parts_##b, fs_lit_sun_some_parts_##b,    \
+    fs_lit_sun_env_some_parts_##b, fs_lit_sun_maps_some_parts_##b, fs_lit_sun_env_maps_some_parts_##b,                 \
+    fs_lit_local_some_parts_##b, fs_lit_local_env_some_parts_##b, fs_lit_local_maps_some_parts_##b,                    \
+    fs_lit_local_env_maps_some_parts_##b
 #if defined(SOKOL_GLCORE)
     static const uint8_t *const glcore[MODEL_FRAGMENTS] = {FRAGMENTS(glsl410)};
+    static const uint8_t *const glcore_twins[MODEL_FRAGMENTS - 2] = {TWINS(glsl410)};
     if (backend == SG_BACKEND_GLCORE) {
-        parts = glcore[fragment];
+        parts = twin ? glcore_twins[fragment - 2] : glcore[fragment];
         text = wgf_gfx_model_text_glsl410;
         ends = wgf_gfx_model_ends_glsl410;
+        swap = wgf_gfx_model_lights_glsl410;
+        swaps = (int)sizeof(wgf_gfx_model_lights_glsl410);
     }
 #endif
 #if defined(SOKOL_GLES3)
     static const uint8_t *const gles3[MODEL_FRAGMENTS] = {FRAGMENTS(glsl300es)};
+    static const uint8_t *const gles3_twins[MODEL_FRAGMENTS - 2] = {TWINS(glsl300es)};
     if (backend == SG_BACKEND_GLES3) {
-        parts = gles3[fragment];
+        parts = twin ? gles3_twins[fragment - 2] : gles3[fragment];
         text = wgf_gfx_model_text_glsl300es;
         ends = wgf_gfx_model_ends_glsl300es;
+        swap = wgf_gfx_model_lights_glsl300es;
+        swaps = (int)sizeof(wgf_gfx_model_lights_glsl300es);
     }
 #endif
 #undef FRAGMENTS
-    if (parts == NULL || frame.fragments[fragment] != NULL) return frame.fragments[fragment];
-    for (i = 1; i <= parts[0]; i++) length += ends[parts[i]] - (parts[i] > 0 ? ends[parts[i] - 1] : 0);
+#undef TWINS
+    if (parts == NULL || frame.fragments[slot] != NULL) return frame.fragments[slot];
+    for (i = 1; i <= parts[0] && count < (int)sizeof(list); i++) {
+        uint8_t piece = parts[i];
+        bool left_out = false;
+        if (twin && lights == LIGHTS_PLAIN) { /* swap[0] and [1]: the caller of the loops, for some and for none */
+            if (piece == swap[0]) piece = swap[1];
+            for (k = 2; k < swaps; k++) left_out = left_out || piece == swap[k]; /* the loops with highlights */
+        }
+        if (!left_out) list[count++] = piece;
+    }
+    for (i = 0; i < count; i++) length += ends[list[i]] - (list[i] > 0 ? ends[list[i] - 1] : 0);
     joined = (char *)malloc(length + 1);
     if (joined == NULL) return NULL;
     length = 0;
-    for (i = 1; i <= parts[0]; i++) {
-        const uint32_t from = parts[i] > 0 ? ends[parts[i] - 1] : 0, size = ends[parts[i]] - from;
+    for (i = 0; i < count; i++) {
+        const uint32_t from = list[i] > 0 ? ends[list[i] - 1] : 0, size = ends[list[i]] - from;
         memcpy(joined + length, text + from, size);
         length += size;
     }
     joined[length] = '\0';
-    frame.fragments[fragment] = joined;
+    frame.fragments[slot] = joined;
     return joined;
 }
 
@@ -1708,8 +1748,9 @@ static bool shader_warm(const shader_kind_t *kind)
     if (frame.shaders[index].id != SG_INVALID_ID) return true;
     full = vertex_desc(kind);
     if (full == NULL || full->vertex_func.source == NULL) return true;
-    return wgf_gfx_priv_shader_warm(full->vertex_func.source,
-                                    fragment_source(shader_backend(), index % MODEL_FRAGMENTS));
+    return wgf_gfx_priv_shader_warm(
+        full->vertex_func.source,
+        fragment_source(shader_backend(), index % MODEL_FRAGMENTS, index / (3 * MODEL_FRAGMENTS)));
 }
 
 /* The kind's shader (wgf_gfx_model.glsl), made the first time it's required: its vertex shader's
@@ -1726,7 +1767,8 @@ static sg_shader model_shader(const shader_kind_t *kind)
         int i, pairs = 0;
         if (full == NULL) return frame.shaders[index];
         desc = *full;
-        desc.fragment_func.source = fragment_source(backend, index % MODEL_FRAGMENTS);
+        desc.fragment_func.source =
+            fragment_source(backend, index % MODEL_FRAGMENTS, index / (3 * MODEL_FRAGMENTS));
         if (kind->unlit) memset(&desc.uniform_blocks[UB_fs_lights], 0, sizeof(desc.uniform_blocks[UB_fs_lights]));
         for (i = 0; i < SG_MAX_VIEW_BINDSLOTS; i++) {
             if (desc.views[i].texture.stage == SG_SHADERSTAGE_FRAGMENT && !declares_view(kind, i)) {
@@ -1888,6 +1930,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     fs.u_pbr[3] = masked ? (float)(material->tint_mask_channel + 1) : 0.0f;
     fs.u_material[0] = alpha_cutoff(item, material);
     fs.u_material[1] = (float)item->light_count;
+    fs.u_material[3] = (float)item->highlights;
     fs.u_material[2] = item->receiving ? 1.0f : 0.0f;
     for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
         float m[6];
@@ -1950,6 +1993,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         lights.u_light_radiance[i][2] = l->radiance.z;
         lights.u_light_spot[i][0] = l->cos_inner;
         lights.u_light_spot[i][1] = l->cos_outer;
+        lights.u_light_spot[i][3] = l->specular;
         lights.u_light_spot[i][2] = shadow->valid && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
         if (lights.u_light_spot[i][2] >= 0.0f && item->receiving) {
             const bool local = l->type == WGF_LIGHT_TYPE_POINT ||
@@ -1968,6 +2012,9 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     } else {
         kind.shadows = false;
     }
+    kind.lights = item->highlights_whole || item->light_count == 0 ? LIGHTS_FULL
+                  : item->highlights == 0                           ? LIGHTS_PLAIN
+                                                                    : LIGHTS_MIXED;
 
     /* bound: what the kind's shader declares, no more */
     if (!kind.maps) {
@@ -2334,6 +2381,11 @@ int wgf_gfx_priv_layer3d_get_draw_calls(void)
 int wgf_gfx_priv_layer3d_get_item_count(void)
 {
     return frame.item_count;
+}
+
+int wgf_gfx_priv_layer3d_get_item_highlights(int item)
+{
+    return item >= 0 && item < frame.item_count ? frame.items[item].highlights : -1;
 }
 
 int wgf_gfx_priv_layer3d_get_item_lights(int item)

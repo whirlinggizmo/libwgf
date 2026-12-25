@@ -45,6 +45,11 @@ ARRAY = re.compile(r'(?:/\*\n(?:(?!\*/).)*?\*/\n)?#if defined\(SOKOL_(\w+)\)\n'
 DESC = re.compile(r'static inline const sg_shader_desc\* \w+_shader_desc\(sg_backend backend\) \{\n.*?\n\}\n', re.S)
 FUNCTION = re.compile(r'(?m)(?=^\S[^\n;]*\)\n\{)')  # where a function's definition starts, as sokol-shdc writes it
 TEMPORARY = re.compile(r'\b_(\d+)\b')
+# The model shader's lights for a part whose lights don't all have a highlight (wgf_gfx_model.glsl's lit_by): the
+# function that calls the loops, and the loop with highlights. A fragment shader named fs_donor_* is compiled for
+# its lit_by alone.
+LIT_BY, LOOP_FULL = 'lit_by', 'lights_full'
+DONOR = 'fs_donor'
 
 
 def parts_of(text):
@@ -69,7 +74,8 @@ def share_functions(header, source):
     shader has and which, in order. The code that draws joins them (wgf_gfx_layer3d.c's fragment_source). Whole,
     the lit shader's 26 repeat each function up to 26 times, farther apart than gzip looks back. Of the
     programs, the first of each vertex shader is described, without its fragment shader's text: another differs
-    in what it doesn't declare alone."""
+    in what it doesn't declare alone. And `<file>_lights_<backend>`, for a shader with LIT_BY: the parts
+    the layer swaps and leaves out for a draw without a highlight."""
     text = header.read_text(encoding='utf-8')
     stem = header.name.split('.')[0]
     backends = {}
@@ -93,8 +99,15 @@ def share_functions(header, source):
     text = DESC.sub('', text).rstrip('\n') + '\n'
     for (guard, backend), sources in backends.items():
         numbers, lines = {}, []
+        named = {}  # a part that defines one of the light loop's functions: the shaders that have it
         for name, parts in sources:
             which = [numbers.setdefault(part, len(numbers)) for part in parts]
+            for part, number in zip(parts, which):
+                defined = re.match(r'(?:highp )?vec3 (\w+)\(', part)
+                if defined and defined.group(1) in (LIT_BY, LOOP_FULL):
+                    named.setdefault((defined.group(1), number), []).append(name)
+            if name.startswith(DONOR):
+                continue  # its functions are what it is for
             lines.append(f'static const uint8_t {name}_parts_{backend}[{len(which) + 1}] = '
                          f'{{{", ".join(map(str, [len(which)] + which))}}};')
         assert len(numbers) < 256, 'a part is a byte'
@@ -108,6 +121,17 @@ def share_functions(header, source):
         text += ''.join('    ' + ','.join(f'0x{byte:02x}' for byte in data[i:i + 16]) + ',\n'
                         for i in range(0, len(data), 16)) + '};\n'
         text += f'static const uint32_t {stem}_ends_{backend}[{len(ends)}] = {{{", ".join(map(str, ends))}}};\n'
+        if named:
+            # lit_by as some of a part's lights have a highlight, and as none has (the donor's); then every
+            # loop with highlights, which a part without any leaves out
+            def one(function, among):
+                found = [number for (name, number), users in named.items() if name == function and among(users)]
+                assert len(found) == 1, (function, found)
+                return found[0]
+            swap = [one(LIT_BY, lambda users: not any(u.startswith(DONOR) for u in users)),
+                    one(LIT_BY, lambda users: any(u.startswith(DONOR) for u in users))]
+            swap += sorted(number for (name, number) in named if name == LOOP_FULL)
+            text += f'static const uint8_t {stem}_lights_{backend}[{len(swap)}] = {{{", ".join(map(str, swap))}}};\n'
         text += '\n'.join(lines) + '\n#endif\n'
     header.write_text(text + ''.join(filter(None, map(lambda d: DESC.sub(described, d), kept))), encoding='utf-8')
 
