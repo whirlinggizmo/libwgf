@@ -310,8 +310,8 @@ wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_directional(const wgf_gfx_priv
         if (-p.z > max_z) max_z = -p.z; /* the view looks down -z: depth grows that way */
     }
 
-    /* a square that contains the slice whichever way the camera turns, so its size (and so
-       the texel size) doesn't change as it does */
+    /* a square that contains the slice: its size (and so the texel size) stays the same as the camera
+       moves, and changes only as it turns */
     {
         const float width = max_x - min_x, height = max_y - min_y;
         const float side = width > height ? width : height;
@@ -319,11 +319,13 @@ wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_directional(const wgf_gfx_priv
         const float texel = side / (float)map_size;
         min_x = mid_x - side * 0.5f;
         min_y = mid_y - side * 0.5f;
-        /* snap the corner to whole texels: the shadow then stays put as the camera moves
-           instead of crawling along its edges */
+        /* snap the corner to whole texels of the world's: the shadow then stays put as the camera
+           moves instead of crawling along its edges. The light's view is from a place that moves with
+           the camera, so its corner is counted from the world's origin as that view has it */
         if (texel > 0.0f) {
-            min_x = floorf(min_x / texel) * texel;
-            min_y = floorf(min_y / texel) * texel;
+            const float origin_x = light_view.m[12], origin_y = light_view.m[13];
+            min_x = origin_x + floorf((min_x - origin_x) / texel) * texel;
+            min_y = origin_y + floorf((min_y - origin_y) / texel) * texel;
         }
         max_x = min_x + side;
         max_y = min_y + side;

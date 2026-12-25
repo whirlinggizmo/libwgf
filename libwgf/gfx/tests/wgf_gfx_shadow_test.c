@@ -154,16 +154,23 @@ static void test_fit(void)
     }
     /* less distance covers less ground, so its texels are smaller again */
     CHECK(wgf_gfx_priv_shadow_fit_directional(&cam, straight_down, 10.0f, 1024, 50.0f).texel_world < fit.texel_world);
-    /* snapped to whole texels: nudging the camera by less than one doesn't move the map,
-       which is what prevents a shadow's edge from crawling */
-    nudged.position.x += fit.texel_world * 0.1f;
+    /* snapped to whole texels: as the camera moves, however little, a place in the world is at the same
+       point of whichever texel it falls in, which is what prevents a shadow's edge from crawling */
     {
-        const wgf_gfx_priv_shadow_fit_t shifted =
-            wgf_gfx_priv_shadow_fit_directional(&nudged, straight_down, 30.0f, 1024, 50.0f);
-        const wgf_vec3_t before = to_light_clip(fit.view_proj, wgf_vec3_make(1.0f, 0.0f, 1.0f));
-        const wgf_vec3_t after = to_light_clip(shifted.view_proj, wgf_vec3_make(1.0f, 0.0f, 1.0f));
-        CHECK_NEAR(after.x, before.x, 1e-3f);
-        CHECK_NEAR(after.y, before.y, 1e-3f);
+        const wgf_vec3_t slanted = wgf_vec3_make(0.6f, -2.0f, -1.0f), place = wgf_vec3_make(1.0f, 0.0f, 1.0f);
+        const wgf_vec3_t before =
+            to_light_clip(wgf_gfx_priv_shadow_fit_directional(&cam, slanted, 30.0f, 1024, 50.0f).view_proj, place);
+        int i;
+        for (i = 1; i <= 40; i++) {
+            wgf_vec3_t after;
+            float x, y;
+            nudged.position = wgf_vec3_make(0.013f * (float)i, 4.0f + 0.007f * (float)i, 10.0f - 0.031f * (float)i);
+            after = to_light_clip(
+                wgf_gfx_priv_shadow_fit_directional(&nudged, slanted, 30.0f, 1024, 50.0f).view_proj, place);
+            x = (after.x - before.x) * 512.0f, y = (after.y - before.y) * 512.0f; /* in texels */
+            CHECK_NEAR(x, roundf(x), 0.02f);
+            CHECK_NEAR(y, roundf(y), 0.02f);
+        }
     }
     { /* any direction works */
         const wgf_gfx_priv_shadow_fit_t sideways =
