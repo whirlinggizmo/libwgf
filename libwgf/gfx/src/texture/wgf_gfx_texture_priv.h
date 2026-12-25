@@ -47,6 +47,10 @@ void wgf_gfx_priv_texture_region_uv(const wgf_gfx_priv_texture_uv_t *at, float x
  * again when the walk ends. */
 void wgf_gfx_priv_texture_hold_bindings(bool on);
 
+/* A render target (wgf_texture_create_target) whose color is of `format`, 0 for the screen's; `plain` with one
+ * sample a pixel and no depth, whatever the screen has. */
+wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pixel_format format, bool plain);
+
 /* A render target's (wgf_texture_create_target): what a pass into it draws into, and its
  * size; false for a texture that isn't one. And what a pass into it starts cleared to
  * (wgf_render_set_target_clear_color), stored with it: transparent black unset, and read

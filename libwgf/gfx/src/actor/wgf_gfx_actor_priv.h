@@ -102,6 +102,9 @@ typedef struct wgf_gfx_priv_layer3d_t {
     float ambient_intensity;
     int tonemap; /* wgf_layer3d_tonemap_t */
     float exposure;
+    /* its look (wgf_gfx_layer3d_look.c), all of it off as the layer is created */
+    float bloom, bloom_threshold, bloom_radius, contrast, saturation;
+    wgf_color_t color_filter;
     bool culling;
     bool depth_cleared; /* the depth cleared before each of its draws (wgf_layer3d_set_depth_cleared) */
     /* its environment (wgf_environment.h; a reference held on each, released as the layer

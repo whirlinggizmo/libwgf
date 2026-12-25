@@ -302,7 +302,8 @@ void wgf_output(vec3 color, float alpha) {
 layout(binding=1) uniform wgf_frame {
     vec4 wgf_camera_time;    /* xyz camera position, w seconds */
     vec4 wgf_ambient_count;  /* rgb ambient (linear), w number of lights */
-    vec4 wgf_output_params;  /* x alpha cutoff (0 none), y tone mapping (0 none, 1 neutral, 2 ACES), z exposure scale */
+    vec4 wgf_output_params;  /* x alpha cutoff (0 none), y tone mapping (0 none, 1 neutral, 2 ACES), z exposure scale,
+                                w 1: not see-through, its alpha written 1 and how bright it is, for bloom */
     vec4 wgf_light_pos_range[8];  /* xyz position, w range (0 unlimited) */
     vec4 wgf_light_dir_type[8];   /* xyz direction the light travels, w type (0 directional, 1 point, 2 spot) */
     vec4 wgf_light_radiance[8];   /* rgb color x intensity, linear */
@@ -516,6 +517,7 @@ void wgf_output_untinted(vec3 color, float alpha) {
         discard;
     }
     color *= wgf_output_params.z;
+    alpha = mix(alpha, 1.0 + max(color.r, max(color.g, color.b)), wgf_output_params.w);
     int mode = int(wgf_output_params.y + 0.5);
     if (mode == 1) {
         color = wgf_tonemap_neutral(color);

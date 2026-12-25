@@ -54,6 +54,12 @@ vec3 to_display(vec3 color, vec4 tonemap) {
     return linear_to_srgb(color);
 }
 
+/* What a part that isn't see-through writes as its alpha: 1, and how bright it is past that, which the screen's
+ * image doesn't retain and that of a layer with bloom does (wgf_gfx_look.glsl). */
+float opaque_alpha(vec3 color, vec4 tonemap) {
+    return 1.0 + max(color.r, max(color.g, color.b)) * tonemap.y;
+}
+
 /* A world direction in an environment's frame, turned by -rotation about +y (`env`'s z and
  * w its cosine and sine). */
 vec3 env_dir(vec3 dir, vec4 env) {

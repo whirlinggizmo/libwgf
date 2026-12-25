@@ -15,7 +15,7 @@
 #define WGF_GFX_PRIV_BUFFER_POOL_SIZE 4096
 #define WGF_GFX_PRIV_IMAGE_POOL_SIZE 2048
 #define WGF_GFX_PRIV_VIEW_POOL_SIZE 4096
-#define WGF_GFX_PRIV_PIPELINE_POOL_SIZE 256
+#define WGF_GFX_PRIV_PIPELINE_POOL_SIZE 512
 
 /* gfx's start and stop, run by app's runtime once the window exists: sokol_gfx on the
  * window's device (wgf_platform_priv_get_environment). Stopping frees everything gfx
@@ -124,6 +124,9 @@ void wgf_gfx_priv_render_enter_pass(int pass, wgf_handle_t texture, int width, i
  * drawn (`draw` false: a target left open is ended), and after the uploads (true: each
  * target's pass drawn, before the screen's). */
 void wgf_gfx_priv_render_set_targets(void (*hook)(bool draw));
+/* Called as each target's pass is drawn, with its target, and with 0 as it ends (NULL: nothing): the part whose
+ * targets aren't of the screen's format (wgf_gfx_layer3d_look.c). */
+void wgf_gfx_priv_render_set_pass_hook(void (*hook)(wgf_handle_t target));
 /* The screen effects' hook (wgf_gfx_render_effect.c), set by the first effect added:
  * BEGIN as a frame starts (true: its screen's pass goes through the effects and is
  * recorded flipped, as a target's is on GL), SCREEN before the screen's pass begins

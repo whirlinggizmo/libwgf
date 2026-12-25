@@ -26,6 +26,12 @@ static pass_t passes[MAX_TARGET_PASSES + 1]; /* numbered from 1: 0 is the screen
 static int pass_count;                       /* this frame's */
 static unsigned passes_frame;
 static bool passes_logged;
+static void (*pass_hook)(wgf_texture_t target);
+
+void wgf_gfx_priv_render_set_pass_hook(void (*hook)(wgf_texture_t target))
+{
+    pass_hook = hook;
+}
 
 
 /* How pass `index` starts: cleared to its target's color, or preserving what an earlier
@@ -70,7 +76,9 @@ static void at_frame_end(bool draw)
         pass.label = "wgf-render-target";
         wgf_gfx_priv_render_set_drawing_into(passes[p].target);
         sg_begin_pass(&pass);
+        if (pass_hook != NULL) pass_hook(passes[p].target);
         wgf_gfx_priv_render_draw_pass(p);
+        if (pass_hook != NULL) pass_hook(0);
         sg_end_pass();
     }
     wgf_gfx_priv_render_set_drawing_into(0);

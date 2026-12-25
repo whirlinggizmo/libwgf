@@ -156,6 +156,24 @@ void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled)
     layer3d_scaled = scaled;
 }
 
+static wgf_gfx_priv_layer3d_scaled_t layer3d_look; /* wgf_gfx_layer3d_look.c's */
+static float layer3d_scale = 1.0f;
+
+void wgf_gfx_priv_layer3d_set_scale(float scale)
+{
+    layer3d_scale = scale;
+}
+
+float wgf_gfx_priv_layer3d_get_scale(void)
+{
+    return layer3d_scale;
+}
+
+void wgf_gfx_priv_set_layer3d_look(wgf_gfx_priv_layer3d_scaled_t look)
+{
+    layer3d_look = look;
+}
+
 void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_drawn_t *drawn)
 {
     static const wgf_gfx_priv_self_drawn_t none = {NULL, NULL};
@@ -293,6 +311,10 @@ wgf_actor_t wgf_layer3d_create(void)
     if (actor_ptr == NULL) return 0;
     actor_ptr->as.layer3d.tonemap = WGF_LAYER3D_TONEMAP_NEUTRAL;
     actor_ptr->as.layer3d.culling = true;
+    actor_ptr->as.layer3d.bloom_threshold = 1.0f;
+    actor_ptr->as.layer3d.bloom_radius = 0.5f;
+    actor_ptr->as.layer3d.contrast = actor_ptr->as.layer3d.saturation = 1.0f;
+    actor_ptr->as.layer3d.color_filter = WGF_COLOR_WHITE;
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_LAYER3D, &actor_kind);
     wgf_core_priv_part_install(&part);
     wgf_gfx_priv_model_install(); /* the ecs's model component, now that there is somewhere to draw one */
@@ -1567,9 +1589,10 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     if (wgf_gfx_priv_render_add_command(replay, frame.draw_count)) frame.draw_count++;
 }
 
-/* A view drawn at the 3D scale where it is set, else as it is. */
+/* A view with its layer's look where it has one, at the 3D scale where it is set, else as it is. */
 static void draw_view(wgf_actor_t layer, wgf_actor_t camera)
 {
+    if (layer3d_look != NULL && layer3d_look(layer, camera, draw_through)) return;
     if (layer3d_scaled == NULL || !layer3d_scaled(layer, camera, draw_through)) draw_through(layer, camera, false);
 }
 
@@ -2025,6 +2048,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         fs.u_uv_row1[t][1] = m[4];
         fs.u_uv_row1[t][2] = m[5];
     }
+    fs.u_uv_row1[0][3] = item->blended ? 0.0f : 1.0f; /* opaque, whatever its texture's alpha is */
 
     memset(&scene, 0, sizeof(scene));
     memset(&shadow_data, 0, sizeof(shadow_data));

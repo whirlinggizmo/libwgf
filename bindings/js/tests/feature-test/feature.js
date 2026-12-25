@@ -760,6 +760,15 @@ function makeLayer() {
         && model.setShadowCasting(true) && model.setShadowReceiving(true), "a model's shadows, cast and received");
     expect(model.getMaxShadows() === 4 && model.setMaxShadows(8) && model.getMaxShadows() === 8
         && model.setMaxShadows(4), "how many lights can shadow it");
+    expect(layer3d.getBloom() === 0 && layer3d.setBloom(0.5) && layer3d.getBloom() === 0.5
+        && layer3d.getBloomThreshold() === 1 && layer3d.setBloomThreshold(2) && layer3d.getBloomThreshold() === 2
+        && layer3d.getBloomRadius() === 0.5 && layer3d.setBloomRadius(7) && layer3d.getBloomRadius() === 1
+        && !layer3d.setBloom(NaN), "a layer's bloom");
+    expect(layer3d.getContrast() === 1 && layer3d.setContrast(1.5) && layer3d.getContrast() === 1.5
+        && layer3d.getSaturation() === 1 && layer3d.setSaturation(0) && layer3d.getSaturation() === 0
+        && layer3d.getColorFilter() === Color.get(ColorStock.WHITE)
+        && layer3d.setColorFilter(Color.get(ColorStock.GOLD))
+        && layer3d.getColorFilter() === Color.get(ColorStock.GOLD), "its grading");
     expect(model.getOutline() === Outline.NONE && model.getOutlineWidth() === 2
         && model.getOutlineColor() === Color.get(ColorStock.WHITE), "a model without an outline");
     expect(model.getOutlinePriority() === 0 && model.setOutlinePriority(2) && model.getOutlinePriority() === 2,

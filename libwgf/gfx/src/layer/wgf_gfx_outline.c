@@ -439,7 +439,7 @@ static void draw_priority(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_g
 static void draw_outlines(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw)
 {
     /* a width is the screen's pixels: a view drawn at the 3D scale has fewer */
-    const float pixel = wgf_platform_priv_get_dpi_scale() * (draw->screen ? wgf_render_get_3d_scale() : 1.0f);
+    const float pixel = wgf_platform_priv_get_dpi_scale() * (draw->screen ? wgf_gfx_priv_layer3d_get_scale() : 1.0f);
     bool any = false, filled = false, more = true;
     int priority = 0, below = 0, i;
     if (ox.count == 0) return;

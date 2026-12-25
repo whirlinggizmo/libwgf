@@ -116,6 +116,7 @@ static void stop(void)
 {
     release_targets();
     scaling.scale = 0.0f;
+    wgf_gfx_priv_layer3d_set_scale(1.0f);
     wgf_gfx_priv_set_layer3d_scaled(NULL);
 }
 
@@ -132,11 +133,12 @@ bool wgf_render_set_3d_scale(float scale)
     wgf_core_priv_part_install(&part);
     wgf_gfx_priv_set_layer3d_scaled(draw_scaled);
     scaling.scale = scale;
+    wgf_gfx_priv_layer3d_set_scale(scale);
     if (scale == 1.0f) release_targets();
     return true;
 }
 
 float wgf_render_get_3d_scale(void)
 {
-    return scaling.scale > 0.0f ? scaling.scale : 1.0f;
+    return wgf_gfx_priv_layer3d_get_scale();
 }

@@ -31,7 +31,8 @@
  *                     z 1 = it receives shadows, w how many of the lights, its first, have a highlight
  *   u_uv_row0[i], u_uv_row1[i]  texture slot i (base color, metallic-roughness, normal,
  *                     occlusion, emissive, tint mask): xyz the rows of its 2x3 texture transform,
- *                     u_uv_row0[i].w its texture coordinate set (0 or 1)
+ *                     u_uv_row0[i].w its texture coordinate set (0 or 1), and u_uv_row1[0].w 1 for a part
+ *                     that isn't see-through, whose alpha is then opaque_alpha's, not its texture's
  * fs_scene, the layer's: u_camera_pos (xyz), u_ambient (rgb, linear, times intensity),
  *   u_tonemap (x mode: 0 none, 1 Khronos PBR Neutral, 2 ACES; y exposure scale, 2^EV),
  *   its environment's light: u_env (x intensity, 0 none; y the prefiltered cube's last mip;
@@ -654,7 +655,8 @@ void main() {
 
     color += u_emissive.rgb * emissive;
     /* the placement's instance value (wgf_model_set_instance_value) flashes it toward white */
-    frag_color = vec4(mix(to_display(color, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
+    frag_color = vec4(mix(to_display(color, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)),
+                      mix(base.a, opaque_alpha(color, u_tonemap), u_uv_row1[0].w));
 }
 @end
 
@@ -713,7 +715,8 @@ void main() {
         base.rgb *= mix(vec3(1.0), v_mask_tint, amount);
     }
     /* the placement's instance value flashes it toward white */
-    frag_color = vec4(mix(to_display(base.rgb, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
+    frag_color = vec4(mix(to_display(base.rgb, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)),
+                      mix(base.a, opaque_alpha(base.rgb, u_tonemap), u_uv_row1[0].w));
 }
 @end
 

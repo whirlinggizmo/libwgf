@@ -113,6 +113,11 @@ HOW = [
      'each with a range (`wgf_light_set_range`), a model lit by the 8 that reach it most; one that must always '
      'count raised by `wgf_light_set_priority`, how many shadow a model by `wgf_model_set_max_shadows`, and small '
      'ones made cheaper by `wgf_light_set_specular` at 0', None),
+    ('A glow around flames and lamps (bloom), or a mood for the whole scene',
+     '`wgf_layer3d_set_bloom` on the 3D layer, over what is lit brighter than white: an "emissive" color '
+     'past 1, '
+     'a strong light, ADD particles; `wgf_layer3d_set_contrast`, `wgf_layer3d_set_saturation`, and '
+     '`wgf_layer3d_set_color_filter` grade it, and the UI stays as it is', 'gfx-bloom'),
     ('Find an actor, or walk the tree',
      '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on '
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),

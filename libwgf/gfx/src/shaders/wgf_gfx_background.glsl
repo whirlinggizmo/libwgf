@@ -36,7 +36,7 @@ void main() {
     vec4 far_point = inv_view_proj * vec4(v_ndc, 1.0, 1.0);
     vec3 dir = normalize(far_point.xyz / far_point.w - near_point.xyz / near_point.w);
     vec3 radiance = textureLod(samplerCube(bg_tex, bg_smp), env_dir(dir, bg_env), bg_env.y).rgb * bg_env.x;
-    frag_color = vec4(to_display(radiance, bg_tonemap), 1.0);
+    frag_color = vec4(to_display(radiance, bg_tonemap), opaque_alpha(radiance, bg_tonemap));
 }
 @end
 

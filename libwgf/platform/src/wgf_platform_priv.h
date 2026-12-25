@@ -125,6 +125,10 @@ bool wgf_platform_priv_gpu_restore(void);
  * stop). WebGL2 only: elsewhere it doesn't retain anything. */
 void wgf_platform_priv_gpu_keep(bool keep);
 
+/* What each pipeline applied is exchanged for, from here on; NULL for itself (wgf_platform_sokol_impl.c). Set
+ * for a pass whose image isn't of the format every pipeline is made for, the screen's. */
+void wgf_platform_priv_set_pipeline_exchange(sg_pipeline (*hook)(sg_pipeline pipeline));
+
 /* sokol_app only: maintain the application while the loop runs (true), and allow it to
  * end (false). On the web, main returns while the browser runs the frames, which
  * would otherwise end the application before the first; natively, nothing to do. */

@@ -100,7 +100,7 @@ void main()
 }
 
 
-source fs 3230
+source fs 3319
 #version 410
 
 uniform vec4 wgf_frame[102];
@@ -153,32 +153,33 @@ vec3 wgf_linear_to_srgb(inout vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output_untinted(inout vec3 color, float alpha)
+void wgf_output_untinted(inout vec3 color, inout float alpha)
 {
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _204 = int(wgf_frame[2].y + 0.5);
-    if (_204 == 1)
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _218 = int(wgf_frame[2].y + 0.5);
+    if (_218 == 1)
     {
         vec3 param = color;
-        vec3 _212 = wgf_tonemap_neutral(param);
-        color = _212;
+        vec3 _226 = wgf_tonemap_neutral(param);
+        color = _226;
     }
     else
     {
-        if (_204 == 2)
+        if (_218 == 2)
         {
             vec3 param_1 = color;
-            vec3 _220 = wgf_tonemap_aces(param_1);
-            color = _220;
+            vec3 _234 = wgf_tonemap_aces(param_1);
+            color = _234;
         }
     }
     vec3 param_2 = color;
-    vec3 _225 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_225, alpha);
+    vec3 _239 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_239, alpha);
 }
 
 void wgf_output(vec3 color, float alpha)
@@ -190,17 +191,17 @@ void wgf_output(vec3 color, float alpha)
 
 void main()
 {
-    float _259 = length(wgf_world_pos.xz - params[1].xy);
-    float _262 = fwidth(_259);
-    float _264 = _262 * 1.5;
-    float _284 = params[1].w * params[1].z;
-    float _311 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _264, 0.0599999986588954925537109375 + _264, abs(_259 - params[1].z)), ((1.0 - smoothstep(_284 - _264, _284 + _264, _259)) * step(_259, params[1].z)) * 0.550000011920928955078125) * params[0].w;
-    if (_311 < 0.00999999977648258209228515625)
+    float _272 = length(wgf_world_pos.xz - params[1].xy);
+    float _275 = fwidth(_272);
+    float _277 = _275 * 1.5;
+    float _297 = params[1].w * params[1].z;
+    float _324 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _277, 0.0599999986588954925537109375 + _277, abs(_272 - params[1].z)), ((1.0 - smoothstep(_297 - _277, _297 + _277, _272)) * step(_272, params[1].z)) * 0.550000011920928955078125) * params[0].w;
+    if (_324 < 0.00999999977648258209228515625)
     {
         discard;
     }
     vec3 param = params[0].xyz;
-    float param_1 = _311;
+    float param_1 = _324;
     wgf_output(param, param_1);
 }
 
@@ -343,7 +344,7 @@ void main()
 }
 
 
-source fs 3230
+source fs 3319
 #version 410
 
 uniform vec4 wgf_frame[102];
@@ -396,32 +397,33 @@ vec3 wgf_linear_to_srgb(inout vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output_untinted(inout vec3 color, float alpha)
+void wgf_output_untinted(inout vec3 color, inout float alpha)
 {
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _204 = int(wgf_frame[2].y + 0.5);
-    if (_204 == 1)
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _218 = int(wgf_frame[2].y + 0.5);
+    if (_218 == 1)
     {
         vec3 param = color;
-        vec3 _212 = wgf_tonemap_neutral(param);
-        color = _212;
+        vec3 _226 = wgf_tonemap_neutral(param);
+        color = _226;
     }
     else
     {
-        if (_204 == 2)
+        if (_218 == 2)
         {
             vec3 param_1 = color;
-            vec3 _220 = wgf_tonemap_aces(param_1);
-            color = _220;
+            vec3 _234 = wgf_tonemap_aces(param_1);
+            color = _234;
         }
     }
     vec3 param_2 = color;
-    vec3 _225 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_225, alpha);
+    vec3 _239 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_239, alpha);
 }
 
 void wgf_output(vec3 color, float alpha)
@@ -433,17 +435,17 @@ void wgf_output(vec3 color, float alpha)
 
 void main()
 {
-    float _259 = length(wgf_world_pos.xz - params[1].xy);
-    float _262 = fwidth(_259);
-    float _264 = _262 * 1.5;
-    float _284 = params[1].w * params[1].z;
-    float _311 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _264, 0.0599999986588954925537109375 + _264, abs(_259 - params[1].z)), ((1.0 - smoothstep(_284 - _264, _284 + _264, _259)) * step(_259, params[1].z)) * 0.550000011920928955078125) * params[0].w;
-    if (_311 < 0.00999999977648258209228515625)
+    float _272 = length(wgf_world_pos.xz - params[1].xy);
+    float _275 = fwidth(_272);
+    float _277 = _275 * 1.5;
+    float _297 = params[1].w * params[1].z;
+    float _324 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _277, 0.0599999986588954925537109375 + _277, abs(_272 - params[1].z)), ((1.0 - smoothstep(_297 - _277, _297 + _277, _272)) * step(_272, params[1].z)) * 0.550000011920928955078125) * params[0].w;
+    if (_324 < 0.00999999977648258209228515625)
     {
         discard;
     }
     vec3 param = params[0].xyz;
-    float param_1 = _311;
+    float param_1 = _324;
     wgf_output(param, param_1);
 }
 
@@ -544,7 +546,7 @@ void main()
 }
 
 
-source fs 3369
+source fs 3458
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -599,32 +601,33 @@ highp vec3 wgf_linear_to_srgb(inout highp vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output_untinted(inout highp vec3 color, highp float alpha)
+void wgf_output_untinted(inout highp vec3 color, inout highp float alpha)
 {
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _204 = int(wgf_frame[2].y + 0.5);
-    if (_204 == 1)
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _218 = int(wgf_frame[2].y + 0.5);
+    if (_218 == 1)
     {
         highp vec3 param = color;
-        highp vec3 _212 = wgf_tonemap_neutral(param);
-        color = _212;
+        highp vec3 _226 = wgf_tonemap_neutral(param);
+        color = _226;
     }
     else
     {
-        if (_204 == 2)
+        if (_218 == 2)
         {
             highp vec3 param_1 = color;
-            highp vec3 _220 = wgf_tonemap_aces(param_1);
-            color = _220;
+            highp vec3 _234 = wgf_tonemap_aces(param_1);
+            color = _234;
         }
     }
     highp vec3 param_2 = color;
-    highp vec3 _225 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_225, alpha);
+    highp vec3 _239 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_239, alpha);
 }
 
 void wgf_output(highp vec3 color, highp float alpha)
@@ -636,17 +639,17 @@ void wgf_output(highp vec3 color, highp float alpha)
 
 void main()
 {
-    highp float _259 = length(wgf_world_pos.xz - params[1].xy);
-    highp float _262 = fwidth(_259);
-    highp float _264 = _262 * 1.5;
-    highp float _284 = params[1].w * params[1].z;
-    highp float _311 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _264, 0.0599999986588954925537109375 + _264, abs(_259 - params[1].z)), ((1.0 - smoothstep(_284 - _264, _284 + _264, _259)) * step(_259, params[1].z)) * 0.550000011920928955078125) * params[0].w;
-    if (_311 < 0.00999999977648258209228515625)
+    highp float _272 = length(wgf_world_pos.xz - params[1].xy);
+    highp float _275 = fwidth(_272);
+    highp float _277 = _275 * 1.5;
+    highp float _297 = params[1].w * params[1].z;
+    highp float _324 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _277, 0.0599999986588954925537109375 + _277, abs(_272 - params[1].z)), ((1.0 - smoothstep(_297 - _277, _297 + _277, _272)) * step(_272, params[1].z)) * 0.550000011920928955078125) * params[0].w;
+    if (_324 < 0.00999999977648258209228515625)
     {
         discard;
     }
     highp vec3 param = params[0].xyz;
-    highp float param_1 = _311;
+    highp float param_1 = _324;
     wgf_output(param, param_1);
 }
 
@@ -789,7 +792,7 @@ void main()
 }
 
 
-source fs 3369
+source fs 3458
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -844,32 +847,33 @@ highp vec3 wgf_linear_to_srgb(inout highp vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output_untinted(inout highp vec3 color, highp float alpha)
+void wgf_output_untinted(inout highp vec3 color, inout highp float alpha)
 {
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _204 = int(wgf_frame[2].y + 0.5);
-    if (_204 == 1)
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _218 = int(wgf_frame[2].y + 0.5);
+    if (_218 == 1)
     {
         highp vec3 param = color;
-        highp vec3 _212 = wgf_tonemap_neutral(param);
-        color = _212;
+        highp vec3 _226 = wgf_tonemap_neutral(param);
+        color = _226;
     }
     else
     {
-        if (_204 == 2)
+        if (_218 == 2)
         {
             highp vec3 param_1 = color;
-            highp vec3 _220 = wgf_tonemap_aces(param_1);
-            color = _220;
+            highp vec3 _234 = wgf_tonemap_aces(param_1);
+            color = _234;
         }
     }
     highp vec3 param_2 = color;
-    highp vec3 _225 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_225, alpha);
+    highp vec3 _239 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_239, alpha);
 }
 
 void wgf_output(highp vec3 color, highp float alpha)
@@ -881,17 +885,17 @@ void wgf_output(highp vec3 color, highp float alpha)
 
 void main()
 {
-    highp float _259 = length(wgf_world_pos.xz - params[1].xy);
-    highp float _262 = fwidth(_259);
-    highp float _264 = _262 * 1.5;
-    highp float _284 = params[1].w * params[1].z;
-    highp float _311 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _264, 0.0599999986588954925537109375 + _264, abs(_259 - params[1].z)), ((1.0 - smoothstep(_284 - _264, _284 + _264, _259)) * step(_259, params[1].z)) * 0.550000011920928955078125) * params[0].w;
-    if (_311 < 0.00999999977648258209228515625)
+    highp float _272 = length(wgf_world_pos.xz - params[1].xy);
+    highp float _275 = fwidth(_272);
+    highp float _277 = _275 * 1.5;
+    highp float _297 = params[1].w * params[1].z;
+    highp float _324 = max(1.0 - smoothstep(0.0599999986588954925537109375 - _277, 0.0599999986588954925537109375 + _277, abs(_272 - params[1].z)), ((1.0 - smoothstep(_297 - _277, _297 + _277, _272)) * step(_272, params[1].z)) * 0.550000011920928955078125) * params[0].w;
+    if (_324 < 0.00999999977648258209228515625)
     {
         discard;
     }
     highp vec3 param = params[0].xyz;
-    highp float param_1 = _311;
+    highp float param_1 = _324;
     wgf_output(param, param_1);
 }
 

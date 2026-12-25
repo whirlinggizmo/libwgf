@@ -28,7 +28,7 @@ typedef struct object_block_t {
 typedef struct frame_block_t {
     float camera_time[4];   /* xyz the camera, w seconds */
     float ambient_count[4]; /* rgb ambient, w how many lights */
-    float output[4];        /* x alpha cutoff, y tone mapping, z exposure scale */
+    float output[4];        /* x alpha cutoff, y tone mapping, z exposure scale, w 1 opaque */
     float light_pos_range[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][4];
     float light_dir_type[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][4];
     float light_radiance[WGF_GFX_PRIV_MAX_DRAW_LIGHTS][4];
@@ -99,6 +99,7 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
                                                                    : 0.0f;
     out->output[1] = (float)draw->tonemap;
     out->output[2] = exp2f(draw->exposure);
+    out->output[3] = item->blended ? 0.0f : 1.0f;
     for (i = 0; i < item->light_count; i++) {
         const wgf_gfx_priv_layer3d_light_t *l = &frame->lights[draw->first_light + item->lights[i]];
         out->light_pos_range[i][0] = l->position.x;

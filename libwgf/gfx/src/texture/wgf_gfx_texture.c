@@ -41,6 +41,8 @@ typedef struct texture_t {
     /* a render target (wgf_texture_create_target): drawn into, as the screen is */
     bool target;
     wgf_color_t clear_color; /* what a pass into it starts cleared to */
+    sg_pixel_format format;  /* its color's, where it isn't the screen's (create_target_of); 0 otherwise */
+    bool plain;              /* one sample a pixel and no depth, whatever the screen has */
     sg_image images[2];     /* its samples (with MSAA), its depth */
     sg_view attachments[3]; /* color, resolve (with MSAA), depth */
     /* made blank (wgf_texture_create_blank): written by the application */
@@ -771,13 +773,15 @@ static bool make_target_objects(texture_t *t)
     sg_view_desc view;
     int samples;
     env = sg_query_desc().environment.defaults;
-    samples = env.sample_count > 1 ? env.sample_count : 1;
+    samples = env.sample_count > 1 && !t->plain ? env.sample_count : 1;
     memset(&image, 0, sizeof(image));
     image.usage.color_attachment = samples == 1;
     image.usage.resolve_attachment = samples > 1;
     image.width = t->width;
     image.height = t->height;
-    image.pixel_format = env.color_format != _SG_PIXELFORMAT_DEFAULT ? env.color_format : SG_PIXELFORMAT_RGBA8;
+    image.pixel_format = t->format != _SG_PIXELFORMAT_DEFAULT      ? t->format
+                         : env.color_format != _SG_PIXELFORMAT_DEFAULT ? env.color_format
+                                                                       : SG_PIXELFORMAT_RGBA8;
     image.sample_count = 1;
     image.label = "wgf-target-color";
     t->image = sg_make_image(&image);
@@ -797,26 +801,34 @@ static bool make_target_objects(texture_t *t)
         view.color_attachment.image = t->image;
         t->attachments[0] = sg_make_view(&view);
     }
-    memset(&image, 0, sizeof(image));
-    image.usage.depth_stencil_attachment = true;
-    image.width = t->width;
-    image.height = t->height;
-    image.pixel_format = env.depth_format != _SG_PIXELFORMAT_DEFAULT ? env.depth_format : SG_PIXELFORMAT_DEPTH_STENCIL;
-    image.sample_count = samples;
-    image.label = "wgf-target-depth";
-    t->images[1] = sg_make_image(&image);
-    memset(&view, 0, sizeof(view));
-    view.depth_stencil_attachment.image = t->images[1];
-    t->attachments[2] = sg_make_view(&view);
+    if (!t->plain) {
+        memset(&image, 0, sizeof(image));
+        image.usage.depth_stencil_attachment = true;
+        image.width = t->width;
+        image.height = t->height;
+        image.pixel_format =
+            env.depth_format != _SG_PIXELFORMAT_DEFAULT ? env.depth_format : SG_PIXELFORMAT_DEPTH_STENCIL;
+        image.sample_count = samples;
+        image.label = "wgf-target-depth";
+        t->images[1] = sg_make_image(&image);
+        memset(&view, 0, sizeof(view));
+        view.depth_stencil_attachment.image = t->images[1];
+        t->attachments[2] = sg_make_view(&view);
+    }
     memset(&view, 0, sizeof(view));
     view.texture.image = t->image;
     t->view = sg_make_view(&view);
     return sg_query_image_state(t->image) == SG_RESOURCESTATE_VALID &&
-           sg_query_image_state(t->images[1]) == SG_RESOURCESTATE_VALID &&
+           (t->plain || sg_query_image_state(t->images[1]) == SG_RESOURCESTATE_VALID) &&
            sg_query_view_state(t->view) == SG_RESOURCESTATE_VALID;
 }
 
 wgf_texture_t wgf_gfx_priv_texture_create_target(int width, int height)
+{
+    return wgf_gfx_priv_texture_create_target_of(width, height, _SG_PIXELFORMAT_DEFAULT, false);
+}
+
+wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pixel_format format, bool plain)
 {
     wgf_texture_t texture = 0;
     texture_t *t;
@@ -835,6 +847,8 @@ wgf_texture_t wgf_gfx_priv_texture_create_target(int width, int height)
     t->width = width;
     t->height = height; /* READY as it was added: made from numbers */
     t->target = true;
+    t->format = format;
+    t->plain = plain;
     t->clear_color = 0x00000000u; /* transparent black */
     if (wgf_gfx_priv_render_is_lost()) return texture; /* its GPU objects made when the context is back */
     if (!make_target_objects(t)) {

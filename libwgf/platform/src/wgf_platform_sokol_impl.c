@@ -21,7 +21,25 @@ __attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActi
 #define SG_GL_FUNCS_EXT                                                                                                \
     _SG_XMACRO(glReadPixels, void,                                                                                     \
                (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *data))
+/* sokol_gfx's own sg_apply_pipeline by another name here, and libwgf's in its place, which every draw calls,
+ * sokol_gl's too: a pass into an image of another format than the screen's requires its pipelines of that
+ * format, so what is applied in one may be exchanged (wgf_platform_priv_set_pipeline_exchange). */
+#define sg_apply_pipeline sokol_apply_pipeline
 #include "sokol_gfx.h"
+#undef sg_apply_pipeline
+SOKOL_GFX_API_DECL void sg_apply_pipeline(sg_pipeline pip);
+static sg_pipeline (*exchange)(sg_pipeline pipeline);
+
+void wgf_platform_priv_set_pipeline_exchange(sg_pipeline (*hook)(sg_pipeline pipeline))
+{
+    exchange = hook;
+}
+
+void sg_apply_pipeline(sg_pipeline pip)
+{
+    sokol_apply_pipeline(exchange != NULL ? exchange(pip) : pip);
+}
+
 #include "util/sokol_gl.h"
 #if !defined(SOKOL_DUMMY_BACKEND)
 #include "sokol_app.h"

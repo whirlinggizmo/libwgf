@@ -82,6 +82,12 @@ void wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine_t cut);
 typedef bool (*wgf_gfx_priv_layer3d_scaled_t)(wgf_actor_t layer, wgf_actor_t camera,
                                               void (*draw)(wgf_actor_t layer, wgf_actor_t camera, bool screen));
 void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled);
+/* The scale itself, 1 until it is set. */
+void wgf_gfx_priv_layer3d_set_scale(float scale);
+float wgf_gfx_priv_layer3d_get_scale(void);
+/* The same for a layer with bloom or grading (wgf_gfx_layer3d_look.c), asked before the scale's, whose scale it
+ * draws at itself. */
+void wgf_gfx_priv_set_layer3d_look(wgf_gfx_priv_layer3d_scaled_t look);
 
 /* What draws an actor of a kind whose part draws it itself, a 3D emitter or a trail: set as its part is
  * installed, NULL as it stops. `record` is asked in the layer's walk, with where the actor is drawn in

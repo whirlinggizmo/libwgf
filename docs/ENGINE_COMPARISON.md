@@ -78,7 +78,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Outlines** | a line or a fill around a model, where hidden, in plain view, or both | none built in | a material's stencil mode: outline, x-ray (4.5) | none |
 | **Image-based light** | an environment from a panorama: diffuse light and reflections, a sky | none built in | sky, reflection probes, VoxelGI, SDFGI, LightmapGI | a skybox from a cubemap |
 | **Tone mapping** | Khronos PBR Neutral, ACES, none; exposure | none built in | Linear, Reinhard, Filmic, ACES, AgX | none |
-| **Post-processing** | a screen effect: a custom shader over the finished frame | none built in: render targets and a quad drawn by the render script | glow, SSAO, SSR, SSIL, fog, volumetric fog, depth of field, adjustments | render textures and shaders |
+| **Post-processing** | bloom, contrast, saturation, and a color filter on a 3D layer, its UI left out; custom shaders over the finished frame | none built in: render targets and a quad drawn by the render script | glow, SSAO, SSR, SSIL, fog, volumetric fog, depth of field, adjustments | render textures and shaders |
 | **Instancing** | automatic: parts that share a mesh and material are one draw | instanced and instanced skinned materials | MultiMesh; automatic in Forward+ | instanced meshes |
 | **Culling** | the camera's view; casters out of view culled from shadows | frustum culling in the render script | frustum, occlusion culling, visibility ranges | none |
 | **LOD** | none | none | automatic mesh LOD | none |

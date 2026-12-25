@@ -2350,6 +2350,30 @@ export class Layer3d extends Actor {
     getTonemap() { return raw.wgf_layer3d_get_tonemap(this.handle); }
     // wgf: member getExposure call calls wgf_layer3d_get_exposure
     getExposure() { return raw.wgf_layer3d_get_exposure(this.handle); }
+    // wgf: member setBloom call calls wgf_layer3d_set_bloom
+    setBloom(strength) { return raw.wgf_layer3d_set_bloom(this.handle, strength); }
+    // wgf: member getBloom call calls wgf_layer3d_get_bloom
+    getBloom() { return raw.wgf_layer3d_get_bloom(this.handle); }
+    // wgf: member setBloomThreshold call calls wgf_layer3d_set_bloom_threshold
+    setBloomThreshold(brightness) { return raw.wgf_layer3d_set_bloom_threshold(this.handle, brightness); }
+    // wgf: member getBloomThreshold call calls wgf_layer3d_get_bloom_threshold
+    getBloomThreshold() { return raw.wgf_layer3d_get_bloom_threshold(this.handle); }
+    // wgf: member setBloomRadius call calls wgf_layer3d_set_bloom_radius
+    setBloomRadius(radius) { return raw.wgf_layer3d_set_bloom_radius(this.handle, radius); }
+    // wgf: member getBloomRadius call calls wgf_layer3d_get_bloom_radius
+    getBloomRadius() { return raw.wgf_layer3d_get_bloom_radius(this.handle); }
+    // wgf: member setContrast call calls wgf_layer3d_set_contrast
+    setContrast(contrast) { return raw.wgf_layer3d_set_contrast(this.handle, contrast); }
+    // wgf: member getContrast call calls wgf_layer3d_get_contrast
+    getContrast() { return raw.wgf_layer3d_get_contrast(this.handle); }
+    // wgf: member setSaturation call calls wgf_layer3d_set_saturation
+    setSaturation(saturation) { return raw.wgf_layer3d_set_saturation(this.handle, saturation); }
+    // wgf: member getSaturation call calls wgf_layer3d_get_saturation
+    getSaturation() { return raw.wgf_layer3d_get_saturation(this.handle); }
+    // wgf: member setColorFilter call calls wgf_layer3d_set_color_filter
+    setColorFilter(color) { return raw.wgf_layer3d_set_color_filter(this.handle, color); }
+    // wgf: member getColorFilter call calls wgf_layer3d_get_color_filter
+    getColorFilter() { return raw.wgf_layer3d_get_color_filter(this.handle); }
     // wgf: member setEnvironment call calls wgf_layer3d_set_environment
     setEnvironment(environment, intensity, rotation) { return raw.wgf_layer3d_set_environment(this.handle, unwrap(environment), intensity, rotation); }
     // wgf: member getEnvironment call calls wgf_layer3d_get_environment uses Environment
