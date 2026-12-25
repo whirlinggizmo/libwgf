@@ -51,6 +51,60 @@ static int drawn_in(wgf_actor_t layer, int *draws)
     return count;
 }
 
+/* Opaque parts are drawn the nearest first, alike ones still together: two kinds of cube, one kind near the
+ * camera and one far, then seen from the other side. */
+static void test_nearest_first(void)
+{
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
+    const wgf_mesh_t cube = wgf_mesh_create_cube(0.2f, 0.2f, 0.2f);
+    const wgf_material_t red = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
+    const wgf_material_t blue = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
+    int side, i, draws;
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    for (i = 0; i < 6; i++) { /* red at z -1 and 1.5 (one of them the nearest either way), blue at z 0 and 0.5 */
+        const wgf_actor_t model = wgf_model_create(cube);
+        wgf_model_set_material(model, 0, i % 2 == 0 ? red : blue);
+        const float z = i == 0 ? -1.0f : i == 2 ? 1.5f : 0.25f * (float)i;
+        wgf_actor_set_position(model, 0.4f * (float)(i / 2) - 0.4f, 0, z);
+        wgf_actor_set_parent(model, layer);
+    }
+    for (side = -1; side <= 1; side += 2) {
+        wgf_mat4_t first, last;
+        wgf_actor_set_position(camera, 0, 0, 5.0f * (float)side);
+        wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+        wgf_gfx_priv_begin_frame();
+        wgf_layer3d_draw(layer);
+        expect(wgf_gfx_priv_layer3d_get_item_count() == 6 && wgf_gfx_priv_layer3d_get_item_world(0, &first) &&
+                   wgf_gfx_priv_layer3d_get_item_world(5, &last),
+               "six parts");
+        wgf_gfx_priv_end_frame();
+        draws = wgf_gfx_priv_layer3d_get_draw_calls();
+        /* the reds have the nearest cube from either side, so they are first, and the blues last */
+        expect(draws == 2 && (near(first.m[14], -1.0f) || near(first.m[14], 1.5f) || near(first.m[14], 1.0f)) &&
+                   (near(last.m[14], 0.25f) || near(last.m[14], 0.75f) || near(last.m[14], 1.25f)),
+               "the kind with the nearest cube is drawn first, each kind one draw");
+    }
+    /* a blue one brought nearest: the blues first */
+    {
+        wgf_mat4_t first;
+        const wgf_actor_t model = wgf_model_create(cube);
+        wgf_model_set_material(model, 0, blue);
+        wgf_actor_set_position(model, 0, 0.5f, 3);
+        wgf_actor_set_parent(model, layer);
+        wgf_gfx_priv_begin_frame();
+        wgf_layer3d_draw(layer);
+        expect(wgf_gfx_priv_layer3d_get_item_world(0, &first) && first.m[14] != -1.0f && first.m[14] != 1.5f &&
+                   !near(first.m[14], 1.0f),
+               "another kind brought nearest is drawn first");
+        wgf_gfx_priv_end_frame();
+    }
+    wgf_resource_release(cube);
+    wgf_resource_release(red);
+    wgf_resource_release(blue);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 /* Models that agree on everything but where they stand, and their tint, go up as one draw;
  * libwgt's test of it. */
 static void test_instancing(void)
@@ -252,6 +306,7 @@ int main(void)
            "the models gone, the mesh's last reference was the caller's");
 
     test_instancing();
+    test_nearest_first();
     wgf_gfx_priv_stop();
     printf("%s\n", failures == 0 ? "PASS" : "FAIL");
     return failures == 0 ? 0 : 1;

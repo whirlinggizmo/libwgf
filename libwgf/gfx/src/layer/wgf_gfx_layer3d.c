@@ -93,6 +93,7 @@ typedef struct sort_key_t {
     uint64_t group;
     int item;
     bool blended, additive;
+    float nearest; /* an opaque one's group's nearest depth */
 } sort_key_t;
 
 /* The actors gather found that a visitor draws, each with its record and its world matrix,
@@ -1229,6 +1230,7 @@ static bool key_before(const sort_key_t *a, const sort_key_t *b)
     if (a->blended != b->blended) return b->blended;
     if (a->additive != b->additive) return b->additive;
     if (a->blended && a->depth != b->depth) return a->depth > b->depth;
+    if (!a->blended && a->nearest != b->nearest) return a->nearest < b->nearest;
     if (!a->blended && a->group != b->group) return a->group < b->group;
     return a->order < b->order;
 }
@@ -1265,8 +1267,8 @@ static void sort_keys(sort_key_t *keys, sort_key_t *spare, int count)
 }
 
 
-/* A draw's items in drawing order (key_before's): opaque first, alike ones together;
- * then the see-through ones, farthest first; the added ones last. */
+/* A draw's items in drawing order (key_before's): opaque first, alike ones together, the nearest
+ * such group first; then the see-through ones, farthest first; the added ones last. */
 static void sort_items(int first, int count)
 {
     int i;
@@ -1289,11 +1291,28 @@ static void sort_items(int first, int count)
         key->depth = item->depth;
         key->order = item->order;
         key->group = item->group;
+        key->nearest = 0.0f;
         key->item = first + i;
         key->blended = item->blended;
         key->additive = item->additive;
     }
     sort_keys(sorting.keys, sorting.spare, count);
+    { /* the opaque groups, each still together, the nearest first: a pixel hidden by what is already drawn
+         isn't shaded, and shading is most of a frame of many lights (2 ms of 24 in a hall of 100, on an
+         integrated GPU). A group is as near as its nearest item */
+        int from = 0;
+        while (from < count && !sorting.keys[from].blended) {
+            const uint64_t group = sorting.keys[from].group;
+            float nearest = sorting.keys[from].depth;
+            int to = from + 1, k;
+            for (; to < count && !sorting.keys[to].blended && sorting.keys[to].group == group; to++) {
+                if (sorting.keys[to].depth < nearest) nearest = sorting.keys[to].depth;
+            }
+            for (k = from; k < to; k++) sorting.keys[k].nearest = nearest;
+            from = to;
+        }
+        if (from > 1) sort_keys(sorting.keys, sorting.spare, from);
+    }
     /* The items moved into their order where they are, a cycle of the permutation at a time:
      * each item is moved once, and one is held aside per cycle. A copy into a spare array and back
      * moved each twice, which was a tenth of drawing 200 robots on a phone. A key's item is set to
