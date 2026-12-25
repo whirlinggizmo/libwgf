@@ -1134,6 +1134,7 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
     mesh_ptr->animations = prepared->mesh.animations;
     mesh_ptr->animation_count = prepared->mesh.animation_count;
     mesh_ptr->animated = prepared->mesh.animated;
+    mesh_ptr->rest_known = false;
     mesh_ptr->bounds_min = prepared->mesh.bounds_min;
     mesh_ptr->bounds_max = prepared->mesh.bounds_max;
     free(mesh_ptr->images); /* loaded again: the old file's */

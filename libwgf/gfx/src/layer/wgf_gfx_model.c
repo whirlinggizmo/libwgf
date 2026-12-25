@@ -126,6 +126,7 @@ wgf_actor_t wgf_model_create(wgf_mesh_t mesh)
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_MODEL, &actor_kind);
     actor_ptr->as.model.tint = 0xFFFFFFFFu;
     actor_ptr->as.model.mask_tint = 0xFFFFFFFFu;
+    actor_ptr->as.model.blob_strength = 0.6f;
     if (mesh != 0 && !wgf_model_set_mesh(model, mesh)) {
         wgf_actor_destroy(model, WGF_ACTOR_DESTROY_CHILDREN);
         return 0;

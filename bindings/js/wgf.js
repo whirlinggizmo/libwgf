@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "635f5a46239d2dc1" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "4c692cb60683517e" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -14601,12 +14601,12 @@ export function wgf_model_is_shadow_receiving(model) {
 /**
  * Sets or gets what the model casts (default: MESH).
  *
- * A BLOB is a flat ellipse at the model's origin (a character's feet), as wide as the model's
- * box, drawn into the shadow map in place of its meshes; the model still receives shadows as
- * it is set to. A blob costs a few dozen vertices where a character's meshes cost thousands, so
- * a crowd's shadows cost little more than none. Set on a glTF file's root, the shape applies
- * to its whole tree, which casts one blob. Casting turned off (wgf_model_set_shadow_casting)
- * casts nothing, a blob neither.
+ * A BLOB is a flat, round shadow with a soft edge at the model's feet (its origin's height),
+ * drawn into the shadow map in place of its meshes; the model still receives shadows as it is
+ * set to. It doesn't change as the model is animated. A blob costs a few dozen vertices where a
+ * character's meshes cost thousands, so a crowd's shadows cost little more than none. Set on a
+ * glTF file's root, the shape applies to its whole tree, which casts one blob. Casting turned off
+ * (wgf_model_set_shadow_casting) casts nothing, a blob neither.
  *
  * set_shadow_shape returns false for a handle that isn't a model, or a shape that isn't a
  * wgf_shadow_shape_t (logged).
@@ -14624,6 +14624,61 @@ export function wgf_model_set_shadow_shape(model, shape) {
  */
 export function wgf_model_get_shadow_shape(model) {
     const value = host["_wgf_model_get_shadow_shape"](model);
+    return value;
+}
+
+// wgf: call wgf_model_set_shadow_blob_radius
+/**
+ * Sets or gets how far a model's BLOB reaches from its middle, in the model's own units, so it is
+ * scaled as the model is (default: 0, from the model's size at rest, before any animation).
+ *
+ * Its edge fades out over the outer part of the radius. Set on a glTF file's root, as the shape is.
+ *
+ * set_shadow_blob_radius returns false for a handle that isn't a model, or a radius that is
+ * negative or not finite.
+ */
+export function wgf_model_set_shadow_blob_radius(model, radius) {
+    const value = host["_wgf_model_set_shadow_blob_radius"](model, radius);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_shadow_blob_radius
+/**
+ * Sets or gets how far a model's BLOB reaches from its middle, in the model's own units, so it is
+ * scaled as the model is (default: 0, from the model's size at rest, before any animation).
+ *
+ * See wgf_model_set_shadow_blob_radius for the rest.
+ */
+export function wgf_model_get_shadow_blob_radius(model) {
+    const value = host["_wgf_model_get_shadow_blob_radius"](model);
+    return value;
+}
+
+// wgf: call wgf_model_set_shadow_blob_strength
+/**
+ * Sets or gets how much of the light a model's BLOB blocks at its middle, 0..1 (default: 0.6).
+ *
+ * It is clamped to 0..1, and multiplied by the light's own (wgf_light_set_shadow_strength). Where
+ * blobs overlap, the strongest is what shows: they don't add up. A shadow map has no part shadows,
+ * so a blob is a fine grain in it, which the light's filter blends: close up it shows a little at
+ * WGF_LIGHT_SHADOW_FILTER_SOFT, and plainly at HARD. Set on a glTF file's root, as the shape is.
+ *
+ * set_shadow_blob_strength returns false for a handle that isn't a model, or a strength that isn't
+ * finite.
+ */
+export function wgf_model_set_shadow_blob_strength(model, strength) {
+    const value = host["_wgf_model_set_shadow_blob_strength"](model, strength);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_shadow_blob_strength
+/**
+ * Sets or gets how much of the light a model's BLOB blocks at its middle, 0..1 (default: 0.6).
+ *
+ * See wgf_model_set_shadow_blob_strength for the rest.
+ */
+export function wgf_model_get_shadow_blob_strength(model) {
+    const value = host["_wgf_model_get_shadow_blob_strength"](model);
     return value;
 }
 

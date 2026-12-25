@@ -35,7 +35,7 @@
  * Adventurer over itself for debugging, as it is posed this frame: its triangles' wires,
  * its vertices as points, or its skeleton (immediate mode's model draws), the skeleton
  * alone, the Adventurer hidden, since its lines are inside it. B turns the robots' shadows to
- * blobs (wgf_model_set_shadow_shape): a soft ellipse under each, a crowd's cheap shadow, set on
+ * blobs (wgf_model_set_shadow_shape): a soft, round shadow under each, a crowd's, cheap, set on
  * each robot's root for its whole tree.
  *
  *   N      the front robot's next clip, crossfaded

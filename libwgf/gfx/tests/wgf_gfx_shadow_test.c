@@ -393,6 +393,16 @@ static void test_blob(void)
     CHECK(wgf_model_set_shadow_shape(cube, WGF_SHADOW_SHAPE_BLOB));
     CHECK(shadow_draws(layer, NULL, NULL) == 3);       /* the floor and two blobs */
     CHECK(wgf_gfx_priv_shadow_get_draw_calls() == 2); /* the floor, and the blobs as one */
+    /* its own radius, 0 for its size at rest, and its strength: 0 doesn't cast it */
+    CHECK(wgf_model_get_shadow_blob_radius(cube) == 0.0f && wgf_model_get_shadow_blob_strength(cube) == 0.6f);
+    CHECK(wgf_model_set_shadow_blob_radius(cube, 1.5f) && wgf_model_get_shadow_blob_radius(cube) == 1.5f);
+    CHECK(wgf_model_set_shadow_blob_strength(cube, 7.0f) && wgf_model_get_shadow_blob_strength(cube) == 1.0f);
+    CHECK(shadow_draws(layer, NULL, NULL) == 3 && wgf_gfx_priv_shadow_get_draw_calls() == 2); /* as one still */
+    CHECK(wgf_model_set_shadow_blob_strength(cube, 0.0f) && shadow_draws(layer, NULL, NULL) == 2);
+    CHECK(wgf_model_set_shadow_blob_strength(cube, 0.5f) && shadow_draws(layer, NULL, NULL) == 3);
+    CHECK(!wgf_model_set_shadow_blob_radius(cube, -1.0f) && !wgf_model_set_shadow_blob_radius(cube, NAN) &&
+          !wgf_model_set_shadow_blob_strength(cube, INFINITY) && wgf_model_get_shadow_blob_radius(cube) == 1.5f &&
+          wgf_model_get_shadow_blob_strength(cube) == 0.5f);
     wgf_model_set_shadow_casting(root, false);
     CHECK(shadow_draws(layer, NULL, NULL) == 2); /* casting off: no blob either */
     wgf_model_set_shadow_casting(root, true);
@@ -401,6 +411,8 @@ static void test_blob(void)
           wgf_model_get_shadow_shape(cube) == WGF_SHADOW_SHAPE_BLOB);
     CHECK(!wgf_model_set_shadow_shape(camera, WGF_SHADOW_SHAPE_BLOB) &&
           wgf_model_get_shadow_shape(camera) == WGF_SHADOW_SHAPE_MESH);
+    CHECK(!wgf_model_set_shadow_blob_radius(camera, 1.0f) && wgf_model_get_shadow_blob_radius(camera) == 0.0f &&
+          !wgf_model_set_shadow_blob_strength(camera, 1.0f) && wgf_model_get_shadow_blob_strength(camera) == 0.0f);
     wgf_log_set_level(WGF_LOG_LEVEL_INFO);
     CHECK(wgf_model_set_shadow_shape(root, WGF_SHADOW_SHAPE_MESH) && shadow_draws(layer, NULL, NULL) == 4);
     wgf_resource_release(plane);

@@ -122,6 +122,7 @@ static struct {
 #define JOINTS_PER_ROW 256
 #define JOINT_TEXTURE_WIDTH (JOINTS_PER_ROW * JOINT_TEXELS)
 #define JOINT_FLOATS (JOINT_TEXELS * 4)
+#define BLOB_WIDER 1.7f /* a blob past the size it stands for: its outer part fades out */
 
 static wgf_gfx_priv_environment_hooks_t environment_hooks; /* the environment part's, once installed */
 /* What converts a sprite with a material into an item, wgf_gfx_sprite_material.c's once a sprite is
@@ -783,24 +784,25 @@ static bool mirrors(const wgf_mat4_t *m)
 /* The shadow part's (wgf_gfx_priv_layer3d_set_blob_source): a blob's mesh and material, so an
  * application that doesn't cast a blob doesn't link what makes them. NULL until a model is
  * given one. */
-static bool (*blob_source)(wgf_mesh_t *mesh, wgf_material_t *material);
+static wgf_gfx_priv_blob_source_t blob_source;
 
-void wgf_gfx_priv_layer3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material))
+void wgf_gfx_priv_layer3d_set_blob_source(wgf_gfx_priv_blob_source_t source)
 {
     blob_source = source;
 }
 
-/* `owner_ptr`'s blob (a model casting one, or a file's root), recorded once a draw: a flat
- * ellipse at its origin as wide as the box `lo` to `hi` (a third of it each way, the box being
- * made from its joints' spheres, which reach past its skin), for the shadow pass alone. */
-static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, wgf_vec3_t lo, wgf_vec3_t hi,
-                      const walk_models_t *w)
+/* `owner_ptr`'s blob (a model casting one, or a file's root), recorded once a draw, for the
+ * shadow pass alone: a flat, round one under the middle of its box at rest, at its origin's height,
+ * its strength its tint's alpha. Its radius is its own, or half its box's width and depth's
+ * geometric mean: a character's box at rest has its arms out to its sides, and an ellipse as wide
+ * would show them. A box, which its pose moves, isn't read. */
+static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, const walk_models_t *w)
 {
     layer_draw_t *draw = &frame.draws[frame.draw_count];
-    const float height = hi.y - lo.y;
-    wgf_vec3_t center;
-    wgf_vec3_t radii;
-    wgf_mat4_t owner_world;
+    const float strength = owner_ptr->as.model.blob_strength;
+    float radius = owner_ptr->as.model.blob_radius, height;
+    wgf_vec3_t lo, hi, center, scale, radii;
+    wgf_mat4_t world;
     wgf_gfx_priv_mesh_primitive_t primitive;
     wgf_mesh_t blob_mesh;
     wgf_material_t blob_material;
@@ -808,15 +810,19 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, wgf_ve
     if (owner_ptr->as.model.blob_frame == frame.serial && owner_ptr->as.model.blob_draw == frame.draw_count) return;
     owner_ptr->as.model.blob_frame = frame.serial;
     owner_ptr->as.model.blob_draw = frame.draw_count;
-    if (draw->shadow_count == 0) return;
-    /* a character's origin is its feet; the box, made from its joints' spheres, reaches below them */
-    owner_world = wgf_gfx_priv_actor_get_world_matrix(owner); /* MSVC's C4223: not indexed as it is returned */
-    center = wgf_vec3_make(0.5f * (lo.x + hi.x), owner_world.m[13] + 0.03f * height, 0.5f * (lo.z + hi.z));
-    radii = wgf_vec3_make(0.33f * (hi.x - lo.x), 0.02f * height + 0.01f, 0.33f * (hi.z - lo.z));
-    if (blob_source == NULL || !blob_source(&blob_mesh, &blob_material) ||
+    if (draw->shadow_count == 0 || strength <= 0.0f) return;
+    if (blob_source == NULL || !blob_source(owner_ptr->as.model.mesh, &lo, &hi, &blob_mesh, &blob_material) ||
         !wgf_gfx_priv_mesh_get_primitive(blob_mesh, 0, &primitive)) {
         return;
     }
+    world = wgf_gfx_priv_actor_get_world_matrix(owner);
+    scale = wgf_mat4_get_scale(world);
+    if (radius <= 0.0f) radius = BLOB_WIDER * 0.5f * sqrtf(fmaxf((hi.x - lo.x) * (hi.z - lo.z), 0.0f));
+    radius *= sqrtf(fabsf(scale.x * scale.z));
+    height = (hi.y - lo.y) * fabsf(scale.y);
+    center = wgf_mat4_transform_point(world, wgf_vec3_make(0.5f * (lo.x + hi.x), 0.0f, 0.5f * (lo.z + hi.z)));
+    center.y = world.m[13];
+    radii = wgf_vec3_make(radius, 0.02f * height + 0.01f, radius);
     if (!grow((void **)&frame.items, &frame.item_capacity, frame.item_count + 1, sizeof(item_t))) return;
     item = &frame.items[frame.item_count];
     memset(item, 0, sizeof(*item));
@@ -826,7 +832,7 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, wgf_ve
     item->particles = -1;
     item->sprite = item->sprite_batch = item->text = -1;
     item->mesh = blob_mesh;
-    item->tint[0] = item->tint[1] = item->tint[2] = item->tint[3] = 1.0f;
+    item->tint[3] = strength;
     item->depth = wgf_vec3_dot(wgf_vec3_sub(center, w->eye), w->forward);
     item->order = frame.item_count - draw->first;
     item->casting = true;
@@ -969,7 +975,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
         frame.item_count++;
     }
-    if (blob_owner != NULL) blob_item(blob_handle, blob_owner, box_lo, box_hi, w);
+    if (blob_owner != NULL) blob_item(blob_handle, blob_owner, w);
 }
 
 /* A 3D emitter's particles, recorded through the particles part's hook: an item drawn

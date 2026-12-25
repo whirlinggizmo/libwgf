@@ -10076,12 +10076,12 @@ export declare class Model extends ActorKindBase {
     /**
      * Sets or gets what the model casts (default: MESH).
      *
-     * A BLOB is a flat ellipse at the model's origin (a character's feet), as wide as the model's
-     * box, drawn into the shadow map in place of its meshes; the model still receives shadows as
-     * it is set to. A blob costs a few dozen vertices where a character's meshes cost thousands, so
-     * a crowd's shadows cost little more than none. Set on a glTF file's root, the shape applies
-     * to its whole tree, which casts one blob. Casting turned off (Model.setShadowCasting)
-     * casts nothing, a blob neither.
+     * A BLOB is a flat, round shadow with a soft edge at the model's feet (its origin's height),
+     * drawn into the shadow map in place of its meshes; the model still receives shadows as it is
+     * set to. It doesn't change as the model is animated. A blob costs a few dozen vertices where a
+     * character's meshes cost thousands, so a crowd's shadows cost little more than none. Set on a
+     * glTF file's root, the shape applies to its whole tree, which casts one blob. Casting turned off
+     * (Model.setShadowCasting) casts nothing, a blob neither.
      *
      * setShadowShape returns false for a handle that isn't a model, or a shape that isn't a
      * ShadowShape (logged).
@@ -10093,6 +10093,41 @@ export declare class Model extends ActorKindBase {
      * See setShadowShape for the rest.
      */
     getShadowShape(): ShadowShape;
+    /**
+     * Sets or gets how far a model's BLOB reaches from its middle, in the model's own units, so it is
+     * scaled as the model is (default: 0, from the model's size at rest, before any animation).
+     *
+     * Its edge fades out over the outer part of the radius. Set on a glTF file's root, as the shape is.
+     *
+     * setShadowBlobRadius returns false for a handle that isn't a model, or a radius that is
+     * negative or not finite.
+     */
+    setShadowBlobRadius(radius: number): boolean;
+    /**
+     * Sets or gets how far a model's BLOB reaches from its middle, in the model's own units, so it is
+     * scaled as the model is (default: 0, from the model's size at rest, before any animation).
+     *
+     * See setShadowBlobRadius for the rest.
+     */
+    getShadowBlobRadius(): number;
+    /**
+     * Sets or gets how much of the light a model's BLOB blocks at its middle, 0..1 (default: 0.6).
+     *
+     * It is clamped to 0..1, and multiplied by the light's own (Light.setShadowStrength). Where
+     * blobs overlap, the strongest is what shows: they don't add up. A shadow map has no part shadows,
+     * so a blob is a fine grain in it, which the light's filter blends: close up it shows a little at
+     * LightShadowFilter.SOFT, and plainly at HARD. Set on a glTF file's root, as the shape is.
+     *
+     * setShadowBlobStrength returns false for a handle that isn't a model, or a strength that isn't
+     * finite.
+     */
+    setShadowBlobStrength(strength: number): boolean;
+    /**
+     * Sets or gets how much of the light a model's BLOB blocks at its middle, 0..1 (default: 0.6).
+     *
+     * See setShadowBlobStrength for the rest.
+     */
+    getShadowBlobStrength(): number;
     /**
      * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *

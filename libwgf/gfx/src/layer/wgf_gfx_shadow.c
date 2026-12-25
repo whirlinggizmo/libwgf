@@ -2,9 +2,11 @@
 #include "layer/wgf_gfx_shadow_priv.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "material/wgf_gfx_material_priv.h"
+#include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_light.h"
@@ -37,6 +39,8 @@
 #define MAP_SIZE_MAX 4096
 #define CASTER_SKINNED 1 /* a caster kind's bits: posed by its joints */
 #define CASTER_TESTED 2  /* alpha-tested, by its base color texture */
+#define CASTER_BLOB 4    /* a blob, alone: its strength a share of the map's texels */
+#define CASTER_KINDS 5
 
 static struct {
     sg_image map; /* a depth array: a layer a casting light */
@@ -47,9 +51,9 @@ static struct {
     bool coarse;           /* its depth may be 16 bits */
     unsigned own_texture;  /* the map's texture where it isn't sokol's (wgf_gfx_shadow_map_priv.h) */
     bool unsupported; /* the backend can't sample a depth array (reported once) */
-    /* by caster kind (CASTER_SKINNED, CASTER_TESTED), each made the first time one casts */
-    sg_shader shaders[4];
-    sg_pipeline pipelines[4];
+    /* by caster kind (CASTER_SKINNED, CASTER_TESTED, or CASTER_BLOB), each made the first time one casts */
+    sg_shader shaders[CASTER_KINDS];
+    sg_pipeline pipelines[CASTER_KINDS];
     int draw_calls, last_draw_calls, last_layers;
     int casters, last_casters; /* the instances drawn, every layer's */
 } sm;
@@ -228,9 +232,61 @@ bool wgf_model_is_shadow_receiving(wgf_actor_t model)
  * which the layer flattens and places under its model. */
 static wgf_mesh_t blob_mesh;
 static wgf_material_t blob_material;
+/* A blob's shader, set as a model is first given one, so an application without blobs doesn't link it. */
+static const sg_shader_desc *(*blob_shader_desc)(sg_backend backend);
 
-static bool blob_source(wgf_mesh_t *mesh, wgf_material_t *material)
+/* What a file shows with its nodes as it has them, its skins posed by those, in its root's space. A
+ * skin's joints place its vertices by one matrix each, the same where the file is at rest as it was
+ * bound; the joint whose vertices reach the farthest places all of them here, near enough. */
+static void rest_box(wgf_gfx_priv_mesh_record_t *file)
 {
+    wgf_mat4_t *worlds = (wgf_mat4_t *)malloc((size_t)(file->node_count > 0 ? file->node_count : 1) * sizeof(*worlds));
+    bool any = false;
+    int i, j, c;
+    file->rest_known = true;
+    file->rest_min = file->bounds_min;
+    file->rest_max = file->bounds_max;
+    if (worlds == NULL) return;
+    for (i = 0; i < file->node_count; i++) { /* a parent is before its children */
+        const wgf_gfx_priv_mesh_node_t *node = &file->nodes[i];
+        worlds[i] = wgf_mat4_from_trs(node->position, node->rotation, node->scale);
+        if (node->parent >= 0) worlds[i] = wgf_mat4_mul(worlds[node->parent], worlds[i]);
+    }
+    for (i = 0; i < file->node_count; i++) {
+        const wgf_gfx_priv_mesh_node_t *node = &file->nodes[i];
+        wgf_mat4_t place = worlds[i];
+        wgf_vec3_t lo, hi;
+        if (node->mesh < 0 || node->mesh >= file->part_count ||
+            !wgf_gfx_priv_mesh_get_bounds(file->parts[node->mesh], &lo, &hi)) {
+            continue;
+        }
+        if (node->skin >= 0 && node->skin < file->skin_count) {
+            const wgf_gfx_priv_mesh_skin_t *skin = &file->skins[node->skin];
+            float reach = -1.0f;
+            for (j = 0; j < skin->joint_count; j++) {
+                if (skin->joints[j] < 0 || skin->radii[j] <= reach) continue;
+                reach = skin->radii[j];
+                place = wgf_mat4_mul(worlds[skin->joints[j]], skin->inverse_bind[j]);
+            }
+        }
+        for (c = 0; c < 8; c++) {
+            const wgf_vec3_t at = wgf_mat4_transform_point(
+                place, wgf_vec3_make((c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z));
+            file->rest_min = any ? wgf_vec3_min(file->rest_min, at) : at;
+            file->rest_max = any ? wgf_vec3_max(file->rest_max, at) : at;
+            any = true;
+        }
+    }
+    free(worlds);
+}
+
+static bool blob_source(wgf_mesh_t shown, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_mesh_t *mesh, wgf_material_t *material)
+{
+    wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(shown);
+    if (record == NULL) return false;
+    if (record->nodes != NULL && !record->rest_known) rest_box(record);
+    *lo = record->nodes != NULL ? record->rest_min : record->bounds_min;
+    *hi = record->nodes != NULL ? record->rest_max : record->bounds_max;
     if (!wgf_handle_is_alive(blob_mesh)) blob_mesh = wgf_gfx_priv_mesh_create_sphere(1.0f, 8, 16);
     if (!wgf_handle_is_alive(blob_material)) blob_material = wgf_gfx_priv_material_create(WGF_MATERIAL_SHADING_UNLIT);
     *mesh = blob_mesh;
@@ -247,7 +303,10 @@ bool wgf_model_set_shadow_shape(wgf_actor_t model, wgf_shadow_shape_t shape)
         return false;
     }
     actor_ptr->as.model.shadow_shape = (unsigned char)shape;
-    if (shape == WGF_SHADOW_SHAPE_BLOB) wgf_gfx_priv_layer3d_set_blob_source(blob_source);
+    if (shape == WGF_SHADOW_SHAPE_BLOB) {
+        blob_shader_desc = depth_blob_shader_desc;
+        wgf_gfx_priv_layer3d_set_blob_source(blob_source);
+    }
     return true;
 }
 
@@ -255,6 +314,34 @@ wgf_shadow_shape_t wgf_model_get_shadow_shape(wgf_actor_t model)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
     return actor_ptr != NULL ? (wgf_shadow_shape_t)actor_ptr->as.model.shadow_shape : WGF_SHADOW_SHAPE_MESH;
+}
+
+bool wgf_model_set_shadow_blob_radius(wgf_actor_t model, float radius)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL || !(radius >= 0.0f) || !isfinite(radius)) return false;
+    actor_ptr->as.model.blob_radius = radius;
+    return true;
+}
+
+float wgf_model_get_shadow_blob_radius(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? actor_ptr->as.model.blob_radius : 0.0f;
+}
+
+bool wgf_model_set_shadow_blob_strength(wgf_actor_t model, float strength)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL || !isfinite(strength)) return false;
+    actor_ptr->as.model.blob_strength = fminf(fmaxf(strength, 0.0f), 1.0f);
+    return true;
+}
+
+float wgf_model_get_shadow_blob_strength(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? actor_ptr->as.model.blob_strength : 0.0f;
 }
 
 /* -------------------------------------------------------------------- fitting ---- */
@@ -486,18 +573,20 @@ static const sg_shader_desc *caster_shader_desc(int kind)
     case CASTER_SKINNED: return depth_skinned_shader_desc(shader_backend());
     case CASTER_TESTED: return depth_test_shader_desc(shader_backend());
     case CASTER_SKINNED | CASTER_TESTED: return depth_skinned_test_shader_desc(shader_backend());
+    case CASTER_BLOB: return blob_shader_desc(shader_backend());
     default: return depth_shader_desc(shader_backend());
     }
 }
 
 /* Each caster kind's shader's locations of a mesh's attributes (wgf_gfx_priv_mesh_layout's
    order): its position, an alpha-tested one's texture coordinates, a skinned one's joints and weights. */
-static const int caster_locations[4][WGF_GFX_PRIV_MESH_ATTR_COUNT] = {
+static const int caster_locations[CASTER_KINDS][WGF_GFX_PRIV_MESH_ATTR_COUNT] = {
     {ATTR_depth_position, -1, -1, -1, -1, -1, -1, -1},
     {ATTR_depth_skinned_position, -1, -1, -1, -1, -1, ATTR_depth_skinned_joints, ATTR_depth_skinned_weights},
     {ATTR_depth_test_position, -1, ATTR_depth_test_texcoord0, -1, -1, -1, -1, -1},
     {ATTR_depth_skinned_test_position, -1, ATTR_depth_skinned_test_texcoord0, -1, -1, -1,
      ATTR_depth_skinned_test_joints, ATTR_depth_skinned_test_weights},
+    {ATTR_depth_blob_position, -1, -1, -1, -1, -1, -1, -1},
 };
 
 /* The depth pipeline of a caster kind, depth only and never culled (a one-sided floor
@@ -554,10 +643,19 @@ static bool casts(float planes[6][4], int i, wgf_gfx_priv_mesh_primitive_t *prim
     return wgf_gfx_priv_layer3d_caster(i, &lo, &hi, primitive, material) && !outside(planes, lo, hi);
 }
 
+/* How much nearer `light` a blob is cast than it is, so its ground reads it whole: past the light's
+ * bias, and the two texels a sample may reach across, on level ground. Nearer, the bias leaves stripes
+ * of it, or none. */
+static float blob_lift_of(const wgf_gfx_priv_layer3d_light_t *light, float texel_world)
+{
+    const float slant = 1.0f - fabsf(wgf_vec3_normalize(light->direction).y);
+    return texel_world * (3.0f + 2.0f * slant + light->shadow_bias_constant + light->shadow_bias_slope * slant);
+}
+
 /* The casters of `job` that the light's fit reaches into the open layer, through its
  * `view_proj`: each where its instance record places it, a run of alike ones (the same mesh,
  * primitive, and material) a draw, as libwgt's. */
-static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view_proj)
+static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view_proj, float blob_lift)
 {
     float planes[6][4];
     const int end = job->first + job->count;
@@ -608,6 +706,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
                     wgf_gfx_priv_texture_sampler(base->wrap_u, base->wrap_v, base->filter, base->mipmaps);
             }
         }
+        if (material_handle == blob_material && blob_shader_desc != NULL) kind = CASTER_BLOB;
         if (kind != applied) {
             sg_apply_pipeline(caster_pipeline(kind));
             applied = kind;
@@ -622,6 +721,8 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
         memset(&vs, 0, sizeof(vs));
         memcpy(vs.light_view_proj, view_proj.m, sizeof(vs.light_view_proj));
         vs.instance_base[0] = (float)wgf_gfx_priv_layer3d_record(i);
+        vs.instance_base[1] = (float)sm.size;
+        vs.instance_base[2] = blob_lift;
         sg_apply_uniforms(UB_vs_depth_params, &SG_RANGE(vs));
         if (kind & CASTER_TESTED) {
             const float values[4] = {material->alpha_cutoff, 0.0f, 0.0f, 0.0f};
@@ -660,7 +761,7 @@ static void flush(void)
         const wgf_gfx_priv_shadow_fit_t fit = fit_light(light, &job.camera, size);
         wgf_gfx_priv_shadow_slot_t *slot = &job.binding->slots[i];
         begin_layer(i);
-        draw_casters(&job, fit.view_proj);
+        draw_casters(&job, fit.view_proj, blob_lift_of(light, fit.texel_world));
         sg_end_pass();
         slot->view_proj = fit.view_proj;
         slot->texel = 1.0f / (float)size;
@@ -707,7 +808,7 @@ int wgf_gfx_priv_shadow_get_layers(void)
 static void stop(void)
 {
     int i;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < CASTER_KINDS; i++) {
         if (sm.pipelines[i].id == SG_INVALID_ID) continue;
         sg_destroy_pipeline(sm.pipelines[i]);
         sg_destroy_shader(sm.shaders[i]);

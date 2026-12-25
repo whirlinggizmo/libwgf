@@ -144,6 +144,7 @@ typedef struct wgf_gfx_priv_model_t {
     /* what it casts, a wgf_shadow_shape_t (wgf_gfx_shadow.c); a BLOB's draw `blob_draw` of frame
        `blob_frame` recorded already (wgf_gfx_layer3d.c), so a file's tree casts one */
     unsigned char shadow_shape;
+    float blob_radius, blob_strength; /* 0: from its size at rest; how much of the light it blocks */
     unsigned blob_frame;
     int blob_draw;
     /* a file root's, once its tree is made (layer/wgf_gfx_model_priv.h): its nodes' actors and

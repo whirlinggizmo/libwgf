@@ -119,8 +119,11 @@ bool wgf_gfx_priv_layer3d_joints(sg_view *view, sg_sampler *sampler);
 
 /* The shadow part's blob source, set as a model is first given a blob (wgf_model_set_shadow_shape):
  * a blob's mesh and material, which the layer's draw flattens and places under each model casting
- * one. Until then the layer doesn't cast any blob, or link what makes one. */
-void wgf_gfx_priv_layer3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material));
+ * one, and the box of what such a model shows (`shown`) as it is at rest, in the model's space.
+ * Until then the layer doesn't cast any blob, or link what makes one. */
+typedef bool (*wgf_gfx_priv_blob_source_t)(wgf_mesh_t shown, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_mesh_t *mesh,
+                                           wgf_material_t *material);
+void wgf_gfx_priv_layer3d_set_blob_source(wgf_gfx_priv_blob_source_t source);
 
 /* The part installed: the first light set to cast. */
 void wgf_gfx_priv_shadow_install(void);

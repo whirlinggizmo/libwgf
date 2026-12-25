@@ -2462,6 +2462,14 @@ export class Model extends Actor {
     setShadowShape(shape) { return raw.wgf_model_set_shadow_shape(this.handle, shape); }
     // wgf: member getShadowShape call calls wgf_model_get_shadow_shape
     getShadowShape() { return raw.wgf_model_get_shadow_shape(this.handle); }
+    // wgf: member setShadowBlobRadius call calls wgf_model_set_shadow_blob_radius
+    setShadowBlobRadius(radius) { return raw.wgf_model_set_shadow_blob_radius(this.handle, radius); }
+    // wgf: member getShadowBlobRadius call calls wgf_model_get_shadow_blob_radius
+    getShadowBlobRadius() { return raw.wgf_model_get_shadow_blob_radius(this.handle); }
+    // wgf: member setShadowBlobStrength call calls wgf_model_set_shadow_blob_strength
+    setShadowBlobStrength(strength) { return raw.wgf_model_set_shadow_blob_strength(this.handle, strength); }
+    // wgf: member getShadowBlobStrength call calls wgf_model_get_shadow_blob_strength
+    getShadowBlobStrength() { return raw.wgf_model_get_shadow_blob_strength(this.handle); }
     // wgf: member getAnimationCount call calls wgf_model_get_animation_count
     getAnimationCount() { return raw.wgf_model_get_animation_count(this.handle); }
     // wgf: member getAnimationName call calls wgf_model_get_animation_name

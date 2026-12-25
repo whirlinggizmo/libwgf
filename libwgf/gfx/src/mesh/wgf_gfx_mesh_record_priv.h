@@ -162,6 +162,10 @@ typedef struct wgf_gfx_priv_mesh_record_t {
      * referenced (its materials retain them): what a GPU context restored reads again. */
     wgf_texture_t *images;
     int image_count;
+    /* a file's box as its nodes are at rest, its skins posed by them, in its root's space: made as a
+       model of it first casts a blob (wgf_gfx_shadow.c), again when the file is loaded again */
+    bool rest_known;
+    wgf_vec3_t rest_min, rest_max;
     bool from_file; /* made by wgf_mesh_create: a model of it is its file's tree */
     bool from_numbers; /* made by wgf_mesh_create_triangles or _heightmap: changed in place */
 } wgf_gfx_priv_mesh_record_t;

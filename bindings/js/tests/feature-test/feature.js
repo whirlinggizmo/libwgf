@@ -742,6 +742,9 @@ function makeLayer() {
     expect(model.getShadowShape() === ShadowShape.MESH && model.setShadowShape(ShadowShape.BLOB)
         && model.getShadowShape() === ShadowShape.BLOB && !model.setShadowShape(2)
         && model.setShadowShape(ShadowShape.MESH), "a model's shadow: its meshes, or a blob");
+    expect(model.getShadowBlobRadius() === 0 && model.setShadowBlobRadius(1.5) && model.getShadowBlobRadius() === 1.5
+        && !model.setShadowBlobRadius(-1) && model.setShadowBlobStrength(2) && model.getShadowBlobStrength() === 1
+        && !model.setShadowBlobStrength(NaN), "a blob's radius, a negative refused, and its strength, clamped");
     Resource.release(cube);
     const moving = Model.create(0);
     moving.setParent(layer3d);

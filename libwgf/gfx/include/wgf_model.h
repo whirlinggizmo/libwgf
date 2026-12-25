@@ -131,22 +131,44 @@ WGF_API bool wgf_model_is_shadow_receiving(wgf_actor_t model);
 /* What a model casts into a light's shadow map. */
 typedef enum wgf_shadow_shape_t {
     WGF_SHADOW_SHAPE_MESH = 0, /* its meshes, posed: its own silhouette */
-    WGF_SHADOW_SHAPE_BLOB = 1  /* a soft ellipse on the ground under it: a crowd's, cheap */
+    WGF_SHADOW_SHAPE_BLOB = 1  /* a soft, round shadow on the ground under it: a crowd's, cheap */
 } wgf_shadow_shape_t;
 
 /* Sets or gets what the model casts (default: MESH).
  *
- * A BLOB is a flat ellipse at the model's origin (a character's feet), as wide as the model's
- * box, drawn into the shadow map in place of its meshes; the model still receives shadows as
- * it is set to. A blob costs a few dozen vertices where a character's meshes cost thousands, so
- * a crowd's shadows cost little more than none. Set on a glTF file's root, the shape applies
- * to its whole tree, which casts one blob. Casting turned off (wgf_model_set_shadow_casting)
- * casts nothing, a blob neither.
+ * A BLOB is a flat, round shadow with a soft edge at the model's feet (its origin's height),
+ * drawn into the shadow map in place of its meshes; the model still receives shadows as it is
+ * set to. It doesn't change as the model is animated. A blob costs a few dozen vertices where a
+ * character's meshes cost thousands, so a crowd's shadows cost little more than none. Set on a
+ * glTF file's root, the shape applies to its whole tree, which casts one blob. Casting turned off
+ * (wgf_model_set_shadow_casting) casts nothing, a blob neither.
  *
  * set_shadow_shape returns false for a handle that isn't a model, or a shape that isn't a
  * wgf_shadow_shape_t (logged). */
 WGF_API bool wgf_model_set_shadow_shape(wgf_actor_t model, wgf_shadow_shape_t shape);
 WGF_API wgf_shadow_shape_t wgf_model_get_shadow_shape(wgf_actor_t model);
+
+/* Sets or gets how far a model's BLOB reaches from its middle, in the model's own units, so it is
+ * scaled as the model is (default: 0, from the model's size at rest, before any animation).
+ *
+ * Its edge fades out over the outer part of the radius. Set on a glTF file's root, as the shape is.
+ *
+ * set_shadow_blob_radius returns false for a handle that isn't a model, or a radius that is
+ * negative or not finite. */
+WGF_API bool wgf_model_set_shadow_blob_radius(wgf_actor_t model, float radius);
+WGF_API float wgf_model_get_shadow_blob_radius(wgf_actor_t model);
+
+/* Sets or gets how much of the light a model's BLOB blocks at its middle, 0..1 (default: 0.6).
+ *
+ * It is clamped to 0..1, and multiplied by the light's own (wgf_light_set_shadow_strength). Where
+ * blobs overlap, the strongest is what shows: they don't add up. A shadow map has no part shadows,
+ * so a blob is a fine grain in it, which the light's filter blends: close up it shows a little at
+ * WGF_LIGHT_SHADOW_FILTER_SOFT, and plainly at HARD. Set on a glTF file's root, as the shape is.
+ *
+ * set_shadow_blob_strength returns false for a handle that isn't a model, or a strength that isn't
+ * finite. */
+WGF_API bool wgf_model_set_shadow_blob_strength(wgf_actor_t model, float strength);
+WGF_API float wgf_model_get_shadow_blob_strength(wgf_actor_t model);
 
 /* Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
  *
