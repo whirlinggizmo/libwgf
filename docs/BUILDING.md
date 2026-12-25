@@ -129,7 +129,7 @@ The tests run under node; the ones that require a real browser (IndexedDB, WebGL
 
 ## Shaders
 
-gfx's and the ui's shaders (`libwgf/gfx/src/shaders/*.glsl`, `libwgf/ui/src/shaders/*.glsl`) are written once in sokol-shdc's annotated GLSL and compiled into headers for GL 4.1 and WebGL2 by `gen_shaders.py`, which are committed: building never runs the compiler, the pinned sokol-shdc that `setup_shdc.py` downloads.
+gfx's and the ui's shaders (`libwgf/gfx/src/shaders/*.glsl`, `libwgf/ui/src/shaders/*.glsl`) are written once in sokol-shdc's annotated GLSL and compiled into headers for GL 4.1 and WebGL2 by `gen_shaders.py`, which are committed: building never runs the compiler, the pinned sokol-shdc that `setup_shdc.py` downloads. The model shader's fragment shaders, variants of one, are stored as the functions they share, each once, which the layer joins (`share_functions`).
 
 Custom material shaders (`wgf_shader.h`) are written against `libwgf/gfx/shaders/wgf.glsl` and packed into a `.wgfshader` file by `wgf-pack-shader`, a tool in C (`libwgf/gfx/pack_shader/`) that every native variant builds and stages in `bin/<os>-<cpu>/`, with the pinned sokol-shdc it runs copied beside it from the per-user cache (staging never fetches it: `setup_shdc.py --for <os>-<cpu>` does). The staged tree contains both, as `bin/<os>-<cpu>/wgf-pack-shader` and `shaders/wgf.glsl`, so an application outside libwgf, in any language, packs its own without Python: it runs from there, locating them beside it. The examples' (`examples/shaders/*.glsl`) are packed into `examples/assets/shaders/` by `gen_shaders.py` and committed.
 

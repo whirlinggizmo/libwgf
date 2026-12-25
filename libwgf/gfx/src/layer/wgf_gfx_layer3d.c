@@ -217,6 +217,7 @@ static void stop(void)
     memset(&sorting, 0, sizeof(sorting));
     free(frame.instances);
     free(frame.joints);
+    for (i = 0; i < MODEL_FRAGMENTS; i++) free(frame.fragments[i]);
     if (frame.joint_image.id != SG_INVALID_ID) {
         sg_destroy_view(frame.joint_view);
         sg_destroy_image(frame.joint_image);
@@ -227,10 +228,10 @@ static void stop(void)
         sg_destroy_sampler(frame.instance_sampler);
     }
     if (frame.ready) { /* sokol_gfx is still up: gfx stops its parts first */
-        for (i = 0; i < 128; i++) {
+        for (i = 0; i < (int)(sizeof(frame.pipelines) / sizeof(frame.pipelines[0])); i++) {
             if (frame.pipelines[i].id != SG_INVALID_ID) sg_destroy_pipeline(frame.pipelines[i]);
         }
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < 3 * MODEL_FRAGMENTS; i++) {
             if (frame.shaders[i].id != SG_INVALID_ID) sg_destroy_shader(frame.shaders[i]);
         }
         sg_destroy_view(frame.white_view);
@@ -1606,30 +1607,55 @@ static int shader_index(const shader_kind_t *kind)
     return vertex * MODEL_FRAGMENTS + fragment;
 }
 
-/* Fragment shader `fragment`'s text (numbered as shader_index's) for `backend`. */
+/* Fragment shader `fragment`'s text (numbered as shader_index's) for `backend`, joined from the functions it
+ * shares with the others (tools/gen_shaders.py's share_functions) the first time, and retained. NULL where the
+ * backend doesn't have it, or memory ran out. */
 static const char *fragment_source(sg_backend backend, int fragment)
 {
+    const uint8_t *parts = NULL, *text = NULL;
+    const uint32_t *ends = NULL;
+    size_t length = 0;
+    char *joined;
+    int i;
 #define FRAGMENTS(b)                                                                                                   \
-    fs_unlit_test_source_##b, fs_unlit_source_##b, fs_lit_test_source_##b, fs_lit_source_##b,                         \
-        fs_lit_shadows_test_source_##b, fs_lit_shadows_source_##b, fs_lit_env_test_source_##b, fs_lit_env_source_##b,  \
-        fs_lit_shadows_env_test_source_##b, fs_lit_shadows_env_source_##b, fs_lit_maps_test_source_##b,                \
-        fs_lit_maps_source_##b, fs_lit_shadows_maps_test_source_##b, fs_lit_shadows_maps_source_##b,                   \
-        fs_lit_env_maps_test_source_##b, fs_lit_env_maps_source_##b, fs_lit_shadows_env_maps_test_source_##b,          \
-        fs_lit_shadows_env_maps_source_##b, fs_lit_sun_source_##b, fs_lit_sun_env_source_##b,                          \
-        fs_lit_sun_maps_source_##b, fs_lit_sun_env_maps_source_##b, fs_lit_local_source_##b,                          \
-        fs_lit_local_env_source_##b, fs_lit_local_maps_source_##b, fs_lit_local_env_maps_source_##b
+    fs_unlit_test_parts_##b, fs_unlit_parts_##b, fs_lit_test_parts_##b, fs_lit_parts_##b,                              \
+    fs_lit_shadows_test_parts_##b, fs_lit_shadows_parts_##b, fs_lit_env_test_parts_##b, fs_lit_env_parts_##b,          \
+    fs_lit_shadows_env_test_parts_##b, fs_lit_shadows_env_parts_##b, fs_lit_maps_test_parts_##b,                       \
+    fs_lit_maps_parts_##b, fs_lit_shadows_maps_test_parts_##b, fs_lit_shadows_maps_parts_##b,                          \
+    fs_lit_env_maps_test_parts_##b, fs_lit_env_maps_parts_##b, fs_lit_shadows_env_maps_test_parts_##b,                 \
+    fs_lit_shadows_env_maps_parts_##b, fs_lit_sun_parts_##b, fs_lit_sun_env_parts_##b, fs_lit_sun_maps_parts_##b,      \
+    fs_lit_sun_env_maps_parts_##b, fs_lit_local_parts_##b, fs_lit_local_env_parts_##b, fs_lit_local_maps_parts_##b,    \
+    fs_lit_local_env_maps_parts_##b
 #if defined(SOKOL_GLCORE)
     static const uint8_t *const glcore[MODEL_FRAGMENTS] = {FRAGMENTS(glsl410)};
-    if (backend == SG_BACKEND_GLCORE) return (const char *)glcore[fragment];
+    if (backend == SG_BACKEND_GLCORE) {
+        parts = glcore[fragment];
+        text = wgf_gfx_model_text_glsl410;
+        ends = wgf_gfx_model_ends_glsl410;
+    }
 #endif
 #if defined(SOKOL_GLES3)
     static const uint8_t *const gles3[MODEL_FRAGMENTS] = {FRAGMENTS(glsl300es)};
-    if (backend == SG_BACKEND_GLES3) return (const char *)gles3[fragment];
+    if (backend == SG_BACKEND_GLES3) {
+        parts = gles3[fragment];
+        text = wgf_gfx_model_text_glsl300es;
+        ends = wgf_gfx_model_ends_glsl300es;
+    }
 #endif
 #undef FRAGMENTS
-    (void)backend;
-    (void)fragment;
-    return NULL;
+    if (parts == NULL || frame.fragments[fragment] != NULL) return frame.fragments[fragment];
+    for (i = 1; i <= parts[0]; i++) length += ends[parts[i]] - (parts[i] > 0 ? ends[parts[i] - 1] : 0);
+    joined = (char *)malloc(length + 1);
+    if (joined == NULL) return NULL;
+    length = 0;
+    for (i = 1; i <= parts[0]; i++) {
+        const uint32_t from = parts[i] > 0 ? ends[parts[i] - 1] : 0, size = ends[parts[i]] - from;
+        memcpy(joined + length, text + from, size);
+        length += size;
+    }
+    joined[length] = '\0';
+    frame.fragments[fragment] = joined;
+    return joined;
 }
 
 /* Whether the kind's fragment shader declares the texture at view slot `slot` (wgf_gfx_model.glsl's

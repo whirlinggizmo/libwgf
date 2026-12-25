@@ -6,7 +6,8 @@
 Each shader in libwgf/gfx/src/shaders/ and libwgf/ui/src/shaders/, written once in
 sokol-shdc's annotated GLSL, becomes the *.glsl.h beside it: the sources and reflection for every backend gfx runs on -- GL
 4.1 natively and WebGL2 (GLSL 300 es) on the web -- each behind #if
-defined(SOKOL_<backend>) (--ifdef), so a build carries only its own. Run it after
+defined(SOKOL_<backend>) (--ifdef), so a build carries only its own. The model shader's
+variants are stored as the functions they share, each once (share_functions). Run it after
 changing a shader, and commit the headers with it: building libwgf never runs
 sokol-shdc. The pinned sokol-shdc comes from tools/setup_shdc.py, which downloads it
 once. --check generates them into a scratch folder and fails when a committed header
@@ -22,6 +23,7 @@ examples/assets/shaders/*.wgfshader, and the tests' beside their sources
 gen_shaders.py --examples does. Standard library only.
 """
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -36,6 +38,80 @@ SHADERS = [ROOT / 'libwgf' / 'gfx' / 'src' / 'shaders', ROOT / 'libwgf' / 'ui' /
 CUSTOM = [(ROOT / 'examples' / 'shaders', ROOT / 'examples' / 'assets' / 'shaders'),
           (ROOT / 'libwgf' / 'gfx' / 'tests' / 'shaders', ROOT / 'libwgf' / 'gfx' / 'tests' / 'shaders')]
 SLANG = 'glsl410:glsl300es'
+# the shaders whose fragment shaders are variants of one, stored as the functions they share (share_functions)
+SHARED = {'wgf_gfx_model.glsl'}
+ARRAY = re.compile(r'(?:/\*\n(?:(?!\*/).)*?\*/\n)?#if defined\(SOKOL_(\w+)\)\n'
+                   r'static const uint8_t (\w+)_source_(\w+)\[\d+\] = \{\n(.*?)\n\};\n#endif\n', re.S)
+DESC = re.compile(r'static inline const sg_shader_desc\* \w+_shader_desc\(sg_backend backend\) \{\n.*?\n\}\n', re.S)
+FUNCTION = re.compile(r'(?m)(?=^\S[^\n;]*\)\n\{)')  # where a function's definition starts, as sokol-shdc writes it
+TEMPORARY = re.compile(r'\b_(\d+)\b')
+
+
+def parts_of(text):
+    """A GLSL source in parts, what is before its first function and then each function, so that a function two
+    sources have is the same text in both. sokol-shdc numbers its temporaries through a whole source: each
+    function's are numbered from its own first, and the source's own constants named apart from them."""
+    parts = FUNCTION.split(text)
+    constants = {}
+    TEMPORARY.sub(lambda m: constants.setdefault(m.group(), f'shared_{len(constants)}'), parts[0])
+
+    def renumbered(part):
+        locals_ = {}
+        return TEMPORARY.sub(lambda m: constants.get(m.group())
+                             or locals_.setdefault(m.group(), f'_{len(locals_)}'), part)
+    return [renumbered(part) for part in parts]
+
+
+def share_functions(header, source):
+    """Write `header`, generated from `source`, again with each backend's fragment shaders, which are variants of
+    one, stored as the functions they are made of, each once: `<file>_text_<backend>`, the functions' text, one
+    after another; `<file>_ends_<backend>`, where each ends; and `<shader>_parts_<backend>`, how many a fragment
+    shader has and which, in order. The code that draws joins them (wgf_gfx_layer3d.c's fragment_source). Whole,
+    the lit shader's 26 repeat each function up to 26 times, farther apart than gzip looks back. Of the
+    programs, the first of each vertex shader is described, without its fragment shader's text: another differs
+    in what it doesn't declare alone."""
+    text = header.read_text(encoding='utf-8')
+    stem = header.name.split('.')[0]
+    backends = {}
+    for guard, name, backend, body in ARRAY.findall(text):
+        if name.startswith('fs_'):
+            glsl = bytes(int(byte, 16) for byte in re.findall(r'0x[0-9a-f]{2}', body)).rstrip(b'\0').decode()
+            backends.setdefault((guard, backend), []).append((name, parts_of(glsl)))
+    text = ARRAY.sub(lambda m: '' if m.group(2).startswith('fs_') else m.group(), text)
+    seen = set()
+
+    def described(match):
+        vertex = re.search(r'desc\.vertex_func\.source = \(const char\*\)(\w+?)_source_', match.group()).group(1)
+        if vertex in seen:
+            return ''
+        seen.add(vertex)
+        return re.sub(r' *desc\.fragment_func\.source = [^\n]*\n', '', match.group())
+    # the programs in the order the shader's file has them, not the header's, which is their names'
+    order = re.findall(r'(?m)^@program (\w+)', source.read_text(encoding='utf-8'))
+    kept = DESC.findall(text)
+    kept.sort(key=lambda d: order.index(re.search(r'\* (\w+)_shader_desc', d).group(1)))
+    text = DESC.sub('', text).rstrip('\n') + '\n'
+    for (guard, backend), sources in backends.items():
+        numbers, lines = {}, []
+        for name, parts in sources:
+            which = [numbers.setdefault(part, len(numbers)) for part in parts]
+            lines.append(f'static const uint8_t {name}_parts_{backend}[{len(which) + 1}] = '
+                         f'{{{", ".join(map(str, [len(which)] + which))}}};')
+        assert len(numbers) < 256, 'a part is a byte'
+        data, ends = b'', []
+        text += f'#if defined(SOKOL_{guard})\n'
+        for number, part in enumerate(numbers):
+            data += part.encode()
+            ends.append(len(data))
+            text += f'/* part {number}\n' + ''.join(f'    {line}'.rstrip() + '\n' for line in part.split('\n')) + '*/\n'
+        text += f'static const uint8_t {stem}_text_{backend}[{len(data)}] = {{\n'
+        text += ''.join('    ' + ','.join(f'0x{byte:02x}' for byte in data[i:i + 16]) + ',\n'
+                        for i in range(0, len(data), 16)) + '};\n'
+        text += f'static const uint32_t {stem}_ends_{backend}[{len(ends)}] = {{{", ".join(map(str, ends))}}};\n'
+        text += '\n'.join(lines) + '\n#endif\n'
+    header.write_text(text + ''.join(filter(None, map(lambda d: DESC.sub(described, d), kept))), encoding='utf-8')
+
+
 
 
 def main():
@@ -66,6 +142,8 @@ def main():
             if done.returncode != 0:
                 print(f'gen_shaders: {source.relative_to(ROOT)} failed')
                 return 1
+            if source.name in SHARED:
+                share_functions(out, source)
             if opts.check and (not header.exists() or header.read_bytes() != out.read_bytes()):
                 stale.append(str(header.relative_to(ROOT)))
             elif not opts.check:
