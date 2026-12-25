@@ -157,6 +157,18 @@ static void on_frame(void *user)
     draw();
     for (row = 0, line = 0; row < SIZE * SIZE; row++) line += color_at(row % SIZE, row / SIZE) == LINE;
     expect(line == 0, "one outlined in front of another doesn't hide it");
+    wgf_model_set_outline_priority(ball, 1); /* but one of a lower priority does: a line on it */
+    draw();
+    for (row = 0, line = 0; row < SIZE * SIZE; row++) line += color_at(row % SIZE, row / SIZE) == LINE;
+    expect(line > 2000 && color_at(SIZE / 2, SIZE / 2) == OTHER, "outlined through one of a lower priority");
+    wgf_model_set_outline_fill_color(ball, WGF_COLOR_YELLOW);
+    draw();
+    expect(color_at(SIZE / 2, SIZE / 2) == FILL, "and filled through it");
+    wgf_model_set_outline_priority(other, 2);
+    draw();
+    for (row = 0, line = 0; row < SIZE * SIZE; row++) line += color_at(row % SIZE, row / SIZE) == LINE;
+    expect(line == 0 && color_at(SIZE / 2, SIZE / 2) == OTHER, "nothing over one of a higher");
+    wgf_model_set_outline_fill_color(ball, 0);
     wgf_model_set_outline(other, WGF_OUTLINE_NONE); /* what isn't outlined does */
     wgf_model_set_outline_fill_color(ball, WGF_COLOR_YELLOW);
     draw();

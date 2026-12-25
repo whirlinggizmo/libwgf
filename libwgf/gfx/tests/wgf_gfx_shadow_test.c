@@ -411,6 +411,14 @@ static void test_many(void)
     /* its 8 are the last 8, of which the last 4 don't cast, past the 16: the 4 before them shadow it */
     shadowed = item_shadowed;
     CHECK(shadowed == 0xF0);
+    /* those four raised: they cast, and are the ones that shadow it */
+    for (i = 16; i < 20; i++) CHECK(wgf_light_get_priority(lamps[i]) == 0 && wgf_light_set_priority(lamps[i], 1));
+    (void)shadow_draws(layer, &layers, NULL);
+    CHECK(layers == 16 && item_lights == 8 && item_shadowed == 0x0F);
+    for (i = 16; i < 20; i++) wgf_light_set_priority(lamps[i], 0);
+    CHECK(!wgf_light_set_priority(model, 1) && wgf_light_get_priority(model) == 0);
+    (void)shadow_draws(layer, NULL, NULL);
+    CHECK(item_shadowed == 0xF0);
     wgf_model_set_max_shadows(model, 2);
     (void)shadow_draws(layer, NULL, NULL);
     CHECK(item_shadowed == 0x30);

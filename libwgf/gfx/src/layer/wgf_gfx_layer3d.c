@@ -579,12 +579,11 @@ typedef struct walk_models_t {
     bool orthographic;
 } walk_models_t;
 
-static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
+static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world,
+                        const walk_models_t *w)
 {
-    const walk_models_t *w = (const walk_models_t *)user;
     const wgf_gfx_priv_layer3d_light_t *light;
     layer_draw_t *draw;
-    if (actor_ptr->type != WGF_ACTOR_KIND_LIGHT) return;
     if (frame.light_count - frame.draws[frame.draw_count].first_light >= WGF_GFX_PRIV_MAX_LAYER_LIGHTS) {
         static bool logged;
         if (!logged) {
@@ -609,10 +608,39 @@ static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         if (outside(w->planes, wgf_vec3_sub(light->position, reach), wgf_vec3_add(light->position, reach))) return;
     }
     if (frame.lights[frame.light_count].shadow_casting && draw->shadow_count < WGF_GFX_PRIV_MAX_SHADOW_LIGHTS) {
-        frame.lights[frame.light_count].shadow_slot = draw->shadow_count; /* the first to cast, in tree order */
+        frame.lights[frame.light_count].shadow_slot = draw->shadow_count; /* the first to cast (visit_lights) */
         draw->shadow_lights[draw->shadow_count++] = frame.light_count;
     }
     frame.light_count++;
+}
+
+/* The layer's lights, those of a higher priority first, and each priority's in tree order: past the lights a
+ * layer has room for, and the ones that can cast, the rest are left out. */
+static void visit_lights(walk_models_t *w)
+{
+    int priority = 0, below = 0, i;
+    bool any = false, more;
+    for (i = 0; i < seen.count; i++) {
+        if (seen.actors[i].actor_ptr->type != WGF_ACTOR_KIND_LIGHT) continue;
+        if (!any || seen.actors[i].actor_ptr->as.light.priority > priority) {
+            priority = seen.actors[i].actor_ptr->as.light.priority;
+        }
+        any = true;
+    }
+    for (more = any; more; priority = below) { /* once, where all have one priority */
+        more = false;
+        for (i = 0; i < seen.count; i++) {
+            const wgf_gfx_priv_actor_t *actor_ptr = seen.actors[i].actor_ptr;
+            if (actor_ptr->type != WGF_ACTOR_KIND_LIGHT) continue;
+            if (actor_ptr->as.light.priority == priority) {
+                visit_light(seen.actors[i].actor, actor_ptr, &seen.actors[i].world, w);
+            } else if (actor_ptr->as.light.priority < priority &&
+                       (!more || actor_ptr->as.light.priority > below)) {
+                below = actor_ptr->as.light.priority;
+                more = true;
+            }
+        }
+    }
 }
 
 /* Whether a caster out of view at [lo, hi] could still shadow what is in it: its box swept
@@ -1510,7 +1538,7 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     /* its lights first, every model lit by the same list; then its models */
     draw->first_light = frame.light_count;
     gather(layer);
-    visit_each(visit_light, &w);
+    visit_lights(&w);
     draw = &frame.draws[frame.draw_count];
     draw->light_count = frame.light_count - draw->first_light;
     draw->first = frame.item_count;

@@ -47,6 +47,7 @@ static void apply_light(wgf_actor_t light, const char *key, const double *n, wgf
     else if (strcmp(key, "intensity") == 0) wgf_light_set_intensity(light, a);
     else if (strcmp(key, "range") == 0) wgf_light_set_range(light, a);
     else if (strcmp(key, "specular") == 0) wgf_light_set_specular(light, a);
+    else if (strcmp(key, "priority") == 0) wgf_light_set_priority(light, (int)n[0]);
     else if (strcmp(key, "cone") == 0) wgf_light_set_spot_cone(light, a, b);
     else if (strcmp(key, "shadow_distance") == 0) wgf_light_set_shadow_distance(light, a);
     else if (strcmp(key, "shadow_map_size") == 0) wgf_light_set_shadow_map_size(light, (int)n[0]);
@@ -131,12 +132,13 @@ static const char *line(wgf_actor_t light)
     cone = wgf_light_get_spot_cone(light);
     bias = wgf_light_get_shadow_bias(light);
     wgf_core_priv_format(text, sizeof(text),
-                         "light type=%s color=#%08X intensity=%.9g range=%.9g cone=%.9g,%.9g specular=%.9g shadows=%s "
-                         "shadow_distance=%.9g shadow_map_size=%d shadow_strength=%.9g shadow_filter=%s "
+                         "light type=%s color=#%08X intensity=%.9g range=%.9g cone=%.9g,%.9g specular=%.9g priority=%d "
+                         "shadows=%s shadow_distance=%.9g shadow_map_size=%d shadow_strength=%.9g shadow_filter=%s "
                          "shadow_color=#%08X shadow_bias=%.9g,%.9g",
                          types[wgf_light_get_type(light)], (unsigned)wgf_light_get_color(light),
                          (double)wgf_light_get_intensity(light), (double)wgf_light_get_range(light),
                          (double)cone.x, (double)cone.y, (double)wgf_light_get_specular(light),
+                         wgf_light_get_priority(light),
                          wgf_light_is_shadow_casting(light) ? "true" : "false",
                          (double)wgf_light_get_shadow_distance(light), wgf_light_get_shadow_map_size(light),
                          (double)wgf_light_get_shadow_strength(light), filters[wgf_light_get_shadow_filter(light)],

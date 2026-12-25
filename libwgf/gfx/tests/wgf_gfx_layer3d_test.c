@@ -167,6 +167,47 @@ static void test_instancing(void)
         wgf_actor_destroy(plain, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(shiny, WGF_ACTOR_DESTROY_CHILDREN);
     }
+    { /* which lights a part takes: by priority, then strength, then order; and only those that reach it */
+        const wgf_vec3_t lo = wgf_vec3_make(-1, -1, -1), hi = wgf_vec3_make(1, 1, 1);
+        wgf_gfx_priv_layer3d_light_t lights[12];
+        int taken[8], count;
+        memset(lights, 0, sizeof(lights));
+        for (i = 0; i < 12; i++) { /* the later, the stronger */
+            lights[i].type = WGF_LIGHT_TYPE_POINT;
+            lights[i].position = wgf_vec3_make(0, 3, 0);
+            lights[i].range = 5;
+            lights[i].radiance = wgf_vec3_make(1.0f + (float)i, 0, 0);
+        }
+        count = wgf_gfx_priv_light_select(lights, 12, lo, hi, taken, 8);
+        expect(count == 8 && taken[0] == 11 && taken[7] == 4, "the 8 strongest");
+        lights[0].priority = 5; /* the weakest, always */
+        lights[2].priority = 1;
+        lights[1].priority = 9; /* out of reach: not taken */
+        lights[1].position = wgf_vec3_make(0, 30, 0);
+        lights[11].priority = -1; /* the strongest, last */
+        count = wgf_gfx_priv_light_select(lights, 12, lo, hi, taken, 8);
+        expect(count == 8 && taken[0] == 0 && taken[1] == 2 && taken[2] == 10 && taken[7] == 5, "by priority first");
+    }
+    { /* 300 lights, past the 256 a layer has room for: the last of them lights a part when it is raised */
+        wgf_actor_t many[300];
+        for (i = 0; i < 300; i++) {
+            many[i] = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+            wgf_light_set_range(many[i], 0.5f);
+            wgf_actor_set_position(many[i], 0, -3, 0); /* in view, and near none of them */
+            wgf_actor_set_parent(many[i], layer);
+        }
+        wgf_light_set_range(many[299], 100);
+        for (i = 0; i < 2; i++) {
+            int lights;
+            wgf_light_set_priority(many[299], i);
+            wgf_gfx_priv_begin_frame();
+            wgf_layer3d_draw(layer);
+            lights = wgf_gfx_priv_layer3d_get_item_lights(0);
+            wgf_gfx_priv_end_frame();
+            expect(lights == i, i == 0 ? "past the 256: left out" : "past the 256, raised: taken");
+        }
+        for (i = 0; i < 300; i++) wgf_actor_destroy(many[i], WGF_ACTOR_DESTROY_CHILDREN);
+    }
     { /* a point light that reaches only the left of them: two sets of lights */
         const wgf_actor_t light = wgf_light_create(WGF_LIGHT_TYPE_POINT);
         wgf_light_set_range(light, 2.0f);

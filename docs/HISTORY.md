@@ -3945,3 +3945,11 @@ For the ARPG suite's M4, where walls hide the hero and the zombies: a line aroun
 - **Hidden by a little isn't hidden**: a twentieth of a model's size, or each foot on the ground had a line.
 - **What it costs**, M4 with its 50 zombies and the hero all outlined: at medium on an integrated GPU (UHD 630, Edge, 1080p) a line takes 24.7 to 26.8 ms of GPU time a frame, a line and a fill 28.6; at low, a line 14.6 to 15.3. On the desk (RTX 4080, high, the frame rate uncapped) a frame is 3.35 ms without, 3.75 with a line, and 4.05 with both. It is the vertices: a body is drawn two or three times more.
 - **Checked** by `wgf_gfx_outline_window_test`: a ball, and a cube with hard edges, half behind a wall, each pixel held to how far it is from the shape's edge; and by `wgf_gfx_outline_test`, the settings, a file's nodes, and the draws. `gfx-outline` is the example.
+
+## A light's priority (Rob's go, 2026-12-25)
+
+Rob: "being able to set a priority or alwaysInclude is useful for lights". A model is lit by the 8 lights that reach it most, so in a multiplayer game, or among torches and spells, a player's own lamp may lose its place. `wgf_light_set_priority`, one number for both: a higher one is taken first, and strength decides between equals, for the 8 that light a model, those that shadow it, the 16 that cast in a layer, and the 256 in view. It is on the light, not the model (Rob asked which): the lamp is to light the floor, the walls, and whoever is near alike, and two of the four limits are a layer's. With one priority among a layer's lights, they are chosen as before.
+
+## An outline's priority (Rob's go, 2026-12-25)
+
+libwgf-haxe, with the outlines in M4: an outlined model doesn't hide another, so with the horde outlined a hero in the middle of it had no line, and without it the horde had none behind walls. `wgf_model_set_outline_priority`: a model is outlined through outlined ones of a lower priority, and not over one of its own or a higher. Comparing the outlines' colors instead was considered, but a zombie's line would then be drawn over a hero in front of it. The priorities are drawn from the highest down, into the same marks, so it doesn't cost a draw more where the settings differ already.

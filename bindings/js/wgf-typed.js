@@ -2392,6 +2392,10 @@ export class Light extends Actor {
     setSpecular(amount) { return raw.wgf_light_set_specular(this.handle, amount); }
     // wgf: member getSpecular call calls wgf_light_get_specular
     getSpecular() { return raw.wgf_light_get_specular(this.handle); }
+    // wgf: member setPriority call calls wgf_light_set_priority
+    setPriority(priority) { return raw.wgf_light_set_priority(this.handle, priority); }
+    // wgf: member getPriority call calls wgf_light_get_priority
+    getPriority() { return raw.wgf_light_get_priority(this.handle); }
     // wgf: member setRange call calls wgf_light_set_range
     setRange(range) { return raw.wgf_light_set_range(this.handle, range); }
     // wgf: member getRange call calls wgf_light_get_range
@@ -2467,7 +2471,7 @@ export class Model extends Actor {
     // wgf: member getMaxShadows call calls wgf_model_get_max_shadows
     getMaxShadows() { return raw.wgf_model_get_max_shadows(this.handle); }
     // wgf: member setOutline call calls wgf_model_set_outline
-    setOutline(when) { return raw.wgf_model_set_outline(this.handle, when); }
+    setOutline(outline) { return raw.wgf_model_set_outline(this.handle, outline); }
     // wgf: member getOutline call calls wgf_model_get_outline
     getOutline() { return raw.wgf_model_get_outline(this.handle); }
     // wgf: member setOutlineColor call calls wgf_model_set_outline_color
@@ -2482,6 +2486,10 @@ export class Model extends Actor {
     setOutlineFillColor(color) { return raw.wgf_model_set_outline_fill_color(this.handle, color); }
     // wgf: member getOutlineFillColor call calls wgf_model_get_outline_fill_color
     getOutlineFillColor() { return raw.wgf_model_get_outline_fill_color(this.handle); }
+    // wgf: member setOutlinePriority call calls wgf_model_set_outline_priority
+    setOutlinePriority(priority) { return raw.wgf_model_set_outline_priority(this.handle, priority); }
+    // wgf: member getOutlinePriority call calls wgf_model_get_outline_priority
+    getOutlinePriority() { return raw.wgf_model_get_outline_priority(this.handle); }
     // wgf: member setShadowShape call calls wgf_model_set_shadow_shape
     setShadowShape(shape) { return raw.wgf_model_set_shadow_shape(this.handle, shape); }
     // wgf: member getShadowShape call calls wgf_model_get_shadow_shape

@@ -725,6 +725,8 @@ function makeLayer() {
         && sun.getColor() === Color.get(ColorStock.GOLD), "a light's color");
     expect(sun.setIntensity(3) && sun.getIntensity() === 3 && sun.setRange(20) && sun.getRange() === 20,
         "its strength");
+    expect(sun.getPriority() === 0 && sun.setPriority(-3) && sun.getPriority() === -3 && sun.setPriority(0),
+        "which lights are taken first");
     expect(sun.getSpecular() === 1 && sun.setSpecular(0.25) && sun.getSpecular() === 0.25 && sun.setSpecular(1),
         "how much of its highlight shows");
     expect(sun.setSpotCone(0.25, 0.5) && sun.getSpotCone().x === 0.25 && sun.getSpotCone().y === 0.5,
@@ -760,6 +762,8 @@ function makeLayer() {
         && model.setMaxShadows(4), "how many lights can shadow it");
     expect(model.getOutline() === Outline.NONE && model.getOutlineWidth() === 2
         && model.getOutlineColor() === Color.get(ColorStock.WHITE), "a model without an outline");
+    expect(model.getOutlinePriority() === 0 && model.setOutlinePriority(2) && model.getOutlinePriority() === 2,
+        "which outlined models it shows through");
     expect(model.setOutline(Outline.BOTH) && model.getOutline() === Outline.BOTH && !model.setOutline(4)
         && model.setOutlineWidth(3) && model.getOutlineWidth() === 3 && !model.setOutlineWidth(-1)
         && model.setOutlineColor(Color.get(ColorStock.GOLD))

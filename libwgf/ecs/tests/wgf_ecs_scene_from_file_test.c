@@ -103,7 +103,7 @@ static const char pause_text[] =
     "  behavior name=Orbit\n"
     "end\n"
     "actor world/lamp\n"
-    "  light type=spot color=#ff8000 intensity=2 range=10 cone=0.25,0.5 specular=0.25 shadows=true"
+    "  light type=spot color=#ff8000 intensity=2 range=10 cone=0.25,0.5 specular=0.25 priority=-2 shadows=true"
     " shadow_distance=20"
     " shadow_map_size=1024 shadow_strength=0.5 shadow_filter=hard shadow_color=#000080 shadow_bias=2,3\n"
     "  behavior name=Flicker\n"
@@ -254,7 +254,8 @@ int main(void)
     expect(wgf_actor_get_kind(lamp) == WGF_ACTOR_KIND_LIGHT && wgf_light_get_type(lamp) == WGF_LIGHT_TYPE_SPOT &&
                wgf_light_get_color(lamp) == 0xFF8000FFu && near(wgf_light_get_intensity(lamp), 2) &&
                near(wgf_light_get_range(lamp), 10) && near(wgf_light_get_spot_cone(lamp).x, 0.25f) &&
-               near(wgf_light_get_spot_cone(lamp).y, 0.5f) && near(wgf_light_get_specular(lamp), 0.25f),
+               near(wgf_light_get_spot_cone(lamp).y, 0.5f) && near(wgf_light_get_specular(lamp), 0.25f) &&
+               wgf_light_get_priority(lamp) == -2,
            "a light's keys");
     expect(wgf_light_is_shadow_casting(lamp) && near(wgf_light_get_shadow_distance(lamp), 20) &&
                wgf_light_get_shadow_map_size(lamp) == 1024 && near(wgf_light_get_shadow_strength(lamp), 0.5f) &&
@@ -273,7 +274,7 @@ int main(void)
         expect(strstr(dumped, "camera3d fov=1 clip=0.5,200 orthographic=true ortho_height=4") != NULL &&
                    strstr(dumped, "camera2d zoom=2") != NULL && strstr(dumped, "clip2d size=120,40") != NULL &&
                    strstr(dumped, "light type=spot color=#FF8000FF intensity=2 range=10 cone=0.25,0.5 specular=0.25 "
-                                  "shadows=true "
+                                  "priority=-2 shadows=true "
                                   "shadow_distance=20 shadow_map_size=1024 shadow_strength=0.5 shadow_filter=hard "
                                   "shadow_color=#000080FF shadow_bias=2,3") != NULL,
                "cameras, a clip, and a light dumped as written");

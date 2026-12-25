@@ -4,7 +4,7 @@ For a game developer choosing an engine, and for Rob deciding where libwgf stand
 
 Where each engine's side comes from:
 
-- **libwgf** comes from ARCHITECTURE.md and ROADMAP.md, as of 2026-12-08.
+- **libwgf** comes from ARCHITECTURE.md and ROADMAP.md, as of 2026-12-25.
 - **Defold** is 1.14.1, read from its manuals and its source on 2026-12-07. Its code isn't copied into libwgf (its license is Apache 2.0 with a clause that stops an engine derived from it from being sold).
 - **Godot** is 4.x, from its documentation. It wasn't checked against Godot's source; its size and its robots frame were measured (4.7).
 - **helix-raylib** was read from helix's own docs (`../helix`: engines/raylib/README.md and api/, libs/*/README.md, docs/PLATFORM.md, docs/benchmarks.md) on 2026-11-27 and checked by helix's session; it is helix's pushed main unless a line states otherwise.
@@ -73,8 +73,9 @@ One row a feature, one column an engine; the rows are every feature any of the f
 |---|---|---|---|---|
 | **Models** | glTF as actor trees; generated meshes; heightmaps | glTF (the model component); meshes from buffers | glTF, FBX, `.blend`, OBJ | glTF, OBJ; par_shapes; heightmaps |
 | **Materials** | glTF metallic-roughness (five textures), unlit, custom | glTF PBR (metallic-roughness, normal, occlusion, emissive), unlit; extensions parsed, not drawn | StandardMaterial3D (PBR, clearcoat, subsurface, refraction), ORM, custom | the Lighting extra's Phong and PBR shaders |
-| **Lights** | directional, point, spot | ambient, directional, point, spot, up to 64; a shader must apply them | directional, omni, spot; many per object (Forward+ clustered) | the Lighting extra's |
-| **Shadows** | directional and spot, soft or hard; blobs for a crowd | none built in | directional (split), omni, spot, soft | up to 4 lights |
+| **Lights** | directional, point, spot: up to 256 in view, 8 a model, picked by priority and strength | ambient, directional, point, spot, up to 64; a shader must apply them | directional, omni, spot; many per object (Forward+ clustered) | the Lighting extra's |
+| **Shadows** | directional, point, and spot, soft or hard, up to 16 lights at once; blobs for a crowd | none built in | directional (split), omni, spot, soft | up to 4 lights |
+| **Outlines** | a line or a fill around a model, where hidden, in plain view, or both | none built in | a material's stencil mode: outline, x-ray (4.5) | none |
 | **Image-based light** | an environment from a panorama: diffuse light and reflections, a sky | none built in | sky, reflection probes, VoxelGI, SDFGI, LightmapGI | a skybox from a cubemap |
 | **Tone mapping** | Khronos PBR Neutral, ACES, none; exposure | none built in | Linear, Reinhard, Filmic, ACES, AgX | none |
 | **Post-processing** | a screen effect: a custom shader over the finished frame | none built in: render targets and a quad drawn by the render script | glow, SSAO, SSR, SSIL, fog, volumetric fog, depth of field, adjustments | render textures and shaders |
@@ -108,7 +109,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Tweens** | numbers and an actor's place, turn, scale; Penner's eases | `go.animate`: any property, eases, custom curves | Tween: any property | the tweens extra |
 | **Spine, Rive** | none | extensions | extension (Spine) | none |
 | **Keyed tracks on any property** | none: tweens only | none: `go.animate` tweens | AnimationPlayer: properties, method calls, audio | none |
-| **State machines and blend spaces** | none | none | AnimationTree: state machines, 1D and 2D blend spaces | none |
+| **State machines and blend spaces** | 2D blend spaces; state machines none | none | AnimationTree: state machines, 1D and 2D blend spaces | none |
 
 ### Text
 
@@ -166,7 +167,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
 | **2D** | Box2D: bodies, sensors, joints, characters, queries, as components | Box2D (2.x, or 3.1 by the manifest) | Godot Physics 2D | Box2D as a library, its own wasm |
-| **3D** | Jolt: bodies, sensors, characters, vehicles (being built) | Bullet 3.25 | Godot Physics or Jolt | Jolt as a library, its own wasm |
+| **3D** | Jolt: bodies, sensors, characters, vehicles; without it, capsules and mesh colliders | Bullet 3.25 | Godot Physics or Jolt | Jolt as a library, its own wasm |
 | **Joints** | 2D: Box2D's | fixed, hinge, slider, spring, weld, wheel | 2D and 3D joints | the libraries' |
 | **Soft bodies** | none | none | SoftBody3D | none |
 | **Collision math without a world** | 2D and 3D: shapes, rays, sweeps | none | Geometry2D and 3D; a shape's `collide` calls | raylib's collision checks |
@@ -192,7 +193,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Behaviors** | components and their systems; behaviors (a game's code on actors, by name) | scripts on game objects; messages by URL | scripts on nodes; signals | none |
 | **Scene files and prefabs** | text scene files, prefabs spawned; a file's lines are any actor kind (cameras and lights among them), components, and behaviors; a glTF file's nodes addressed by path; collider layers by name | collections, factories, collection proxies | scenes instanced | none |
 | **Picking** | the topmost 2D actor (texel-accurate), a ray against a 3D layer; hover and press | ray casts in physics | input events on objects, ray casts | raylib's ray tests |
-| **Navigation** | none (ROADMAP: milestone 3) | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
+| **Navigation** | 3D navmeshes built from a level (Recast and Detour), paths, and agents steered in a crowd | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |
 | **Events** | triggers, polled events | messages by URL | signals | none |
 | **Time** | a tick clock, a time scale, suspended and paused trees | a collection proxy's time step, `fixed_update` | process modes, a time scale, physics ticks | none |

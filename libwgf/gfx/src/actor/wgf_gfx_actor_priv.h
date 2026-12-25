@@ -126,6 +126,7 @@ typedef struct wgf_gfx_priv_light_t {
     int shadow_map_size;
     float shadow_strength;
     float specular; /* how much of its highlight shows, 0..1 */
+    int priority;   /* which are taken first: the higher */
     int shadow_filter; /* wgf_light_shadow_filter_t */
     wgf_color_t shadow_color;
     float shadow_bias_constant, shadow_bias_slope; /* shadow texels */

@@ -36,9 +36,12 @@
  *   1b those outlined where hidden, where they are, and not SEEN          marks DONE, in the fill's color
  *   1c those outlined in plain view, where they are, and SEEN             marks DONE, in the fill's color
  *
- * So a model isn't hidden by its own body, or by another outlined one in front of it. A model is grown along
- * its normals, smoothed over each place in its mesh (smooth_normals): at a hard edge its faces' own would
- * part, and the line with them. */
+ * A layer's priorities are drawn one after another like this, the highest first, the marks taken off after the
+ * last: a model is outlined over those of a lower one, not marked yet, and not over those of a higher.
+ *
+ * So a model isn't hidden by its own body, or by another outlined one in front of it, of its priority or more.
+ * A model is grown along its normals, smoothed over each place in its mesh (smooth_normals): at a hard edge
+ * its faces' own would part, and the line with them. */
 
 #define SEEN 0x40 /* the stencil's bits: a trail has 0x80, and a document's clip masks count from 1 (ui/) */
 #define DONE 0x20
@@ -325,9 +328,9 @@ static float margin_of(const entry_t *entry)
     return MARGIN * fmaxf(size.x, fmaxf(size.y, size.z));
 }
 
-/* A step over every outlined item of `draw`, each run of alike ones a draw. */
-static void draw_step(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw, int step,
-                      bool line, float pixel)
+/* A step over the outlined items of `draw` of a priority, each run of alike ones a draw. */
+static void draw_step(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw, int priority,
+                      int step, bool line, float pixel)
 {
     const int end = draw->first + draw->count;
     int applied = -1, i = draw->first;
@@ -344,7 +347,8 @@ static void draw_step(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_p
         sg_bindings bindings;
         float margin;
         int kind = 0, last = i;
-        if (entry == NULL || item->shadow_only || item->record < 0 || !in_step(entry, step, line)) {
+        if (entry == NULL || item->shadow_only || item->record < 0 || entry->settings.priority != priority ||
+            !in_step(entry, step, line)) {
             i++;
             continue;
         }
@@ -416,29 +420,47 @@ static void draw_step(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_p
     }
 }
 
+/* The steps of the outlines of one priority. */
+static void draw_priority(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw,
+                          int priority, bool filled, float pixel)
+{
+    if (filled) {
+        draw_step(frame, draw, priority, STEP_SEEN, false, pixel);
+        draw_step(frame, draw, priority, STEP_HIDDEN, false, pixel);
+        draw_step(frame, draw, priority, STEP_HIDDEN_FILL, false, pixel);
+        draw_step(frame, draw, priority, STEP_VISIBLE_FILL, false, pixel);
+    } else {
+        draw_step(frame, draw, priority, STEP_ALL, false, pixel);
+    }
+    draw_step(frame, draw, priority, STEP_HIDDEN_FILL, true, pixel);
+    draw_step(frame, draw, priority, STEP_VISIBLE_LINE, true, pixel);
+}
+
 static void draw_outlines(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw)
 {
     /* a width is the screen's pixels: a view drawn at the 3D scale has fewer */
     const float pixel = wgf_platform_priv_get_dpi_scale() * (draw->screen ? wgf_render_get_3d_scale() : 1.0f);
-    bool any = false, filled = false;
-    int i;
+    bool any = false, filled = false, more = true;
+    int priority = 0, below = 0, i;
     if (ox.count == 0) return;
     for (i = draw->first; i < draw->first + draw->count; i++) {
         const entry_t *entry = entry_of(&frame->items[i]);
-        any = any || entry != NULL;
-        filled = filled || (entry != NULL && wgf_color_get_alpha(entry->settings.fill) > 0);
+        if (entry == NULL) continue;
+        if (!any || entry->settings.priority > priority) priority = entry->settings.priority;
+        any = true;
+        filled = filled || wgf_color_get_alpha(entry->settings.fill) > 0;
     }
     if (!any || draw->viewport[2] <= 0 || draw->viewport[3] <= 0) return;
-    if (filled) {
-        draw_step(frame, draw, STEP_SEEN, false, pixel);
-        draw_step(frame, draw, STEP_HIDDEN, false, pixel);
-        draw_step(frame, draw, STEP_HIDDEN_FILL, false, pixel);
-        draw_step(frame, draw, STEP_VISIBLE_FILL, false, pixel);
-    } else {
-        draw_step(frame, draw, STEP_ALL, false, pixel);
+    for (; more; priority = below) { /* once, where all have one priority */
+        draw_priority(frame, draw, priority, filled, pixel);
+        more = false;
+        for (i = draw->first; i < draw->first + draw->count; i++) {
+            const entry_t *entry = entry_of(&frame->items[i]);
+            if (entry == NULL || entry->settings.priority >= priority) continue;
+            if (!more || entry->settings.priority > below) below = entry->settings.priority;
+            more = true;
+        }
     }
-    draw_step(frame, draw, STEP_HIDDEN_FILL, true, pixel);
-    draw_step(frame, draw, STEP_VISIBLE_LINE, true, pixel);
     clear_marks();
 }
 
@@ -490,7 +512,7 @@ static wgf_gfx_priv_actor_t *model_of_at(wgf_actor_t model, const char *caller)
 }
 #define model_of(...) model_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
-static const struct wgf_gfx_priv_outline_t none = {WGF_OUTLINE_NONE, 0xFFFFFFFFu, 0x00000000u, 2.0f};
+static const struct wgf_gfx_priv_outline_t none = {WGF_OUTLINE_NONE, 0xFFFFFFFFu, 0x00000000u, 2.0f, 0};
 
 /* `actor_ptr`'s own settings, made as one is first set: a file's node's begin as its root's. */
 static struct wgf_gfx_priv_outline_t *own(wgf_gfx_priv_actor_t *actor_ptr)
@@ -514,19 +536,19 @@ static const struct wgf_gfx_priv_outline_t *settings_of(const wgf_gfx_priv_actor
     return outline != NULL ? outline : &none;
 }
 
-bool wgf_model_set_outline(wgf_actor_t model, wgf_outline_t when)
+bool wgf_model_set_outline(wgf_actor_t model, wgf_outline_t outline)
 {
     wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
-    struct wgf_gfx_priv_outline_t *outline;
+    struct wgf_gfx_priv_outline_t *settings;
     if (actor_ptr == NULL) return false;
-    if ((int)when < WGF_OUTLINE_NONE || when > WGF_OUTLINE_BOTH) {
-        wgf_log_warn("wgf_model_set_outline: %d isn't a wgf_outline_t", (int)when);
+    if ((int)outline < WGF_OUTLINE_NONE || outline > WGF_OUTLINE_BOTH) {
+        wgf_log_warn("wgf_model_set_outline: %d isn't a wgf_outline_t", (int)outline);
         return false;
     }
-    outline = own(actor_ptr);
-    if (outline == NULL) return false;
-    outline->when = (int)when;
-    if (when != WGF_OUTLINE_NONE) {
+    settings = own(actor_ptr);
+    if (settings == NULL) return false;
+    settings->when = (int)outline;
+    if (outline != WGF_OUTLINE_NONE) {
         wgf_core_priv_part_install(&part);
         wgf_gfx_priv_set_outline_hooks(&hooks);
     }
@@ -581,4 +603,19 @@ wgf_color_t wgf_model_get_outline_fill_color(wgf_actor_t model)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
     return actor_ptr != NULL ? settings_of(actor_ptr)->fill : 0;
+}
+
+bool wgf_model_set_outline_priority(wgf_actor_t model, int priority)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    struct wgf_gfx_priv_outline_t *outline = actor_ptr != NULL ? own(actor_ptr) : NULL;
+    if (outline == NULL) return false;
+    outline->priority = priority;
+    return true;
+}
+
+int wgf_model_get_outline_priority(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? settings_of(actor_ptr)->priority : 0;
 }

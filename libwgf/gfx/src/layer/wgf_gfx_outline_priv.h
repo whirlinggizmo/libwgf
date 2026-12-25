@@ -13,6 +13,7 @@ struct wgf_gfx_priv_outline_t {
     int when; /* wgf_outline_t */
     wgf_color_t color, fill;
     float width; /* pixels */
+    int priority;
 };
 
 typedef struct wgf_gfx_priv_outline_hooks_t {

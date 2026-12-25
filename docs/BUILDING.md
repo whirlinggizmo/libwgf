@@ -325,7 +325,7 @@ clip2d     size=w,h (wgf_clip2d.h): what is under it clipped to its rectangle (a
 camera3d   fov=radians  clip=near,far  orthographic=true|false  ortho_height=h (wgf_camera3d.h)
 light      type=directional|point|spot (directional without it; what it is created as)
            color=#..  intensity=i  range=r  cone=inner,outer (a spot's, radians)
-           specular=0..1 (how much of its highlight shows)
+           specular=0..1 (how much of its highlight shows)  priority=n (taken before lights of a lower one)
            shadows=true|false  shadow_distance=d  shadow_map_size=n  shadow_strength=s
            shadow_filter=hard|soft|softer  shadow_color=#..  shadow_bias=constant,slope
            (wgf_light.h; created once a layer3d has been, as a model is: before, a plain actor, warned;

@@ -24,6 +24,7 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
     wgf_vec3_t direction; /* normalized, the way the light travels */
     float range;          /* 0 = unlimited */
     float specular;       /* how much of its highlight shows, 0..1: at 0, the cheaper loop's */
+    int priority;         /* taken before those of a lower one, whatever their strengths */
     float cos_inner;
     float cos_outer;
     bool shadow_casting;  /* set to cast */

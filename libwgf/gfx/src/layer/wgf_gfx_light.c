@@ -123,6 +123,20 @@ float wgf_light_get_specular(wgf_actor_t light)
     return actor_ptr != NULL ? actor_ptr->as.light.specular : 0.0f;
 }
 
+bool wgf_light_set_priority(wgf_actor_t light, int priority)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.light.priority = priority;
+    return true;
+}
+
+int wgf_light_get_priority(wgf_actor_t light)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    return actor_ptr != NULL ? actor_ptr->as.light.priority : 0;
+}
+
 /* -------------------------------------------------------------- shading ---- */
 
 void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_t world,
@@ -138,6 +152,7 @@ void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_
     out->direction = wgf_vec3_normalize(wgf_mat4_transform_direction(world, wgf_vec3_make(0.0f, 0.0f, -1.0f)));
     out->range = light_ptr->as.light.range;
     out->specular = light_ptr->as.light.specular;
+    out->priority = light_ptr->as.light.priority;
     out->cos_inner = draw_cos(light_ptr->as.light.inner_angle);
     out->cos_outer = draw_cos(light_ptr->as.light.outer_angle);
     out->shadow_casting = light_ptr->as.light.shadow_casting;
@@ -219,10 +234,14 @@ int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int co
     if (max_out > WGF_GFX_PRIV_MAX_LAYER_LIGHTS) max_out = WGF_GFX_PRIV_MAX_LAYER_LIGHTS;
     for (i = 0; i < count && i < WGF_GFX_PRIV_MAX_LAYER_LIGHTS; i++) {
         const float score = score_light(&lights[i], world_min, world_max);
+        const int priority = lights[i].priority;
         int at = chosen;
         if (score <= 0.0f) continue;
-        /* into a list highest first; equal scores preserve the lights' order */
-        while (at > 0 && scores[at - 1] < score) at--;
+        /* into a list highest first, by priority and then by score; equal ones preserve the lights' order */
+        while (at > 0 && (lights[out_indices[at - 1]].priority < priority ||
+                          (lights[out_indices[at - 1]].priority == priority && scores[at - 1] < score))) {
+            at--;
+        }
         if (at >= max_out) continue;
         if (chosen < max_out) chosen++;
         for (j = chosen - 1; j > at; j--) {

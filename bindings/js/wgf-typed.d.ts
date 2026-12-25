@@ -9771,6 +9771,28 @@ export declare class Light extends ActorKindBase {
      */
     getSpecular(): number;
     /**
+     * Sets or gets the light's priority, any whole number (default: 0): which lights are taken first where
+     * there are more than there is room for.
+     *
+     * - Lights of a higher priority are taken before those of a lower, whatever their strengths; among equal
+     *   ones, as without it. That is so for the 8 that light a model, those that shadow it
+     *   (Model.setMaxShadows), the 16 that cast in a layer, and the 256 in view.
+     * - So a player's own lamp at 1 lights what it reaches, however many torches are nearer.
+     * - It doesn't extend a light's reach: a model outside its range isn't lit by it.
+     * - Each light raised is one fewer place for the rest: a model that 8 raised lights reach isn't lit by a
+     *   brighter one beside it. Raise few.
+     *
+     * setPriority returns false for an actor that isn't a light, and getPriority 0.
+     */
+    setPriority(priority: number): boolean;
+    /**
+     * Sets or gets the light's priority, any whole number (default: 0): which lights are taken first where
+     * there are more than there is room for.
+     *
+     * See setPriority for the rest.
+     */
+    getPriority(): number;
+    /**
      * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
      *
      * The light fades to nothing at its range. A range below 0 is clamped to 0.
@@ -9813,8 +9835,9 @@ export declare class Light extends ActorKindBase {
      * - A point light casts every way from it, into six views that share its map. Each view a model is in
      *   draws the model once more, so its map costs more than a spot's. The model it hangs in, such as a
      *   lantern's, shadows it too, unless that model's casting is turned off.
-     * - Up to 16 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a
-     *   light lights the layer without shadowing it. Of them, a model is shadowed by the 4 that reach it
+     * - Up to 16 lights cast at once: those of the highest priority (Light.setPriority), and among
+     *   equals the first ones a layer's draw finds in its tree. Past that, a light lights the layer without
+     *   shadowing it. Of them, a model is shadowed by the 4 that reach it
      *   most, or as many as it is set to (Model.setMaxShadows).
      * - Each casting light has a map of its own, all of one size: 16 lights at 2048 take 256 MB of the
      *   GPU's memory.
@@ -10129,7 +10152,8 @@ export declare class Model extends ActorKindBase {
      * - The line is drawn outside the model, against its edge, and never over it. Where a wall hides half of
      *   a model, HIDDEN's line follows the hidden half and ends at the wall's edge.
      * - What hides it is what is opaque on its layer. Its own body doesn't, nor does another outlined model
-     *   in front of it, and models that overlap have one line around them all. Where a shader leaves a hole
+     *   in front of it, and models that overlap have one line around them all
+     *   (Model.setOutlinePriority says otherwise). Where a shader leaves a hole
      *   in a wall, what is seen through it isn't hidden.
      * - A part hidden by little, a foot sunk in a floor, isn't: by less than a twentieth of the model's size.
      * - It is drawn after the layer's opaque models, under its see-through ones. A see-through model has one too.
@@ -10144,7 +10168,7 @@ export declare class Model extends ActorKindBase {
      * setOutline returns false for a value that isn't a Outline. For an actor that isn't a model, each setter
      * here returns false, and each getter 0.
      */
-    setOutline(when: Outline): boolean;
+    setOutline(outline: Outline): boolean;
     /**
      * Sets or gets an outline around the model, in a color of its own, over what hides it (default:
      * Outline.NONE).
@@ -10186,6 +10210,21 @@ export declare class Model extends ActorKindBase {
      * silhouette without a line.
      */
     getOutlineFillColor(): Color;
+    /**
+     * Sets or gets the outline's priority, any whole number (default: 0): which outlined models it shows through.
+     *
+     * - An outlined model of a lower priority hides it as a wall does, so it is outlined through that model.
+     *   One of the same priority or a higher one doesn't hide it, and its line isn't drawn over that model.
+     * - So with a hero at 1 and a horde at 0, both Outline.HIDDEN, the hero shows through walls and
+     *   through the horde, and the horde through walls alone, one line around those that overlap.
+     */
+    setOutlinePriority(priority: number): boolean;
+    /**
+     * Sets or gets the outline's priority, any whole number (default: 0): which outlined models it shows through.
+     *
+     * See setOutlinePriority for the rest.
+     */
+    getOutlinePriority(): number;
     /**
      * Sets or gets what the model casts (default: MESH).
      *

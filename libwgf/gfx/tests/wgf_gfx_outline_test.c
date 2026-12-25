@@ -72,6 +72,8 @@ static void test_settings(void)
     CHECK(wgf_model_set_outline_width(model, 0) && wgf_model_get_outline_width(model) == 0.0f);
     CHECK(!wgf_model_set_outline_width(model, -1) && !wgf_model_set_outline_width(model, NAN));
     CHECK(!wgf_model_set_outline_width(model, INFINITY) && wgf_model_get_outline_width(model) == 0.0f);
+    CHECK(wgf_model_get_outline_priority(model) == 0 && wgf_model_set_outline_priority(model, -4));
+    CHECK(wgf_model_get_outline_priority(model) == -4 && !wgf_model_set_outline_priority(camera, 1));
     CHECK(!wgf_model_set_outline(camera, WGF_OUTLINE_BOTH) && !wgf_model_set_outline_color(0, red));
     CHECK(!wgf_model_set_outline_width(camera, 1) && !wgf_model_set_outline_fill_color(camera, red));
     CHECK(wgf_model_get_outline(0) == WGF_OUTLINE_NONE && wgf_model_get_outline_width(camera) == 0.0f);
@@ -94,6 +96,9 @@ static void test_draws(void)
     CHECK(draws(layer) == 4);
     wgf_model_set_outline(models[2], WGF_OUTLINE_NONE);
     CHECK(draws(layer) == 2);
+    wgf_model_set_outline_priority(models[1], -1); /* two priorities, drawn one after the other */
+    CHECK(draws(layer) == 4);
+    wgf_model_set_outline_priority(models[1], 0);
     for (i = 0; i < 2; i++) wgf_model_set_outline(models[i], WGF_OUTLINE_BOTH);
     CHECK(draws(layer) == 3); /* the shape, the line hidden, the line in view */
     for (i = 0; i < 2; i++) wgf_model_set_outline_width(models[i], 0);

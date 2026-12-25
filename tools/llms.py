@@ -104,6 +104,15 @@ HOW = [
     ('A part of a loaded model: a wheel, a hand, a turret',
      '`wgf_model_find_node` returns the glTF node\'s actor by its name, moved and parented to as any actor; a '
      'scene file addresses it by path (`actor car/wheel_fl`)', 'gfx-model'),
+    ('Show a character behind a wall, or outline what is selected',
+     '`wgf_model_set_outline` on the model (a file\'s root for all of it), where it is hidden, in plain '
+     'view, or both; its line by `wgf_model_set_outline_color` and `wgf_model_set_outline_width`, a '
+     'silhouette by `wgf_model_set_outline_fill_color`; a hero shows through an outlined horde by '
+     '`wgf_model_set_outline_priority`', 'gfx-outline'),
+    ('A hall of torches: many lights, and which of them count',
+     'each with a range (`wgf_light_set_range`), a model lit by the 8 that reach it most; one that must always '
+     'count raised by `wgf_light_set_priority`, how many shadow a model by `wgf_model_set_max_shadows`, and small '
+     'ones made cheaper by `wgf_light_set_specular` at 0', None),
     ('Find an actor, or walk the tree',
      '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on '
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),
