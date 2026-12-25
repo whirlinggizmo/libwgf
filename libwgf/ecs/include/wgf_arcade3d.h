@@ -95,7 +95,8 @@ WGF_API wgf_vec2_t wgf_arcade3d_get_capsule(wgf_actor_t actor);
 WGF_API wgf_arcade3d_shape_t wgf_arcade3d_get_shape(wgf_actor_t actor);
 
 /* Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
- * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+ * (default: 0, none), in the parent's units. A higher one is a wall, whatever the capsule's radius
+ * and speed. A box body doesn't step. Returns false for a height
  * below 0, or one that isn't finite. */
 WGF_API bool wgf_arcade3d_set_step_height(wgf_actor_t actor, float height);
 WGF_API float wgf_arcade3d_get_step_height(wgf_actor_t actor);

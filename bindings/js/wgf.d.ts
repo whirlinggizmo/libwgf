@@ -13689,14 +13689,16 @@ export declare function wgf_arcade3d_get_shape(actor: wgf_actor_t | 0): wgf_arca
 
 /**
  * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
- * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+ * (default: 0, none), in the parent's units. A higher one is a wall, whatever the capsule's radius
+ * and speed. A box body doesn't step. Returns false for a height
  * below 0, or one that isn't finite.
  */
 export declare function wgf_arcade3d_set_step_height(actor: wgf_actor_t | 0, height: number): boolean;
 
 /**
  * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
- * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+ * (default: 0, none), in the parent's units. A higher one is a wall, whatever the capsule's radius
+ * and speed. A box body doesn't step. Returns false for a height
  * below 0, or one that isn't finite.
  */
 export declare function wgf_arcade3d_get_step_height(actor: wgf_actor_t | 0): number;

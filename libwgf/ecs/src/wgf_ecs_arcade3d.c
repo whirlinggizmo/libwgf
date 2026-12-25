@@ -715,7 +715,10 @@ static void collect(const wgf_gfx_priv_actor_t *actor_ptr, int32_t mask, int sol
  * its steepest ground. */
 typedef struct capsule_t {
     float r, line, slope;
-    float lift; /* its step height: an edge of walkable ground no higher above its bottom lifts it */
+    float lift; /* its step height: an edge of walkable ground no higher above its bottom lifts it, */
+    float top;  /* nor higher than this, its step height above its bottom as its tick began: raised to try a
+                   ledge, it doesn't step up from there again */
+    bool raised; /* trying a ledge: what is above `top` isn't ground, however it is met */
     near_t *mesh; /* the mesh colliders' triangles near it, kept from tick to tick */
     const wgf_gfx_priv_actor_t *actor_ptr; /* and what is solid to it */
     int32_t mask;
@@ -753,6 +756,7 @@ static bool push_out(const capsule_t *c, float pos[3], const triangle_t *t, cont
     float s[3], q[3], n[3], face[3], dist, depth;
     bool low;
     const float *cached = t->face;
+    const float step_top = fminf(p0[1] - c->r + c->lift, c->top) + 1e-4f; /* the highest it may step onto */
     float d2;
     int k;
     /* its box farther than the radius: the exact test isn't needed */
@@ -775,8 +779,8 @@ static bool push_out(const capsule_t *c, float pos[3], const triangle_t *t, cont
         memcpy(n, face, sizeof(n));
     }
     depth = c->r - dist;
-    low = fmaxf(v[1], fmaxf(v[4], v[7])) <= p0[1] - c->r + c->lift + 1e-4f; /* its top within a step */
-    if (n[1] < c->slope && face[1] >= c->slope && q[1] < p0[1] && q[1] <= p0[1] - c->r + c->lift + 1e-4f) {
+    low = fmaxf(v[1], fmaxf(v[4], v[7])) <= step_top; /* its top within a step */
+    if (n[1] < c->slope && face[1] >= c->slope && q[1] < p0[1] && q[1] <= step_top) {
         const float dx = p0[0] - q[0], dz = p0[2] - q[2], level = dx * dx + dz * dz; /* an edge to ride up */
         if (level < c->r * c->r) {
             pos[1] += q[1] + sqrtf(c->r * c->r - level) - p0[1];
@@ -786,7 +790,8 @@ static bool push_out(const capsule_t *c, float pos[3], const triangle_t *t, cont
             return true;
         }
     }
-    if (n[1] >= c->slope || (low && n[1] > 0.05f)) { /* ground it may stand on, or a step's chamfer or lip */
+    if (!(c->raised && q[1] > step_top) && (n[1] >= c->slope || (low && n[1] > 0.05f))) {
+        /* ground it may stand on, or a step's chamfer or lip */
         pos[1] += depth / n[1];
         hit->ground = true;
         for (k = 0; k < 3; k++) hit->ground_sum[k] += n[k];
@@ -918,17 +923,20 @@ static bool resolve(const capsule_t *c, float pos[3], contact_t *hit)
 }
 
 /* The capsule moved from `pos` by `d`, in steps no longer than half its radius, pushed out after
- * each: whether it ends outside everything. */
+ * each: whether it ends outside everything. Raised over a ledge, and moved down, it stops as it lands,
+ * in finer steps: at a creep it is over the edge by little, and past it the edge would push it back off. */
 static bool slide(const capsule_t *c, float pos[3], const float d[3], contact_t *hit)
 {
     const float length = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-    int steps = (int)ceilf(length / (c->r * 0.5f)), s, k;
+    const bool landing = c->raised && d[1] < 0.0f;
+    int steps = (int)ceilf(length / (c->r * (landing ? 0.15f : 0.5f))), s, k;
     bool out = false;
     if (steps < 1) steps = 1;
     if (steps > 32) steps = 32;
     for (s = 0; s < steps; s++) {
         for (k = 0; k < 3; k++) pos[k] += d[k] / (float)steps;
         out = resolve(c, pos, hit);
+        if (landing && hit->ground) break;
     }
     return out;
 }
@@ -1033,6 +1041,8 @@ static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor
     if (b->max_fall > 0.0f && b->vy < -b->max_fall) b->vy = -b->max_fall;
     if (was_grounded && b->vy < 0.0f) b->vy = -b->gravity * dt; /* pressed to the ground, not falling through it */
     d[0] = b->vx * dt, d[1] = b->vy * dt, d[2] = b->vz * dt;
+    c.top = pos[1] - c.line - c.r + c.lift;
+    c.raised = false;
     c.actor_ptr = actor_ptr;
     c.mask = b->solid_mask;
     c.solid_count = solid_count;
@@ -1055,6 +1065,7 @@ static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor
         float drop[3] = {0.0f, -b->step_height - 0.01f, 0.0f};
         memcpy(tried, start, sizeof(tried));
         memset(&up, 0, sizeof(up));
+        c.raised = true;
         slide(&c, tried, rise, &up);
         if (!up.ceiling) {
             memset(&up, 0, sizeof(up));
@@ -1067,6 +1078,7 @@ static void capsule_step(wgf_ecs_priv_arcade3d_t *b, wgf_gfx_priv_actor_t *actor
                 out = lands;
             }
         }
+        c.raised = false;
     }
     if (b->step_height > 0.0f && was_grounded && !hit.ground && b->vy <= 0.0f) { /* off a ledge: down onto it */
         contact_t down;

@@ -186,6 +186,46 @@ static float climb(wgf_actor_t hero, float x, float z0, int count)
     return top;
 }
 
+/* Ledges of every height, walked into at speeds from a creep to a sprint, held as a key is: up each no higher
+ * than the step height, 0.4, and stopped by any higher, a box's or a mesh's. */
+static void ledges(wgf_actor_t layer, wgf_actor_t hero)
+{
+    static const float speeds[] = {0.5f, 2, 5.07f, 9, 14};
+    int kind, high, fast, i;
+    for (kind = 0; kind < 2; kind++) {
+        for (high = 1; high <= 24; high++) {
+            const float height = 0.05f * (float)high - 0.01f; /* 0.04 to 1.19: none at 0.4 itself */
+            wgf_actor_t ledge;
+            if (kind == 0) {
+                ledge = box(layer, -16, height * 0.5f, -10, 2, height, 0.8f);
+            } else {
+                ledge = wgf_actor_create();
+                wgf_actor_set_parent(ledge, layer);
+                piece(ledge, wgf_mesh_create_cube(2, height, 0.8f), -16, height * 0.5f, -10);
+                wgf_actor_add_component(ledge, WGF_COMPONENT_COLLIDER);
+                wgf_collider_set_mesh(ledge);
+            }
+            for (fast = 0; fast < 5; fast++) {
+                float top = 0;
+                wgf_actor_set_position(hero, -16, 0.9f, -11.5f);
+                wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+                ticks(2);
+                for (i = 0; i < (int)(120 / speeds[fast]) + 20; i++) {
+                    wgf_arcade3d_set_velocity(hero, 0, wgf_arcade3d_get_velocity(hero).y, speeds[fast]);
+                    ticks(1);
+                    top = fmaxf(top, wgf_actor_get_position(hero).y - 0.9f);
+                }
+                if (height < 0.4f ? !near(top, height, 0.02f) : top > 0.02f) {
+                    printf("FAIL: a ledge %.2f high (%s) at %.2f a second: up %.2f\n", height,
+                           kind == 0 ? "a box" : "a mesh", speeds[fast], top);
+                    failures++;
+                }
+            }
+            wgf_actor_destroy(ledge, WGF_ACTOR_DESTROY_CHILDREN);
+        }
+    }
+}
+
 /* Two walk one winding way over all of the level: one with the triangles near it kept from tick to tick, and
  * one that finds them anew each tick, since its mask is another. They stay together. */
 static void wandering(wgf_actor_t layer, wgf_actor_t hero)
@@ -360,6 +400,7 @@ int main(void)
                wgf_collider_overlap_sphere(layer, 0, 2, 0, 0.25f, -1, met, 4) == 0,
            "a sphere touching the floor overlaps the mesh; one above it doesn't");
 
+    ledges(layer, hero);
     wandering(layer, hero);
     standing(layer, level, hero);
 

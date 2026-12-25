@@ -37334,7 +37334,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/ecs/include/wgf_arcade3d.h",
-   "doc": "Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks\n(default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height\nbelow 0, or one that isn't finite."
+   "doc": "Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks\n(default: 0, none), in the parent's units. A higher one is a wall, whatever the capsule's radius\nand speed. A box body doesn't step. Returns false for a height\nbelow 0, or one that isn't finite."
   },
   {
    "name": "wgf_arcade3d_get_step_height",

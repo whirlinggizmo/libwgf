@@ -953,13 +953,15 @@ export declare class Arcade3d {
     getShape(): Arcade3dShape;
     /**
      * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
-     * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+     * (default: 0, none), in the parent's units. A higher one is a wall, whatever the capsule's radius
+     * and speed. A box body doesn't step. Returns false for a height
      * below 0, or one that isn't finite.
      */
     setStepHeight(height: number): boolean;
     /**
      * Sets or gets the highest ledge a capsule body steps up onto, and down off, as it walks
-     * (default: 0, none), in the parent's units. A box body doesn't step. Returns false for a height
+     * (default: 0, none), in the parent's units. A higher one is a wall, whatever the capsule's radius
+     * and speed. A box body doesn't step. Returns false for a height
      * below 0, or one that isn't finite.
      */
     getStepHeight(): number;
