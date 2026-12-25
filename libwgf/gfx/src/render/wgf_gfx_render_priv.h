@@ -11,10 +11,13 @@
 /* The frame, for gfx's own drawing code and app's runtime. */
 
 /* sokol's pools, as wgrender and libwgt size them (sokol's defaults are 128 buffers and
- * images, 256 views): room for every texture a 2D game loads. */
+ * images, 256 views): room for every texture a 2D game loads. Its default of 32 shaders is one
+ * scene's: a 3D layer has a shader for each of its parts' kinds, up to 234 of them, and each fits,
+ * with 150 for the other parts and the application's own. */
 #define WGF_GFX_PRIV_BUFFER_POOL_SIZE 4096
 #define WGF_GFX_PRIV_IMAGE_POOL_SIZE 2048
 #define WGF_GFX_PRIV_VIEW_POOL_SIZE 4096
+#define WGF_GFX_PRIV_SHADER_POOL_SIZE 384
 #define WGF_GFX_PRIV_PIPELINE_POOL_SIZE 512
 
 /* gfx's start and stop, run by app's runtime once the window exists: sokol_gfx on the

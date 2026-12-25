@@ -3,6 +3,7 @@
 
 #include "render/wgf_gfx_render_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
+#include "layer/wgf_gfx_layer3d_draw_priv.h"
 #include "wgf_camera3d.h"
 #include "wgf_light.h"
 #include "wgf_material.h"
@@ -242,6 +243,8 @@ int main(void)
     wgf_material_t own, gold;
 
     expect(wgf_gfx_priv_start(), "setup");
+    expect(sg_query_desc().shader_pool_size >= 3 * 3 * MODEL_FRAGMENTS + 64,
+           "room for every kind of part's shader at once, and others");
     wgf_platform_priv_set_size(640, 480);
 
     layer = wgf_layer3d_create();

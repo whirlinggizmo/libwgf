@@ -102,6 +102,7 @@ typedef struct wgf_gfx_priv_layer3d_frame_t {
     /* the GPU's, made at the first replay */
     bool ready;
     sg_shader shaders[3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
+    bool shaders_out; /* there wasn't room for one: no more are made */
     char *fragments[3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop, joined when
                                              first required */
     sg_pipeline pipelines[8 * 3 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */

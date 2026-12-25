@@ -3962,5 +3962,9 @@ For the ARPG suite's M4: `wgf_layer3d_set_bloom`, its threshold and radius, and 
 - **An opaque part is opaque in a render target.** Found on the way: an OPAQUE material wrote its texture's alpha, which the screen ignores and a target doesn't, so M4's clothes were holes in the picture. A target, and the 3D scale, had the same.
 - **One place for the pipelines.** Nine kinds of pipelines draw on a layer, each made for the screen's format. Each is exchanged for its twin as it is applied, not made in two forms by each part.
 - **Packed shaders** stay at format 4: one packed before still draws under bloom, without a glow of its own; the examples', the tests', and the games' are packed again.
-- **What it costs**, M4: on the desk (RTX 4080, high, 2880 x 1620, the frame rate uncapped) GPU time goes from 3.69 ms to 4.18 with bloom and 3.95 with grading alone; off, nothing. The integrated GPU is still to be timed.
+- **What it costs**, M4: on the desk (RTX 4080, high, 2880 x 1620, the frame rate uncapped) GPU time goes from 3.69 ms to 4.18 with bloom and 3.95 with grading alone; off, nothing. On an integrated GPU (UHD 630, Edge, 1080p) at medium, 25.6 ms goes to 30.6 with bloom and 28.8 with grading alone, and with both off it is as before the change; that is too much, and is to be made cheaper.
 - **Checked** by `wgf_gfx_layer3d_look_window_test`: the same picture at each tone mapping, under a screen effect, and at a 3D scale; the glow around a square by its strength, threshold, and radius, and none from white; the grading; and 2D over and under. `gfx-bloom` is the example.
+
+## Room for every kind of shader (2026-12-25)
+
+libwgf-haxe, in the ARPG suite's M4 at high with 20 more spheres of one more material: sokol's shader pool ran out, with thousands of errors after. sokol's default is 32 shaders, which libwgf hadn't raised as it had the other pools; M4 uses 25 at high, and a 3D layer has up to 234 kinds. The pool is 384, 1.3 MB of memory; running out is one error, and the parts that require another shader aren't drawn.

@@ -1839,6 +1839,7 @@ static bool shader_warm(const shader_kind_t *kind)
     const int index = shader_index(kind);
     const sg_shader_desc *full;
     if (frame.shaders[index].id != SG_INVALID_ID) return true;
+    if (frame.shaders_out) return false;
     full = vertex_desc(kind);
     if (full == NULL || full->vertex_func.source == NULL) return true;
     return wgf_gfx_priv_shader_warm(
@@ -1880,6 +1881,11 @@ static sg_shader model_shader(const shader_kind_t *kind)
             }
         }
         frame.shaders[index] = sg_make_shader(&desc);
+        if (frame.shaders[index].id == SG_INVALID_ID) { /* once, not at every draw */
+            wgf_log_error("wgf_layer3d_draw: %d shaders are in use, all there is room for, most of them custom ones: "
+                          "models that require another aren't drawn", WGF_GFX_PRIV_SHADER_POOL_SIZE - 1);
+            frame.shaders_out = true;
+        }
     }
     return frame.shaders[index];
 }

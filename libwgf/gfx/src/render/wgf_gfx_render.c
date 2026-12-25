@@ -143,6 +143,7 @@ bool wgf_gfx_priv_start(void)
     desc.buffer_pool_size = WGF_GFX_PRIV_BUFFER_POOL_SIZE;
     desc.image_pool_size = WGF_GFX_PRIV_IMAGE_POOL_SIZE;
     desc.view_pool_size = WGF_GFX_PRIV_VIEW_POOL_SIZE;
+    desc.shader_pool_size = WGF_GFX_PRIV_SHADER_POOL_SIZE;
     desc.pipeline_pool_size = WGF_GFX_PRIV_PIPELINE_POOL_SIZE;
     sg_setup(&desc);
     if (!sg_isvalid()) {
