@@ -156,7 +156,7 @@ void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled)
 
 void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_drawn_t *drawn)
 {
-    static const wgf_gfx_priv_self_drawn_t none;
+    static const wgf_gfx_priv_self_drawn_t none = {NULL, NULL};
     *(kind == WGF_ACTOR_KIND_TRAIL3D ? &trails_drawn : &emitters_drawn) = drawn != NULL ? *drawn : none;
 }
 
