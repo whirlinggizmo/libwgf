@@ -113,6 +113,7 @@ WGF_API bool wgf_app_is_autopilot_enabled(void);
  *   font FAILED.
  * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.
  * - clips: 2D clips (wgf_clip2d.h), and a scene file's `clip2d` lines.
+ * - decals: pictures laid on a 3D layer's surfaces (wgf_decal3d.h), and a scene file's `decal3d` lines.
  * - emitters: particles (wgf_emitter2d.h, wgf_emitter3d.h), and a scene file's emitter lines.
  * - environments: wgf_environment_create, and a scene file's `environment=` and `background=`.
  * - gltf: a mesh from a glTF file (wgf_mesh_create), and a scene file's `model path=`.
@@ -154,7 +155,9 @@ WGF_API bool wgf_app_enable_physics3d(void);
 WGF_API bool wgf_app_is_physics3d_enabled(void);
 WGF_API bool wgf_app_enable_shadows(void);
 WGF_API bool wgf_app_is_shadows_enabled(void);
+WGF_API bool wgf_app_enable_decals(void);
 WGF_API bool wgf_app_enable_trails(void);
+WGF_API bool wgf_app_is_decals_enabled(void);
 WGF_API bool wgf_app_is_trails_enabled(void);
 WGF_API bool wgf_app_enable_vehicles(void);
 WGF_API bool wgf_app_is_vehicles_enabled(void);

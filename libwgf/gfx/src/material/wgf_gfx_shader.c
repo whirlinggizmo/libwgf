@@ -320,7 +320,7 @@ static void find_slots(const wgf_gfx_priv_shader_t *shader, const program_desc_t
 {
     static const char *const names[WGF_GFX_PRIV_SHADER_VIEW_COUNT] = {"wgf_env_tex", "wgf_brdf_tex", "wgf_shadow_tex",
                                                                        "wgf_instance_tex", "wgf_screen_tex",
-                                                                       "wgf_joint_tex"};
+                                                                       "wgf_joint_tex", "wgf_decal_tex"};
     int n, v, k, t;
     for (n = 0; n < WGF_GFX_PRIV_SHADER_VIEW_COUNT; n++) {
         program->library_view[n] = program->library_sampler[n] = -1;

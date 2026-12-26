@@ -213,6 +213,20 @@ static const kind_t kinds[] = {
       {"velocity", V_NUM35},
       {"gravity", V_NUM3}},
      false},
+    {"decal3d",
+     ROLE_KIND,
+     WGF_ACTOR_KIND_DECAL3D,
+     {{"texture", V_TEXT},
+      {"normal_texture", V_TEXT},
+      {"size", V_NUM3},
+      {"tint", V_COLOR},
+      {"roughness", V_NUM},
+      {"emissive", V_COLOR},
+      {"emissive_intensity", V_NUM},
+      {"decal_mask", V_INT},
+      {"visible", V_BOOL},
+      {"pickable", V_BOOL}},
+     false},
     {"trail3d",
      ROLE_KIND,
      WGF_ACTOR_KIND_TRAIL3D,
@@ -1270,6 +1284,11 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             apply_emitter(actor, key, v, after);
             break;
         case KIND + WGF_ACTOR_KIND_CAMERA2D: wgf_camera2d_set_zoom(actor, f(v, 0)); break;
+        case KIND + WGF_ACTOR_KIND_DECAL3D: { /* set: it made the decal */
+            const wgf_gfx_priv_decal3d_scene_file_t *hooks = wgf_gfx_priv_get_decal3d_scene_file();
+            if (hooks != NULL) hooks->apply(actor, key, v->n, v->colors[0], v->text);
+            break;
+        }
         case KIND + WGF_ACTOR_KIND_TRAIL3D: { /* set: it made the trail */
             const wgf_gfx_priv_trail3d_scene_file_t *hooks = wgf_gfx_priv_get_trail3d_scene_file();
             if (hooks != NULL) hooks->apply(actor, key, v->n, v->colors, v->truth);
@@ -1449,6 +1468,17 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thi
             if (!logged) {
                 wgf_log_error("wgf_scene_file: a clip2d: clips aren't enabled (wgf_app_enable_clips): a plain actor "
                               "made in its place");
+            }
+            logged = true;
+            return wgf_actor_create();
+        }
+        case WGF_ACTOR_KIND_DECAL3D: { /* and decals' */
+            static bool logged;
+            const wgf_gfx_priv_decal3d_scene_file_t *hooks = wgf_gfx_priv_get_decal3d_scene_file();
+            if (hooks != NULL) return hooks->create();
+            if (!logged) {
+                wgf_log_error("wgf_scene_file: a decal3d: decals aren't enabled (wgf_app_enable_decals): a plain "
+                              "actor made in its place");
             }
             logged = true;
             return wgf_actor_create();

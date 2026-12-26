@@ -31,6 +31,8 @@ wgf_layer(gfx
         src/emitter/wgf_gfx_emitter3d.c
         src/emitter/wgf_gfx_emitter_scene_file.c
         src/trail/wgf_gfx_trail.c
+        src/decal/wgf_gfx_decal3d.c
+        src/decal/wgf_gfx_decal3d_simple.c
         src/material/wgf_gfx_material.c
         src/material/wgf_gfx_material_custom.c
         src/material/wgf_gfx_shader.c
@@ -197,6 +199,7 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_outline_window_test)
     wgf_window_test(gfx wgf_gfx_layer3d_look_window_test)
     wgf_window_test(gfx wgf_gfx_lit_window_test)
+    wgf_window_test(gfx wgf_gfx_decal3d_window_test)
     wgf_window_test(gfx wgf_gfx_light_specular_window_test)
     wgf_window_test(gfx wgf_gfx_shadow_point_window_test)
     wgf_window_test(gfx wgf_gfx_depth_window_test)

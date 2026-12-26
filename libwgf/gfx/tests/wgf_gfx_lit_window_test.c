@@ -10,8 +10,10 @@
 #include "wgf_asset.h"
 #include "wgf_camera3d.h"
 #include "wgf_environment.h"
+#include "wgf_gfx_enable_priv.h"
 #include "wgf_color.h"
 #include "wgf_core_priv.h"
+#include "wgf_decal3d.h"
 #include "wgf_image.h"
 #include "wgf_layer3d.h"
 #include "wgf_light.h"
@@ -36,6 +38,7 @@ static wgf_actor_t layer, models[3], sun, lamp, spot;
 static wgf_material_t built_in, custom;
 static wgf_texture_t bumps, flat;
 static wgf_environment_t sky;
+static wgf_actor_t stain, over; /* decals */
 static unsigned char wanted[SIZE * SIZE * 4], got[SIZE * SIZE * 4];
 
 static void draw(wgf_material_t material, unsigned char *pixels)
@@ -113,6 +116,10 @@ static void on_frame(void *user)
     compare("an environment on something smooth");
     surface(0.7f, 0.4f, 0.2f, 0.2f, 0.6f, bumps);
     compare("and on something rough");
+    wgf_actor_set_visible(stain, true); /* wet, bumpy, and shining, over the ball, the box, and the floor */
+    compare("a decal");
+    wgf_actor_set_visible(over, true);
+    compare("and one over it");
     exit(failures == 0 ? 0 : 1);
 }
 
@@ -170,6 +177,21 @@ static void on_init(void *user)
     wgf_actor_set_position(models[0], -1, 0.9f, 0);
     wgf_actor_set_position(models[1], 1.2f, 0.5f, 0.3f);
     wgf_actor_set_rotation(models[1], 0, 0.6f, 0);
+    stain = wgf_decal3d_create(bumps);
+    wgf_decal3d_set_size(stain, 4, 3, 3);
+    wgf_decal3d_set_normal_texture(stain, bumps);
+    wgf_decal3d_set_roughness(stain, 0.2f);
+    wgf_decal3d_set_emissive(stain, wgf_color_make(60, 200, 90, 255), 0.4f);
+    wgf_decal3d_set_tint(stain, wgf_color_make(200, 120, 160, 200));
+    wgf_actor_set_rotation(stain, 0.2f, 0.5f, 0.1f);
+    wgf_actor_set_parent(stain, layer);
+    wgf_actor_set_visible(stain, false);
+    over = wgf_decal3d_create(0);
+    wgf_decal3d_set_tint(over, wgf_color_make(20, 40, 220, 150));
+    wgf_actor_set_position(over, 0.4f, 0.3f, 0.6f);
+    wgf_actor_set_scale(over, 1.5f, 2, 1.5f);
+    wgf_actor_set_parent(over, layer);
+    wgf_actor_set_visible(over, false);
     sun = add_light(WGF_LIGHT_TYPE_DIRECTIONAL, 3, 6, 2, 2);
     lamp = add_light(WGF_LIGHT_TYPE_POINT, -2.5f, 2.5f, 2, 9);
     spot = add_light(WGF_LIGHT_TYPE_SPOT, 3, 4, 3, 20);
@@ -181,6 +203,7 @@ int main(void)
     wgf_render_set_clear_color(WGF_COLOR_BLACK);
     wgf_app_enable_shadows();
     wgf_app_enable_environments();
+    wgf_gfx_priv_enable_decals();
     wgf_app_run(on_init, NULL, on_frame, NULL, NULL);
     return 0;
 }

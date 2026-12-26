@@ -45,7 +45,8 @@ typedef enum wgf_actor_kind_t {
     WGF_ACTOR_KIND_SPRITE_BATCH = 14,
     WGF_ACTOR_KIND_TILEMAP_LAYER = 15, /* a layer of a placed Tiled map (wgf_tilemap_layer.h) */
     WGF_ACTOR_KIND_CLIP2D = 16,        /* clips what is under it to a rectangle (wgf_clip2d.h) */
-    WGF_ACTOR_KIND_TRAIL3D = 17        /* the ribbon a moving edge leaves (wgf_trail3d.h) */
+    WGF_ACTOR_KIND_TRAIL3D = 17,       /* the ribbon a moving edge leaves (wgf_trail3d.h) */
+    WGF_ACTOR_KIND_DECAL3D = 18        /* a picture laid on what is under it (wgf_decal3d.h) */
 } wgf_actor_kind_t;
 
 /* What wgf_actor_destroy does with the actor's children. */

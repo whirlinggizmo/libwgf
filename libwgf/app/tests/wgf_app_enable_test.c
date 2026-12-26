@@ -19,6 +19,7 @@
 #include "wgf_physics2d.h"
 #include "wgf_physics3d.h"
 #include "wgf_resource.h"
+#include "wgf_decal3d.h"
 #include "wgf_trail3d.h"
 #include "wgf_window.h"
 
@@ -51,6 +52,10 @@ static void on_init(void *user)
     expect(!wgf_app_is_emitters_enabled() && wgf_emitter2d_create() == 0 && wgf_emitter3d_create() == 0,
            "an emitter before emitters are enabled: refused");
     expect(!wgf_app_is_clips_enabled() && wgf_clip2d_create() == 0, "a clip before clips are enabled: refused");
+    expect(!wgf_app_is_decals_enabled() && wgf_decal3d_create(0) == 0, "a decal before decals are enabled: refused");
+    expect(wgf_app_enable_decals() && wgf_app_is_decals_enabled(), "decals enabled");
+    made = wgf_decal3d_create(0);
+    expect(made != 0 && wgf_actor_get_kind(made) == WGF_ACTOR_KIND_DECAL3D, "a decal then");
     expect(!wgf_app_is_trails_enabled() && wgf_trail3d_create() == 0, "a trail before trails are enabled: refused");
     expect(!wgf_app_is_gltf_enabled() && wgf_mesh_create("models/none.glb") == 0,
            "a glTF file's mesh before glTF is enabled: refused");

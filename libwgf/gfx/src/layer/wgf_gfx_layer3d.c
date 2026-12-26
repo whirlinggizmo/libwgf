@@ -180,6 +180,35 @@ void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_
     *(kind == WGF_ACTOR_KIND_TRAIL3D ? &trails_drawn : &emitters_drawn) = drawn != NULL ? *drawn : none;
 }
 
+/* The decals' part's (wgf_gfx_decal3d.c), set by the first decal; NULL until then. */
+static wgf_gfx_priv_decal_hooks_t decals;
+
+void wgf_gfx_priv_set_decal_hooks(const wgf_gfx_priv_decal_hooks_t *hooks)
+{
+    if (hooks != NULL) decals = *hooks;
+    else memset(&decals, 0, sizeof(decals));
+}
+
+static wgf_gfx_priv_decal_simple_t simple_decals; /* wgf_gfx_decal3d_simple.c's */
+
+void wgf_gfx_priv_set_decal_simple(const wgf_gfx_priv_decal_simple_t *simple)
+{
+    static const wgf_gfx_priv_decal_simple_t none = {NULL, NULL};
+    simple_decals = simple != NULL ? *simple : none;
+}
+
+bool wgf_gfx_priv_decal_bind(sg_view *view, sg_sampler *sampler)
+{
+    if (decals.is_ready == NULL || !decals.is_ready()) return false;
+    decals.bind(view, sampler);
+    return true;
+}
+
+void wgf_gfx_priv_decal_apply(const int *selected, int count, int block)
+{
+    decals.apply(selected, count, block);
+}
+
 /* The outlines' part's (wgf_gfx_outline.c), set by the first model given an outline; NULL until then. */
 static wgf_gfx_priv_outline_hooks_t outlines;
 
@@ -272,6 +301,8 @@ static void stop(void)
         sg_destroy_sampler(frame.no_shadow_sampler);
         sg_destroy_view(frame.no_environment_view);
         sg_destroy_image(frame.no_environment_image);
+        sg_destroy_view(frame.no_decal_view);
+        sg_destroy_image(frame.no_decal_image);
         sg_destroy_view(frame.white_cube_view);
         sg_destroy_image(frame.white_cube_image);
     }
@@ -315,6 +346,7 @@ wgf_actor_t wgf_layer3d_create(void)
     actor_ptr->as.layer3d.bloom_radius = 0.5f;
     actor_ptr->as.layer3d.contrast = actor_ptr->as.layer3d.saturation = 1.0f;
     actor_ptr->as.layer3d.color_filter = WGF_COLOR_WHITE;
+    actor_ptr->as.layer3d.decal_mode = WGF_DECAL_MODE_FULL;
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_LAYER3D, &actor_kind);
     wgf_core_priv_part_install(&part);
     wgf_gfx_priv_model_install(); /* the ecs's model component, now that there is somewhere to draw one */
@@ -548,7 +580,7 @@ static bool drawn(int type)
 {
     return type == WGF_ACTOR_KIND_LIGHT || type == WGF_ACTOR_KIND_MODEL || type == WGF_ACTOR_KIND_EMITTER3D ||
            type == WGF_ACTOR_KIND_TRAIL3D || type == WGF_ACTOR_KIND_SPRITE || type == WGF_ACTOR_KIND_TEXT ||
-           type == WGF_ACTOR_KIND_SHAPE3D;
+           type == WGF_ACTOR_KIND_SHAPE3D || type == WGF_ACTOR_KIND_DECAL3D;
 }
 
 /* Walks the tree from `root`, depth first, as a 2D layer walks it. A disabled actor is skipped
@@ -599,6 +631,8 @@ typedef struct walk_models_t {
     wgf_gfx_priv_sprite_view_t sprite_view; /* the billboards' axes */
     int sprite_camera;                      /* the batch's camera for this draw; -1 until a sprite */
     bool orthographic;
+    bool decals; /* the layer's are laid on what is drawn (FULL) */
+    bool simple_decals; /* or drawn over it (SIMPLE) */
 } walk_models_t;
 
 static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world,
@@ -724,6 +758,7 @@ typedef struct group_key_t {
     bool blended, double_sided, mirrored, skinned, receiving, shadow_only;
     unsigned char shadowed;
     int light_count, lights[WGF_GFX_PRIV_MAX_DRAW_LIGHTS];
+    int decal_count, decals[WGF_GFX_PRIV_MAX_DRAW_DECALS];
     bool material_sprite; /* and what a sprite's draw sets: its texture and its alpha cutoff */
     uint32_t base_view, base_sampler;
     float cutoff;
@@ -753,6 +788,8 @@ static void item_key(const item_t *item, group_key_t *key)
     key->shadow_only = item->shadow_only;
     key->light_count = item->light_count;
     for (i = 0; i < item->light_count; i++) key->lights[i] = item->lights[i];
+    key->decal_count = item->decal_count;
+    for (i = 0; i < item->decal_count; i++) key->decals[i] = item->decals[i];
 }
 
 /* Whether two items go up as one draw, compared exactly: the hash below only orders them,
@@ -965,6 +1002,61 @@ int wgf_gfx_priv_model_max_shadows(const wgf_gfx_priv_actor_t *model_ptr)
     return count > 0 ? count - 1 : WGF_GFX_PRIV_MODEL_SHADOWS;
 }
 
+/* A model's decal layers, and how many decals may be laid on it, each found as its light layers are. */
+int wgf_gfx_priv_model_decal_layer(const wgf_gfx_priv_actor_t *model_ptr)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = model_ptr->from_file ? wgf_gfx_priv_actor_raw(model_ptr->file_root) : NULL;
+    if (model_ptr->as.model.decal_layer_set) return model_ptr->as.model.decal_layer;
+    return root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL && root_ptr->as.model.decal_layer_set
+               ? root_ptr->as.model.decal_layer
+               : 1;
+}
+
+int wgf_gfx_priv_model_max_decals(const wgf_gfx_priv_actor_t *model_ptr)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = model_ptr->from_file ? wgf_gfx_priv_actor_raw(model_ptr->file_root) : NULL;
+    int count = model_ptr->as.model.max_decals;
+    if (count == 0 && root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL) count = root_ptr->as.model.max_decals;
+    return count > 0 ? count - 1 : WGF_GFX_PRIV_MAX_DRAW_DECALS;
+}
+
+static wgf_gfx_priv_actor_t *model_of_at(wgf_actor_t model, const char *caller)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of_at(model, caller);
+    return actor_ptr != NULL && actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr : NULL;
+}
+#define model_of(...) model_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
+
+bool wgf_model_set_decal_layer(wgf_actor_t model, int layers)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.model.decal_layer = layers;
+    actor_ptr->as.model.decal_layer_set = true;
+    return true;
+}
+
+int wgf_model_get_decal_layer(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? wgf_gfx_priv_model_decal_layer(actor_ptr) : 0;
+}
+
+bool wgf_model_set_max_decals(wgf_actor_t model, int count)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL) return false;
+    count = count < 0 ? 0 : (count > WGF_GFX_PRIV_MAX_DRAW_DECALS ? WGF_GFX_PRIV_MAX_DRAW_DECALS : count);
+    actor_ptr->as.model.max_decals = (unsigned char)(count + 1);
+    return true;
+}
+
+int wgf_model_get_max_decals(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? wgf_gfx_priv_model_max_decals(actor_ptr) : 0;
+}
+
 /* The light layers a model is on: its own, or, a glTF file's node without its own, its root's; 1 by default. */
 static int light_layers_of(const wgf_gfx_priv_actor_t *model_ptr)
 {
@@ -1000,6 +1092,13 @@ static void shadow_settings(const wgf_gfx_priv_actor_t *actor_ptr, bool *casts, 
     *receives = !actor_ptr->as.model.receive_off && !(file && root_ptr->as.model.receive_off);
 }
 
+static void visit_decal(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
+{
+    const walk_models_t *w = (const walk_models_t *)user;
+    (void)actor;
+    if (actor_ptr->type == WGF_ACTOR_KIND_DECAL3D) decals.record(actor_ptr, world, w->culling ? w->planes : NULL);
+}
+
 static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
@@ -1012,7 +1111,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     wgf_color_t tint_color = actor_ptr->as.model.tint;
     wgf_color_t mask_tint;
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
-    int count = 0, p, joint_base = -1, max_shadows;
+    int count = 0, p, joint_base = -1, max_shadows, max_decals;
     bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored, casts, receives;
     wgf_gfx_priv_actor_t *blob_owner = NULL; /* the model whose blob it casts in place of its parts */
     wgf_actor_t blob_handle = 0;
@@ -1049,6 +1148,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     }
     shadow_settings(actor_ptr, &casts, &receives);
     max_shadows = wgf_gfx_priv_model_max_shadows(actor_ptr);
+    max_decals = w->decals ? wgf_gfx_priv_model_max_decals(actor_ptr) : 0;
     if (casts && blob_source != NULL) { /* a blob in place of its parts: its own shape, or a file's node its root's */
         wgf_gfx_priv_actor_t *owner =
             actor_ptr->from_file ? wgf_gfx_priv_actor_raw(actor_ptr->file_root) : wgf_gfx_priv_actor_raw(actor);
@@ -1114,6 +1214,14 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
                                                             item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                                 : 0;
         finish_lights(draw, item, max_shadows);
+        item->decal_count = max_decals > 0 && !shadow_only && material->shading != WGF_MATERIAL_SHADING_UNLIT
+                                ? decals.select(wgf_gfx_priv_model_decal_layer(actor_ptr), box_lo, box_hi, max_decals,
+                                                item->decals)
+                                : 0;
+        item->receives_decals =
+            w->simple_decals && !item->skinned && !item->blended && !shadow_only &&
+            material->shading != WGF_MATERIAL_SHADING_UNLIT && wgf_gfx_priv_model_max_decals(actor_ptr) > 0;
+        if (item->receives_decals) item->decal_layer = wgf_gfx_priv_model_decal_layer(actor_ptr);
         item->outline = 0;
         if (outlines.record != NULL) outlines.record(actor_ptr, item);
         {
@@ -1539,7 +1647,7 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     if (frame.serial == 0) frame.serial = 1; /* the first frame's: 0 is none's */
     draw = &frame.draws[frame.draw_count];
     memset(draw, 0, sizeof(*draw));
-    draw->shapes = -1;
+    draw->shapes = draw->simple_decals = -1;
     wgf_gfx_priv_render_get_visible(&x, &y, &width, &height);
     draw->view_proj = wgf_gfx_priv_camera3d_view_projection(camera, height > 0.0f ? width / height : 1.0f,
                                                             &draw->camera_position);
@@ -1590,7 +1698,20 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     draw = &frame.draws[frame.draw_count];
     draw->light_count = frame.light_count - draw->first_light;
     draw->first = frame.item_count;
+    w.decals = decals.record != NULL && layer_ptr->as.layer3d.decal_mode == WGF_DECAL_MODE_FULL;
+    w.simple_decals = decals.record != NULL && simple_decals.cut != NULL &&
+                      layer_ptr->as.layer3d.decal_mode == WGF_DECAL_MODE_SIMPLE;
+    if (w.decals || w.simple_decals) {
+        decals.begin();
+        visit_each(visit_decal, &w);
+    }
     visit_each(visit_model, &w);
+    if (w.simple_decals) {
+        int count;
+        const wgf_gfx_priv_decal_record_t *recorded = decals.recorded(&count);
+        draw->simple_decals =
+            simple_decals.cut(recorded, count, frame.items + draw->first, frame.item_count - draw->first);
+    }
     visit_each(visit_self_drawn, &w);
     /* its sprites: the depth-tested ones grouped into one item, the added ones into another,
        each blended one an item of its own until the sort has placed it */
@@ -1711,6 +1832,21 @@ static void ensure_ready(void)
         view.texture.image = frame.no_environment_image;
         frame.no_environment_view = sg_make_view(&view);
     }
+    { /* and for decals */
+        static const uint8_t clear[4] = {0};
+        sg_image_desc image;
+        sg_view_desc view;
+        memset(&image, 0, sizeof(image));
+        image.type = SG_IMAGETYPE_ARRAY;
+        image.width = image.height = image.num_slices = 1;
+        image.pixel_format = SG_PIXELFORMAT_RGBA8;
+        image.data.ptr = clear;
+        image.data.size = sizeof(clear);
+        frame.no_decal_image = sg_make_image(&image);
+        memset(&view, 0, sizeof(view));
+        view.texture.image = frame.no_decal_image;
+        frame.no_decal_view = sg_make_view(&view);
+    }
     frame.white_cube_image = wgf_gfx_priv_render_white_cube(&frame.white_cube_view);
     frame.ready = true;
 }
@@ -1739,9 +1875,17 @@ typedef struct {
     /* its light loop's form: every light of the part with all of its highlight, none with any, or neither
        (LIGHTS_FULL and the others; wgf_light_set_specular) */
     int lights;
+    bool decals; /* a lit one's: some are laid on it (wgf_gfx_model_decals.glsl) */
 } shader_kind_t;
 
+/* where the variants with decals have them, which the shader here doesn't (wgf_gfx_model_blocks.glsl) */
+#define VIEW_DECALS 11
+#define UB_DECALS 5
+
 enum { LIGHTS_FULL, LIGHTS_PLAIN, LIGHTS_MIXED, LIGHTS_KINDS };
+enum { DECALS_FROM = 3 * LIGHTS_KINDS }; /* the kinds with decals are numbered after the rest */
+
+static const char *fragment_source(sg_backend backend, int fragment, int lights, bool with_decals);
 
 /* The kind's index in frame.shaders: its light loop's form, its vertex shader's, and its fragment shader's,
  * numbered as fragment_source's table. */
@@ -1751,7 +1895,25 @@ static int shader_index(const shader_kind_t *kind)
     const int parts = (kind->shadows ? 1 : 0) + (kind->environment ? 2 : 0) + (kind->maps ? 4 : 0);
     const int whole = (kind->alpha_tested ? 0 : 1) + (kind->unlit ? 0 : 2 + 2 * parts);
     const int fragment = !kind->shadows ? whole : kind->sun ? 18 + parts / 2 : kind->local ? 22 + parts / 2 : whole;
-    return ((kind->unlit ? LIGHTS_FULL : kind->lights) * 3 + vertex) * MODEL_FRAGMENTS + fragment;
+    return ((kind->decals ? DECALS_FROM : 0) + (kind->unlit ? LIGHTS_FULL : kind->lights) * 3 + vertex) *
+               MODEL_FRAGMENTS + fragment;
+}
+
+/* The kind's index, taken apart: its fragment shader, its light loop's form, and whether it has decals. */
+static const char *fragment_of(int index)
+{
+    const int fragment = index % MODEL_FRAGMENTS, form = index / (3 * MODEL_FRAGMENTS);
+    return fragment_source(shader_backend(), fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
+}
+
+/* A part's text: one of the `shared`, or the decals' own, numbered after them. */
+static const uint8_t *part_text(sg_backend backend, int index, const uint8_t *text, const uint32_t *ends, int shared,
+                                size_t *size)
+{
+    const uint32_t from = index > 0 && index < shared ? ends[index - 1] : 0;
+    if (index >= shared) return decals.text(backend, index, shared, size);
+    *size = ends[index] - from;
+    return text + from;
 }
 
 /* Fragment shader `fragment`'s text (numbered as shader_index's) for `backend`, for a part whose lights all
@@ -1759,16 +1921,16 @@ static int shader_index(const shader_kind_t *kind)
  * none, with the function that calls the loops swapped for that form's, and the loop with highlights left
  * out). Joined from the functions it shares with the others (tools/gen_shaders.py's share_functions) the first
  * time, and retained. NULL where the backend doesn't have it, or memory ran out. */
-static const char *fragment_source(sg_backend backend, int fragment, int lights)
+static const char *fragment_source(sg_backend backend, int fragment, int lights, bool with_decals)
 {
     const uint8_t *parts = NULL, *text = NULL, *swap = NULL;
     const uint32_t *ends = NULL;
-    const int slot = lights * MODEL_FRAGMENTS + fragment;
+    const int slot = ((with_decals ? LIGHTS_KINDS : 0) + lights) * MODEL_FRAGMENTS + fragment;
     const bool twin = lights != LIGHTS_FULL && fragment >= 2; /* an unlit one doesn't have any */
     uint8_t list[64];
     size_t length = 0;
     char *joined;
-    int count = 0, swaps = 0, i, k;
+    int count = 0, swaps = 0, shared = 0, i, k;
 #define FRAGMENTS(b)                                                                                                   \
     fs_unlit_test_parts_##b, fs_unlit_parts_##b, fs_lit_test_parts_##b, fs_lit_parts_##b,                              \
     fs_lit_shadows_test_parts_##b, fs_lit_shadows_parts_##b, fs_lit_env_test_parts_##b, fs_lit_env_parts_##b,          \
@@ -1795,6 +1957,7 @@ static const char *fragment_source(sg_backend backend, int fragment, int lights)
         parts = twin ? glcore_twins[fragment - 2] : glcore[fragment];
         text = wgf_gfx_model_text_glsl410;
         ends = wgf_gfx_model_ends_glsl410;
+        shared = (int)(sizeof(wgf_gfx_model_ends_glsl410) / sizeof(uint32_t));
         swap = wgf_gfx_model_lights_glsl410;
         swaps = (int)sizeof(wgf_gfx_model_lights_glsl410);
     }
@@ -1806,12 +1969,14 @@ static const char *fragment_source(sg_backend backend, int fragment, int lights)
         parts = twin ? gles3_twins[fragment - 2] : gles3[fragment];
         text = wgf_gfx_model_text_glsl300es;
         ends = wgf_gfx_model_ends_glsl300es;
+        shared = (int)(sizeof(wgf_gfx_model_ends_glsl300es) / sizeof(uint32_t));
         swap = wgf_gfx_model_lights_glsl300es;
         swaps = (int)sizeof(wgf_gfx_model_lights_glsl300es);
     }
 #endif
 #undef FRAGMENTS
 #undef TWINS
+    if (with_decals) parts = decals.parts(backend, fragment - 2, twin); /* some of them its own */
     if (parts == NULL || frame.fragments[slot] != NULL) return frame.fragments[slot];
     for (i = 1; i <= parts[0] && count < (int)sizeof(list); i++) {
         uint8_t piece = parts[i];
@@ -1822,13 +1987,18 @@ static const char *fragment_source(sg_backend backend, int fragment, int lights)
         }
         if (!left_out) list[count++] = piece;
     }
-    for (i = 0; i < count; i++) length += ends[list[i]] - (list[i] > 0 ? ends[list[i] - 1] : 0);
+    for (i = 0; i < count; i++) {
+        size_t size;
+        (void)part_text(backend, list[i], text, ends, shared, &size);
+        length += size;
+    }
     joined = (char *)malloc(length + 1);
     if (joined == NULL) return NULL;
     length = 0;
     for (i = 0; i < count; i++) {
-        const uint32_t from = list[i] > 0 ? ends[list[i] - 1] : 0, size = ends[list[i]] - from;
-        memcpy(joined + length, text + from, size);
+        size_t size;
+        const uint8_t *from = part_text(backend, list[i], text, ends, shared, &size);
+        memcpy(joined + length, from, size);
         length += size;
     }
     joined[length] = '\0';
@@ -1846,6 +2016,7 @@ static bool declares_view(const shader_kind_t *kind, int slot)
     if (kind->unlit) return false;
     if (slot == VIEW_env_tex || slot == VIEW_brdf_tex) return kind->environment;
     if (slot == VIEW_shadow_tex) return kind->shadows;
+    if (slot == VIEW_DECALS) return kind->decals;
     return kind->maps;
 }
 
@@ -1853,6 +2024,7 @@ static bool declares_view(const shader_kind_t *kind, int slot)
 static const sg_shader_desc *vertex_desc(const shader_kind_t *kind)
 {
     const sg_backend backend = shader_backend();
+    if (kind->decals) return decals.describe(backend, !kind->skinned ? 0 : kind->rigid ? 2 : 1);
     return !kind->skinned ? model_shader_desc(backend)
            : kind->rigid  ? model_rigid_shader_desc(backend)
                           : model_skinned_shader_desc(backend);
@@ -1870,7 +2042,7 @@ static bool shader_warm(const shader_kind_t *kind)
     if (full == NULL || full->vertex_func.source == NULL) return true;
     return wgf_gfx_priv_shader_warm(
         full->vertex_func.source,
-        fragment_source(shader_backend(), index % MODEL_FRAGMENTS, index / (3 * MODEL_FRAGMENTS)));
+        fragment_of(index));
 }
 
 /* The kind's shader (wgf_gfx_model.glsl), made the first time it's required: its vertex shader's
@@ -1881,14 +2053,12 @@ static sg_shader model_shader(const shader_kind_t *kind)
 {
     const int index = shader_index(kind);
     if (frame.shaders[index].id == SG_INVALID_ID) {
-        const sg_backend backend = shader_backend();
         const sg_shader_desc *full = vertex_desc(kind);
         sg_shader_desc desc;
         int i, pairs = 0;
         if (full == NULL) return frame.shaders[index];
         desc = *full;
-        desc.fragment_func.source =
-            fragment_source(backend, index % MODEL_FRAGMENTS, index / (3 * MODEL_FRAGMENTS));
+        desc.fragment_func.source = fragment_of(index);
         if (kind->unlit) memset(&desc.uniform_blocks[UB_fs_lights], 0, sizeof(desc.uniform_blocks[UB_fs_lights]));
         if (!kind->shadows) {
             memset(&desc.uniform_blocks[UB_fs_shadows], 0, sizeof(desc.uniform_blocks[UB_fs_shadows]));
@@ -2140,6 +2310,8 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     } else {
         kind.shadows = false;
     }
+    kind.decals = !kind.unlit && item->decal_count > 0 && decals.is_ready();
+    if (kind.decals) decals.bind(&bindings.views[VIEW_DECALS], &bindings.samplers[VIEW_DECALS]);
     kind.lights = item->highlights_whole || item->light_count == 0 ? LIGHTS_FULL
                   : item->highlights == 0                           ? LIGHTS_PLAIN
                                                                     : LIGHTS_MIXED;
@@ -2180,7 +2352,8 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             sg_apply_uniforms(UB_fs_params, &SG_RANGE(fs));
             sg_apply_uniforms(UB_fs_scene, &SG_RANGE(scene));
             if (!kind.unlit) sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
-    if (kind.shadows) sg_apply_uniforms(UB_fs_shadows, &SG_RANGE(shadow_data));
+            if (kind.shadows) sg_apply_uniforms(UB_fs_shadows, &SG_RANGE(shadow_data));
+            if (kind.decals) decals.apply(item->decals, item->decal_count, UB_DECALS);
             sg_draw(begin, end - begin, count);
             frame.draw_calls++;
         }
@@ -2242,6 +2415,9 @@ static void replay(int index)
     if (draw->shapes >= 0) { /* sokol_gl's layer, through the same viewport */
         wgf_gfx_priv_render_draw_side_layer(draw->shapes);
         sg_apply_viewport(draw->viewport[0], draw->viewport[1], draw->viewport[2], draw->viewport[3], true);
+    }
+    if (draw->simple_decals >= 0 && simple_decals.draw != NULL) { /* over what is opaque */
+        simple_decals.draw(draw->simple_decals, draw->clip_proj.m);
     }
     if (frame.instances_written && outlines.draw != NULL) { /* over what is opaque, under what is see-through */
         outlines.draw(&frame, draw);

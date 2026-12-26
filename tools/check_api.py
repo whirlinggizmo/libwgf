@@ -107,6 +107,7 @@ GETTERS_PAIRED = {
                           'wgf_emitter3d_get_frame_rate'),
     'wgf_emitter3d_set_size': ('wgf_emitter3d_get_size_key_value', 'wgf_emitter3d_get_size_variance'),
     'wgf_emitter3d_set_color': ('wgf_emitter3d_get_color_key_value',),
+    'wgf_decal3d_set_emissive': ('wgf_decal3d_get_emissive_color', 'wgf_decal3d_get_emissive_intensity'),
     'wgf_trail3d_set_edge': ('wgf_trail3d_get_edge_start', 'wgf_trail3d_get_edge_end'),
     'wgf_trail3d_set_color': ('wgf_trail3d_get_start_color', 'wgf_trail3d_get_end_color'),
     'wgf_shape3d_set_cube': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_size'),
@@ -147,7 +148,7 @@ RESOURCE_TYPES = {'wgf_sound_t', 'wgf_scene_file_t', 'wgf_environment_t', 'wgf_t
 # on a sprite, wgf_motion_* on an actor with motion, wgf_layer2d_* on a 2D layer.
 ACTOR_FACETS = ('sprite', 'text', 'shape2d', 'shape3d', 'emitter2d', 'model', 'light', 'camera2d', 'camera3d',
                 'clip2d', 'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'layer2d', 'layer3d', 'body', 'vehicle',
-                'tilemap_layer', 'nav_agent', 'trail3d')
+                'tilemap_layer', 'nav_agent', 'trail3d', 'decal3d')
 
 # Sections whose names begin with their layer's, each with why; every other section doesn't name its
 # layer (CONVENTIONS.md, "Naming"). A decision, not a backlog.
@@ -160,6 +161,7 @@ LAYER_NAMED = {
 MADE_FROM = {
     'wgf_sprite_create': 'a sprite is made from its texture',
     'wgf_sprite_batch_create': 'a sprite batch is made from its texture',
+    'wgf_decal3d_create': 'a decal is made from its picture',
     'wgf_sheet_create_grid': 'a sprite sheet is made from its texture',
     'wgf_tween_move': 'a tween is made from the actor it moves',
     'wgf_tween_rotate': 'a tween is made from the actor it turns',

@@ -84,7 +84,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **LOD** | none | none | automatic mesh LOD | none |
 | **Lightmaps** | none (ROADMAP: deferred) | none | LightmapGI | none |
 | **Fog** | none | none built in | depth, height, volumetric | none |
-| **Decals** | none | none | Decal | none |
+| **Decals** | lit with the surface, with a normal map, roughness, and light, 8 on a model; or simpler and cheaper, cut from the surface | none | Decal | none |
 | **3D sprites and text** | sprites and text on a 3D layer, billboarded or not | the label component (world-space text) | Sprite3D, Label3D | raylib's billboards |
 | **Render targets** | 8-bit, as textures, with a stencil | color and depth, MSAA, resized | SubViewport, any format | render textures |
 | **Custom shaders** | a `.wgfshader` (GLSL through sokol-shdc), surface or screen | GLSL `.vp`/`.fp`, translated per backend | Godot's shading language, visual shaders | raylib's shaders |

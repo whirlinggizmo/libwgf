@@ -37,6 +37,13 @@ typedef enum wgf_layer3d_tonemap_t {
     WGF_LAYER3D_TONEMAP_ACES = 2     /* filmic: more contrast, and highlights shift toward white */
 } wgf_layer3d_tonemap_t;
 
+/* How a layer's decals are drawn (wgf_decal3d.h, wgf_layer3d_set_decal_mode). */
+typedef enum wgf_decal_mode_t {
+    WGF_DECAL_MODE_NONE = 0,   /* they aren't */
+    WGF_DECAL_MODE_SIMPLE = 1, /* a piece of the surface cut out and drawn over it: for a weaker GPU */
+    WGF_DECAL_MODE_FULL = 2    /* a part of the surface's own lighting (the default) */
+} wgf_decal_mode_t;
+
 /* Creates a 3D layer, without a camera or ambient light, and with NEUTRAL tone mapping
  * at an exposure of 0.
  *
@@ -143,6 +150,20 @@ WGF_API float wgf_layer3d_get_ambient_intensity(wgf_actor_t layer);
 WGF_API bool wgf_layer3d_set_tonemap(wgf_actor_t layer, wgf_layer3d_tonemap_t tonemap, float exposure);
 WGF_API wgf_layer3d_tonemap_t wgf_layer3d_get_tonemap(wgf_actor_t layer);
 WGF_API float wgf_layer3d_get_exposure(wgf_actor_t layer);
+
+/* Sets or gets how the layer's decals are drawn (default: WGF_DECAL_MODE_FULL), a game's quality to choose.
+ *
+ * At FULL a decal is lit as the surface is, with its own roughness and bumps: blood can be wet. Each pixel of a
+ * model that decals reach costs more, whether it is under one or not.
+ *
+ * At SIMPLE a decal darkens and colors what is drawn under it, and adds its own light. It has the surface's light
+ * and shadows, and costs little. Its roughness and normal map aren't used, skinned models don't show any, and a
+ * model isn't limited to 8. One that moves each frame, or is on something that does, costs CPU time in proportion
+ * to the triangles under it.
+ *
+ * set_decal_mode returns false if `mode` isn't a wgf_decal_mode_t. */
+WGF_API bool wgf_layer3d_set_decal_mode(wgf_actor_t layer, wgf_decal_mode_t mode);
+WGF_API wgf_decal_mode_t wgf_layer3d_get_decal_mode(wgf_actor_t layer);
 
 /* Sets or gets the layer's bloom: how strong the glow around its bright parts is (default: 0, none), such as
  * flames, sparks, and the highlights on metal.

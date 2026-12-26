@@ -23,7 +23,7 @@
  *     }
  *     @end
  *
- * Textures 8 and up, samplers 8 and up, and uniform blocks 0 and 1 are libwgf's.
+ * Textures 8 and up, samplers 8 and up, and uniform blocks 0, 1, and 4 are libwgf's.
  * Parameters: the members of uniform block binding 2 in the fragment shader and binding 3
  * in the vertex hook, set by name with wgf_material_set_float / _vec2 / _vec3 / _vec4 /
  * _int / _color (float, vec2, vec3, vec4, int; not arrays or matrices). Names must differ
@@ -65,6 +65,11 @@
  *                         at wgf_uv0, or at it scaled and moved (glTF's maps: green is up the
  *                         texture). vec3(0.5, 0.5, 1.0) for no map. It faces the viewer on a
  *                         back face
+ *   wgf_decals(albedo, metallic, roughness, normal, emissive)   lays the decals that reach
+ *                         here (wgf_decal3d.h, a layer's at FULL) on the surface: each
+ *                         argument is changed in place. Call it before wgf_lit, and add what
+ *                         `emissive` is after it to what is lit. Without the call the material
+ *                         doesn't have any
  *   wgf_time()             seconds since the program started
  *   wgf_camera_position()  world space
  *   wgf_ambient()          the layer's ambient light, linear rgb
@@ -334,6 +339,14 @@ layout(binding=8) uniform sampler wgf_env_smp; /* the BRDF table shares it: both
 layout(binding=9) uniform texture2D wgf_brdf_tex;
 layout(binding=10) uniform texture2DArray wgf_shadow_tex;
 layout(binding=9) uniform sampler wgf_shadow_smp;
+layout(binding=4) uniform wgf_decal_frame {
+    vec4 wgf_decal_rows[24]; /* the decals laid here: world -> its box, -0.5 to 0.5, three rows each */
+    vec4 wgf_decal_tint[8];  /* rgb linear, a how much it covers */
+    vec4 wgf_decal_glow[8];  /* rgb its light, w its roughness (-1: the surface's) */
+    vec4 wgf_decal_info[8];  /* x its picture's layer, y its normal map's (-1: none), w how many there are */
+};
+layout(binding=13) uniform texture2DArray wgf_decal_tex;
+layout(binding=11) uniform sampler wgf_decal_smp;
 @image_sample_type wgf_shadow_tex depth
 @sampler_type wgf_shadow_smp comparison
 layout(location=0) in vec3 wgf_world_pos;
@@ -512,7 +525,48 @@ vec3 wgf_normal_mapped(vec3 texel) {
     return n * (gl_FrontFacing ? 1.0 : -1.0);
 }
 
-/* The built-in shading (libwgf/gfx/src/shaders/wgf_gfx_model.glsl), whole, for one surface. */
+/* The built-in shading's lay_decals (libwgf/gfx/src/shaders/wgf_gfx_model_blocks.glsl, whose comments say why). */
+void wgf_decals(inout vec3 albedo, inout float metallic, inout float roughness, inout vec3 normal,
+                inout vec3 emissive) {
+    vec3 across = dFdx(wgf_world_pos), down = dFdy(wgf_world_pos);
+    vec3 flat_normal = normalize(wgf_normal) * (gl_FrontFacing ? 1.0 : -1.0);
+    vec4 here = vec4(wgf_world_pos, 1.0);
+    vec3 glow = vec3(0.0);
+    int count = int(wgf_decal_info[0].w);
+    for (int i = 0; i < 8; i++) {
+        if (i >= count) {
+            break;
+        }
+        vec4 row_x = wgf_decal_rows[i * 3], row_y = wgf_decal_rows[i * 3 + 1], row_z = wgf_decal_rows[i * 3 + 2];
+        vec3 inside = vec3(dot(row_x, here), dot(row_y, here), dot(row_z, here));
+        vec3 off = abs(inside);
+        if (max(off.x, max(off.y, off.z)) >= 0.5) {
+            continue;
+        }
+        vec2 uv = inside.xz + 0.5;
+        vec2 uv_across = vec2(dot(row_x.xyz, across), dot(row_z.xyz, across));
+        vec2 uv_down = vec2(dot(row_x.xyz, down), dot(row_z.xyz, down));
+        vec4 picture = textureGrad(sampler2DArray(wgf_decal_tex, wgf_decal_smp), vec3(uv, wgf_decal_info[i].x),
+                                   uv_across, uv_down);
+        float cover = picture.a * wgf_decal_tint[i].a * (1.0 - smoothstep(0.4, 0.5, off.y)) *
+                      smoothstep(0.1, 0.45, dot(flat_normal, normalize(row_y.xyz)));
+        vec3 color = wgf_srgb_to_linear(picture.rgb / max(picture.a, 1e-4)) * wgf_decal_tint[i].rgb;
+        albedo = mix(albedo, color, cover);
+        metallic *= 1.0 - cover;
+        if (wgf_decal_glow[i].w >= 0.0) {
+            roughness = mix(roughness, max(wgf_decal_glow[i].w, 0.03), cover);
+        }
+        if (wgf_decal_info[i].y >= 0.0) {
+            vec3 bump = textureGrad(sampler2DArray(wgf_decal_tex, wgf_decal_smp), vec3(uv, wgf_decal_info[i].y),
+                                    uv_across, uv_down).xyz * 2.0 - 1.0;
+            normal = normalize(normal + (normalize(row_x.xyz) * bump.x - normalize(row_z.xyz) * bump.y) * cover);
+        }
+        glow = glow * (1.0 - cover) + color * wgf_decal_glow[i].rgb * cover;
+    }
+    emissive += glow;
+}
+
+/* The built-in shading (libwgf/gfx/src/shaders/wgf_gfx_model_blocks.glsl), whole, for one surface. */
 vec3 wgf_lit(vec3 albedo, float metallic, float roughness, vec3 normal) {
     const float PI = 3.14159265359;
     float metal = clamp(metallic, 0.0, 1.0);

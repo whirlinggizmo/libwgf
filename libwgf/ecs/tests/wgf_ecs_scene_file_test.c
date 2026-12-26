@@ -32,6 +32,7 @@
 #include "wgf_sprite.h"
 #include "wgf_text.h"
 #include "wgf_time.h"
+#include "wgf_decal3d.h"
 #include "wgf_trail3d.h"
 
 /* Scene files, headless: a file of actor trees loaded as a resource, READY with its top actors
@@ -281,6 +282,7 @@ int main(void)
     wgf_core_priv_init();
     wgf_gfx_priv_enable_emitters();
     wgf_gfx_priv_enable_trails();
+    wgf_gfx_priv_enable_decals();
     wgf_gfx_priv_enable_gltf();
     wgf_scene_file_enable_reload(); /* what wgf serve does, to load its files again, scene files too */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below log, on purpose */
@@ -601,6 +603,30 @@ int main(void)
         expect(strstr(wgf_world_dump(), "model cube=1,1,1 tint=#FFFFFFFF cast_shadows=true receive_shadows=true "
                                         "visible=false\n") != NULL,
                "dumped hidden");
+        { /* a decal's keys, and dumped as written */
+            wgf_scene_file_t gore = load("scenes/gore.scene",
+                                         "wgf-scene 2\n"
+                                         "actor stain\n"
+                                         "  decal3d texture=\"textures/none.png\" size=2,0.5,3 tint=#800000C0 "
+                                         "roughness=0.25 emissive=#0080FF emissive_intensity=2 decal_mask=-3\n"
+                                         "  motion\n"
+                                         "end\n");
+            wgf_actor_t stain;
+            expect(wgf_scene_file_spawn(gore, layer) == 1, "a decal made");
+            stain = wgf_actor_find(layer, "stain");
+            expect(wgf_actor_get_kind(stain) == WGF_ACTOR_KIND_DECAL3D && wgf_decal3d_get_texture(stain) != 0 &&
+                       wgf_decal3d_get_size(stain).z == 3.0f && wgf_decal3d_get_tint(stain) == 0x800000C0u &&
+                       wgf_decal3d_get_roughness(stain) == 0.25f &&
+                       wgf_decal3d_get_emissive_color(stain) == 0x0080FFFFu &&
+                       wgf_decal3d_get_emissive_intensity(stain) == 2.0f && wgf_decal3d_get_decal_mask(stain) == -3,
+                   "its keys");
+            expect(strstr(wgf_world_dump(), "decal3d texture=\"textures/none.png\" size=2,0.5,3 tint=#800000C0 "
+                                            "roughness=0.25 emissive=#0080FFFF emissive_intensity=2 decal_mask=-3\n") !=
+                       NULL,
+                   "and dumped");
+            wgf_actor_destroy(stain, WGF_ACTOR_DESTROY_CHILDREN);
+            wgf_resource_release(gore);
+        }
         { /* a trail's keys, and dumped as written */
             wgf_scene_file_t sword = load("scenes/sword.scene", "wgf-scene 2\n"
                                                            "actor blade\n"

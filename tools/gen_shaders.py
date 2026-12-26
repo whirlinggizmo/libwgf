@@ -39,7 +39,9 @@ CUSTOM = [(ROOT / 'examples' / 'shaders', ROOT / 'examples' / 'assets' / 'shader
           (ROOT / 'libwgf' / 'gfx' / 'tests' / 'shaders', ROOT / 'libwgf' / 'gfx' / 'tests' / 'shaders')]
 SLANG = 'glsl410:glsl300es'
 # the shaders whose fragment shaders are variants of one, stored as the functions they share (share_functions)
-SHARED = {'wgf_gfx_model.glsl'}
+SHARED = {'wgf_gfx_model.glsl', 'wgf_gfx_model_decals.glsl'}
+# those that share another's functions too, which is generated first: theirs alone are in their own header
+BASE = {'wgf_gfx_model_decals.glsl': 'wgf_gfx_model.glsl'}
 ARRAY = re.compile(r'(?:/\*\n(?:(?!\*/).)*?\*/\n)?#if defined\(SOKOL_(\w+)\)\n'
                    r'static const uint8_t (\w+)_source_(\w+)\[\d+\] = \{\n(.*?)\n\};\n#endif\n', re.S)
 DESC = re.compile(r'static inline const sg_shader_desc\* \w+_shader_desc\(sg_backend backend\) \{\n.*?\n\}\n', re.S)
@@ -67,7 +69,7 @@ def parts_of(text):
     return [renumbered(part) for part in parts]
 
 
-def share_functions(header, source):
+def share_functions(header, source, known):
     """Write `header`, generated from `source`, again with each backend's fragment shaders, which are variants of
     one, stored as the functions they are made of, each once: `<file>_text_<backend>`, the functions' text, one
     after another; `<file>_ends_<backend>`, where each ends; and `<shader>_parts_<backend>`, how many a fragment
@@ -75,7 +77,9 @@ def share_functions(header, source):
     the lit shader's 26 repeat each function up to 26 times, farther apart than gzip looks back. Of the
     programs, the first of each vertex shader is described, without its fragment shader's text: another differs
     in what it doesn't declare alone. And `<file>_lights_<backend>`, for a shader with LIT_BY: the parts
-    the layer swaps and leaves out for a draw without a highlight."""
+    the layer swaps and leaves out for a draw without a highlight. `known` has the parts of each header generated
+    before, by its source's name and backend: one with a BASE lists the base's parts by their numbers there, and
+    contains only its own, numbered after them."""
     text = header.read_text(encoding='utf-8')
     stem = header.name.split('.')[0]
     backends = {}
@@ -98,7 +102,8 @@ def share_functions(header, source):
     kept.sort(key=lambda d: order.index(re.search(r'\* (\w+)_shader_desc', d).group(1)))
     text = DESC.sub('', text).rstrip('\n') + '\n'
     for (guard, backend), sources in backends.items():
-        numbers, lines = {}, []
+        base = known.get((BASE.get(source.name), backend), {})
+        numbers, lines = dict(base), []
         named = {}  # a part that defines one of the light loop's functions: the shaders that have it
         for name, parts in sources:
             which = [numbers.setdefault(part, len(numbers)) for part in parts]
@@ -113,7 +118,7 @@ def share_functions(header, source):
         assert len(numbers) < 256, 'a part is a byte'
         data, ends = b'', []
         text += f'#if defined(SOKOL_{guard})\n'
-        for number, part in enumerate(numbers):
+        for number, part in list(enumerate(numbers))[len(base):]:
             data += part.encode()
             ends.append(len(data))
             text += f'/* part {number}\n' + ''.join(f'    {line}'.rstrip() + '\n' for line in part.split('\n')) + '*/\n'
@@ -121,7 +126,8 @@ def share_functions(header, source):
         text += ''.join('    ' + ','.join(f'0x{byte:02x}' for byte in data[i:i + 16]) + ',\n'
                         for i in range(0, len(data), 16)) + '};\n'
         text += f'static const uint32_t {stem}_ends_{backend}[{len(ends)}] = {{{", ".join(map(str, ends))}}};\n'
-        if named:
+        known[(source.name, backend)] = numbers
+        if named and not base:
             # lit_by as some of a part's lights have a highlight, and as none has (the donor's); then every
             # loop with highlights, which a part without any leaves out
             def one(function, among):
@@ -154,7 +160,7 @@ def main():
     except RuntimeError as e:
         print(f'gen_shaders: no wgf-pack-shader: {e}')
         return 1
-    stale = []
+    stale, known = [], {}
     with tempfile.TemporaryDirectory() as scratch:
         for source in sorted(source for folder in SHADERS for source in folder.glob('*.glsl')):
             if '@program' not in source.read_text(encoding='utf-8'):
@@ -167,7 +173,7 @@ def main():
                 print(f'gen_shaders: {source.relative_to(ROOT)} failed')
                 return 1
             if source.name in SHARED:
-                share_functions(out, source)
+                share_functions(out, source, known)
             if opts.check and (not header.exists() or header.read_bytes() != out.read_bytes()):
                 stale.append(str(header.relative_to(ROOT)))
             elif not opts.check:

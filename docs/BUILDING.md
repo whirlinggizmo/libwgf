@@ -305,6 +305,9 @@ emitter2d  texture="path"  source_rect=x,y,w,h  frames=columns,rows,count,per_se
 emitter3d  as emitter2d, in 3D: spawn_box=hx,hy,hz | spawn_sphere=r,
            velocity=x,y,z[,spread[,variance]], gravity=x,y,z (wgf_emitter3d.h; created once a
            layer3d has been, as a model is)
+decal3d    texture="path"  normal_texture="path"  size=w,h,d  tint=#..  roughness=0..1 (-1: the surface's)
+           emissive=#..  emissive_intensity=i  decal_mask=bits (wgf_decal3d.h): a picture laid on what
+           is under it (in an application that has enabled decals, wgf_app_enable_decals)
 trail3d    edge_start=x,y,z  edge_end=x,y,z  emitting=true|false  life=seconds  color=#..,#..
            alpha=add|blend (wgf_trail3d.h): the ribbon its edge leaves as it moves (in an
            application that has enabled trails, wgf_app_enable_trails)

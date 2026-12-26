@@ -10,7 +10,10 @@ layout(binding=2) uniform params {
 layout(binding=0) uniform texture2D normal_tex;
 layout(binding=0) uniform sampler normal_smp;
 void main() {
+    vec3 color = albedo, glow = vec3(0.0);
+    float metal = metallic, rough = roughness;
     vec3 normal = wgf_normal_mapped(texture(sampler2D(normal_tex, normal_smp), wgf_uv0).rgb);
-    wgf_output(wgf_lit(albedo, metallic, roughness, normal), 1.0);
+    wgf_decals(color, metal, rough, normal, glow);
+    wgf_output(wgf_lit(color, metal, rough, normal) + glow, 1.0);
 }
 @end

@@ -26,6 +26,7 @@ const {
     SpriteFacing, Stage, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch, Trail3d,
+    Decal3d, DecalMode,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
     UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Websocket, WebsocketStatus, Webtransport, WebtransportStatus, Window, WindowFlag, WindowOrientation, World, attach,
     getHeldObjectCount,
@@ -209,6 +210,8 @@ function init() {
     expect(!App.isCharactersEnabled() && App.enableCharacters() && App.isCharactersEnabled(), "characters enabled");
     expect(!App.isClipsEnabled() && App.enableClips() && App.isClipsEnabled(), "clips enabled");
     expect(!App.isEmittersEnabled() && App.enableEmitters() && App.isEmittersEnabled(), "emitters enabled");
+    expect(!App.isDecalsEnabled() && Decal3d.create(null) === null, "a decal before decals are enabled: refused");
+    expect(App.enableDecals() && App.isDecalsEnabled(), "decals enabled");
     expect(!App.isTrailsEnabled() && Trail3d.create() === null, "a trail before trails are enabled: refused");
     expect(App.enableTrails() && App.isTrailsEnabled(), "trails enabled");
     expect(!App.isEnvironmentsEnabled() && App.enableEnvironments() && App.isEnvironmentsEnabled(), "environments enabled");
@@ -637,6 +640,20 @@ function makeLayer() {
     expect(layer3d.setBackground(sky, 0.25) && layer3d.getBackground() === sky
         && layer3d.getBackgroundBlur() === 0.25, "its background");
     Resource.release(sky); // the layer retains its own
+    const decal = Decal3d.create(tiles);
+    decal.setParent(layer3d);
+    expect(decal.getKind() === ActorKind.DECAL3D && decal.getTexture() === tiles && decal.setSize(2, 0.5, 3)
+        && near(decal.getSize().z, 3) && !decal.setSize(0, 1, 1) && decal.setTexture(null)
+        && decal.getTexture() === null, "a decal, its picture, and its size");
+    expect(decal.getTint() === Color.get(ColorStock.WHITE) && decal.setTint(Color.get(ColorStock.RED))
+        && decal.getTint() === Color.get(ColorStock.RED) && decal.getRoughness() === -1 && decal.setRoughness(0.25)
+        && decal.getRoughness() === 0.25 && decal.setNormalTexture(tiles) && decal.getNormalTexture() === tiles
+        && decal.setEmissive(Color.get(ColorStock.BLUE), 2) && decal.getEmissiveIntensity() === 2
+        && decal.getEmissiveColor() === Color.get(ColorStock.BLUE), "its color, its surface, and its light");
+    expect(decal.getDecalMask() === -1 && decal.setDecalMask(~2) && decal.getDecalMask() === ~2
+        && layer3d.getDecalMode() === DecalMode.FULL && layer3d.setDecalMode(DecalMode.SIMPLE)
+        && layer3d.getDecalMode() === DecalMode.SIMPLE && layer3d.setDecalMode(DecalMode.FULL),
+        "what it is laid on, and how");
     const trail = Trail3d.create();
     trail.setParent(layer3d);
     expect(trail.getKind() === ActorKind.TRAIL3D && !trail.isEmitting() && trail.setEdge(0, 0.25, 0, 0, 1.5, 0.5)
@@ -760,6 +777,9 @@ function makeLayer() {
     expect(model.isShadowCasting() && model.setShadowCasting(false) && !model.isShadowCasting()
         && model.isShadowReceiving() && model.setShadowReceiving(false) && !model.isShadowReceiving()
         && model.setShadowCasting(true) && model.setShadowReceiving(true), "a model's shadows, cast and received");
+    expect(model.getDecalLayer() === 1 && model.setDecalLayer(6) && model.getDecalLayer() === 6
+        && model.setDecalLayer(1) && model.getMaxDecals() === 8 && model.setMaxDecals(3) && model.getMaxDecals() === 3
+        && model.setMaxDecals(8), "which decals are laid on a model, and how many");
     expect(model.getLightLayer() === 1 && model.setLightLayer(6) && model.getLightLayer() === 6
         && model.setLightLayer(1), "which light layers a model is on");
     expect(model.getMaxShadows() === 4 && model.setMaxShadows(8) && model.getMaxShadows() === 8

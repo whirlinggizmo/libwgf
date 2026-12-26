@@ -31,6 +31,7 @@ typedef enum wgf_gfx_priv_shader_block_t {
     WGF_GFX_PRIV_SHADER_BLOCK_FRAME = 1,     /* libwgf's fragment block: wgf_frame (or a screen's wgf_screen_frame) */
     WGF_GFX_PRIV_SHADER_BLOCK_FS_PARAMS = 2, /* the shader's fragment parameters */
     WGF_GFX_PRIV_SHADER_BLOCK_VS_PARAMS = 3, /* the vertex hook's parameters */
+    WGF_GFX_PRIV_SHADER_BLOCK_DECALS = 4,    /* libwgf's: wgf_decal_frame, the decals laid by wgf_decals */
     WGF_GFX_PRIV_SHADER_BLOCK_COUNT
 } wgf_gfx_priv_shader_block_t;
 
@@ -49,6 +50,7 @@ typedef enum wgf_gfx_priv_shader_view_t {
     WGF_GFX_PRIV_SHADER_VIEW_INSTANCE,    /* wgf_instance_tex: the frame's placements */
     WGF_GFX_PRIV_SHADER_VIEW_SCREEN,      /* wgf_screen_tex: a screen effect's frame */
     WGF_GFX_PRIV_SHADER_VIEW_JOINT,       /* wgf_joint_tex: the frame's joint matrices, a skinned part's */
+    WGF_GFX_PRIV_SHADER_VIEW_DECAL,       /* wgf_decal_tex: the decals' pictures */
     WGF_GFX_PRIV_SHADER_VIEW_COUNT
 } wgf_gfx_priv_shader_view_t;
 

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "sokol_gfx.h"
+#include "decal/wgf_gfx_decal3d_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
 #include "layer/wgf_gfx_shadow_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
@@ -49,6 +50,9 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
     int highlights; /* how many of them, its first, have a highlight (wgf_light_set_specular) */
     bool highlights_whole; /* and each of its lights shows all of its own */
     bool casting, receiving; /* shadows: its model's */
+    int decal_count, decals[WGF_GFX_PRIV_MAX_DRAW_DECALS]; /* laid on it, into the decals' part's of the frame */
+    bool receives_decals; /* at SIMPLE: a lit part that isn't skinned, on `decal_layer`s */
+    int decal_layer;
     unsigned char shadowed;  /* which of its lights shadow it: a bit each, by their place in `lights` */
     int outline;             /* its model's outline among the frame's, from 1 (wgf_gfx_outline.c); 0 none */
     bool shadow_only;        /* out of view, retained for its shadow: drawn into the shadow map alone */
@@ -65,6 +69,7 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
 typedef struct wgf_gfx_priv_layer3d_draw_t {
     int first, count; /* its items */
     int first_light, light_count;
+    int simple_decals; /* its decals' batch at SIMPLE; -1: none */
     int shapes; /* its 3D shapes' side layer of immediate mode (-1: none), drawn after its opaque models */
     wgf_actor_t layer;
     bool screen;         /* drawn for the screen: in its pass, or in a target the 3D scale draws it into */
@@ -101,11 +106,11 @@ typedef struct wgf_gfx_priv_layer3d_frame_t {
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
+    sg_shader shaders[2 * 3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
     bool shaders_out; /* there wasn't room for one: no more are made */
-    char *fragments[3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop, joined when
-                                             first required */
-    sg_pipeline pipelines[8 * 3 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
+    char *fragments[2 * 3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop, then
+                                                 with decals, joined when first required */
+    sg_pipeline pipelines[8 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;
@@ -114,6 +119,8 @@ typedef struct wgf_gfx_priv_layer3d_frame_t {
     sg_sampler no_shadow_sampler;
     sg_image no_environment_image; /* a black cube, bound with no environment */
     sg_view no_environment_view;
+    sg_image no_decal_image; /* an empty array, a custom shader's decals where there are none */
+    sg_view no_decal_view;
     sg_image white_cube_image; /* a white cube, a custom shader's textureCube unset or loading */
     sg_view white_cube_view;
     /* the instance records: an item's at its index, written as the frame flushes */

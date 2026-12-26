@@ -1956,6 +1956,42 @@ export class Clip2d extends Actor {
     getSize(into) { return raw.wgf_clip2d_get_size(this.handle, into); }
 }
 actorKinds[16] = Clip2d;
+// wgf: class Decal3d extends Actor
+export class Decal3d extends Actor {
+    // wgf: member static create call calls wgf_decal3d_create wgf_actor_get_kind uses Actor
+    static create(texture) { return wrapActor(raw.wgf_decal3d_create(unwrap(texture))); }
+    // wgf: member setTexture call calls wgf_decal3d_set_texture
+    setTexture(texture) { return raw.wgf_decal3d_set_texture(this.handle, unwrap(texture)); }
+    // wgf: member getTexture call calls wgf_decal3d_get_texture uses Texture
+    getTexture() { return wrap(raw.wgf_decal3d_get_texture(this.handle), Texture); }
+    // wgf: member setSize call calls wgf_decal3d_set_size
+    setSize(width, height, depth) { return raw.wgf_decal3d_set_size(this.handle, width, height, depth); }
+    // wgf: member getSize call calls wgf_decal3d_get_size
+    getSize(into) { return raw.wgf_decal3d_get_size(this.handle, into); }
+    // wgf: member setTint call calls wgf_decal3d_set_tint
+    setTint(color) { return raw.wgf_decal3d_set_tint(this.handle, color); }
+    // wgf: member getTint call calls wgf_decal3d_get_tint
+    getTint() { return raw.wgf_decal3d_get_tint(this.handle); }
+    // wgf: member setNormalTexture call calls wgf_decal3d_set_normal_texture
+    setNormalTexture(texture) { return raw.wgf_decal3d_set_normal_texture(this.handle, unwrap(texture)); }
+    // wgf: member getNormalTexture call calls wgf_decal3d_get_normal_texture uses Texture
+    getNormalTexture() { return wrap(raw.wgf_decal3d_get_normal_texture(this.handle), Texture); }
+    // wgf: member setRoughness call calls wgf_decal3d_set_roughness
+    setRoughness(roughness) { return raw.wgf_decal3d_set_roughness(this.handle, roughness); }
+    // wgf: member getRoughness call calls wgf_decal3d_get_roughness
+    getRoughness() { return raw.wgf_decal3d_get_roughness(this.handle); }
+    // wgf: member setEmissive call calls wgf_decal3d_set_emissive
+    setEmissive(color, intensity) { return raw.wgf_decal3d_set_emissive(this.handle, color, intensity); }
+    // wgf: member getEmissiveColor call calls wgf_decal3d_get_emissive_color
+    getEmissiveColor() { return raw.wgf_decal3d_get_emissive_color(this.handle); }
+    // wgf: member getEmissiveIntensity call calls wgf_decal3d_get_emissive_intensity
+    getEmissiveIntensity() { return raw.wgf_decal3d_get_emissive_intensity(this.handle); }
+    // wgf: member setDecalMask call calls wgf_decal3d_set_decal_mask
+    setDecalMask(mask) { return raw.wgf_decal3d_set_decal_mask(this.handle, mask); }
+    // wgf: member getDecalMask call calls wgf_decal3d_get_decal_mask
+    getDecalMask() { return raw.wgf_decal3d_get_decal_mask(this.handle); }
+}
+actorKinds[18] = Decal3d;
 // wgf: class Emitter2d extends Actor
 export class Emitter2d extends Actor {
     // wgf: member static create call calls wgf_emitter2d_create wgf_actor_get_kind uses Actor
@@ -2350,6 +2386,10 @@ export class Layer3d extends Actor {
     getTonemap() { return raw.wgf_layer3d_get_tonemap(this.handle); }
     // wgf: member getExposure call calls wgf_layer3d_get_exposure
     getExposure() { return raw.wgf_layer3d_get_exposure(this.handle); }
+    // wgf: member setDecalMode call calls wgf_layer3d_set_decal_mode
+    setDecalMode(mode) { return raw.wgf_layer3d_set_decal_mode(this.handle, mode); }
+    // wgf: member getDecalMode call calls wgf_layer3d_get_decal_mode
+    getDecalMode() { return raw.wgf_layer3d_get_decal_mode(this.handle); }
     // wgf: member setBloom call calls wgf_layer3d_set_bloom
     setBloom(strength) { return raw.wgf_layer3d_set_bloom(this.handle, strength); }
     // wgf: member getBloom call calls wgf_layer3d_get_bloom
@@ -2502,6 +2542,14 @@ export class Model extends Actor {
     setLightLayer(layers) { return raw.wgf_model_set_light_layer(this.handle, layers); }
     // wgf: member getLightLayer call calls wgf_model_get_light_layer
     getLightLayer() { return raw.wgf_model_get_light_layer(this.handle); }
+    // wgf: member setDecalLayer call calls wgf_model_set_decal_layer
+    setDecalLayer(layers) { return raw.wgf_model_set_decal_layer(this.handle, layers); }
+    // wgf: member getDecalLayer call calls wgf_model_get_decal_layer
+    getDecalLayer() { return raw.wgf_model_get_decal_layer(this.handle); }
+    // wgf: member setMaxDecals call calls wgf_model_set_max_decals
+    setMaxDecals(count) { return raw.wgf_model_set_max_decals(this.handle, count); }
+    // wgf: member getMaxDecals call calls wgf_model_get_max_decals
+    getMaxDecals() { return raw.wgf_model_get_max_decals(this.handle); }
     // wgf: member setOutline call calls wgf_model_set_outline
     setOutline(outline) { return raw.wgf_model_set_outline(this.handle, outline); }
     // wgf: member getOutline call calls wgf_model_get_outline
@@ -3045,8 +3093,12 @@ export const App = Object.freeze({
     enableShadows: raw.wgf_app_enable_shadows,
     // wgf: member isShadowsEnabled call calls wgf_app_is_shadows_enabled
     isShadowsEnabled: raw.wgf_app_is_shadows_enabled,
+    // wgf: member enableDecals call calls wgf_app_enable_decals
+    enableDecals: raw.wgf_app_enable_decals,
     // wgf: member enableTrails call calls wgf_app_enable_trails
     enableTrails: raw.wgf_app_enable_trails,
+    // wgf: member isDecalsEnabled call calls wgf_app_is_decals_enabled
+    isDecalsEnabled: raw.wgf_app_is_decals_enabled,
     // wgf: member isTrailsEnabled call calls wgf_app_is_trails_enabled
     isTrailsEnabled: raw.wgf_app_is_trails_enabled,
     // wgf: member enableVehicles call calls wgf_app_enable_vehicles
@@ -4349,7 +4401,7 @@ raw.wrapBehaviorActors?.(wrapActor);
 // wgf: enum ActorDestroy
 export const ActorDestroy = Object.freeze({ DESTROY_CHILDREN: 0, KEEP_CHILDREN: 1 });
 // wgf: enum ActorKind
-export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16, TRAIL3D: 17 });
+export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16, TRAIL3D: 17, DECAL3D: 18 });
 // wgf: enum AlphaMode
 export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, MULTIPLY: 4, PREMULTIPLIED: 5 });
 // wgf: enum Arcade3dShape
@@ -4378,6 +4430,8 @@ export const ColorStock = Object.freeze({ BLANK: 0, WHITE: 1, BLACK: 2, LIGHTGRA
 export const Component = Object.freeze({ NONE: 0, MOTION: 1, BOUNDS: 2, LIFETIME: 3, COLLIDER: 4, VOICE: 5, BODY3D: 6, VEHICLE: 7, ARCADE2D: 8, BODY2D: 9, JOINT2D: 10, ARCADE3D: 11 });
 // wgf: enum CubemapLayout
 export const CubemapLayout = Object.freeze({ AUTO: 0, LINE_VERTICAL: 1, LINE_HORIZONTAL: 2, CROSS_THREE_BY_FOUR: 3, CROSS_FOUR_BY_THREE: 4, FACES: 5 });
+// wgf: enum DecalMode
+export const DecalMode = Object.freeze({ NONE: 0, SIMPLE: 1, FULL: 2 });
 // wgf: enum DocumentEvent
 export const DocumentEvent = Object.freeze({ NONE: 0, CLICK: 1, CHANGE: 2, SUBMIT: 3, FOCUS: 4, BLUR: 5 });
 // wgf: enum DrawFill

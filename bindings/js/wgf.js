@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "4c8bb0255ffa0aa6" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b1d44af306e3ce75" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1068,6 +1068,7 @@ export const WGF_ACTOR_KIND_SPRITE_BATCH = 14;
 export const WGF_ACTOR_KIND_TILEMAP_LAYER = 15;
 export const WGF_ACTOR_KIND_CLIP2D = 16;
 export const WGF_ACTOR_KIND_TRAIL3D = 17;
+export const WGF_ACTOR_KIND_DECAL3D = 18;
 
 /**
  * What wgf_actor_destroy does with the actor's children.
@@ -1273,6 +1274,13 @@ export const WGF_FOLLOW_MODE_ORBIT = 2;
 export const WGF_LAYER3D_TONEMAP_NONE = 0;
 export const WGF_LAYER3D_TONEMAP_NEUTRAL = 1;
 export const WGF_LAYER3D_TONEMAP_ACES = 2;
+
+/**
+ * How a layer's decals are drawn (wgf_decal3d.h, wgf_layer3d_set_decal_mode).
+ */
+export const WGF_DECAL_MODE_NONE = 0;
+export const WGF_DECAL_MODE_SIMPLE = 1;
+export const WGF_DECAL_MODE_FULL = 2;
 
 /**
  * A light: an actor that lights the layer it is on (wgf_layer3d.h).
@@ -8118,6 +8126,188 @@ export function wgf_texture_read_destroy(read) {
     return value !== 0;
 }
 
+// wgf: call wgf_decal3d_create
+/**
+ * Creates a decal 1 by 1 by 1 of `texture`, whose alpha is how much it covers. Its mask is every layer, its tint
+ * white, and it has neither bumps, a roughness, nor a light of its own. A decal of texture 0 is plain, its tint's
+ * color. Until its texture is READY it isn't drawn.
+ *
+ * Decals are an optional part, enabled with wgf_app_enable_decals (wgf_app.h).
+ *
+ * Returns 0 if decals aren't enabled (logged once), or there isn't room for another actor.
+ */
+export function wgf_decal3d_create(texture) {
+    const value = host["_wgf_decal3d_create"](texture);
+    return value >>> 0;
+}
+
+// wgf: call wgf_decal3d_set_texture
+/**
+ * Sets or gets the picture. It is drawn at 1024 by 1024 at most, whatever its size, and a layer can show 64
+ * different pictures at once, normal maps counted (past them a decal isn't drawn, logged once). A texture view
+ * can't be one. set_texture returns false for a handle that isn't a texture, and accepts 0.
+ */
+export function wgf_decal3d_set_texture(decal, texture) {
+    const value = host["_wgf_decal3d_set_texture"](decal, texture);
+    return value !== 0;
+}
+
+// wgf: call wgf_decal3d_get_texture
+/**
+ * Sets or gets the picture. It is drawn at 1024 by 1024 at most, whatever its size, and a layer can show 64
+ * different pictures at once, normal maps counted (past them a decal isn't drawn, logged once). A texture view
+ * can't be one. set_texture returns false for a handle that isn't a texture, and accepts 0.
+ */
+export function wgf_decal3d_get_texture(decal) {
+    const value = host["_wgf_decal3d_get_texture"](decal);
+    return value >>> 0;
+}
+
+// wgf: call wgf_decal3d_set_size
+/**
+ * Sets or gets the box's size: `width` along x, `height` along y, and `depth` along z (default: 1 each). The
+ * height is how far above and below its actor it reaches: enough for the ground's rises, and less than a room.
+ * The setter returns false, and doesn't change anything, unless each is above 0 and finite.
+ */
+export function wgf_decal3d_set_size(decal, width, height, depth) {
+    const value = host["_wgf_decal3d_set_size"](decal, width, height, depth);
+    return value !== 0;
+}
+
+// wgf: call wgf_decal3d_get_size
+/**
+ * Sets or gets the box's size: `width` along x, `height` along y, and `depth` along z (default: 1 each). The
+ * height is how far above and below its actor it reaches: enough for the ground's rises, and less than a room.
+ * The setter returns false, and doesn't change anything, unless each is above 0 and finite.
+ */
+export function wgf_decal3d_get_size(decal, into) {
+    const ret = result(12);
+    host["_wgf_decal3d_get_size"](ret, decal);
+    return vector(ret, 3, into);
+}
+
+// wgf: call wgf_decal3d_set_tint
+/**
+ * Sets or gets the color the picture is multiplied by (default: white). Its alpha is how much the decal covers:
+ * to fade one out, take it to 0.
+ */
+export function wgf_decal3d_set_tint(decal, color) {
+    const value = host["_wgf_decal3d_set_tint"](decal, color);
+    return value !== 0;
+}
+
+// wgf: call wgf_decal3d_get_tint
+/**
+ * Sets or gets the color the picture is multiplied by (default: white). Its alpha is how much the decal covers:
+ * to fade one out, take it to 0.
+ */
+export function wgf_decal3d_get_tint(decal) {
+    const value = host["_wgf_decal3d_get_tint"](decal);
+    return value >>> 0;
+}
+
+// wgf: call wgf_decal3d_set_normal_texture
+/**
+ * Sets or gets a normal map for the decal (default: 0, none), as glTF's: its bumps are added to the surface's
+ * own, as far as the picture covers. Until it is READY the decal is drawn without.
+ */
+export function wgf_decal3d_set_normal_texture(decal, texture) {
+    const value = host["_wgf_decal3d_set_normal_texture"](decal, texture);
+    return value !== 0;
+}
+
+// wgf: call wgf_decal3d_get_normal_texture
+/**
+ * Sets or gets a normal map for the decal (default: 0, none), as glTF's: its bumps are added to the surface's
+ * own, as far as the picture covers. Until it is READY the decal is drawn without.
+ */
+export function wgf_decal3d_get_normal_texture(decal) {
+    const value = host["_wgf_decal3d_get_normal_texture"](decal);
+    return value >>> 0;
+}
+
+// wgf: call wgf_decal3d_set_roughness
+/**
+ * Sets or gets how rough the surface is where the decal covers it, 0..1: 0.1 is wet, 0.9 is dry (default: -1,
+ * as rough as the surface is). It is clamped to 1, and any number below 0 is -1. set_roughness returns false for
+ * a number that isn't one.
+ */
+export function wgf_decal3d_set_roughness(decal, roughness) {
+    const value = host["_wgf_decal3d_set_roughness"](decal, roughness);
+    return value !== 0;
+}
+
+// wgf: call wgf_decal3d_get_roughness
+/**
+ * Sets or gets how rough the surface is where the decal covers it, 0..1: 0.1 is wet, 0.9 is dry (default: -1,
+ * as rough as the surface is). It is clamped to 1, and any number below 0 is -1. set_roughness returns false for
+ * a number that isn't one.
+ */
+export function wgf_decal3d_get_roughness(decal) {
+    const value = host["_wgf_decal3d_get_roughness"](decal);
+    return value;
+}
+
+// wgf: call wgf_decal3d_set_emissive
+/**
+ * Sets or gets the light the decal gives off (default: none, an intensity of 0): the picture's color times
+ * `color` times `intensity`, whatever light falls on it, such as a spell's marker in the dark. Past 1 it is
+ * brighter than white, and glows where the layer has bloom (wgf_layer3d_set_bloom). It doesn't light anything
+ * else. The intensity is clamped to 0 or more; the color's alpha is ignored.
+ */
+export function wgf_decal3d_set_emissive(decal, color, intensity) {
+    const value = host["_wgf_decal3d_set_emissive"](decal, color, intensity);
+    return value !== 0;
+}
+
+// wgf: call wgf_decal3d_get_emissive_color
+/**
+ * Sets or gets the light the decal gives off (default: none, an intensity of 0): the picture's color times
+ * `color` times `intensity`, whatever light falls on it, such as a spell's marker in the dark. Past 1 it is
+ * brighter than white, and glows where the layer has bloom (wgf_layer3d_set_bloom). It doesn't light anything
+ * else. The intensity is clamped to 0 or more; the color's alpha is ignored.
+ */
+export function wgf_decal3d_get_emissive_color(decal) {
+    const value = host["_wgf_decal3d_get_emissive_color"](decal);
+    return value >>> 0;
+}
+
+// wgf: call wgf_decal3d_get_emissive_intensity
+/**
+ * Sets or gets the light the decal gives off (default: none, an intensity of 0): the picture's color times
+ * `color` times `intensity`, whatever light falls on it, such as a spell's marker in the dark. Past 1 it is
+ * brighter than white, and glows where the layer has bloom (wgf_layer3d_set_bloom). It doesn't light anything
+ * else. The intensity is clamped to 0 or more; the color's alpha is ignored.
+ */
+export function wgf_decal3d_get_emissive_intensity(decal) {
+    const value = host["_wgf_decal3d_get_emissive_intensity"](decal);
+    return value;
+}
+
+// wgf: call wgf_decal3d_set_decal_mask
+/**
+ * Sets or gets which models the decal is laid on, as bits: their decal layers (default: -1, all of them). It is
+ * laid on a model where its mask has a bit of the model's (wgf_model_set_decal_layer), as a light lights one
+ * (wgf_light_set_light_mask). To keep a floor's blood off the characters who walk over it, put them on layer 2,
+ * and give the blood `~2`.
+ */
+export function wgf_decal3d_set_decal_mask(decal, mask) {
+    const value = host["_wgf_decal3d_set_decal_mask"](decal, mask);
+    return value !== 0;
+}
+
+// wgf: call wgf_decal3d_get_decal_mask
+/**
+ * Sets or gets which models the decal is laid on, as bits: their decal layers (default: -1, all of them). It is
+ * laid on a model where its mask has a bit of the model's (wgf_model_set_decal_layer), as a light lights one
+ * (wgf_light_set_light_mask). To keep a floor's blood off the characters who walk over it, put them on layer 2,
+ * and give the blood `~2`.
+ */
+export function wgf_decal3d_get_decal_mask(decal) {
+    const value = host["_wgf_decal3d_get_decal_mask"](decal);
+    return value;
+}
+
 // wgf: call wgf_font_create
 /**
  * Creates a font from a file under fs's root.
@@ -13373,6 +13563,36 @@ export function wgf_layer3d_get_exposure(layer) {
     return value;
 }
 
+// wgf: call wgf_layer3d_set_decal_mode
+/**
+ * Sets or gets how the layer's decals are drawn (default: WGF_DECAL_MODE_FULL), a game's quality to choose.
+ *
+ * At FULL a decal is lit as the surface is, with its own roughness and bumps: blood can be wet. Each pixel of a
+ * model that decals reach costs more, whether it is under one or not.
+ *
+ * At SIMPLE a decal darkens and colors what is drawn under it, and adds its own light. It has the surface's light
+ * and shadows, and costs little. Its roughness and normal map aren't used, skinned models don't show any, and a
+ * model isn't limited to 8. One that moves each frame, or is on something that does, costs CPU time in proportion
+ * to the triangles under it.
+ *
+ * set_decal_mode returns false if `mode` isn't a wgf_decal_mode_t.
+ */
+export function wgf_layer3d_set_decal_mode(layer, mode) {
+    const value = host["_wgf_layer3d_set_decal_mode"](layer, mode);
+    return value !== 0;
+}
+
+// wgf: call wgf_layer3d_get_decal_mode
+/**
+ * Sets or gets how the layer's decals are drawn (default: WGF_DECAL_MODE_FULL), a game's quality to choose.
+ *
+ * See wgf_layer3d_set_decal_mode for the rest.
+ */
+export function wgf_layer3d_get_decal_mode(layer) {
+    const value = host["_wgf_layer3d_get_decal_mode"](layer);
+    return value;
+}
+
 // wgf: call wgf_layer3d_set_bloom
 /**
  * Sets or gets the layer's bloom: how strong the glow around its bright parts is (default: 0, none), such as
@@ -14910,6 +15130,56 @@ export function wgf_model_set_light_layer(model, layers) {
  */
 export function wgf_model_get_light_layer(model) {
     const value = host["_wgf_model_get_light_layer"](model);
+    return value;
+}
+
+// wgf: call wgf_model_set_decal_layer
+/**
+ * Sets or gets the decal layers the model is on, as bits (default: 1). A decal is laid on the model where its
+ * mask has one of them (wgf_decal3d_set_decal_mask), and every decal is until it is given one. At 0, none is.
+ *
+ * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. Any number is accepted.
+ * get_decal_layer returns 0 for a handle that isn't a model.
+ */
+export function wgf_model_set_decal_layer(model, layers) {
+    const value = host["_wgf_model_set_decal_layer"](model, layers);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_decal_layer
+/**
+ * Sets or gets the decal layers the model is on, as bits (default: 1). A decal is laid on the model where its
+ * mask has one of them (wgf_decal3d_set_decal_mask), and every decal is until it is given one. At 0, none is.
+ *
+ * See wgf_model_set_decal_layer for the rest.
+ */
+export function wgf_model_get_decal_layer(model) {
+    const value = host["_wgf_model_get_decal_layer"](model);
+    return value;
+}
+
+// wgf: call wgf_model_set_max_decals
+/**
+ * Sets or gets how many decals each part of the model shows at once, 0..8 (default: 8): the last that reach it,
+ * which are on top. Each costs time on every pixel of the part, so fewer is for a weaker GPU.
+ *
+ * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped to 0..8.
+ * get_max_decals returns 0 for a handle that isn't a model.
+ */
+export function wgf_model_set_max_decals(model, count) {
+    const value = host["_wgf_model_set_max_decals"](model, count);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_max_decals
+/**
+ * Sets or gets how many decals each part of the model shows at once, 0..8 (default: 8): the last that reach it,
+ * which are on top. Each costs time on every pixel of the part, so fewer is for a weaker GPU.
+ *
+ * See wgf_model_set_max_decals for the rest.
+ */
+export function wgf_model_get_max_decals(model) {
+    const value = host["_wgf_model_get_max_decals"](model);
     return value;
 }
 
@@ -25995,6 +26265,7 @@ export function wgf_app_is_autopilot_enabled() {
  *   font FAILED.
  * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.
  * - clips: 2D clips (wgf_clip2d.h), and a scene file's `clip2d` lines.
+ * - decals: pictures laid on a 3D layer's surfaces (wgf_decal3d.h), and a scene file's `decal3d` lines.
  * - emitters: particles (wgf_emitter2d.h, wgf_emitter3d.h), and a scene file's emitter lines.
  * - environments: wgf_environment_create, and a scene file's `environment=` and `background=`.
  * - gltf: a mesh from a glTF file (wgf_mesh_create), and a scene file's `model path=`.
@@ -26251,6 +26522,17 @@ export function wgf_app_is_shadows_enabled() {
     return value !== 0;
 }
 
+// wgf: call wgf_app_enable_decals
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export function wgf_app_enable_decals() {
+    const value = host["_wgf_app_enable_decals"]();
+    return value !== 0;
+}
+
 // wgf: call wgf_app_enable_trails
 /**
  * Enables one of libwgf's optional parts, or returns whether it is enabled.
@@ -26259,6 +26541,17 @@ export function wgf_app_is_shadows_enabled() {
  */
 export function wgf_app_enable_trails() {
     const value = host["_wgf_app_enable_trails"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_app_is_decals_enabled
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export function wgf_app_is_decals_enabled() {
+    const value = host["_wgf_app_is_decals_enabled"]();
     return value !== 0;
 }
 

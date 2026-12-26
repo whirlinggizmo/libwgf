@@ -156,7 +156,7 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
     const wgf_gfx_priv_shader_program_t *program;
     wgf_gfx_priv_mesh_primitive_t primitive;
     sg_bindings bindings;
-    int t;
+    int t, laid = 0; /* the decals laid on it */
 
     if (shader == NULL || shader->screen || material == NULL) return; /* still loading, failed, or an effect's */
     if (!wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &primitive)) return;
@@ -189,8 +189,19 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
     if (item->skinned) {
         bind_library(program, WGF_GFX_PRIV_SHADER_VIEW_JOINT, frame->joint_view, frame->instance_sampler, &bindings);
     }
+    if (program->has_block[WGF_GFX_PRIV_SHADER_BLOCK_DECALS]) {
+        sg_view pictures = frame->no_decal_view;
+        sg_sampler sampler = frame->sampler;
+        laid = wgf_gfx_priv_decal_bind(&pictures, &sampler) ? item->decal_count : 0;
+        bind_library(program, WGF_GFX_PRIV_SHADER_VIEW_DECAL, pictures, sampler, &bindings);
+    }
     sg_apply_bindings(&bindings);
 
+    if (program->has_block[WGF_GFX_PRIV_SHADER_BLOCK_DECALS]) {
+        static const float none[48][4] = {{0}};
+        if (laid > 0) wgf_gfx_priv_decal_apply(item->decals, laid, WGF_GFX_PRIV_SHADER_BLOCK_DECALS);
+        else sg_apply_uniforms(WGF_GFX_PRIV_SHADER_BLOCK_DECALS, &SG_RANGE(none));
+    }
     if (program->has_block[WGF_GFX_PRIV_SHADER_BLOCK_OBJECT]) {
         object_block_t object;
         memcpy(object.view_proj, draw->clip_proj.m, sizeof(object.view_proj));

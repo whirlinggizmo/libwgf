@@ -406,8 +406,8 @@ static bool is_under(wgf_actor_t actor, wgf_actor_t ancestor)
     return false;
 }
 
-#define NODE_TYPES 18 /* more than wgf_actor_kind_t's last */
-_Static_assert(WGF_ACTOR_KIND_TRAIL3D < NODE_TYPES, "an actor type past the kinds' table");
+#define NODE_TYPES 19 /* more than wgf_actor_kind_t's last */
+_Static_assert(WGF_ACTOR_KIND_DECAL3D < NODE_TYPES, "an actor type past the kinds' table");
 static const wgf_gfx_priv_actor_kind_t *kinds[NODE_TYPES];
 
 static const wgf_gfx_priv_model_hooks_t *model_hooks;
@@ -444,6 +444,18 @@ void wgf_gfx_priv_set_clip2d_scene_file(const wgf_gfx_priv_clip2d_scene_file_t *
 const wgf_gfx_priv_clip2d_scene_file_t *wgf_gfx_priv_get_clip2d_scene_file(void)
 {
     return clip2d_scene;
+}
+
+static const wgf_gfx_priv_decal3d_scene_file_t *decal3d_scene;
+
+void wgf_gfx_priv_set_decal3d_scene_file(const wgf_gfx_priv_decal3d_scene_file_t *hooks)
+{
+    decal3d_scene = hooks;
+}
+
+const wgf_gfx_priv_decal3d_scene_file_t *wgf_gfx_priv_get_decal3d_scene_file(void)
+{
+    return decal3d_scene;
 }
 
 static const wgf_gfx_priv_trail3d_scene_file_t *trail3d_scene;

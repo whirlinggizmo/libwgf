@@ -67,6 +67,7 @@ extern char **environ;
                              4: its lights' shadows, eight slots of wgf_frame */
 #define FS_PARAMS_BINDING 2
 #define VS_PARAMS_BINDING 3
+#define DECALS_BINDING 4 /* libwgf's: wgf_decal_frame */
 #define MAX_TEXTURES 8
 #define MAX_PARAMS 32 /* libwgf/gfx/src/material/wgf_gfx_shader_priv.h */
 #define NAME_MAX_LEN 32
@@ -1183,8 +1184,8 @@ static void check_program(const char *slang, const node_t *program, const block_
         const node_t *block = list_item(program, "uniform_blocks", i);
         long slot = int_of(block, "slot"), size = int_of(block, "size");
         const char *stage = need(block, "stage");
-        if (slot == 0 || slot == 1) {
-            continue; /* libwgf's: the vertex shader's (camera, time, first record), the fragment's frame */
+        if (slot == 0 || slot == 1 || slot == DECALS_BINDING) {
+            continue; /* libwgf's: the vertex shader's (camera, time, first record), the fragment's frame, its decals */
         }
         const block_t *expected = slot == FS_PARAMS_BINDING ? fs : slot == VS_PARAMS_BINDING ? vs : NULL;
         const char *expected_stage = slot == FS_PARAMS_BINDING ? "fragment" : "vertex";

@@ -33,6 +33,7 @@ static void init(void *user)
               wgf_app_is_characters_enabled() + wgf_app_is_clips_enabled() + wgf_app_is_emitters_enabled() +
               wgf_app_is_environments_enabled() + wgf_app_is_gltf_enabled() + wgf_app_is_physics2d_enabled() +
               wgf_app_is_physics3d_enabled() + wgf_app_is_shadows_enabled() + wgf_app_is_trails_enabled() +
+              wgf_app_is_decals_enabled() +
               wgf_app_is_vehicles_enabled();
 }
 

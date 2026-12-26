@@ -74,7 +74,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
       'clip2d', 'emitter2d', 'color', 'image']),
     ('Draw in 3D: models, materials, lights, shadows',
      ['model', 'blend_space', 'mesh', 'material', 'shader', 'light', 'environment', 'cubemap', 'camera3d', 'shape3d',
-      'emitter3d', 'trail3d']),
+      'emitter3d', 'trail3d', 'decal3d']),
     ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'easing', 'spline']),
     ('Input: keys, mouse, touch, gamepads, actions', ['input', 'action', 'keyboard', 'mouse', 'gamepad', 'touch', 'tilt',
                                                       'pointer']),
@@ -123,6 +123,10 @@ HOW = [
      'a surface shader (`wgf_shader_create`, `wgf_material_create_custom`) that ends with '
      '`wgf_output(wgf_lit(albedo, metallic, roughness, normal), alpha)`, its functions listed at the top of '
      '`shaders/wgf.glsl`', 'gfx-shaders'),
+    ('Blood, scorch marks, or a spell\'s marker on the ground (decals)',
+     '`wgf_app_enable_decals`, then `wgf_decal3d_create` of a picture, placed on the ground as any actor: '
+     '`wgf_decal3d_set_size`, wet by `wgf_decal3d_set_roughness`, glowing by `wgf_decal3d_set_emissive`, faded by '
+     '`wgf_decal3d_set_tint`; `wgf_layer3d_set_decal_mode` draws them simpler on a weaker GPU', 'gfx-decals'),
     ('Find an actor, or walk the tree',
      '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on '
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),

@@ -299,6 +299,10 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
             }
             break;
         case WGF_ACTOR_KIND_CAMERA2D: put(out, "%s    camera2d zoom=%.9g\n", pad, wgf_camera2d_get_zoom(e)); break;
+        case WGF_ACTOR_KIND_DECAL3D: /* through decals' */
+            put(out, "%s    %s", pad, wgf_gfx_priv_get_decal3d_scene_file()->line(e));
+            end_kind(out, e);
+            break;
         case WGF_ACTOR_KIND_TRAIL3D: /* through trails' pointer (set: there is one) */
             put(out, "%s    %s", pad, wgf_gfx_priv_get_trail3d_scene_file()->line(e));
             end_kind(out, e);

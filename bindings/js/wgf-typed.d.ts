@@ -8006,6 +8006,135 @@ export declare class Clip2d extends ActorKindBase {
     getSize(into?: Vec2 | null): Vec2;
 }
 
+// type Decal3d
+/**
+ * A 3D decal: a picture laid on the surfaces inside a box, such as blood and scorch marks on a floor, a
+ * spell's marker, or a crack in a wall.
+ *
+ * The box is around its actor. The picture is seen from above it, along its y axis, and laid down onto what is
+ * in the box: its top toward -z, its right toward +x, as on a plane mesh. So a decal placed on a floor, without
+ * a turn, lies on it. To lay one on a wall, turn it so that its y axis points out of the wall.
+ *
+ * - It is laid on the models of its layer that are lit (PBR), each a decal's mask lights on
+ *   (Decal3d.setDecalMask), and by the layer's mode (Layer3d.setDecalMode): at FULL, characters
+ *   too, moving or not. Unlit models, sprites, and particles don't have any.
+ * - It changes the surface before it is lit, so the lights and shadows fall on both alike, and the bumps of a
+ *   stone floor still show through blood.
+ * - It fades near the top and the bottom of its box, and on what is steep to it: a decal on a floor doesn't
+ *   climb the wall beside it.
+ * - Where decals overlap, the one later in the layer's tree is on top.
+ * - A model shows 8 at most, the last that reach it (Model.setMaxDecals). So a floor in pieces shows more
+ *   than one that is a single mesh.
+ * - It doesn't hide anything, cast a shadow, or stop a ray. Only what it is on costs more to draw.
+ *
+ * Decals are actors (Actor): place, parent, and destroy them with the actor calls. A decal under a joint
+ * of a character moves with it.
+ */
+export declare class Decal3d extends ActorKindBase {
+    /**
+     * Creates a decal 1 by 1 by 1 of `texture`, whose alpha is how much it covers. Its mask is every layer, its tint
+     * white, and it has neither bumps, a roughness, nor a light of its own. A decal of texture 0 is plain, its tint's
+     * color. Until its texture is READY it isn't drawn.
+     *
+     * Decals are an optional part, enabled with App.enableDecals (App).
+     *
+     * Returns null if decals aren't enabled (logged once), or there isn't room for another actor.
+     */
+    static create(texture: Texture | null): Decal3d | null;
+    /**
+     * Sets or gets the picture. It is drawn at 1024 by 1024 at most, whatever its size, and a layer can show 64
+     * different pictures at once, normal maps counted (past them a decal isn't drawn, logged once). A texture view
+     * can't be one. setTexture returns false for a handle that isn't a texture, and accepts 0.
+     */
+    setTexture(texture: Texture | null): boolean;
+    /**
+     * Sets or gets the picture. It is drawn at 1024 by 1024 at most, whatever its size, and a layer can show 64
+     * different pictures at once, normal maps counted (past them a decal isn't drawn, logged once). A texture view
+     * can't be one. setTexture returns false for a handle that isn't a texture, and accepts 0.
+     */
+    getTexture(): Texture | null;
+    /**
+     * Sets or gets the box's size: `width` along x, `height` along y, and `depth` along z (default: 1 each). The
+     * height is how far above and below its actor it reaches: enough for the ground's rises, and less than a room.
+     * The setter returns false, and doesn't change anything, unless each is above 0 and finite.
+     */
+    setSize(width: number, height: number, depth: number): boolean;
+    /**
+     * Sets or gets the box's size: `width` along x, `height` along y, and `depth` along z (default: 1 each). The
+     * height is how far above and below its actor it reaches: enough for the ground's rises, and less than a room.
+     * The setter returns false, and doesn't change anything, unless each is above 0 and finite.
+     */
+    getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getSize(into?: Vec3 | null): Vec3;
+    /**
+     * Sets or gets the color the picture is multiplied by (default: white). Its alpha is how much the decal covers:
+     * to fade one out, take it to 0.
+     */
+    setTint(color: Color): boolean;
+    /**
+     * Sets or gets the color the picture is multiplied by (default: white). Its alpha is how much the decal covers:
+     * to fade one out, take it to 0.
+     */
+    getTint(): Color;
+    /**
+     * Sets or gets a normal map for the decal (default: 0, none), as glTF's: its bumps are added to the surface's
+     * own, as far as the picture covers. Until it is READY the decal is drawn without.
+     */
+    setNormalTexture(texture: Texture | null): boolean;
+    /**
+     * Sets or gets a normal map for the decal (default: 0, none), as glTF's: its bumps are added to the surface's
+     * own, as far as the picture covers. Until it is READY the decal is drawn without.
+     */
+    getNormalTexture(): Texture | null;
+    /**
+     * Sets or gets how rough the surface is where the decal covers it, 0..1: 0.1 is wet, 0.9 is dry (default: -1,
+     * as rough as the surface is). It is clamped to 1, and any number below 0 is -1. setRoughness returns false for
+     * a number that isn't one.
+     */
+    setRoughness(roughness: number): boolean;
+    /**
+     * Sets or gets how rough the surface is where the decal covers it, 0..1: 0.1 is wet, 0.9 is dry (default: -1,
+     * as rough as the surface is). It is clamped to 1, and any number below 0 is -1. setRoughness returns false for
+     * a number that isn't one.
+     */
+    getRoughness(): number;
+    /**
+     * Sets or gets the light the decal gives off (default: none, an intensity of 0): the picture's color times
+     * `color` times `intensity`, whatever light falls on it, such as a spell's marker in the dark. Past 1 it is
+     * brighter than white, and glows where the layer has bloom (Layer3d.setBloom). It doesn't light anything
+     * else. The intensity is clamped to 0 or more; the color's alpha is ignored.
+     */
+    setEmissive(color: Color, intensity: number): boolean;
+    /**
+     * Sets or gets the light the decal gives off (default: none, an intensity of 0): the picture's color times
+     * `color` times `intensity`, whatever light falls on it, such as a spell's marker in the dark. Past 1 it is
+     * brighter than white, and glows where the layer has bloom (Layer3d.setBloom). It doesn't light anything
+     * else. The intensity is clamped to 0 or more; the color's alpha is ignored.
+     */
+    getEmissiveColor(): Color;
+    /**
+     * Sets or gets the light the decal gives off (default: none, an intensity of 0): the picture's color times
+     * `color` times `intensity`, whatever light falls on it, such as a spell's marker in the dark. Past 1 it is
+     * brighter than white, and glows where the layer has bloom (Layer3d.setBloom). It doesn't light anything
+     * else. The intensity is clamped to 0 or more; the color's alpha is ignored.
+     */
+    getEmissiveIntensity(): number;
+    /**
+     * Sets or gets which models the decal is laid on, as bits: their decal layers (default: -1, all of them). It is
+     * laid on a model where its mask has a bit of the model's (Model.setDecalLayer), as a light lights one
+     * (Light.setLightMask). To keep a floor's blood off the characters who walk over it, put them on layer 2,
+     * and give the blood `~2`.
+     */
+    setDecalMask(mask: number): boolean;
+    /**
+     * Sets or gets which models the decal is laid on, as bits: their decal layers (default: -1, all of them). It is
+     * laid on a model where its mask has a bit of the model's (Model.setDecalLayer), as a light lights one
+     * (Light.setLightMask). To keep a floor's blood off the characters who walk over it, put them on layer 2,
+     * and give the blood `~2`.
+     */
+    getDecalMask(): number;
+}
+
 // type Emitter2d
 /**
  * A 2D particle emitter: an actor that owns many particles, on a 2D layer.
@@ -9608,6 +9737,26 @@ export declare class Layer3d extends ActorKindBase {
      */
     getExposure(): number;
     /**
+     * Sets or gets how the layer's decals are drawn (default: DecalMode.FULL), a game's quality to choose.
+     *
+     * At FULL a decal is lit as the surface is, with its own roughness and bumps: blood can be wet. Each pixel of a
+     * model that decals reach costs more, whether it is under one or not.
+     *
+     * At SIMPLE a decal darkens and colors what is drawn under it, and adds its own light. It has the surface's light
+     * and shadows, and costs little. Its roughness and normal map aren't used, skinned models don't show any, and a
+     * model isn't limited to 8. One that moves each frame, or is on something that does, costs CPU time in proportion
+     * to the triangles under it.
+     *
+     * setDecalMode returns false if `mode` isn't a DecalMode.
+     */
+    setDecalMode(mode: DecalMode): boolean;
+    /**
+     * Sets or gets how the layer's decals are drawn (default: DecalMode.FULL), a game's quality to choose.
+     *
+     * See setDecalMode for the rest.
+     */
+    getDecalMode(): DecalMode;
+    /**
      * Sets or gets the layer's bloom: how strong the glow around its bright parts is (default: 0, none), such as
      * flames, sparks, and the highlights on metal.
      *
@@ -10269,6 +10418,36 @@ export declare class Model extends ActorKindBase {
      * See setLightLayer for the rest.
      */
     getLightLayer(): number;
+    /**
+     * Sets or gets the decal layers the model is on, as bits (default: 1). A decal is laid on the model where its
+     * mask has one of them (Decal3d.setDecalMask), and every decal is until it is given one. At 0, none is.
+     *
+     * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. Any number is accepted.
+     * getDecalLayer returns 0 for a handle that isn't a model.
+     */
+    setDecalLayer(layers: number): boolean;
+    /**
+     * Sets or gets the decal layers the model is on, as bits (default: 1). A decal is laid on the model where its
+     * mask has one of them (Decal3d.setDecalMask), and every decal is until it is given one. At 0, none is.
+     *
+     * See setDecalLayer for the rest.
+     */
+    getDecalLayer(): number;
+    /**
+     * Sets or gets how many decals each part of the model shows at once, 0..8 (default: 8): the last that reach it,
+     * which are on top. Each costs time on every pixel of the part, so fewer is for a weaker GPU.
+     *
+     * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped to 0..8.
+     * getMaxDecals returns 0 for a handle that isn't a model.
+     */
+    setMaxDecals(count: number): boolean;
+    /**
+     * Sets or gets how many decals each part of the model shows at once, 0..8 (default: 8): the last that reach it,
+     * which are on top. Each costs time on every pixel of the part, so fewer is for a weaker GPU.
+     *
+     * See setMaxDecals for the rest.
+     */
+    getMaxDecals(): number;
     /**
      * Sets or gets an outline around the model, in a color of its own, over what hides it (default:
      * Outline.NONE).
@@ -12378,6 +12557,7 @@ export declare const App: {
      *   font FAILED.
      * - characters: a body of type Body3dType.CHARACTER (Body3d), about 42 KB.
      * - clips: 2D clips (Clip2d), and a scene file's `clip2d` lines.
+     * - decals: pictures laid on a 3D layer's surfaces (Decal3d), and a scene file's `decal3d` lines.
      * - emitters: particles (Emitter2d, Emitter3d), and a scene file's emitter lines.
      * - environments: Environment.create, and a scene file's `environment=` and `background=`.
      * - gltf: a mesh from a glTF file (Mesh.create), and a scene file's `model path=`.
@@ -12530,7 +12710,19 @@ export declare const App: {
      *
      * See enableArcade2d for the rest.
      */
+    readonly enableDecals: () => boolean;
+    /**
+     * Enables one of libwgf's optional parts, or returns whether it is enabled.
+     *
+     * See enableArcade2d for the rest.
+     */
     readonly enableTrails: () => boolean;
+    /**
+     * Enables one of libwgf's optional parts, or returns whether it is enabled.
+     *
+     * See enableArcade2d for the rest.
+     */
+    readonly isDecalsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
@@ -18176,8 +18368,8 @@ export type ActorDestroy = 0 | 1;
 export declare const ActorDestroy: { readonly DESTROY_CHILDREN: ActorDestroy; readonly KEEP_CHILDREN: ActorDestroy; };
 
 // type ActorKind
-export type ActorKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
-export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; readonly CLIP2D: ActorKind; readonly TRAIL3D: ActorKind; };
+export type ActorKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
+export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; readonly CLIP2D: ActorKind; readonly TRAIL3D: ActorKind; readonly DECAL3D: ActorKind; };
 
 // type AlphaMode
 export type AlphaMode = 0 | 1 | 2 | 3 | 4 | 5;
@@ -18234,6 +18426,10 @@ export declare const Component: { readonly NONE: Component; readonly MOTION: Com
 // type CubemapLayout
 export type CubemapLayout = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const CubemapLayout: { readonly AUTO: CubemapLayout; readonly LINE_VERTICAL: CubemapLayout; readonly LINE_HORIZONTAL: CubemapLayout; readonly CROSS_THREE_BY_FOUR: CubemapLayout; readonly CROSS_FOUR_BY_THREE: CubemapLayout; readonly FACES: CubemapLayout; };
+
+// type DecalMode
+export type DecalMode = 0 | 1 | 2;
+export declare const DecalMode: { readonly NONE: DecalMode; readonly SIMPLE: DecalMode; readonly FULL: DecalMode; };
 
 // type DocumentEvent
 export type DocumentEvent = 0 | 1 | 2 | 3 | 4 | 5;

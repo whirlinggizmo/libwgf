@@ -105,6 +105,7 @@ typedef struct wgf_gfx_priv_layer3d_t {
     /* its look (wgf_gfx_layer3d_look.c), all of it off as the layer is created */
     float bloom, bloom_threshold, bloom_radius, contrast, saturation;
     wgf_color_t color_filter;
+    int decal_mode; /* wgf_decal_mode_t */
     bool culling;
     bool depth_cleared; /* the depth cleared before each of its draws (wgf_layer3d_set_depth_cleared) */
     /* its environment (wgf_environment.h; a reference held on each, released as the layer
@@ -153,6 +154,9 @@ typedef struct wgf_gfx_priv_model_t {
     unsigned char max_shadows; /* how many of its lights may shadow it, plus 1; 0: not set */
     bool light_layer_set;      /* its own light layers, or its file's root's, or 1 */
     int light_layer;
+    bool decal_layer_set;      /* and so its decal layers */
+    int decal_layer;
+    unsigned char max_decals;  /* how many decals may be laid on it, plus 1; 0: not set */
     struct wgf_gfx_priv_outline_t *outline; /* its outline (wgf_gfx_outline.c), once set; malloc'd, NULL for none */
     float blob_radius, blob_strength; /* 0: from its size at rest; how much of the light it blocks */
     unsigned blob_frame;
@@ -219,6 +223,7 @@ typedef struct wgf_gfx_priv_actor_t {
         wgf_gfx_priv_shape2d_t shape2d;
         struct wgf_gfx_priv_emitter_t *emitter; /* malloc'd (emitter/wgf_gfx_emitter_priv.h) */
         struct wgf_gfx_priv_trail_t *trail;     /* malloc'd (trail/wgf_gfx_trail.c) */
+        struct wgf_gfx_priv_decal_t *decal;     /* malloc'd (decal/wgf_gfx_decal3d.c) */
         struct wgf_gfx_priv_sprite_batch_t *sprite_batch; /* malloc'd (sprite/wgf_gfx_sprite_batch2d.c) */
         struct wgf_gfx_priv_tilemap_layer_t *tilemap_layer; /* malloc'd (tilemap/wgf_gfx_tilemap_layer.c) */
     } as;
@@ -451,6 +456,16 @@ typedef struct wgf_gfx_priv_trail3d_scene_file_t {
 } wgf_gfx_priv_trail3d_scene_file_t;
 void wgf_gfx_priv_set_trail3d_scene_file(const wgf_gfx_priv_trail3d_scene_file_t *hooks);
 const wgf_gfx_priv_trail3d_scene_file_t *wgf_gfx_priv_get_trail3d_scene_file(void);
+
+/* A scene file's way to decals (wgf_gfx_decal3d.c), set as decals are enabled (wgf_app_enable_decals), as
+ * trails' is: a key's value is numbers, a color, or a text (a texture's path). */
+typedef struct wgf_gfx_priv_decal3d_scene_file_t {
+    wgf_actor_t (*create)(void);
+    void (*apply)(wgf_actor_t decal, const char *key, const double *numbers, wgf_color_t color, const char *text);
+    const char *(*line)(wgf_actor_t decal);
+} wgf_gfx_priv_decal3d_scene_file_t;
+void wgf_gfx_priv_set_decal3d_scene_file(const wgf_gfx_priv_decal3d_scene_file_t *hooks);
+const wgf_gfx_priv_decal3d_scene_file_t *wgf_gfx_priv_get_decal3d_scene_file(void);
 
 /* A scene file's way to lights and 3D layers (wgf_gfx_layer3d_scene_file.c), set by the first 3D
  * layer's create, as the model's hooks are: a light created of `type` (wgf_light_type_t); a key of

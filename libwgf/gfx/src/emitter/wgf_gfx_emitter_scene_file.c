@@ -172,7 +172,7 @@ static const char *line(wgf_actor_t actor)
     out.text[0] = '\0';
     if (e == NULL) return out.text;
     put(e->two_d ? "emitter2d" : "emitter3d");
-    if (e->texture != 0) put(" texture=\"%s\"", wgf_resource_get_path(e->texture));
+    if (e->texture != 0) put(" texture=\"%s\"", wgf_core_priv_resource_get(e->texture)->path);
     if (e->source[2] > 0.0f) {
         put(" source_rect=%.9g,%.9g,%.9g,%.9g", e->source[0], e->source[1], e->source[2], e->source[3]);
     }
