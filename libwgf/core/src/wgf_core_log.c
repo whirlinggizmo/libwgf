@@ -187,10 +187,24 @@ void wgf_log_clear_history(void)
     history_unlock();
 }
 
+static void (*error_hook)(const char *text);
+
+void wgf_core_priv_log_set_error_hook(void (*hook)(const char *text))
+{
+    history_lock();
+    error_hook = hook;
+    history_unlock();
+}
+
 static void emit(wgf_log_level_t level, const char *file, int line, const char *text)
 {
     if (level < log_level || text == NULL) return;
     keep(level, file, line, text);
+    if (level >= WGF_LOG_LEVEL_ERROR) {
+        history_lock();
+        if (error_hook != NULL) error_hook(text);
+        history_unlock();
+    }
     if (!console_ready) {
         wgf_core_priv_os_console_utf8();
         console_ready = true;

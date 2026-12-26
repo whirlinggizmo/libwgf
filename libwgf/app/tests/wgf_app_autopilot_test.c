@@ -12,6 +12,7 @@
 #include "wgf_gamepad.h"
 #include "wgf_input.h"
 #include "wgf_keyboard.h"
+#include "wgf_log.h"
 #include "wgf_loop.h"
 #include "wgf_mouse.h"
 #include "wgf_probe.h"
@@ -54,9 +55,15 @@ typedef struct run_t {
     float first_random;
 } run_t;
 
+static bool log_an_error;
+
 static void on_init(void *user)
 {
     run_t *run = user;
+    if (log_an_error) {
+        wgf_log_warn("a door creaks");
+        wgf_log_error("the lamp is out");
+    }
     run->seed = wgf_rng_get_seed(WGF_RNG_GLOBAL);
     run->first_random = wgf_rng_next_float(WGF_RNG_GLOBAL);
     run->deltas_exact = 1;
@@ -260,6 +267,9 @@ int main(void)
             "wgf-autopilot 1\nat 1 end\nat 2 end\n",     /* two ends */
             "wgf-autopilot 1\nat 1 end extra\n",         /* more than the command accepts */
             "wgf-autopilot 1\nat 1 key tap a\nseed 3\n", /* a seed after the commands */
+            "wgf-autopilot 1\nallow error\n",             /* which */
+            "wgf-autopilot 1\nallow warning x\n",         /* only an error fails a run */
+            "wgf-autopilot 1\nat 1 key tap a\nallow error x\n", /* after the commands */
             "wgf-autopilot 1\nwait 3\n",                 /* not a line the format has */
             "wgf-autopilot 1\nat 1 wait score ~ 3\n",    /* no such operator */
             "wgf-autopilot 1\nat 1 wait score == 1 2\n", /* more than the command accepts */
@@ -281,6 +291,24 @@ int main(void)
         expect(wgf_app_priv_autopilot_start_text("wgf-autopilot 1 # the header\n\n  # nothing else\n"),
                "comments, blank lines, and no commands are an autopilot");
         wgf_app_priv_autopilot_stop(0);
+    }
+    { /* an error logged fails the run, whatever its expectations; one it allows doesn't, nor does a warning */
+        static const struct {
+            const char *text;
+            bool passes;
+        } runs[] = {{"wgf-autopilot 1\nat 3 expect ticks >= 1\nat 3 end\n", false},
+                    {"wgf-autopilot 1\nallow error the lamp\nat 3 end\n", true},
+                    {"wgf-autopilot 1\nallow error lamp is out\nallow error door\nat 3 end\n", true},
+                    {"wgf-autopilot 1\nallow error the door\nat 3 end\n", false}};
+        size_t i;
+        for (i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
+            log_an_error = true;
+            run_autopilot(runs[i].text, &run);
+            expect(wgf_app_priv_autopilot_has_passed() == runs[i].passes, runs[i].text);
+        }
+        log_an_error = false;
+        run_autopilot("wgf-autopilot 1\nat 3 end\n", &run);
+        expect(wgf_app_priv_autopilot_has_passed(), "without an error, a run after one that failed passes");
     }
     remove(autopilot_path);
     return failures == 0 ? 0 : 1;

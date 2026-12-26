@@ -10,6 +10,7 @@
 #include "sokol_app.h" /* the window's events, which the autopilot's inputs are */
 #include "wgf_app_autopilot_source_priv.h"
 #include "wgf_core_load_priv.h"
+#include "wgf_core_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_gamepad.h"
 #include "wgf_keyboard.h"
@@ -80,6 +81,8 @@ struct wgf_app_priv_script_t {
     int count, capacity, next;
     long end_frame; /* the end's frame, -1 when the autopilot doesn't have one */
     long last_frame; /* the last command's frame, -1 for none */
+    char **allowed; /* what an error may contain and be let through (allow error) */
+    int allowed_count;
     bool seeded;
     int seed;
     bool real;      /* its input is real input (an autopilot run's), not a replay's */
@@ -95,6 +98,8 @@ static struct {
     bool failed; /* provided and not passed: unread, refused, or FAIL at its end */
     wgf_app_priv_script_t script;
     int failures, expectations;
+    int errors;          /* logged since it began, but for its own and those it allows */
+    char first_error[200];
     long shift;     /* the application's frames waited (wait): the autopilot's frame is the application's less this */
     double waiting; /* when the wait under way began, in real seconds; -1 for none */
 } autopilot;
@@ -541,6 +546,8 @@ static void clear_script(wgf_app_priv_script_t *script)
         free(script->commands[i].want);
     }
     free(script->commands);
+    for (i = 0; i < script->allowed_count; i++) free(script->allowed[i]);
+    free(script->allowed);
     memset(script, 0, sizeof(*script));
     script->end_frame = -1;
     script->last_frame = -1;
@@ -548,6 +555,7 @@ static void clear_script(wgf_app_priv_script_t *script)
 
 static void clear(void)
 {
+    wgf_core_priv_log_set_error_hook(NULL); /* before what it reads goes */
     clear_script(&autopilot.script);
     memset(&autopilot, 0, sizeof(autopilot));
     autopilot.script.end_frame = -1;
@@ -622,6 +630,21 @@ static bool parse(wgf_app_priv_script_t *script, const char *text, const char *w
             }
             script->seed = (int)seed;
             script->seeded = true;
+        } else if (strcmp(word, "allow") == 0) {
+            const char *what = next_word(&at);
+            char **grown;
+            at = rest_of(&at);
+            if (script->count > 0 || what == NULL || strcmp(what, "error") != 0 || *at == '\0') {
+                parse_error(&parser, "allow accepts `error` and text the error contains, before the commands", NULL);
+                continue;
+            }
+            grown = (char **)realloc(script->allowed, sizeof(char *) * (size_t)(script->allowed_count + 1));
+            if (grown != NULL) script->allowed = grown;
+            if (grown == NULL || (grown[script->allowed_count] = copy_of(&parser, at)) == NULL) {
+                parse_error(&parser, "out of memory", NULL);
+                break;
+            }
+            script->allowed_count++;
         } else if (strcmp(word, "at") == 0) {
             long frame;
             if (!parse_long(next_word(&at), 0, FRAME_MAX, &frame)) {
@@ -630,7 +653,7 @@ static bool parse(wgf_app_priv_script_t *script, const char *text, const char *w
             }
             parse_command(&parser, frame, at);
         } else {
-            parse_error(&parser, "a line is `seed`, `at`, or a comment", word);
+            parse_error(&parser, "a line is `seed`, `allow`, `at`, or a comment", word);
         }
     }
     if (!header && !parser.failed) parse_error(&parser, "empty: the first line is `wgf-autopilot 1`", NULL);
@@ -833,10 +856,28 @@ static void check(const command_t *command)
     }
 }
 
+/* The log's hook: an error the autopilot doesn't allow fails the run at its end. */
+static void on_error(const char *text)
+{
+    int i;
+    if (strncmp(text, "wgf_autopilot:", 14) == 0) return; /* its own: a failure counted already */
+    for (i = 0; i < autopilot.script.allowed_count; i++) {
+        if (strstr(text, autopilot.script.allowed[i]) != NULL) return;
+    }
+    if (autopilot.errors++ == 0) {
+        wgf_core_priv_format(autopilot.first_error, sizeof(autopilot.first_error), "%s", text);
+    }
+}
+
 static void finish(long frames)
 {
+    wgf_core_priv_log_set_error_hook(NULL);
+    if (autopilot.errors > 0) {
+        wgf_log_error("wgf_autopilot: FAIL: %d error%s logged, the first: %s", autopilot.errors,
+                      autopilot.errors == 1 ? " was" : "s were", autopilot.first_error);
+    }
     autopilot.ended = true;
-    autopilot.passed = autopilot.failures == 0;
+    autopilot.passed = autopilot.failures == 0 && autopilot.errors == 0;
     autopilot.failed = !autopilot.passed;
     wgf_log_format(autopilot.passed ? WGF_LOG_LEVEL_INFO : WGF_LOG_LEVEL_ERROR, WGF_LOG_FILE, __LINE__,
                    "wgf_autopilot: %s (%d of %d expectations failed, %ld frames)", autopilot.passed ? "PASS" : "FAIL",
@@ -855,6 +896,7 @@ bool wgf_app_priv_autopilot_start_text(const char *text)
     autopilot.script.real = true;
     if (autopilot.script.seeded) wgf_rng_set_seed(WGF_RNG_GLOBAL, autopilot.script.seed);
     autopilot.running = true;
+    wgf_core_priv_log_set_error_hook(on_error);
     wgf_log_info("wgf_autopilot: %d commands%s", autopilot.script.count,
                  autopilot.script.end_frame >= 0 ? "" : ", no end");
     return true;

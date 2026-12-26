@@ -32,5 +32,8 @@ bool wgf_core_priv_app_data_dir(char *out, size_t out_size);
 /* The log's history lock: made before the load workers start, gone after they stop. */
 void wgf_core_priv_log_init(void);
 void wgf_core_priv_log_deinit(void);
+/* Called with the text of each error (or worse) as it is logged, from whichever thread logs it, one at a time,
+ * until it is set to NULL. It doesn't log anything itself. An autopilot run counts them. */
+void wgf_core_priv_log_set_error_hook(void (*hook)(const char *text));
 
 #endif
