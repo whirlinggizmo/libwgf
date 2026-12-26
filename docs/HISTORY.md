@@ -4036,6 +4036,7 @@ The size check had failed since shortly after its baseline of 2026-12-14. Each f
 - **Mesh colliders** were linked by every application that loads a scene file, a 2D game too, as the loader called `wgf_collider_set_mesh` by name: 3 KB. A scene file's `mesh=` requires `wgf_app_enable_arcade3d` now, as its `box=` did; the call itself doesn't. An arcade body or a query reaches their triangles through a hook.
 - **Holding a clip's root** (`wgf_gfx_root_motion.c`), **the timing of a frame's parts** (`wgf_core_timing.c`), and **the uniforms a shader has already** were linked by applications that never asked for them. Each is reached through a hook now; the uniforms' is set by the first 3D layer, as a frame without one sends little.
 - **A hook in the file that sets it isn't one**, where it is static: the compiler sees its one value and links it. The uniforms' has external linkage for that.
+- **What was left, accepted** (Rob's): ten applications 1.7 to 7.9 KB over the old baseline, for features they have, each named in `docs/benchmarks.json`'s `accepted` with the reason; 20 others are smaller, by up to 9 KB. An application that enables 3D arcade bodies links capsules too, as a scene file may ask for one: 1.7 KB over in `ecs-arcade3d`, and left so in place of another enable.
 
 ## A glTF file's images shared by their paths (Rob's go, 2026-12-26)
 
