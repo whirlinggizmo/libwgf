@@ -3984,3 +3984,5 @@ M4's run logged thousands of errors and passed, since a run reported its expecta
 ## Light layers (Rob's go, 2026-12-25)
 
 M4's hero has a spot raised to light the floor around her, and it lit the tops of the walls. `wgf_model_set_light_layer` and `wgf_light_set_light_mask`, bits as a collider's layer and mask, but one way: the light alone has a mask. A model left out still casts the light's shadows, and the light takes none of its places. It is in the pick of a model's lights, before the shading, so a custom shader follows it, a draw's lights still tell alike models apart, and it doesn't cost a pixel anything.
+
+Tried and dropped the same day: a shadow map looked up after the loop over a pixel's lights, not in it, each casting light's share held until then. helix found the lookup inside to cost half again on the laptop's GPU (UHD 630, Direct3D), a floor of its own over the whole screen. In M4 at medium with every highlight on it gained nothing: 28.8 ms of GPU time as it is, 29.0 after the loop, twice each. Most of M4's draws that no casting light reaches are drawn without any shadow code already, which may be why.
