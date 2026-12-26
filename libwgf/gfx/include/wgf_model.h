@@ -140,6 +140,15 @@ WGF_API bool wgf_model_is_shadow_receiving(wgf_actor_t model);
 WGF_API bool wgf_model_set_max_shadows(wgf_actor_t model, int count);
 WGF_API int wgf_model_get_max_shadows(wgf_actor_t model);
 
+/* Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
+ * has one of them (wgf_light_set_light_mask), and every light does until it is given one: so put the tops of
+ * the walls on layer 2, and have a hero's lamp leave 2 out. At 0, no light does.
+ *
+ * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. Any number is
+ * accepted. get_light_layer returns 0 for a handle that isn't a model. */
+WGF_API bool wgf_model_set_light_layer(wgf_actor_t model, int layers);
+WGF_API int wgf_model_get_light_layer(wgf_actor_t model);
+
 /* When a model's outline shows (wgf_model_set_outline). */
 typedef enum wgf_outline_t {
     WGF_OUTLINE_NONE = 0,    /* never */

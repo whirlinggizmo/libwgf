@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "ecd80a32be444d0c" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "4c8bb0255ffa0aa6" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -13800,6 +13800,40 @@ export function wgf_light_get_priority(light) {
     return value;
 }
 
+// wgf: call wgf_light_set_light_mask
+/**
+ * Sets or gets which models the light lights, as bits: the light layers it lights (default: -1, all of
+ * them). It lights a model where its mask has a bit of the model's light layers
+ * (wgf_model_set_light_layer).
+ *
+ * - The bits are as a collider's (wgf_collider_set_collision_layer and _mask), but one way: the light has a
+ *   mask, and a model doesn't. To leave a layer out, clear its bit: `~2` lights all but layer 2.
+ * - A model left out still casts the light's shadows on what it does light: a wall that a hero's lamp doesn't
+ *   light still blocks it.
+ * - A light doesn't count for a model it leaves out: it takes none of the places for the model's lights, or for
+ *   those that shadow it, whatever its priority.
+ * - The layer's ambient light and environment aren't lights, and light every model.
+ *
+ * Any number is accepted. set_light_mask returns false for an actor that isn't a light, and get_light_mask 0.
+ */
+export function wgf_light_set_light_mask(light, mask) {
+    const value = host["_wgf_light_set_light_mask"](light, mask);
+    return value !== 0;
+}
+
+// wgf: call wgf_light_get_light_mask
+/**
+ * Sets or gets which models the light lights, as bits: the light layers it lights (default: -1, all of
+ * them). It lights a model where its mask has a bit of the model's light layers
+ * (wgf_model_set_light_layer).
+ *
+ * See wgf_light_set_light_mask for the rest.
+ */
+export function wgf_light_get_light_mask(light) {
+    const value = host["_wgf_light_get_light_mask"](light);
+    return value;
+}
+
 // wgf: call wgf_light_set_range
 /**
  * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
@@ -14849,6 +14883,33 @@ export function wgf_model_set_max_shadows(model, count) {
  */
 export function wgf_model_get_max_shadows(model) {
     const value = host["_wgf_model_get_max_shadows"](model);
+    return value;
+}
+
+// wgf: call wgf_model_set_light_layer
+/**
+ * Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
+ * has one of them (wgf_light_set_light_mask), and every light does until it is given one: so put the tops of
+ * the walls on layer 2, and have a hero's lamp leave 2 out. At 0, no light does.
+ *
+ * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. Any number is
+ * accepted. get_light_layer returns 0 for a handle that isn't a model.
+ */
+export function wgf_model_set_light_layer(model, layers) {
+    const value = host["_wgf_model_set_light_layer"](model, layers);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_light_layer
+/**
+ * Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
+ * has one of them (wgf_light_set_light_mask), and every light does until it is given one: so put the tops of
+ * the walls on layer 2, and have a hero's lamp leave 2 out. At 0, no light does.
+ *
+ * See wgf_model_set_light_layer for the rest.
+ */
+export function wgf_model_get_light_layer(model) {
+    const value = host["_wgf_model_get_light_layer"](model);
     return value;
 }
 

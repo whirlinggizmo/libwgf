@@ -965,6 +965,31 @@ int wgf_gfx_priv_model_max_shadows(const wgf_gfx_priv_actor_t *model_ptr)
     return count > 0 ? count - 1 : WGF_GFX_PRIV_MODEL_SHADOWS;
 }
 
+/* The light layers a model is on: its own, or, a glTF file's node without its own, its root's; 1 by default. */
+static int light_layers_of(const wgf_gfx_priv_actor_t *model_ptr)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = model_ptr->from_file ? wgf_gfx_priv_actor_raw(model_ptr->file_root) : NULL;
+    if (model_ptr->as.model.light_layer_set) return model_ptr->as.model.light_layer;
+    return root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL && root_ptr->as.model.light_layer_set
+               ? root_ptr->as.model.light_layer
+               : 1;
+}
+
+bool wgf_model_set_light_layer(wgf_actor_t model, int layers)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(model);
+    if (actor_ptr == NULL || actor_ptr->type != WGF_ACTOR_KIND_MODEL) return false;
+    actor_ptr->as.model.light_layer = layers;
+    actor_ptr->as.model.light_layer_set = true;
+    return true;
+}
+
+int wgf_model_get_light_layer(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(model);
+    return actor_ptr != NULL && actor_ptr->type == WGF_ACTOR_KIND_MODEL ? light_layers_of(actor_ptr) : 0;
+}
+
 /* Whether `actor_ptr`'s model casts and receives shadows: its own settings, and a glTF file's
  * node its root's too (wgf_model_set_shadow_casting), so a file's root turns off its tree's. */
 static void shadow_settings(const wgf_gfx_priv_actor_t *actor_ptr, bool *casts, bool *receives)
@@ -1085,7 +1110,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->box_hi = box_hi;
         item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT && !shadow_only
                                 ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
-                                                            box_lo, box_hi, item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
+                                                            light_layers_of(actor_ptr), box_lo, box_hi,
+                                                            item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                                 : 0;
         finish_lights(draw, item, max_shadows);
         item->outline = 0;
@@ -1164,7 +1190,7 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
     item->box_lo = wgf_vec3_sub(at, reach);
     item->box_hi = wgf_vec3_add(at, reach);
     item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT
-                            ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
+                            ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count, 1,
                                                         item->box_lo, item->box_hi, item->lights,
                                                         WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                             : 0;

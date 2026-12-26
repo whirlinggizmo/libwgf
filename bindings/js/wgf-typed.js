@@ -2420,6 +2420,10 @@ export class Light extends Actor {
     setPriority(priority) { return raw.wgf_light_set_priority(this.handle, priority); }
     // wgf: member getPriority call calls wgf_light_get_priority
     getPriority() { return raw.wgf_light_get_priority(this.handle); }
+    // wgf: member setLightMask call calls wgf_light_set_light_mask
+    setLightMask(mask) { return raw.wgf_light_set_light_mask(this.handle, mask); }
+    // wgf: member getLightMask call calls wgf_light_get_light_mask
+    getLightMask() { return raw.wgf_light_get_light_mask(this.handle); }
     // wgf: member setRange call calls wgf_light_set_range
     setRange(range) { return raw.wgf_light_set_range(this.handle, range); }
     // wgf: member getRange call calls wgf_light_get_range
@@ -2494,6 +2498,10 @@ export class Model extends Actor {
     setMaxShadows(count) { return raw.wgf_model_set_max_shadows(this.handle, count); }
     // wgf: member getMaxShadows call calls wgf_model_get_max_shadows
     getMaxShadows() { return raw.wgf_model_get_max_shadows(this.handle); }
+    // wgf: member setLightLayer call calls wgf_model_set_light_layer
+    setLightLayer(layers) { return raw.wgf_model_set_light_layer(this.handle, layers); }
+    // wgf: member getLightLayer call calls wgf_model_get_light_layer
+    getLightLayer() { return raw.wgf_model_get_light_layer(this.handle); }
     // wgf: member setOutline call calls wgf_model_set_outline
     setOutline(outline) { return raw.wgf_model_set_outline(this.handle, outline); }
     // wgf: member getOutline call calls wgf_model_get_outline

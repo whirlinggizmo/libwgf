@@ -25,6 +25,7 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
     float range;          /* 0 = unlimited */
     float specular;       /* how much of its highlight shows, 0..1: at 0, the cheaper loop's */
     int priority;         /* taken before those of a lower one, whatever their strengths */
+    int mask;             /* the light layers it lights */
     float cos_inner;
     float cos_outer;
     bool shadow_casting;  /* set to cast */
@@ -41,11 +42,11 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
 void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_t world,
                                 wgf_gfx_priv_layer3d_light_t *out);
 
-/* Up to `max_out` of the `count` lights for a model whose box in the layer is
+/* Up to `max_out` of the `count` lights for a model on the light layers `layers` whose box in the layer is
  * [world_min, world_max], strongest estimated contribution first; equal ones preserve the
  * lights' order. Writes indices into `lights` and returns how many. */
-int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, wgf_vec3_t world_min,
-                              wgf_vec3_t world_max, int *out_indices, int max_out);
+int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers,
+                              wgf_vec3_t world_min, wgf_vec3_t world_max, int *out_indices, int max_out);
 /* The `count` selected, those with a highlight moved before those without, each kind in its order;
  * returns how many have one, and whether each of them shows all of it. The shader's first loop is theirs. */
 int wgf_gfx_priv_light_highlights_first(const wgf_gfx_priv_layer3d_light_t *lights, int *indices, int count,

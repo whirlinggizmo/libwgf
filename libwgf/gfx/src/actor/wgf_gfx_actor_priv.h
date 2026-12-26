@@ -130,6 +130,7 @@ typedef struct wgf_gfx_priv_light_t {
     float shadow_strength;
     float specular; /* how much of its highlight shows, 0..1 */
     int priority;   /* which are taken first: the higher */
+    int mask;       /* the light layers it lights, as bits */
     int shadow_filter; /* wgf_light_shadow_filter_t */
     wgf_color_t shadow_color;
     float shadow_bias_constant, shadow_bias_slope; /* shadow texels */
@@ -150,6 +151,8 @@ typedef struct wgf_gfx_priv_model_t {
        `blob_frame` recorded already (wgf_gfx_layer3d.c), so a file's tree casts one */
     unsigned char shadow_shape;
     unsigned char max_shadows; /* how many of its lights may shadow it, plus 1; 0: not set */
+    bool light_layer_set;      /* its own light layers, or its file's root's, or 1 */
+    int light_layer;
     struct wgf_gfx_priv_outline_t *outline; /* its outline (wgf_gfx_outline.c), once set; malloc'd, NULL for none */
     float blob_radius, blob_strength; /* 0: from its size at rest; how much of the light it blocks */
     unsigned blob_frame;

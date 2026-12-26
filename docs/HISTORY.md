@@ -3980,3 +3980,7 @@ M4's wall needed one thing of its own, a hole, and copied forty lines of libwgf'
 ## An autopilot run fails on an error logged (Rob's, 2026-12-25)
 
 M4's run logged thousands of errors and passed, since a run reported its expectations alone. An error logged now fails it, libwgf's own or the application's, from its init on, the first named with how many there were; warnings don't. `allow error <text>` lets through one that a run is meant to cause.
+
+## Light layers (Rob's go, 2026-12-25)
+
+M4's hero has a spot raised to light the floor around her, and it lit the tops of the walls. `wgf_model_set_light_layer` and `wgf_light_set_light_mask`, bits as a collider's layer and mask, but one way: the light alone has a mask. A model left out still casts the light's shadows, and the light takes none of its places. It is in the pick of a model's lights, before the shading, so a custom shader follows it, a draw's lights still tell alike models apart, and it doesn't cost a pixel anything.

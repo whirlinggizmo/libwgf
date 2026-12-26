@@ -555,6 +555,19 @@ static void test_file_root(void)
     CHECK(shadow_draws(layer, NULL, NULL) == 0); /* nothing receives, the tree's parts by their root: no pass */
     wgf_model_set_shadow_receiving(root, true);
     CHECK(shadow_draws(layer, NULL, NULL) == 2); /* the tree's parts receive again */
+    /* its light layers its root's, and a node's own; left out of a light, it still casts that light's shadow */
+    wgf_model_set_light_layer(root, 4);
+    CHECK(wgf_model_get_light_layer(wgf_actor_find(root, "body")) == 4);
+    wgf_model_set_light_layer(wgf_actor_find(root, "body/arm"), 8);
+    CHECK(wgf_model_get_light_layer(wgf_actor_find(root, "body/arm")) == 8 && wgf_model_get_light_layer(root) == 4);
+    {
+        const int casters = shadow_draws(layer, NULL, NULL);
+        wgf_model_set_shadow_receiving(floor, true);
+        wgf_light_set_light_mask(sun, 1); /* the floor alone */
+        CHECK(shadow_draws(layer, NULL, NULL) == casters && casters == 2);
+        wgf_light_set_light_mask(sun, -1);
+        wgf_model_set_shadow_receiving(floor, false);
+    }
     /* its nodes' count its root's, and a node's own */
     wgf_model_set_max_shadows(root, 7);
     CHECK(wgf_model_get_max_shadows(wgf_actor_find(root, "body")) == 7);

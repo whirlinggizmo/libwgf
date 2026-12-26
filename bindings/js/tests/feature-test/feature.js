@@ -725,6 +725,8 @@ function makeLayer() {
         && sun.getColor() === Color.get(ColorStock.GOLD), "a light's color");
     expect(sun.setIntensity(3) && sun.getIntensity() === 3 && sun.setRange(20) && sun.getRange() === 20,
         "its strength");
+    expect(sun.getLightMask() === -1 && sun.setLightMask(~2) && sun.getLightMask() === ~2 && sun.setLightMask(-1),
+        "which models a light lights");
     expect(sun.getPriority() === 0 && sun.setPriority(-3) && sun.getPriority() === -3 && sun.setPriority(0),
         "which lights are taken first");
     expect(sun.getSpecular() === 1 && sun.setSpecular(0.25) && sun.getSpecular() === 0.25 && sun.setSpecular(1),
@@ -758,6 +760,8 @@ function makeLayer() {
     expect(model.isShadowCasting() && model.setShadowCasting(false) && !model.isShadowCasting()
         && model.isShadowReceiving() && model.setShadowReceiving(false) && !model.isShadowReceiving()
         && model.setShadowCasting(true) && model.setShadowReceiving(true), "a model's shadows, cast and received");
+    expect(model.getLightLayer() === 1 && model.setLightLayer(6) && model.getLightLayer() === 6
+        && model.setLightLayer(1), "which light layers a model is on");
     expect(model.getMaxShadows() === 4 && model.setMaxShadows(8) && model.getMaxShadows() === 8
         && model.setMaxShadows(4), "how many lights can shadow it");
     expect(layer3d.getBloom() === 0 && layer3d.setBloom(0.5) && layer3d.getBloom() === 0.5

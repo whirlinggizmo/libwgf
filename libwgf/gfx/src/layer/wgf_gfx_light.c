@@ -31,6 +31,7 @@ wgf_actor_t wgf_light_create(wgf_light_type_t type)
     actor_ptr->as.light.color = 0xFFFFFFFFu;
     actor_ptr->as.light.intensity = 1.0f;
     actor_ptr->as.light.specular = 1.0f;
+    actor_ptr->as.light.mask = -1;
     actor_ptr->as.light.inner_angle = PI / 6.0f; /* wgrender's default cone */
     actor_ptr->as.light.outer_angle = PI / 4.0f;
     actor_ptr->as.light.shadow_distance = 50.0f; /* libwgt's shadow defaults (wgf_light.h) */
@@ -137,6 +138,20 @@ int wgf_light_get_priority(wgf_actor_t light)
     return actor_ptr != NULL ? actor_ptr->as.light.priority : 0;
 }
 
+bool wgf_light_set_light_mask(wgf_actor_t light, int mask)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.light.mask = mask;
+    return true;
+}
+
+int wgf_light_get_light_mask(wgf_actor_t light)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    return actor_ptr != NULL ? actor_ptr->as.light.mask : 0;
+}
+
 /* -------------------------------------------------------------- shading ---- */
 
 void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_t world,
@@ -153,6 +168,7 @@ void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_
     out->range = light_ptr->as.light.range;
     out->specular = light_ptr->as.light.specular;
     out->priority = light_ptr->as.light.priority;
+    out->mask = light_ptr->as.light.mask;
     out->cos_inner = draw_cos(light_ptr->as.light.inner_angle);
     out->cos_outer = draw_cos(light_ptr->as.light.outer_angle);
     out->shadow_casting = light_ptr->as.light.shadow_casting;
@@ -226,14 +242,14 @@ static float score_light(const wgf_gfx_priv_layer3d_light_t *light, wgf_vec3_t b
     return score;
 }
 
-int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, wgf_vec3_t world_min,
-                              wgf_vec3_t world_max, int *out_indices, int max_out)
+int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers,
+                              wgf_vec3_t world_min, wgf_vec3_t world_max, int *out_indices, int max_out)
 {
     float scores[WGF_GFX_PRIV_MAX_LAYER_LIGHTS];
     int chosen = 0, i, j;
     if (max_out > WGF_GFX_PRIV_MAX_LAYER_LIGHTS) max_out = WGF_GFX_PRIV_MAX_LAYER_LIGHTS;
     for (i = 0; i < count && i < WGF_GFX_PRIV_MAX_LAYER_LIGHTS; i++) {
-        const float score = score_light(&lights[i], world_min, world_max);
+        const float score = (lights[i].mask & layers) != 0 ? score_light(&lights[i], world_min, world_max) : 0.0f;
         const int priority = lights[i].priority;
         int at = chosen;
         if (score <= 0.0f) continue;

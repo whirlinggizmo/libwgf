@@ -112,7 +112,8 @@ HOW = [
     ('A hall of torches: many lights, and which of them count',
      'each with a range (`wgf_light_set_range`), a model lit by the 8 that reach it most; one that must always '
      'count raised by `wgf_light_set_priority`, how many shadow a model by `wgf_model_set_max_shadows`, and small '
-     'ones made cheaper by `wgf_light_set_specular` at 0', None),
+     'ones made cheaper by `wgf_light_set_specular` at 0; a light that is to leave some models out by '
+     '`wgf_light_set_light_mask` and `wgf_model_set_light_layer`', None),
     ('A glow around flames and lamps (bloom), or a mood for the whole scene',
      '`wgf_layer3d_set_bloom` on the 3D layer, over what is lit brighter than white: an "emissive" color '
      'past 1, '

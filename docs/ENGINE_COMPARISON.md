@@ -73,7 +73,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 |---|---|---|---|---|
 | **Models** | glTF as actor trees; generated meshes; heightmaps | glTF (the model component); meshes from buffers | glTF, FBX, `.blend`, OBJ | glTF, OBJ; par_shapes; heightmaps |
 | **Materials** | glTF metallic-roughness (five textures), unlit, custom | glTF PBR (metallic-roughness, normal, occlusion, emissive), unlit; extensions parsed, not drawn | StandardMaterial3D (PBR, clearcoat, subsurface, refraction), ORM, custom | the Lighting extra's Phong and PBR shaders |
-| **Lights** | directional, point, spot: up to 256 in view, 8 a model, picked by priority and strength | ambient, directional, point, spot, up to 64; a shader must apply them | directional, omni, spot; many per object (Forward+ clustered) | the Lighting extra's |
+| **Lights** | directional, point, spot: up to 256 in view, 8 a model, picked by priority and strength; light layers | ambient, directional, point, spot, up to 64; a shader must apply them | directional, omni, spot; many per object (Forward+ clustered) | the Lighting extra's |
 | **Shadows** | directional, point, and spot, soft or hard, up to 16 lights at once; blobs for a crowd | none built in | directional (split), omni, spot, soft | up to 4 lights |
 | **Outlines** | a line or a fill around a model, where hidden, in plain view, or both | none built in | a material's stencil mode: outline, x-ray (4.5) | none |
 | **Image-based light** | an environment from a panorama: diffuse light and reflections, a sky | none built in | sky, reflection probes, VoxelGI, SDFGI, LightmapGI | a skybox from a cubemap |

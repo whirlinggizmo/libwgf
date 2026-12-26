@@ -9876,6 +9876,30 @@ export declare class Light extends ActorKindBase {
      */
     getPriority(): number;
     /**
+     * Sets or gets which models the light lights, as bits: the light layers it lights (default: -1, all of
+     * them). It lights a model where its mask has a bit of the model's light layers
+     * (Model.setLightLayer).
+     *
+     * - The bits are as a collider's (Collider.setCollisionLayer and _mask), but one way: the light has a
+     *   mask, and a model doesn't. To leave a layer out, clear its bit: `~2` lights all but layer 2.
+     * - A model left out still casts the light's shadows on what it does light: a wall that a hero's lamp doesn't
+     *   light still blocks it.
+     * - A light doesn't count for a model it leaves out: it takes none of the places for the model's lights, or for
+     *   those that shadow it, whatever its priority.
+     * - The layer's ambient light and environment aren't lights, and light every model.
+     *
+     * Any number is accepted. setLightMask returns false for an actor that isn't a light, and getLightMask 0.
+     */
+    setLightMask(mask: number): boolean;
+    /**
+     * Sets or gets which models the light lights, as bits: the light layers it lights (default: -1, all of
+     * them). It lights a model where its mask has a bit of the model's light layers
+     * (Model.setLightLayer).
+     *
+     * See setLightMask for the rest.
+     */
+    getLightMask(): number;
+    /**
      * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
      *
      * The light fades to nothing at its range. A range below 0 is clamped to 0.
@@ -10228,6 +10252,23 @@ export declare class Model extends ActorKindBase {
      * See setMaxShadows for the rest.
      */
     getMaxShadows(): number;
+    /**
+     * Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
+     * has one of them (Light.setLightMask), and every light does until it is given one: so put the tops of
+     * the walls on layer 2, and have a hero's lamp leave 2 out. At 0, no light does.
+     *
+     * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. Any number is
+     * accepted. getLightLayer returns 0 for a handle that isn't a model.
+     */
+    setLightLayer(layers: number): boolean;
+    /**
+     * Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
+     * has one of them (Light.setLightMask), and every light does until it is given one: so put the tops of
+     * the walls on layer 2, and have a hero's lamp leave 2 out. At 0, no light does.
+     *
+     * See setLightLayer for the rest.
+     */
+    getLightLayer(): number;
     /**
      * Sets or gets an outline around the model, in a color of its own, over what hides it (default:
      * Outline.NONE).
