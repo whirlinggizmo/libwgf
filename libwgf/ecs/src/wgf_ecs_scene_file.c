@@ -1114,7 +1114,7 @@ static bool arcade_enabled(bool three, const char *what)
         wgf_log_error("wgf_scene_file: %s: arcade%s bodies aren't enabled (wgf_app_enable_arcade%s): skipped, as "
                       "every %s is",
                       what, three ? "3d" : "2d", three ? "3d" : "2d",
-                      three ? "arcade3d line and collider box" : "arcade2d line");
+                      three ? "arcade3d line and collider box or mesh" : "arcade2d line");
         logged[three] = true;
     }
     return false;
@@ -1168,8 +1168,10 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case WGF_COMPONENT_COLLIDER:
             if (strcmp(key, "radius") == 0) wgf_collider_set_radius(e, f(v, 0));
             else if (strcmp(key, "rectangle") == 0) wgf_collider_set_rectangle(e, f(v, 0), f(v, 1));
-            else if (strcmp(key, "box") == 0) { /* through the hook, which links box colliders' meetings */
-                if (arcade_enabled(true, "a collider's box")) {
+            else if (strcmp(key, "box") == 0 || strcmp(key, "mesh") == 0) {
+                /* through the hook, which links box colliders' meetings and mesh colliders' triangles */
+                const bool mesh = key[0] == 'm';
+                if ((!mesh || v->truth) && arcade_enabled(true, mesh ? "a collider's mesh" : "a collider's box")) {
                     wgf_ecs_priv_get_arcade(true)(e, WGF_COMPONENT_COLLIDER, key, v->n);
                 }
             }
@@ -1181,9 +1183,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
                     wgf_log_warn("wgf_scene_file: a collider's polygon has 3 to %d points", WGF_COLLIDER_POLYGON_MAX);
                 }
             } else if (strcmp(key, "segment") == 0) wgf_collider_set_segment(e, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
-            else if (strcmp(key, "mesh") == 0) {
-                if (v->truth) wgf_collider_set_mesh(e);
-            } else if (strcmp(key, "offset") == 0) wgf_collider_set_offset(e, f(v, 0), f(v, 1));
+            else if (strcmp(key, "offset") == 0) wgf_collider_set_offset(e, f(v, 0), f(v, 1));
             else if (strcmp(key, "collision_layer") == 0) wgf_collider_set_collision_layer(e, (int)v->n[0]);
             else if (strcmp(key, "collidable") == 0) wgf_actor_set_collidable(e, v->truth);
             else wgf_collider_set_collision_mask(e, (int)v->n[0]);

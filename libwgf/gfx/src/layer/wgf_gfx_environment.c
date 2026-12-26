@@ -10,6 +10,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "actor/wgf_gfx_actor_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
+#include "layer/wgf_gfx_layer3d_shader_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
 #include "wgf_core_fs_priv.h"
@@ -1162,6 +1163,7 @@ static bool ensure(void)
         wgf_core_priv_load_enable_steps(); /* its preparation is in steps */
         wgf_core_priv_part_install(&part);
         wgf_gfx_priv_set_environment_hooks(&hooks);
+        wgf_gfx_priv_layer3d_set_environment_texts(wgf_gfx_priv_environment_shader_text);
     }
     if (!wgf_gfx_priv_render_is_running()) return false;
     if (!env.set_up) setup();

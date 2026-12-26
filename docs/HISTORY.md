@@ -4025,3 +4025,14 @@ Smoke over the ARPG's torches and dust where a blow lands, in the light around t
 - **16 lights an emitter**, those that reach a box around its particles most, by the models' choice. An emitter over a whole hall is lit wrongly far from those, which its header states.
 - **In the one shader**, not a second. gfx-particles downloads 2.2 KB more, and gfx-layer2d, whose particles are 2D and can't be lit, 1.7, the block sent as far as it differs included.
 - **Measured** in M4 on the laptop with 24 smokes of 30 particles: 0.3 ms on the main thread; on the GPU 1.1 ms, which the smoke costs unlit too (25.2 ms unlit and 25.1 lit, in a run of the two).
+
+## Growth nobody accounted for, and download size a guard again (Rob's, 2026-12-26)
+
+The size check had failed since shortly after its baseline of 2026-12-14. Each feature's own cost was measured as it was made, and nobody answered for the sum; a new baseline was about to be recorded when Rob asked what the baseline was for. 14 applications were built at 54 commits, which gave each commit's cost, and their functions' sizes compared by name.
+
+- **What it hid.** Storing the lit shader's functions once (4577a477) had saved 19 to 21 KB of gzip in every 3D application, and about as much had been added around it: 9 to 12 by point lights' shadows, 3 each by the cheaper sun lookup and by the shaders for lights without a highlight, 1 by the mask tint. The sum, 2 to 10 KB, looked like drift.
+- **The shaders' variants** were all linked by every 3D application, those of shadows and environments too, whether or not it had either. They are linked now with the part that draws with them: about 8 KB less without either.
+- **The shaders' text** was as sokol-shdc writes it, indented, with 0.02999999932944774627685546875 for 0.03. It is stored minified, 2 to 3 KB less. All 304 sources were compared with the compiler's, token for token, the numbers as 32-bit floats.
+- **Mesh colliders** were linked by every application that loads a scene file, a 2D game too, as the loader called `wgf_collider_set_mesh` by name: 3 KB. A scene file's `mesh=` requires `wgf_app_enable_arcade3d` now, as its `box=` did; the call itself doesn't. An arcade body or a query reaches their triangles through a hook.
+- **Holding a clip's root** (`wgf_gfx_root_motion.c`), **the timing of a frame's parts** (`wgf_core_timing.c`), and **the uniforms a shader has already** were linked by applications that never asked for them. Each is reached through a hook now; the uniforms' is set by the first 3D layer, as a frame without one sends little.
+- **A hook in the file that sets it isn't one**, where it is static: the compiler sees its one value and links it. The uniforms' has external linkage for that.

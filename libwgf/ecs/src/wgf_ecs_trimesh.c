@@ -163,7 +163,7 @@ static entry_t *entry_of(wgf_actor_t actor, bool create)
     return &meshes.entries[meshes.count++];
 }
 
-wgf_ecs_priv_trimesh_t *wgf_ecs_priv_trimesh_of(wgf_actor_t actor)
+static wgf_ecs_priv_trimesh_t *trimesh_of(wgf_actor_t actor)
 {
     entry_t *e = entry_of(actor, true);
     if (e == NULL) return NULL;
@@ -178,12 +178,12 @@ wgf_ecs_priv_trimesh_t *wgf_ecs_priv_trimesh_of(wgf_actor_t actor)
     return e->made ? &e->mesh : NULL;
 }
 
-uint32_t wgf_ecs_priv_trimesh_version(void)
+static uint32_t trimesh_version(void)
 {
     return meshes.version;
 }
 
-int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], const float hi[3], int *out, int max)
+static int trimesh_near(wgf_ecs_priv_trimesh_t *m, const float lo[3], const float hi[3], int *out, int max)
 {
     int c0, c1, r0, r1, c, r, i, n = 0;
     if (m == NULL || m->count == 0 || hi[0] < m->lo[0] || lo[0] > m->hi[0] || hi[1] < m->lo[1] || lo[1] > m->hi[1] ||
@@ -244,7 +244,7 @@ void wgf_ecs_priv_triangle_make(wgf_ecs_priv_triangle_t *out, const float v[9], 
     out->actor = actor;
 }
 
-void wgf_ecs_priv_trimesh_tick(void)
+static void trimesh_tick(void)
 {
     int i = 0;
     meshes.tick++;
@@ -258,7 +258,8 @@ void wgf_ecs_priv_trimesh_tick(void)
     }
 }
 
-void wgf_ecs_priv_trimesh_forget(wgf_actor_t actor)
+/* `actor`'s triangles forgotten, to be made again. */
+static void trimesh_forget(wgf_actor_t actor)
 {
     entry_t *e = entry_of(actor, false);
     if (e == NULL) return;
@@ -266,7 +267,7 @@ void wgf_ecs_priv_trimesh_forget(wgf_actor_t actor)
     *e = meshes.entries[--meshes.count];
 }
 
-void wgf_ecs_priv_trimesh_stop(void)
+static void trimesh_stop(void)
 {
     int i;
     for (i = 0; i < meshes.count; i++) free_mesh(&meshes.entries[i].mesh);
@@ -422,6 +423,9 @@ float wgf_ecs_priv_segment_triangle(const float p0[3], const float p1[3], const 
 /* ---- the public call: in this file, so an application that doesn't make a mesh collider doesn't
  * link any of it ---- */
 
+static const wgf_ecs_priv_trimesh_hooks_t hooks = {trimesh_of, trimesh_version, trimesh_near, trimesh_tick,
+                                                   trimesh_stop};
+
 bool wgf_collider_set_mesh(wgf_actor_t actor)
 {
     wgf_ecs_priv_collider_t *c = wgf_ecs_priv_started()
@@ -429,7 +433,7 @@ bool wgf_collider_set_mesh(wgf_actor_t actor)
                                      : NULL;
     if (c == NULL) return false;
     c->shape = WGF_COLLIDER_SHAPE_MESH;
-    wgf_ecs_priv_set_trimesh_stop(wgf_ecs_priv_trimesh_stop);
-    wgf_ecs_priv_trimesh_forget(actor); /* made again from the models as they are now */
+    wgf_ecs_priv_set_trimesh(&hooks);
+    trimesh_forget(actor); /* made again from the models as they are now */
     return true;
 }

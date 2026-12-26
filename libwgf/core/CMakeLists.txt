@@ -27,6 +27,7 @@ wgf_layer(core
         src/wgf_core_cjson_impl.c
         src/wgf_core_load.c
         src/wgf_core_part.c
+        src/wgf_core_timing.c
         src/wgf_core_probe.c
         src/wgf_core_rng.c
         src/wgf_core_resource.c

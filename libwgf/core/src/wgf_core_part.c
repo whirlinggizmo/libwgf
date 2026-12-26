@@ -1,9 +1,6 @@
 #include "wgf_core_part_priv.h"
 
 #include <stddef.h>
-#include <string.h>
-
-#include "wgf_core_time_priv.h"
 
 /* The optional parts' list (wgf_core_part_priv.h), in order. The main thread's alone:
  * parts install, update, and stop there. */
@@ -11,66 +8,41 @@
 static wgf_core_priv_part_t *parts;
 static bool framed; /* libwgf's frame runs the parts' updates: its app started core */
 
-static struct {
-    bool wanted; /* started: on from the next frame, so that every frame timed is timed whole */
-    bool on;
-    double frame[WGF_CORE_PRIV_TIMED_COUNT]; /* this frame's, so far */
-    double last[WGF_CORE_PRIV_TIMED_COUNT];  /* the last frame's */
-    double counted;                          /* the time counted in every part since timing began */
-} timing;
+/* The frame's work timed by part (wgf_core_timing.c), once it is asked for: NULL until then, so an
+ * application that never asks doesn't link it. */
+static const wgf_core_priv_timing_hooks_t *timing;
 
-void wgf_core_priv_timing_start(void)
+void wgf_core_priv_timing_set_hooks(const wgf_core_priv_timing_hooks_t *hooks)
 {
-    timing.wanted = true;
+    timing = hooks;
 }
 
-wgf_core_priv_timing_span_t wgf_core_priv_timing_begin(void)
+bool wgf_core_priv_timing_is_started(void)
 {
-    wgf_core_priv_timing_span_t span = {false, 0.0, 0.0};
-    if (timing.on) {
-        span.on = true;
-        span.started = wgf_core_priv_time_monotonic();
-        span.counted = timing.counted;
-    }
-    return span;
+    return timing != NULL;
 }
 
-void wgf_core_priv_timing_end(wgf_core_priv_timing_span_t span, wgf_core_priv_timed_t timed)
+void wgf_core_priv_timing_begin(void)
 {
-    double elapsed;
-    if (!span.on || !timing.on || timed <= WGF_CORE_PRIV_TIMED_NONE || timed >= WGF_CORE_PRIV_TIMED_COUNT) return;
-    elapsed = wgf_core_priv_time_monotonic() - span.started;
-    /* the spans within it counted in their own parts: what is left is its own */
-    timing.frame[timed] += elapsed - (timing.counted - span.counted);
-    timing.counted = span.counted + elapsed;
+    if (timing != NULL) timing->begin();
+}
+
+void wgf_core_priv_timing_end(wgf_core_priv_timed_t timed)
+{
+    if (timing != NULL) timing->end(timed);
 }
 
 void wgf_core_priv_timing_end_frame(void)
 {
-    int i;
-    for (i = 0; i < WGF_CORE_PRIV_TIMED_COUNT; i++) {
-        timing.last[i] = timing.frame[i];
-        timing.frame[i] = 0.0;
-    }
-    timing.on = timing.wanted;
-}
-
-double wgf_core_priv_timing_get(wgf_core_priv_timed_t timed)
-{
-    return timed > WGF_CORE_PRIV_TIMED_NONE && timed < WGF_CORE_PRIV_TIMED_COUNT ? timing.last[timed] : 0.0;
+    if (timing != NULL) timing->end_frame();
 }
 
 /* A part's update or tick, counted in what it is timed in while parts are timed. */
 static void run(const wgf_core_priv_part_t *part, void (*step)(float), float dt)
 {
-    wgf_core_priv_timing_span_t span;
-    if (!timing.on || part->timed == WGF_CORE_PRIV_TIMED_NONE) {
-        step(dt);
-        return;
-    }
-    span = wgf_core_priv_timing_begin();
+    if (part->timed != WGF_CORE_PRIV_TIMED_NONE) wgf_core_priv_timing_begin();
     step(dt);
-    wgf_core_priv_timing_end(span, part->timed);
+    if (part->timed != WGF_CORE_PRIV_TIMED_NONE) wgf_core_priv_timing_end(part->timed);
 }
 
 void wgf_core_priv_part_install(wgf_core_priv_part_t *part)
@@ -165,7 +137,7 @@ void wgf_core_priv_part_stop(wgf_core_priv_part_layer_t layer)
     }
     if (layer == WGF_CORE_PRIV_PART_LAYER_ASSET) { /* the last layer stopped: core's shutdown */
         framed = false;
-        memset(&timing, 0, sizeof(timing));
+        timing = NULL;
     }
     at = &parts;
     while (*at != NULL) {

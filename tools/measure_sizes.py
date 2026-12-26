@@ -3,7 +3,7 @@
 wgrender-c's same applications, in docs/benchmarks.md; and a check against the committed
 baseline.
 
-    tools/measure_sizes.py [--references] [--write] [--check] [--render] [--only NAME[,NAME...] | --shard K/N]
+    tools/measure_sizes.py [--references] [--write [--accept REASON]] [--check] [--render] [--only NAME[,NAME...] | --shard K/N]
 
 libwgf's applications are built in wasm32-release, as a page ships them: each C example
 (tools/examples.py), each game's web export and the game rung's (examples/sizes/game/,
@@ -21,11 +21,15 @@ its application's (every module), and the binding's share is given too.
                 commits, go in the baseline. Without it, the baseline's are retained.
   --write       write docs/benchmarks.json (the baseline: every number, and where each
                 library was measured from) and docs/benchmarks.md (the tables)
+                It refuses to while an application is past --check's limit, as its growth is to be
+                explained and reduced first (CONVENTIONS.md, "Guards")
+  --accept REASON
+                with --write: accept that growth, Rob's to approve, REASON recorded with it
   --render      write docs/benchmarks.md from docs/benchmarks.json, without measuring anything (what
                 tools/bench/measure_frames.py runs after recording its frame times there)
   --check       measure libwgf's applications and compare each with the baseline: one more
                 than TOLERANCE larger (gzip, wasm and JS together) fails; one smaller
-                recommends --write, for a new baseline. CI runs this.
+                recommends --write, for a new baseline.
   --shard K/N   only the K-th of N shares of libwgf's applications (every N-th by name, from
                 the K-th), so N machines measure them all at once: CI's sizes jobs
 
@@ -494,6 +498,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--references', action='store_true', help="build and measure libwgt's and wgrender-c's too")
     ap.add_argument('--write', action='store_true', help='write docs/benchmarks.json and docs/benchmarks.md')
+    ap.add_argument('--accept', metavar='REASON', help='with --write: accept growth past the limit, and why')
     ap.add_argument('--check', action='store_true', help='fail on an application grown past the baseline')
     ap.add_argument('--render', action='store_true', help='write docs/benchmarks.md from the baseline alone')
     ap.add_argument('--only', help='comma-separated applications (game:<name> for a game)')
@@ -533,6 +538,16 @@ def main():
         status = 1 if worse else 0
         print(f'measure_sizes: {"FAIL" if worse else "PASS"}: {len(measured)} application(s) against the baseline')
     if args.write:
+        worse, _ = check(measured, baseline)
+        if worse and not args.accept:
+            for line in worse:
+                print(f'measure_sizes: FAIL {line}')
+            print('measure_sizes: the baseline is as it was: growth past the limit is reduced, or accepted with '
+                  '--accept REASON')
+            return 1
+        accepted = baseline['libwgf'].get('accepted', [])
+        if worse:
+            accepted = accepted + [{'commit': commit(ROOT), 'reason': args.accept, 'grown': worse}]
         applications = dict(baseline['libwgf']['applications']) if only else {}
         applications.update(measured)
         budgets = {}
@@ -540,7 +555,8 @@ def main():
             info = json.loads(game.read_text())
             if info.get('web_budget_kb'):
                 budgets[f'game:{info["name"]}'] = info['web_budget_kb']
-        baseline['libwgf'] = {'commit': commit(ROOT), 'applications': applications, 'budgets': budgets}
+        baseline['libwgf'] = {'commit': commit(ROOT), 'applications': applications, 'budgets': budgets,
+                              'accepted': accepted}
         baseline['emscripten'] = emscripten_version()
         if refs is not None:
             baseline['references'] = refs

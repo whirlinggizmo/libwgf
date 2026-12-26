@@ -129,7 +129,7 @@ The tests run under node; the ones that require a real browser (IndexedDB, WebGL
 
 ## Shaders
 
-gfx's and the ui's shaders (`libwgf/gfx/src/shaders/*.glsl`, `libwgf/ui/src/shaders/*.glsl`) are written once in sokol-shdc's annotated GLSL and compiled into headers for GL 4.1 and WebGL2 by `gen_shaders.py`, which are committed: building never runs the compiler, the pinned sokol-shdc that `setup_shdc.py` downloads. The model shader's fragment shaders, variants of one, are stored as the functions they share, each once, which the layer joins (`share_functions`).
+gfx's and the ui's shaders (`libwgf/gfx/src/shaders/*.glsl`, `libwgf/ui/src/shaders/*.glsl`) are written once in sokol-shdc's annotated GLSL and compiled into headers for GL 4.1 and WebGL2 by `gen_shaders.py`, which are committed: building never runs the compiler, the pinned sokol-shdc that `setup_shdc.py` downloads. The model shader's fragment shaders, variants of one, are stored as the functions they share, each once, which the layer joins (`share_functions`), in four groups: every application with a 3D layer links the first, and those of environments, of shadows, and of a draw with both are linked with the part that installs them (`wgf_gfx_layer3d_shader_environment.c`, `_shadows.c`). Every shader is stored without its spaces and with its numbers in the fewest digits that are the same 32-bit float (`minified`), as a page downloads its text.
 
 Custom material shaders (`wgf_shader.h`) are written against `libwgf/gfx/shaders/wgf.glsl` and packed into a `.wgfshader` file by `wgf-pack-shader`, a tool in C (`libwgf/gfx/pack_shader/`) that every native variant builds and stages in `bin/<os>-<cpu>/`, with the pinned sokol-shdc it runs copied beside it from the per-user cache (staging never fetches it: `setup_shdc.py --for <os>-<cpu>` does). The staged tree contains both, as `bin/<os>-<cpu>/wgf-pack-shader` and `shaders/wgf.glsl`, so an application outside libwgf, in any language, packs its own without Python: it runs from there, locating them beside it. The examples' (`examples/shaders/*.glsl`) are packed into `examples/assets/shaders/` by `gen_shaders.py` and committed.
 
@@ -361,7 +361,7 @@ collider   radius=r | rectangle=w,h | box=w,h,d | polygon=x,y,x,y,... (3 to 16 p
            offset=x,y  collision_layer=bits  collision_mask=bits  collidable=true|false
 arcade2d     size=w,h  velocity=x,y  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
 arcade3d     size=w,h,d  velocity=x,y,z  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
-           (arcade2d: after wgf_app_enable_arcade2d; arcade3d and a collider's box: after _arcade3d)
+           (arcade2d: after wgf_app_enable_arcade2d; arcade3d and a collider's box or mesh: after _arcade3d)
 voice      sound="path"  streamed=true|false  volume=v  pitch=p  pan=p  loop=true|false
            play=true|false (played as it is created)
 body3d     type=static|dynamic|kinematic|sensor|character  shape=box|sphere|capsule|convex|mesh
@@ -540,7 +540,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `check_api.py` | checks the public API's shape against CONVENTIONS through clang's parse of every public header (`headers.py`); `--self-test` runs it against a header that breaks every rule |
 | `gen_binding.py` | writes the JS binding, its typed layer, and `bindings/libwgf-api.json` from the headers (`--check`: doesn't write anything, fails when one is stale) |
 | `build_host.py` | links the web host a JS application runs on, the full one or a trimmed one (`--exports`), with the JS binding beside it, whole or trimmed alike |
-| `measure_sizes.py` | measures every example's (C and JS) and game export's release web size (wasm and JS, raw, gzip, brotli, and the JS binding's share), beside libwgt's and wgrender-c's (`--references`), into `docs/benchmarks.md` (`--write`); `--check` compares each application with the baseline; `--shard K/N` measures a share of the applications |
+| `measure_sizes.py` | measures every example's (C and JS) and game export's release web size (wasm and JS, raw, gzip, brotli, and the JS binding's share), beside libwgt's and wgrender-c's (`--references`), into `docs/benchmarks.md` (`--write`); `--check` compares each application with the baseline, and fails for one past its limit; `--write` refuses growth past it without `--accept REASON`, which it records (CONVENTIONS.md, "Guards"); `--shard K/N` measures a share of the applications |
 | `check_games.py` | checks every game in `games/`: its generated files current, its playthrough headless under node and in a browser, its web export (within its budget, if it has one) |
 | `check_phone.py` | flies every game's playthrough in a phone's Chrome over adb (its web export with the autopilot's runner kept, served here, its port reversed to the phone), failing on an exception the page doesn't catch; skipped, and reported so, without one device ready (verify's `phone` step) |
 | `build_pages.py` | builds the GitHub Pages site: every game's web export, smoke-tested (and within its budget, if it has one), every example in C and JS with the launcher (`finish_site.py`), the API reference (`gen_apidoc.py`), and a page linking them; `--no-games`, `--no-examples`, `--no-api` leave a part out |

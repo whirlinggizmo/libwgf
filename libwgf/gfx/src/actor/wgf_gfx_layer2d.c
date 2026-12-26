@@ -185,9 +185,9 @@ static void draw_layer(wgf_actor_t layer)
 
 void wgf_layer2d_draw(wgf_actor_t layer)
 {
-    const wgf_core_priv_timing_span_t span = wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
+    wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
     draw_layer(layer);
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_DRAW);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_DRAW);
 }
 
 wgf_actor_t wgf_layer2d_find_actor(wgf_actor_t layer, const char *name)

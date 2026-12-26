@@ -7,7 +7,9 @@ Each shader in libwgf/gfx/src/shaders/ and libwgf/ui/src/shaders/, written once 
 sokol-shdc's annotated GLSL, becomes the *.glsl.h beside it: the sources and reflection for every backend gfx runs on -- GL
 4.1 natively and WebGL2 (GLSL 300 es) on the web -- each behind #if
 defined(SOKOL_<backend>) (--ifdef), so a build carries only its own. The model shader's
-variants are stored as the functions they share, each once (share_functions). Run it after
+variants are stored as the functions they share, each once (share_functions), in groups, so that an
+application downloads those of shadows and environments only with the parts that draw them. The text is
+stored without its spaces and with its numbers short (minified): a page downloads it. Run it after
 changing a shader, and commit the headers with it: building libwgf never runs
 sokol-shdc. The pinned sokol-shdc comes from tools/setup_shdc.py, which downloads it
 once. --check generates them into a scratch folder and fails when a committed header
@@ -24,6 +26,7 @@ gen_shaders.py --examples does. Standard library only.
 """
 import argparse
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -52,6 +55,42 @@ TEMPORARY = re.compile(r'\b_(\d+)\b')
 # its lit_by alone.
 LIT_BY, LOOP_FULL = 'lit_by', 'lights_full'
 DONOR = 'fs_donor'
+# a shared text's groups, in the order they are stored: what every lit draw may use, an environment's alone,
+# shadows' alone, and what a draw with both has alone
+GROUPS = ('base', 'environment', 'shadows', 'both')
+NUMBER = re.compile(r'(?<![\w.])\d+\.\d+(?:e[-+]?\d+)?(?![\w.])')
+
+
+def short_number(match):
+    """A GLSL float in the fewest digits that are the same 32-bit float: 0.02999999932944774627685546875 is .03."""
+    value = float(match.group())
+    bits = struct.pack('<f', value)
+    short = next(s for s in (f'{value:.{digits}g}' for digits in range(1, 18)) if struct.pack('<f', float(s)) == bits)
+    short = re.sub(r'e([-+])0*', lambda m: 'e-' if m.group(1) == '-' else 'e', short)
+    if 'e' not in short and '.' not in short:
+        short += '.'
+    return re.sub(r'^0(?=\.\d)', '', short)
+
+
+def minified(text):
+    """GLSL text without the spaces and line ends it doesn't require, its numbers short. A directive retains its
+    line, and two signs their space (a - -b)."""
+    out = ''
+    for line in text.split('\n'):
+        line = line.strip()
+        if line.startswith('#'):
+            out += ('' if not out or out.endswith('\n') else '\n') + line + '\n'
+        elif line:
+            line = NUMBER.sub(short_number, line)
+            line = re.sub(r'(?<=[-+]) (?=[-+])', '\x00', line)
+            out += re.sub(r' *([-+*/%=<>?:,;(){}&|!^\[\]]) *', r'\1', line).replace('\x00', ' ')
+    return out
+
+
+def group_of(name):
+    """The group a fragment shader named `name` belongs to: which of GROUPS an application must have to draw it."""
+    shadows = any(f'_{word}' in name for word in ('shadows', 'sun', 'local'))
+    return (1 if '_env' in name else 0) + (2 if shadows else 0)
 
 
 def parts_of(text):
@@ -71,8 +110,10 @@ def parts_of(text):
 
 def share_functions(header, source, known):
     """Write `header`, generated from `source`, again with each backend's fragment shaders, which are variants of
-    one, stored as the functions they are made of, each once: `<file>_text_<backend>`, the functions' text, one
-    after another; `<file>_ends_<backend>`, where each ends; and `<shader>_parts_<backend>`, how many a fragment
+    one, stored as the functions they are made of, each once: the functions' text, one after another,
+    in a text for each of GROUPS (`<file>_text_<group>_<backend>`), so that what is linked with shadows and
+    environments has theirs; `<file>_ends_<backend>`, where each ends, counted through all four;
+    `<file>_groups_<backend>`, each group's first function, then how many there are; and `<shader>_parts_<backend>`, how many a fragment
     shader has and which, in order. The code that draws joins them (wgf_gfx_layer3d.c's fragment_source). Whole,
     the lit shader's 26 repeat each function up to 26 times, farther apart than gzip looks back. Of the
     programs, the first of each vertex shader is described, without its fragment shader's text: another differs
@@ -86,7 +127,7 @@ def share_functions(header, source, known):
     for guard, name, backend, body in ARRAY.findall(text):
         if name.startswith('fs_'):
             glsl = bytes(int(byte, 16) for byte in re.findall(r'0x[0-9a-f]{2}', body)).rstrip(b'\0').decode()
-            backends.setdefault((guard, backend), []).append((name, parts_of(glsl)))
+            backends.setdefault((guard, backend), []).append((name, [minified(part) for part in parts_of(glsl)]))
     text = ARRAY.sub(lambda m: '' if m.group(2).startswith('fs_') else m.group(), text)
     seen = set()
 
@@ -104,11 +145,24 @@ def share_functions(header, source, known):
     for (guard, backend), sources in backends.items():
         base = known.get((BASE.get(source.name), backend), {})
         numbers, lines = dict(base), []
+        # each part's group: what every shader that has it requires (an application with an environment, or with
+        # shadows, has the base's; one with both, all of them), then the parts numbered a group after another
+        groups = {}
+        for name, parts in sources:
+            for part in parts:
+                if part not in base:
+                    groups[part] = groups.get(part, 3) & group_of(name)
+        for part in sorted(groups, key=groups.get):  # stable: in the order they are met
+            numbers[part] = len(numbers)
         named = {}  # a part that defines one of the light loop's functions: the shaders that have it
         for name, parts in sources:
-            which = [numbers.setdefault(part, len(numbers)) for part in parts]
+            which = [numbers[part] for part in parts]
+            if base:
+                bounds = known[(BASE[source.name], backend, 'groups')]
+                assert all((group & group_of(name)) == group for number in which if number < len(base)
+                           for group in [sum(number >= first for first in bounds[1:4])]), f'{name}: a part linked elsewhere'
             for part, number in zip(parts, which):
-                defined = re.match(r'(?:highp )?vec3 (\w+)\(', part)
+                defined = re.match(r'(?:highp )?vec3 (\w+)\(', part)  # as minified too
                 if defined and defined.group(1) in (LIT_BY, LOOP_FULL):
                     named.setdefault((defined.group(1), number), []).append(name)
             if name.startswith(DONOR):
@@ -116,15 +170,25 @@ def share_functions(header, source, known):
             lines.append(f'static const uint8_t {name}_parts_{backend}[{len(which) + 1}] = '
                          f'{{{", ".join(map(str, [len(which)] + which))}}};')
         assert len(numbers) < 256, 'a part is a byte'
-        data, ends = b'', []
+        ends, size = [], 0
         text += f'#if defined(SOKOL_{guard})\n'
-        for number, part in list(enumerate(numbers))[len(base):]:
-            data += part.encode()
-            ends.append(len(data))
-            text += f'/* part {number}\n' + ''.join(f'    {line}'.rstrip() + '\n' for line in part.split('\n')) + '*/\n'
-        text += f'static const uint8_t {stem}_text_{backend}[{len(data)}] = {{\n'
-        text += ''.join('    ' + ','.join(f'0x{byte:02x}' for byte in data[i:i + 16]) + ',\n'
-                        for i in range(0, len(data), 16)) + '};\n'
+        own = list(enumerate(numbers))[len(base):]
+        for number, part in own:
+            size += len(part.encode())
+            ends.append(size)
+            readable = re.sub(r'(?<=[;{}])', '\n', part)
+            text += f'/* part {number}\n' + ''.join(f'    {line}'.rstrip() + '\n' for line in readable.split('\n')
+                                                    if line.strip()) + '*/\n'
+        for group, title in enumerate(GROUPS if not base else ('',)):
+            data = ''.join(part for _, part in own if base or groups[part] == group).encode()
+            named_text = f'{stem}_text_{title}_{backend}' if title else f'{stem}_text_{backend}'
+            text += f'static const uint8_t {named_text}[{len(data)}] = {{\n'
+            text += ''.join('    ' + ','.join(f'0x{byte:02x}' for byte in data[i:i + 16]) + ',\n'
+                            for i in range(0, len(data), 16)) + '};\n'
+        if not base:
+            firsts = [sum(g < group for g in groups.values()) for group in range(5)]
+            known[(source.name, backend, 'groups')] = firsts
+            text += f'static const uint8_t {stem}_groups_{backend}[5] = {{{", ".join(map(str, firsts))}}};\n'
         text += f'static const uint32_t {stem}_ends_{backend}[{len(ends)}] = {{{", ".join(map(str, ends))}}};\n'
         known[(source.name, backend)] = numbers
         if named and not base:
@@ -142,6 +206,17 @@ def share_functions(header, source, known):
     header.write_text(text + ''.join(filter(None, map(lambda d: DESC.sub(described, d), kept))), encoding='utf-8')
 
 
+def minify_sources(header):
+    """Write `header` again with each source it has whole stored minified; the comment over it is as it was."""
+    def short(match):
+        glsl = bytes(int(byte, 16) for byte in re.findall(r'0x[0-9a-f]{2}', match.group(4))).rstrip(b'\0').decode()
+        data = minified(glsl).encode() + b'\0'
+        whole = match.group()
+        body = ''.join('    ' + ','.join(f'0x{byte:02x}' for byte in data[i:i + 16]) + ',\n'
+                       for i in range(0, len(data), 16)).rstrip('\n')
+        whole = whole.replace(match.group(4), body)
+        return re.sub(r'(_source_\w+)\[\d+\]', rf'\1[{len(data)}]', whole, count=1)
+    header.write_text(ARRAY.sub(short, header.read_text(encoding='utf-8')), encoding='utf-8')
 
 
 def main():
@@ -174,6 +249,7 @@ def main():
                 return 1
             if source.name in SHARED:
                 share_functions(out, source, known)
+            minify_sources(out)
             if opts.check and (not header.exists() or header.read_bytes() != out.read_bytes()):
                 stale.append(str(header.relative_to(ROOT)))
             elif not opts.check:

@@ -107,20 +107,19 @@ static void call(wgf_app_callback_t callback)
  * are timed (wgf_debug_get_frame_part_time). */
 static void call_app(wgf_app_callback_t callback)
 {
-    wgf_core_priv_timing_span_t span;
     if (callback == NULL) return;
-    span = wgf_core_priv_timing_begin(); /* less the parts it runs: a layer it draws counts in drawing */
+    wgf_core_priv_timing_begin(); /* less the parts it runs: a layer it draws counts in drawing */
     callback(app.user);
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_APP);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_APP);
 }
 
 /* gfx's frame begun or ended (and the overlay drawn), counted in the drawing's part of the frame
  * while parts are timed, the skins' joints placed as it draws counted in skinning's. */
 static void draw(void (*step)(void))
 {
-    const wgf_core_priv_timing_span_t span = wgf_core_priv_timing_begin();
+    wgf_core_priv_timing_begin();
     step();
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_DRAW);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_DRAW);
 }
 
 static void end_frame(void)

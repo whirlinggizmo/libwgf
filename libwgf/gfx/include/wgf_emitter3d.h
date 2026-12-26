@@ -306,7 +306,8 @@ WGF_API float wgf_emitter3d_get_alpha_cutoff(wgf_actor_t emitter);
  *
  * - Each particle is lit as one, at its center, by the layer's lights and its ambient light, its
  *   environment's included. The lights don't cost its pixels anything.
- * - A light reaches it from every side alike, and lights it half as much as a surface that faces the light.
+ * - A light reaches it from every side alike, and lights it half as much as a surface that faces the light. The
+ *   ambient light counts whole.
  * - The layer's exposure applies to the light. However bright that is, a particle is never brighter than its own
  *   color, so its tone mapping doesn't have anything to do.
  * - Shadows don't fall on it.
@@ -314,7 +315,8 @@ WGF_API float wgf_emitter3d_get_alpha_cutoff(wgf_actor_t emitter);
  *   give each part of a large place an emitter of its own, not one that throws dust all over it.
  * - Between 0 and 1, it is a mix of the two: smoke with a glow of its own.
  *
- * Use BLEND for smoke and dust: with ADD, a dark particle isn't there. `amount` is clamped to 0..1. The
+ * Use BLEND for smoke and dust: with ADD, a dark particle isn't there. Dust in the floor's own color can't be
+ * seen on that floor, as it is lit alike: make it about twice as bright. `amount` is clamped to 0..1. The
  * setter returns false if it isn't a number. */
 WGF_API bool wgf_emitter3d_set_lit(wgf_actor_t emitter, float amount);
 WGF_API float wgf_emitter3d_get_lit(wgf_actor_t emitter);

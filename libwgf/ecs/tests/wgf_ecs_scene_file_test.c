@@ -416,6 +416,9 @@ int main(void)
                                                                  "end\n"
                                                                  "actor early_block\n"
                                                                  "  collider box=4,2,6 collision_layer=4\n"
+                                                                 "end\n"
+                                                                 "actor early_level\n"
+                                                                 "  collider mesh=true\n"
                                                                  "end\n");
             const wgf_actor_t block = (wgf_scene_file_spawn(early, layer), wgf_actor_find(layer, "early_block"));
             expect(block != 0, "made without the arcade");
@@ -426,11 +429,24 @@ int main(void)
                        wgf_collider_get_shape(block) != WGF_COLLIDER_SHAPE_BOX &&
                            wgf_collider_get_collision_layer(block) == 4,
                    "a box not enabled: the collider without it, its other keys as written");
+            expect(wgf_collider_get_shape(wgf_actor_find(layer, "early_level")) != WGF_COLLIDER_SHAPE_MESH,
+                   "a mesh collider not enabled: the collider without it");
             wgf_resource_release(early);
             wgf_world_clear();
         }
         wgf_ecs_priv_enable_arcade2d();
-        wgf_ecs_priv_enable_arcade3d(); /* boxes too */
+        wgf_ecs_priv_enable_arcade3d(); /* boxes and meshes too */
+        {
+            const wgf_scene_file_t level = load("scenes/level.scene", "wgf-scene 2\n"
+                                                                 "actor level\n"
+                                                                 "  collider mesh=true\n"
+                                                                 "end\n");
+            expect(wgf_scene_file_spawn(level, layer) == 1 &&
+                       wgf_collider_get_shape(wgf_actor_find(layer, "level")) == WGF_COLLIDER_SHAPE_MESH,
+                   "a mesh collider, enabled");
+            wgf_resource_release(level);
+            wgf_world_clear();
+        }
         expect(wgf_scene_file_spawn(shapes, layer) == 6, "four shaped colliders and two bodies");
         {
             const wgf_actor_t hero = wgf_actor_find(layer, "hero");

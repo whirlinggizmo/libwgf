@@ -68,6 +68,7 @@ wgf_layer(gfx
         src/sprite/wgf_gfx_sprite_run.c
         src/sprite/wgf_gfx_sheet.c
         src/layer/wgf_gfx_animation.c
+        src/layer/wgf_gfx_root_motion.c
         src/layer/wgf_gfx_blend_space.c
         src/mesh/wgf_gfx_soup.c
         src/layer/wgf_gfx_light.c
@@ -76,6 +77,8 @@ wgf_layer(gfx
         src/layer/wgf_gfx_model_file.c
         src/layer/wgf_gfx_shadow.c
         src/layer/wgf_gfx_environment.c
+        src/layer/wgf_gfx_layer3d_shader_environment.c
+        src/layer/wgf_gfx_layer3d_shader_shadows.c
         src/layer/wgf_gfx_layer3d.c
         src/layer/wgf_gfx_layer3d_custom.c
         src/layer/wgf_gfx_layer3d_scene_file.c

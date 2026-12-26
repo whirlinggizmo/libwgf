@@ -1209,12 +1209,13 @@ static void stop(void)
 
 /* ---- enabled (wgf_app_enable_arcade3d) ------------------------------------------------ */
 
-/* One setting of a scene file's arcade3d line, or a collider's box, applied by their calls (the
- * box's installs box colliders' meetings). */
+/* One setting of a scene file's arcade3d line, or a collider's box or mesh, applied by their calls (the
+ * box's installs box colliders' meetings, the mesh's its triangles). */
 static void set_from_scene_file(wgf_actor_t actor, wgf_component_t component, const char *key, const double *n)
 {
     const float x = (float)n[0], y = (float)n[1], z = (float)n[2];
-    if (component == WGF_COMPONENT_COLLIDER) wgf_collider_set_box(actor, x, y, z);
+    if (component == WGF_COMPONENT_COLLIDER && strcmp(key, "mesh") == 0) wgf_collider_set_mesh(actor);
+    else if (component == WGF_COMPONENT_COLLIDER) wgf_collider_set_box(actor, x, y, z);
     else if (strcmp(key, "size") == 0) wgf_arcade3d_set_size(actor, x, y, z);
     else if (strcmp(key, "capsule") == 0) wgf_arcade3d_set_capsule(actor, x, y);
     else if (strcmp(key, "step_height") == 0) wgf_arcade3d_set_step_height(actor, x);

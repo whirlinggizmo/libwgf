@@ -108,7 +108,7 @@ WGF_API bool wgf_app_is_autopilot_enabled(void);
  *
  * - arcade2d: the 2D arcade body (wgf_arcade2d.h), and a scene file's `arcade2d` lines.
  * - arcade3d: the 3D arcade body (wgf_arcade3d.h), a scene file's `arcade3d` lines, and its
- *   collider's `box`. wgf_collider_set_box itself doesn't require it.
+ *   collider's `box` and `mesh`. wgf_collider_set_box and _set_mesh themselves don't require it.
  * - bitmap_fonts: a font from a .fnt or an image of glyphs (wgf_font_create). Without it such a
  *   font FAILED.
  * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.

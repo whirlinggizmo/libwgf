@@ -177,13 +177,21 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 ## Verifying
 
 - **Before every commit:** `python3 tools/verify_builds.py --quick`: this machine's debug-headless preset and its tests, every example headless (the smoke run), and the release web build. A change to the bindings, the web host, or another platform adds, by `--only`, the steps it touches (`features`, `web`, `js-binding`, `cli`, `games`, a preset). A commit that changes only Markdown runs `tools/check_docs.py` in its place.
-- **After every push:** its CI run is watched to its end (CI runs what the quick tier doesn't: MSVC windowed and headless, and the sanitizers), and a failure is fixed before new work. `python3 tools/verify_builds.py --push [--windows HOST]` runs CI's checks here first, for a change likely to fail them: the quick tier, the sanitizer presets, the size check (a measurement against `docs/benchmarks.json`, not a guard: "Guards", below), and the MSVC presets on a Windows machine over ssh (HOST, a Host in `~/.ssh/config`); Rob's call, 2026-11-29, it is not run before every push, as it repeated CI's jobs one after another.
+- **After every push:** its CI run is watched to its end (CI runs what the quick tier doesn't: MSVC windowed and headless, and the sanitizers), and a failure is fixed before new work. `python3 tools/verify_builds.py --push [--windows HOST]` runs CI's checks here first, for a change likely to fail them: the quick tier, the sanitizer presets, the size check ("Guards", below), and the MSVC presets on a Windows machine over ssh (HOST, a Host in `~/.ssh/config`); Rob's call, 2026-11-29, it is not run before every push, as it repeated CI's jobs one after another.
 - CI runs the builds and tests on each push; a CI failure is fixed before new work. Checks don't run daily.
 - A check that can't run here is reported as a skip, never as a pass.
 
 ## Guards
 
-There aren't any now: libwgf doesn't maintain a size, timing, or benchmark baseline. `tools/measure_sizes.py` and `tools/bench/` stay as measurements, run for the comparison with helix, and their numbers are recorded, not enforced.
+One, download size (Rob's, 2026-12-26). `python3 tools/measure_sizes.py --check` compares every example and game with `docs/benchmarks.json`, and fails for one more than 1% and 1 KB larger.
+
+- **It is run before the push of a commit that changes what a web application links** (libwgf's sources, a shader, the web host, the JS binding). It takes about ten minutes, so it isn't in the quick tier.
+- **Growth is explained first**: which commit, and which functions or data. An application that doesn't use a feature doesn't pay for it: what it links of one it doesn't use is a defect, and is fixed ("Layers and dependencies": a part reached through its hook).
+- **Then it is reduced**, where it can be.
+- **What is left is Rob's to accept.** The baseline is raised with `--write --accept REASON` alone, in a commit that states what grew and why. It is never raised to make the check pass.
+- An application that became smaller has its baseline lowered (`--write`), so that what was saved isn't spent unseen.
+
+Times and the other benchmarks aren't guarded: `tools/bench/` stays as measurements, and its numbers are recorded, not enforced.
 
 ## Writing
 

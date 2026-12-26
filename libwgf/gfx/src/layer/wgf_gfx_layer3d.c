@@ -11,6 +11,7 @@
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
+#include "layer/wgf_gfx_layer3d_shader_priv.h"
 #include "render/wgf_gfx_shader_warm_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
 #include "layer/wgf_gfx_model_priv.h"
@@ -33,6 +34,7 @@
 #endif
 #include "shaders/wgf_gfx_model.glsl.h"
 #include "wgf_math_draw_trig_priv.h"
+#include "wgf_platform_priv.h"
 
 /* Layers: libwgt's scene, without its picking. A draw walks the layer's tree as it is
  * now -- its lights (the first 16 that cast shadows each given a slot of the frame's shadow
@@ -349,6 +351,7 @@ wgf_actor_t wgf_layer3d_create(void)
     actor_ptr->as.layer3d.decal_mode = WGF_DECAL_MODE_FULL;
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_LAYER3D, &actor_kind);
     wgf_core_priv_part_install(&part);
+    wgf_platform_priv_keep_uniforms();
     wgf_gfx_priv_model_install(); /* the ecs's model component, now that there is somewhere to draw one */
     wgf_gfx_priv_scene3d_install(); /* a scene file's lights and 3D layers alike */
     return layer;
@@ -840,7 +843,6 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
     wgf_mat4_t to_root = wgf_mat4_identity();
     bool any = false;
     int j, space_count = 0;
-    wgf_core_priv_timing_span_t span;
     if (record == NULL || skin < 0 || skin >= tree->skin_count || skin >= record->skin_count) return false;
     *root_world = wgf_gfx_priv_actor_get_world_matrix(root);
     if (tree->joint_serial[skin] == frame.serial) {
@@ -851,12 +853,12 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
     }
     tree->joint_serial[skin] = frame.serial;
     tree->joint_base[skin] = -1;
-    span = wgf_core_priv_timing_begin(); /* the skinning of a frame's parts */
     sk = &record->skins[skin];
     if (sk->joint_count == 0 || !grow((void **)&frame.joints, &frame.joint_capacity,
                                       frame.joint_count + sk->joint_count, sizeof(float) * JOINT_FLOATS)) {
         return false;
     }
+    wgf_core_priv_timing_begin(); /* the skinning of a frame's parts */
     /* the joints in the root's space as its player last posed them, one product each and no
        joint's actor read (Defold's); else each joint's actor's world matrix taken into it */
     space = wgf_gfx_priv_model_space(root, &space_count);
@@ -884,7 +886,7 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
     tree->skin_lo[skin] = *lo;
     tree->skin_hi[skin] = *hi;
     frame.joint_count += sk->joint_count;
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_SKINNING);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_SKINNING);
     return true;
 }
 
@@ -1767,20 +1769,20 @@ void wgf_layer3d_draw(wgf_actor_t layer)
 {
     wgf_gfx_priv_actor_t *layer_ptr;
     const wgf_actor_t camera = wgf_layer3d_get_camera(layer);
-    const wgf_core_priv_timing_span_t span = wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
+    wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
     draw_view(layer, camera);
     layer_ptr = wgf_gfx_priv_actor_of_silently(layer);
     if (layer_ptr != NULL && layer_ptr->type == WGF_ACTOR_KIND_LAYER3D && camera != 0) {
         wgf_gfx_priv_render_note_drawn(&layer_ptr->as.layer3d.drawn_frame, &layer_ptr->as.layer3d.drawn_order);
     }
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_DRAW);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_DRAW);
 }
 
 void wgf_layer3d_draw_with(wgf_actor_t layer, wgf_actor_t camera)
 {
-    const wgf_core_priv_timing_span_t span = wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
+    wgf_core_priv_timing_begin(); /* the drawing of a frame's parts */
     draw_view(layer, camera);
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_DRAW);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_DRAW);
 }
 
 /* ------------------------------------------------------------ the replay ---- */
@@ -1926,31 +1928,54 @@ static const char *fragment_of(int index)
     return fragment_source(shader_backend(), fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
 }
 
-/* A part's text: one of the `shared`, or the decals' own, numbered after them. */
-static const uint8_t *part_text(sg_backend backend, int index, const uint8_t *text, const uint32_t *ends, int shared,
-                                size_t *size)
+/* Where the texts that environments and shadows link are (wgf_gfx_layer3d_shader_environment.c and _shadows.c):
+ * set as each is installed, so an application without one doesn't download its shaders. */
+static wgf_gfx_priv_shader_texts_t environment_texts, shadow_texts;
+
+void wgf_gfx_priv_layer3d_set_environment_texts(wgf_gfx_priv_shader_texts_t texts)
 {
+    environment_texts = texts;
+}
+
+void wgf_gfx_priv_layer3d_set_shadow_texts(wgf_gfx_priv_shader_texts_t texts)
+{
+    shadow_texts = texts;
+}
+
+/* A part's text: one of the `shared`, which are in groups (tools/gen_shaders.py's GROUPS), the first of them
+ * `text` and each group's first part in `groups`, or the decals' own, numbered after them. NULL for a part
+ * the application doesn't link. */
+static const uint8_t *part_text(sg_backend backend, int index, const uint8_t *text, const uint32_t *ends,
+                                const uint8_t *groups, size_t *size)
+{
+    const int shared = groups[4];
     const uint32_t from = index > 0 && index < shared ? ends[index - 1] : 0;
+    int group = 0;
+    *size = 0;
     if (index >= shared) return decals.text(backend, index, shared, size);
+    while (index >= groups[group + 1]) group++;
+    if (group == 1 || group == 3) text = environment_texts != NULL ? environment_texts(backend, group == 3) : NULL;
+    if (group == 2) text = shadow_texts != NULL ? shadow_texts(backend, false) : NULL;
+    if (text == NULL) return NULL;
     *size = ends[index] - from;
-    return text + from;
+    return text + from - (groups[group] > 0 ? ends[groups[group] - 1] : 0);
 }
 
 /* Fragment shader `fragment`'s text (numbered as shader_index's) for `backend`, for a part whose lights all
  * have a highlight (LIGHTS_FULL), or whose lights don't (the shader's twin, compiled for some of them: for
  * none, with the function that calls the loops swapped for that form's, and the loop with highlights left
  * out). Joined from the functions it shares with the others (tools/gen_shaders.py's share_functions) the first
- * time, and retained. NULL where the backend doesn't have it, or memory ran out. */
+ * time, and retained. NULL where the backend or the application doesn't have it, or memory ran out. */
 static const char *fragment_source(sg_backend backend, int fragment, int lights, bool with_decals)
 {
-    const uint8_t *parts = NULL, *text = NULL, *swap = NULL;
+    const uint8_t *parts = NULL, *text = NULL, *groups = NULL, *swap = NULL;
     const uint32_t *ends = NULL;
     const int slot = ((with_decals ? LIGHTS_KINDS : 0) + lights) * MODEL_FRAGMENTS + fragment;
     const bool twin = lights != LIGHTS_FULL && fragment >= 2; /* an unlit one doesn't have any */
     uint8_t list[64];
     size_t length = 0;
     char *joined;
-    int count = 0, swaps = 0, shared = 0, i, k;
+    int count = 0, swaps = 0, i, k;
 #define FRAGMENTS(b)                                                                                                   \
     fs_unlit_test_parts_##b, fs_unlit_parts_##b, fs_lit_test_parts_##b, fs_lit_parts_##b,                              \
     fs_lit_shadows_test_parts_##b, fs_lit_shadows_parts_##b, fs_lit_env_test_parts_##b, fs_lit_env_parts_##b,          \
@@ -1975,9 +2000,9 @@ static const char *fragment_source(sg_backend backend, int fragment, int lights,
     static const uint8_t *const glcore_twins[MODEL_FRAGMENTS - 2] = {TWINS(glsl410)};
     if (backend == SG_BACKEND_GLCORE) {
         parts = twin ? glcore_twins[fragment - 2] : glcore[fragment];
-        text = wgf_gfx_model_text_glsl410;
+        text = wgf_gfx_model_text_base_glsl410;
         ends = wgf_gfx_model_ends_glsl410;
-        shared = (int)(sizeof(wgf_gfx_model_ends_glsl410) / sizeof(uint32_t));
+        groups = wgf_gfx_model_groups_glsl410;
         swap = wgf_gfx_model_lights_glsl410;
         swaps = (int)sizeof(wgf_gfx_model_lights_glsl410);
     }
@@ -1987,9 +2012,9 @@ static const char *fragment_source(sg_backend backend, int fragment, int lights,
     static const uint8_t *const gles3_twins[MODEL_FRAGMENTS - 2] = {TWINS(glsl300es)};
     if (backend == SG_BACKEND_GLES3) {
         parts = twin ? gles3_twins[fragment - 2] : gles3[fragment];
-        text = wgf_gfx_model_text_glsl300es;
+        text = wgf_gfx_model_text_base_glsl300es;
         ends = wgf_gfx_model_ends_glsl300es;
-        shared = (int)(sizeof(wgf_gfx_model_ends_glsl300es) / sizeof(uint32_t));
+        groups = wgf_gfx_model_groups_glsl300es;
         swap = wgf_gfx_model_lights_glsl300es;
         swaps = (int)sizeof(wgf_gfx_model_lights_glsl300es);
     }
@@ -2009,7 +2034,7 @@ static const char *fragment_source(sg_backend backend, int fragment, int lights,
     }
     for (i = 0; i < count; i++) {
         size_t size;
-        (void)part_text(backend, list[i], text, ends, shared, &size);
+        if (part_text(backend, list[i], text, ends, groups, &size) == NULL) return NULL;
         length += size;
     }
     joined = (char *)malloc(length + 1);
@@ -2017,7 +2042,7 @@ static const char *fragment_source(sg_backend backend, int fragment, int lights,
     length = 0;
     for (i = 0; i < count; i++) {
         size_t size;
-        const uint8_t *from = part_text(backend, list[i], text, ends, shared, &size);
+        const uint8_t *from = part_text(backend, list[i], text, ends, groups, &size);
         memcpy(joined + length, from, size);
         length += size;
     }

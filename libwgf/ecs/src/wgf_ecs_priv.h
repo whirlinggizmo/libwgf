@@ -244,10 +244,6 @@ bool wgf_ecs_priv_collider_shape(const wgf_ecs_priv_collider_t *c, const struct 
 /* The colliders' query: each row a collider and its ref. */
 wgf_ecs_priv_query_t *wgf_ecs_priv_colliders(void);
 
-/* What frees mesh colliders' triangles as the ecs stops (wgf_ecs_trimesh.c), set by the first mesh
- * collider. */
-void wgf_ecs_priv_set_trimesh_stop(void (*stop)(void));
-
 /* The arcade bodies' systems (wgf_ecs_arcade2d.c, wgf_ecs_arcade3d.c), each reached through its
  * hook, which its enable installs (wgf_app_enable_arcade2d, _arcade3d), so an application that
  * doesn't enable it doesn't link it: each tick, after motion, `step` moves and slides each body by

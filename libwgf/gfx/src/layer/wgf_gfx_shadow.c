@@ -1,4 +1,5 @@
 #include "layer/wgf_gfx_shadow_map_priv.h"
+#include "layer/wgf_gfx_layer3d_shader_priv.h"
 #include "layer/wgf_gfx_shadow_priv.h"
 
 #include <math.h>
@@ -1091,5 +1092,6 @@ static wgf_core_priv_part_t part = {.name = "shadows",
 
 void wgf_gfx_priv_shadow_install(void)
 {
+    wgf_gfx_priv_layer3d_set_shadow_texts(wgf_gfx_priv_shadows_shader_text);
     wgf_core_priv_part_install(&part);
 }

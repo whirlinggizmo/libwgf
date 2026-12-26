@@ -70,6 +70,15 @@ static void set_divisor(GLuint index, GLuint divisor)
     glVertexAttribDivisor(index, divisor);
     if (index < ATTRIBUTES) divisors[index] = divisor + 1;
 }
+
+static void forget_divisors(void)
+{
+    memset(divisors, 0, sizeof(divisors));
+}
+#else
+static void forget_divisors(void)
+{
+}
 #endif
 
 /* ---- the uniforms a shader has already -------------------------------------------------
@@ -80,7 +89,32 @@ static void set_divisor(GLuint index, GLuint divisor)
  * each draw is best first in its block. On the web each one is copied into the browser's command
  * queue, and once the queue is full a call waits for the GPU to be done with an earlier frame.
  * What was sent is retained by the shader's slot, for the shader of that id alone. The other
- * backends send every block, as their uniforms don't outlast a draw. */
+ * backends send every block, as their uniforms don't outlast a draw.
+ *
+ * It is done from the first 3D layer on (wgf_platform_priv_keep_uniforms): a frame without one sends
+ * little, so its application doesn't link this. What it is reached through isn't static, as the
+ * compiler would see its one value in this file, and link it all the same. */
+typedef struct wgf_platform_priv_sent_t {
+    void (*apply)(int ub_slot, const sg_range *data);
+    void (*forget)(void);
+    void (*free)(void);
+} wgf_platform_priv_sent_t;
+extern const wgf_platform_priv_sent_t *wgf_platform_priv_sent;
+const wgf_platform_priv_sent_t *wgf_platform_priv_sent;
+
+void sg_apply_uniforms(int ub_slot, const sg_range *data)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->apply(ub_slot, data);
+    else sokol_apply_uniforms(ub_slot, data);
+}
+
+void sg_shutdown(void)
+{
+    sokol_shutdown();
+    forget_divisors();
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->free(); /* a shader's id may be another's after */
+}
+
 #if defined(_SOKOL_ANY_GL)
 #include <stdlib.h>
 
@@ -98,15 +132,11 @@ static void forget_sent(void)
 {
     int i;
     for (i = 0; i < sent_count; i++) sent[i].shader = 0;
-#if defined(SOKOL_GLES3) && defined(__EMSCRIPTEN__)
-    memset(divisors, 0, sizeof(divisors));
-#endif
 }
 
 static void free_sent(void)
 {
     int i;
-    forget_sent();
     for (i = 0; i < sent_count; i++) free(sent[i].bytes);
     free(sent);
     sent = NULL;
@@ -137,7 +167,7 @@ static sent_t *sent_of(const _sg_shader_t *shader)
     return of->bytes != NULL ? of : NULL;
 }
 
-void sg_apply_uniforms(int ub_slot, const sg_range *data)
+static void apply_differing(int ub_slot, const sg_range *data)
 {
     const unsigned bit = 1u << ub_slot;
     const _sg_shader_t *shader;
@@ -174,20 +204,14 @@ void sg_apply_uniforms(int ub_slot, const sg_range *data)
     of->blocks |= bit;
 }
 
-void sg_shutdown(void)
+void wgf_platform_priv_keep_uniforms(void)
 {
-    sokol_shutdown();
-    free_sent(); /* a shader made after the next setup may have an earlier one's id */
+    static const wgf_platform_priv_sent_t hooks = {apply_differing, forget_sent, free_sent};
+    wgf_platform_priv_sent = &hooks;
 }
 #else
-void sg_apply_uniforms(int ub_slot, const sg_range *data)
+void wgf_platform_priv_keep_uniforms(void)
 {
-    sokol_apply_uniforms(ub_slot, data);
-}
-
-void sg_shutdown(void)
-{
-    sokol_shutdown();
 }
 #endif
 
@@ -496,7 +520,9 @@ bool wgf_platform_priv_gpu_restore(void)
 {
     bool ok = true;
     int i;
-    forget_sent(); /* its programs are made again, under their shaders' ids, and its vertex array, all as new */
+    /* its programs are made again, under their shaders' ids, and its vertex array, all as new */
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->forget();
+    forget_divisors();
     wgf_platform_priv_gpu_reset();
     for (i = 0; i < 16 && glGetError() != GL_NO_ERROR; i++) {
     }

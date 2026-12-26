@@ -16,6 +16,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_ecs_priv.h"
 #include "wgf_ecs_store_priv.h"
+#include "wgf_ecs_trimesh_priv.h"
 #include "wgf_ecs_scene_file_priv.h"
 #include "wgf_log.h"
 #include "wgf_actor.h"
@@ -797,13 +798,33 @@ typedef struct bodies_system_t {
 } bodies_system_t;
 static bodies_system_t arcade2d, arcade3d;
 
-/* What frees mesh colliders' triangles at the stop: set by the first mesh collider
- * (wgf_ecs_trimesh.c), so an application without one doesn't link that file. */
-static void (*trimesh_stop)(void);
+/* Mesh colliders' triangles (wgf_ecs_trimesh_priv.h): set by the first mesh collider
+ * (wgf_ecs_trimesh.c), so an application without one doesn't link what makes them. */
+static const wgf_ecs_priv_trimesh_hooks_t *trimesh;
 
-void wgf_ecs_priv_set_trimesh_stop(void (*stop)(void))
+void wgf_ecs_priv_set_trimesh(const wgf_ecs_priv_trimesh_hooks_t *hooks)
 {
-    trimesh_stop = stop;
+    trimesh = hooks;
+}
+
+wgf_ecs_priv_trimesh_t *wgf_ecs_priv_trimesh_of(wgf_actor_t actor)
+{
+    return trimesh != NULL ? trimesh->of(actor) : NULL;
+}
+
+uint32_t wgf_ecs_priv_trimesh_version(void)
+{
+    return trimesh != NULL ? trimesh->version() : 0;
+}
+
+int wgf_ecs_priv_trimesh_near(wgf_ecs_priv_trimesh_t *mesh, const float lo[3], const float hi[3], int *out, int max)
+{
+    return trimesh != NULL ? trimesh->within(mesh, lo, hi, out, max) : 0;
+}
+
+void wgf_ecs_priv_trimesh_tick(void)
+{
+    if (trimesh != NULL) trimesh->tick();
 }
 
 void wgf_ecs_priv_set_arcade2d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void))
@@ -820,18 +841,17 @@ void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_bodies_step_t step, void (*stop)(voi
 
 static void tick(float dt)
 {
-    wgf_core_priv_timing_span_t span;
     count_down(dt);
     move(dt);
     /* the arcade bodies' moves and the colliders' contacts: the physics of a frame's parts */
-    span = wgf_core_priv_timing_begin();
+    wgf_core_priv_timing_begin();
     if (arcade2d.step != NULL) arcade2d.step(dt, ecs.q_arcade2d, ecs.q_collider);
     if (arcade3d.step != NULL) arcade3d.step(dt, ecs.q_arcade3d, ecs.q_collider);
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_PHYSICS);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_PHYSICS);
     bound();
-    span = wgf_core_priv_timing_begin();
+    wgf_core_priv_timing_begin();
     collide();
-    wgf_core_priv_timing_end(span, WGF_CORE_PRIV_TIMED_PHYSICS);
+    wgf_core_priv_timing_end(WGF_CORE_PRIV_TIMED_PHYSICS);
     publish();
 }
 
@@ -932,7 +952,7 @@ static void stop(void)
     wgf_ecs_priv_store_query_free(ecs.q_arcade3d);
     if (arcade2d.stop != NULL) arcade2d.stop();
     if (arcade3d.stop != NULL) arcade3d.stop();
-    if (trimesh_stop != NULL) trimesh_stop(); /* mesh colliders' triangles, where there were any */
+    if (trimesh != NULL) trimesh->stop(); /* mesh colliders' triangles, where there were any */
     wgf_ecs_priv_store_stop();
     wgf_core_priv_handle_pool_destroy(&ecs.pool);
     free(ecs.events);

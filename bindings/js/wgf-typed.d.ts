@@ -9404,7 +9404,8 @@ export declare class Emitter3d extends ActorKindBase {
      *
      * - Each particle is lit as one, at its center, by the layer's lights and its ambient light, its
      *   environment's included. The lights don't cost its pixels anything.
-     * - A light reaches it from every side alike, and lights it half as much as a surface that faces the light.
+     * - A light reaches it from every side alike, and lights it half as much as a surface that faces the light. The
+     *   ambient light counts whole.
      * - The layer's exposure applies to the light. However bright that is, a particle is never brighter than its own
      *   color, so its tone mapping doesn't have anything to do.
      * - Shadows don't fall on it.
@@ -9412,7 +9413,8 @@ export declare class Emitter3d extends ActorKindBase {
      *   give each part of a large place an emitter of its own, not one that throws dust all over it.
      * - Between 0 and 1, it is a mix of the two: smoke with a glow of its own.
      *
-     * Use BLEND for smoke and dust: with ADD, a dark particle isn't there. `amount` is clamped to 0..1. The
+     * Use BLEND for smoke and dust: with ADD, a dark particle isn't there. Dust in the floor's own color can't be
+     * seen on that floor, as it is lit alike: make it about twice as bright. `amount` is clamped to 0..1. The
      * setter returns false if it isn't a number.
      */
     setLit(amount: number): boolean;
@@ -12589,7 +12591,7 @@ export declare const App: {
      *
      * - arcade2d: the 2D arcade body (Arcade2d), and a scene file's `arcade2d` lines.
      * - arcade3d: the 3D arcade body (Arcade3d), a scene file's `arcade3d` lines, and its
-     *   collider's `box`. Collider.setBox itself doesn't require it.
+     *   collider's `box` and `mesh`. Collider.setBox and _set_mesh themselves don't require it.
      * - bitmap_fonts: a font from a .fnt or an image of glyphs (Font.create). Without it such a
      *   font FAILED.
      * - characters: a body of type Body3dType.CHARACTER (Body3d), about 42 KB.

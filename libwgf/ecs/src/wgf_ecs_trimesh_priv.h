@@ -57,10 +57,15 @@ float wgf_ecs_priv_segment_triangle(const float p0[3], const float p1[3], const 
  * changed). */
 void wgf_ecs_priv_trimesh_tick(void);
 
-/* `actor`'s triangles forgotten: its collider isn't a mesh now, or it is gone. */
-void wgf_ecs_priv_trimesh_forget(wgf_actor_t actor);
-
-/* Every mesh's triangles freed: the ecs stopping. */
-void wgf_ecs_priv_trimesh_stop(void);
+/* What the four above reach (wgf_ecs.c), and what frees every mesh's triangles as the ecs stops: set by the
+ * first mesh collider, and until then there aren't any. */
+typedef struct wgf_ecs_priv_trimesh_hooks_t {
+    wgf_ecs_priv_trimesh_t *(*of)(wgf_actor_t actor);
+    uint32_t (*version)(void);
+    int (*within)(wgf_ecs_priv_trimesh_t *mesh, const float lo[3], const float hi[3], int *out, int max);
+    void (*tick)(void);
+    void (*stop)(void);
+} wgf_ecs_priv_trimesh_hooks_t;
+void wgf_ecs_priv_set_trimesh(const wgf_ecs_priv_trimesh_hooks_t *hooks);
 
 #endif

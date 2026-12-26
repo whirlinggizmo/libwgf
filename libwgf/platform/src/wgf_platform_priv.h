@@ -129,6 +129,10 @@ void wgf_platform_priv_gpu_keep(bool keep);
  * for a pass whose image isn't of the format every pipeline is made for, the screen's. */
 void wgf_platform_priv_set_pipeline_exchange(sg_pipeline (*hook)(sg_pipeline pipeline));
 
+/* From here on, a uniform block its shader has already isn't sent again, and one that differs is sent as
+ * far as it does (wgf_platform_sokol_impl.c): a 3D layer's draws share most of theirs. */
+void wgf_platform_priv_keep_uniforms(void);
+
 /* sokol_app only: maintain the application while the loop runs (true), and allow it to
  * end (false). On the web, main returns while the browser runs the frames, which
  * would otherwise end the application before the first; natively, nothing to do. */
