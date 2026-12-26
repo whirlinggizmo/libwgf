@@ -97,7 +97,7 @@ static void test_passes(void)
     CHECK(passes(layer) == 1); /* the picture onto the screen */
     wgf_layer3d_set_bloom(layer, 0.5f);
     all = passes(layer);
-    CHECK(all == 5 + 4 + 1); /* of 240, 120, 60, 30, and 15 pixels, back up four of them, and the screen */
+    CHECK(all == 4 + 3 + 1); /* of 120, 60, 30, and 15 pixels, back up three of them, and the screen */
     for (i = 0; i < 4; i++) {
         wgf_actor_set_position(trail, (float)i, 0, 0);
         CHECK(passes(layer) == all);

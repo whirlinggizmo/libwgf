@@ -145,7 +145,7 @@ static void test_bloom(void)
     expect(wide > far_glow + 5, "spread wider");
     wgf_layer3d_set_bloom_radius(layer, 0);
     draw();
-    expect(at(258, 200)[0] > 0 && at(275, 200)[0] < 5, "and a rim");
+    expect(at(258, 200)[0] > 0 && at(285, 200)[0] < 5, "and a rim");
     wgf_layer3d_set_bloom_radius(layer, 0.5f);
     wgf_layer3d_set_bloom_threshold(layer, 5);
     draw();
@@ -157,7 +157,7 @@ static void test_bloom(void)
         wgf_material_set_vec4(lamp, "base_color", 1, 2, 10, 1);
         draw();
         blue[mode] = at(262, 200)[2];
-        expect(blue[mode] > 60 && at(262, 200)[0] < blue[mode] / 2 && abs(blue[mode] - blue[1]) < 25,
+        expect(blue[mode] > 60 && at(262, 200)[0] * 3 < blue[mode] * 2 && abs(blue[mode] - blue[1]) < 25,
                "a glow of the light's own color");
     }
     wgf_material_set_vec4(lamp, "base_color", 1, 1, 1, 1);

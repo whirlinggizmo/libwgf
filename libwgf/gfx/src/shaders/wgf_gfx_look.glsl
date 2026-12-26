@@ -1,9 +1,9 @@
 /* A 3D layer's look (libwgf/gfx/src/layer/wgf_gfx_layer3d_look.c): its bloom and grading, on its picture. The
  * picture is what is on the screen without them, tone mapped, sRGB, and premultiplied by its alpha, which is past
- * 1 where a part isn't see-through: by how bright the part is, in linear light. Four programs, each a triangle
- * over its pass: the first level of the bloom, half the picture's size and only what is past the threshold; each
- * level half the one before; each level blended over the one before it, on the way back; and the picture, with
- * the bloom and the grading. A target is stored top row first and every level alike, so only the last pass, onto
+ * 1 where a part isn't see-through: by how bright the part is, in linear light. Five programs, each a triangle
+ * over its pass: the first level of the bloom, a quarter of the picture's size and only what is past the
+ * threshold; each level half the one before; each level blended over the one before it, on the way back; the
+ * picture with the bloom; and the picture with the bloom and the grading, which costs more. A target is stored top row first and every level alike, so only the last pass, onto
  * the screen, turns it (look_view's y).
  *
  * look_params  texel (xy: one of the source's texels; z: the threshold; w: how much of a level is the next, or
@@ -67,7 +67,8 @@ vec3 unbleached(vec3 shown, float bright) {
 }
 
 void main() {
-    vec4 picture = halved();
+    /* a quarter of the size: 4 samples, each the GPU's blend of 4 texels, are all 16 */
+    vec4 picture = (at(-1.0, -1.0) + at(1.0, -1.0) + at(-1.0, 1.0) + at(1.0, 1.0)) * 0.25;
     vec3 color = srgb_to_linear(max(picture.rgb, vec3(0.0)));
     float shown = max(color.r, max(color.g, color.b));
     /* a part's own brightness, or what was added on it past white: particles, the glow of a spell */
@@ -96,8 +97,7 @@ void main() { /* a tent of nine */
 }
 @end
 
-@fs fs_look_final
-@include_block display
+@block look_picture
 layout(binding=1) uniform look_final {
     vec4 grade;
     vec4 tint;
@@ -109,12 +109,33 @@ layout(binding=1) uniform sampler bloom_smp;
 in vec2 v_uv;
 out vec4 frag_color;
 
+/* The bloom to add, 0..1, as far as there is room for it: what is bright already stays as it is. */
+vec3 glow() {
+    vec3 light = textureLod(sampler2D(bloom_tex, bloom_smp), v_uv, 0.0).rgb * grade.x;
+    return light / (1.0 + light);
+}
+@end
+
+/* The bloom alone. A square stands for sRGB's curve, both ways: near it, exactly undone where there isn't any
+ * glow, and a third of the cost over a whole screen. */
+@fs fs_look_glow
+@include_block look_picture
 void main() {
     vec4 picture = textureLod(sampler2D(picture_tex, picture_smp), v_uv, 0.0);
-    vec3 glow = textureLod(sampler2D(bloom_tex, bloom_smp), v_uv, 0.0).rgb * grade.x;
+    vec3 color = min(picture.rgb, vec3(1.0));
+    color *= color;
+    frag_color = vec4(sqrt(color + (1.0 - color) * glow()), min(picture.a, 1.0));
+}
+@end
+
+@fs fs_look_final
+@include_block display
+@include_block look_picture
+
+void main() {
+    vec4 picture = textureLod(sampler2D(picture_tex, picture_smp), v_uv, 0.0);
     vec3 color = min(srgb_to_linear(max(picture.rgb, vec3(0.0))), vec3(1.0));
-    /* added as far as there is room for it: what is bright already stays as it is */
-    color += (1.0 - color) * (1.0 - exp(-glow));
+    color += (1.0 - color) * glow();
     color *= tint.rgb;
     float bright = dot(color, vec3(0.2126, 0.7152, 0.0722));
     if (grade.y != 1.0) {
@@ -130,4 +151,5 @@ void main() {
 @program look_first vs_look fs_look_first
 @program look_down vs_look fs_look_down
 @program look_up vs_look fs_look_up
+@program look_glow vs_look fs_look_glow
 @program look_final vs_look fs_look_final

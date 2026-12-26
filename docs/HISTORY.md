@@ -3968,3 +3968,15 @@ For the ARPG suite's M4: `wgf_layer3d_set_bloom`, its threshold and radius, and 
 ## Room for every kind of shader (2026-12-25)
 
 libwgf-haxe, in the ARPG suite's M4 at high with 20 more spheres of one more material: sokol's shader pool ran out, with thousands of errors after. sokol's default is 32 shaders, which libwgf hadn't raised as it had the other pools; M4 uses 25 at high, and a 3D layer has up to 234 kinds. The pool is 384, 1.3 MB of memory; running out is one error, and the parts that require another shader aren't drawn.
+
+## Bloom for less on an integrated GPU (2026-12-25)
+
+M4 on the laptop (UHD 630, Edge, 1080p): bloom added 5.2 ms of GPU time at medium and 2.0 at low, whose canvas has one sample a pixel and a smaller 3D scale. Now 4.1 and 0.7: the first level is a quarter of the picture's size, by 4 samples in place of 13 at a half, and the last pass takes a square for sRGB's curve where there isn't any grading. Drawing that pass without blending gained nothing. What is left at medium is probably multisampling, of the picture and then of the screen it is drawn onto; the scene itself takes as long either way. At a strength of 0.5 hardly anything in M4 glows, its flames being no brighter than white; 1.2 to 2 with a threshold of 0.5 to 0.8 is a haze around each torch. Decided (Rob): on where there is room for it, off at the laptop's medium.
+
+## A custom shader lit as the rest (Rob's go, 2026-12-25)
+
+M4's wall needed one thing of its own, a hole, and copied forty lines of libwgf's lighting to have it. `wgf_lit(albedo, metallic, roughness, normal)` in `wgf.glsl` is a built-in PBR material's lighting, whole, for a surface shader: the lights, their highlights and shadows, the ambient light, and the environment; and `wgf_normal_mapped(texel)` the normal bent by a normal map's texel, by the mesh's own tangents, which every mesh has (planned to work them out from a pixel's neighbors, as M4's wall does). The functions a shader lit by itself uses stay. Held to a built-in material's picture, channel for channel, by each kind of light, a normal map, shadows and their tint, highlights left out and halved, metal, and an environment (`wgf_gfx_lit_window_test`).
+
+## An autopilot run fails on an error logged (Rob's, 2026-12-25)
+
+M4's run logged thousands of errors and passed, since a run reported its expectations alone. An error logged now fails it, libwgf's own or the application's, from its init on, the first named with how many there were; warnings don't. `allow error <text>` lets through one that a run is meant to cause.

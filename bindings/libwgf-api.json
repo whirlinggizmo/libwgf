@@ -2921,6 +2921,15 @@
     "example": "gfx-bloom"
    },
    {
+    "task": "A custom shader that changes one thing and is lit as everything else: a hole, a dissolve, a tint",
+    "how": "a surface shader (`wgf_shader_create`, `wgf_material_create_custom`) that ends with `wgf_output(wgf_lit(albedo, metallic, roughness, normal), alpha)`, its functions listed at the top of `shaders/wgf.glsl`",
+    "calls": [
+     "wgf_shader_create",
+     "wgf_material_create_custom"
+    ],
+    "example": "gfx-shaders"
+   },
+   {
     "task": "Find an actor, or walk the tree",
     "how": "`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`",
     "calls": [
@@ -26772,7 +26781,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/gfx/include/wgf_layer3d.h",
-   "doc": "Sets or gets the layer's bloom: how strong the glow around its bright parts is (default: 0, none), such as\nflames, sparks, and the highlights on metal.\n\n- Light past the threshold (wgf_layer3d_set_bloom_threshold) is spread around it, times `strength`, and\n  added to the picture, which is otherwise as it is without. 0.5 shows; 1 is a lot.\n- What glows is lit brighter than white, before the tone mapping: by a strong light, an exposure, or a\n  material whose \"emissive\" is past 1. So do ADD particles, sprites, and trails where their colors add up past\n  white. White text, a white marker, and a see-through model's own highlights don't.\n- A lamp glows in its light's color, though it is shown nearly white. Without tone mapping it glows as it is\n  shown, cut at white.\n- It is the layer's alone: 2D, the UI, and other layers don't glow.\n- A layer with bloom or grading (below) is drawn into an image of its own first, which costs the GPU time by\n  its pixels, whatever is on the layer: a smaller 3D scale (wgf_render_set_3d_scale) lowers it.\n- It is for a view on the screen. A layer drawn into a render target of the application's is drawn without\n  any of these, and so is one on a GPU without such images (logged once).\n\nClamped to 0 or more. set_bloom returns false for a number that isn't finite, as the rest here."
+   "doc": "Sets or gets the layer's bloom: how strong the glow around its bright parts is (default: 0, none), such as\nflames, sparks, and the highlights on metal.\n\n- Light past the threshold (wgf_layer3d_set_bloom_threshold) is spread around it, times `strength`, and\n  added to the picture, which is otherwise as it is without. 0.5 is a rim on what is very bright; 1 to 2\n  is a haze around a torch.\n- What glows is lit brighter than white, before the tone mapping: by a strong light, an exposure, or a\n  material whose \"emissive\" is past 1. So do ADD particles, sprites, and trails where their colors add up past\n  white. White text, a white marker, and a see-through model's own highlights don't.\n- A lamp glows in its light's color, though it is shown nearly white. Without tone mapping it glows as it is\n  shown, cut at white.\n- It is the layer's alone: 2D, the UI, and other layers don't glow.\n- A layer with bloom or grading (below) is drawn into an image of its own first, which costs the GPU time by\n  its pixels, whatever is on the layer: a smaller 3D scale (wgf_render_set_3d_scale) lowers it, and most\n  of it is multisampling's (WGF_WINDOW_FLAG_MSAA), paid for twice.\n- It is for a view on the screen. A layer drawn into a render target of the application's is drawn without\n  any of these, and so is one on a GPU without such images (logged once).\n\nClamped to 0 or more. set_bloom returns false for a number that isn't finite, as the rest here."
   },
   {
    "name": "wgf_layer3d_get_bloom",

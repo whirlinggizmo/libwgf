@@ -41,7 +41,7 @@
 #define LEAST_LEVEL 12 /* pixels: the chain ends before a level's shorter side is less */
 #define PICTURE_FORMAT SG_PIXELFORMAT_RGBA16F
 
-enum { PROGRAM_FIRST, PROGRAM_DOWN, PROGRAM_UP, PROGRAM_FINAL, PROGRAMS };
+enum { PROGRAM_FIRST, PROGRAM_DOWN, PROGRAM_UP, PROGRAM_GLOW, PROGRAM_FINAL, PROGRAMS };
 
 typedef struct target_t {
     wgf_texture_t texture;
@@ -190,10 +190,11 @@ static sg_pipeline pipeline_of(int program)
         look.shaders[program] = sg_make_shader(program == PROGRAM_FIRST  ? look_first_shader_desc(backend)
                                                : program == PROGRAM_DOWN ? look_down_shader_desc(backend)
                                                : program == PROGRAM_UP   ? look_up_shader_desc(backend)
+                                               : program == PROGRAM_GLOW ? look_glow_shader_desc(backend)
                                                                          : look_final_shader_desc(backend));
         memset(&desc, 0, sizeof(desc));
         desc.shader = look.shaders[program];
-        if (program == PROGRAM_FINAL) { /* onto the screen, or the screen effects' image of it */
+        if (program >= PROGRAM_GLOW) { /* onto the screen, or the screen effects' image of it */
             desc.depth.compare = SG_COMPAREFUNC_ALWAYS;
             desc.colors[0].blend.enabled = true;
             desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
@@ -243,7 +244,7 @@ static void draw_step(int index)
         sg_apply_viewport(step->viewport[0], step->viewport[1], step->viewport[2], step->viewport[3], true);
     }
     sg_apply_pipeline(pipeline_of(step->program));
-    if (step->program == PROGRAM_FINAL) {
+    if (step->program >= PROGRAM_GLOW) {
         look_final_t params;
         if (!wgf_gfx_priv_texture_get_binding(step->bloom, &bindings.views[VIEW_bloom_tex], &sampler, &width, &height,
                                               &placeholder)) {
@@ -302,7 +303,7 @@ static bool make_bloom(view_t *view, float threshold, float radius, int tonemap)
 {
     /* what share of each level is what is under it: some and not all, so each shows */
     const float share = 0.05f + 0.9f * radius;
-    int width = view->picture.width, height = view->picture.height, count = 0, i;
+    int width = view->picture.width / 2, height = view->picture.height / 2, count = 0, i; /* the first a quarter */
     while (count < MAX_LEVELS) {
         width = width > 1 ? width / 2 : 1;
         height = height > 1 ? height / 2 : 1;
@@ -320,6 +321,12 @@ static bool make_bloom(view_t *view, float threshold, float radius, int tonemap)
         if (!pass(PROGRAM_UP, &view->levels[i + 1], &view->levels[i], 0.0f, share)) return false;
     }
     return true;
+}
+
+static bool graded(const wgf_gfx_priv_layer3d_t *set)
+{
+    return set->contrast != 1.0f || set->saturation != 1.0f ||
+           (set->color_filter | wgf_color_make(0, 0, 0, 255)) != WGF_COLOR_WHITE;
 }
 
 static float linear(int channel)
@@ -343,10 +350,7 @@ static bool draw_look(wgf_actor_t layer, wgf_actor_t camera,
         return false; /* drawn as it is, to be refused as it is */
     }
     set = actor_ptr->as.layer3d; /* by value: drawing may move the pool */
-    if (set.bloom <= 0.0f && set.contrast == 1.0f && set.saturation == 1.0f &&
-        (set.color_filter | wgf_color_make(0, 0, 0, 255)) == WGF_COLOR_WHITE) {
-        return false;
-    }
+    if (set.bloom <= 0.0f && !graded(&set)) return false;
     if (!wgf_gfx_priv_is_in_frame() || wgf_gfx_priv_render_get_pass() != 0 || !supported()) return false;
     if (look.frame != wgf_gfx_priv_render_get_frame()) {
         look.frame = wgf_gfx_priv_render_get_frame();
@@ -365,7 +369,7 @@ static bool draw_look(wgf_actor_t layer, wgf_actor_t camera,
     draw(layer, camera, true);
     wgf_render_end_target();
     blooming = set.bloom > 0.0f && make_bloom(view, set.bloom_threshold, set.bloom_radius, set.tonemap);
-    step = new_step(PROGRAM_FINAL, view->picture.texture);
+    step = new_step(graded(&set) ? PROGRAM_FINAL : PROGRAM_GLOW, view->picture.texture);
     if (step == NULL) return true; /* out of memory: not drawn, rather than drawn twice */
     step->bloom = blooming ? view->levels[0].texture : view->picture.texture; /* one is always bound */
     step->grade[0] = blooming ? set.bloom : 0.0f;

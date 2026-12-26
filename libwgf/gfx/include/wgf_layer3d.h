@@ -148,7 +148,8 @@ WGF_API float wgf_layer3d_get_exposure(wgf_actor_t layer);
  * flames, sparks, and the highlights on metal.
  *
  * - Light past the threshold (wgf_layer3d_set_bloom_threshold) is spread around it, times `strength`, and
- *   added to the picture, which is otherwise as it is without. 0.5 shows; 1 is a lot.
+ *   added to the picture, which is otherwise as it is without. 0.5 is a rim on what is very bright; 1 to 2
+ *   is a haze around a torch.
  * - What glows is lit brighter than white, before the tone mapping: by a strong light, an exposure, or a
  *   material whose "emissive" is past 1. So do ADD particles, sprites, and trails where their colors add up past
  *   white. White text, a white marker, and a see-through model's own highlights don't.
@@ -156,7 +157,8 @@ WGF_API float wgf_layer3d_get_exposure(wgf_actor_t layer);
  *   shown, cut at white.
  * - It is the layer's alone: 2D, the UI, and other layers don't glow.
  * - A layer with bloom or grading (below) is drawn into an image of its own first, which costs the GPU time by
- *   its pixels, whatever is on the layer: a smaller 3D scale (wgf_render_set_3d_scale) lowers it.
+ *   its pixels, whatever is on the layer: a smaller 3D scale (wgf_render_set_3d_scale) lowers it, and most
+ *   of it is multisampling's (WGF_WINDOW_FLAG_MSAA), paid for twice.
  * - It is for a view on the screen. A layer drawn into a render target of the application's is drawn without
  *   any of these, and so is one on a GPU without such images (logged once).
  *
