@@ -13,7 +13,6 @@
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "layer/wgf_gfx_model_priv.h"
-#include "texture/wgf_gfx_ktx_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
 #include "wgf_core_fs_priv.h"
@@ -42,13 +41,14 @@
 typedef wgf_gfx_priv_mesh_record_primitive_t primitive_t;
 typedef wgf_gfx_priv_mesh_record_t mesh_t;
 
-/* An image of the file being loaded: decoded while preparing (in a page, its decode started, and
- * waited for as it is uploaded), uploaded as a texture while
- * finishing. The loader retains one reference to each texture; materials add their own. */
+/* An image of the file being loaded. One in a file of its own is the texture of that path, as
+ * wgf_texture_create's is: created while finishing, and waited for, so the files naming it share one
+ * download, one decode, and one texture. One inside the glTF file is its own: decoded while preparing (in a
+ * page, its decode started, and waited for as it is uploaded), uploaded as a texture while finishing. The
+ * loader retains one reference to each texture; materials add their own. */
 typedef struct gltf_image_t {
+    bool shared;          /* a file's, by its path */
     void *decoded;        /* freed once uploaded */
-    void *ktx_file;       /* or a compressed file, read while preparing (ktx points into it) */
-    const wgf_gfx_priv_ktx_t *ktx;
     wgf_texture_t texture; /* 0: not uploaded (yet) */
     bool failed;          /* couldn't be read or decoded (warned) */
 } gltf_image_t;
@@ -107,18 +107,28 @@ static void release_gltf_file(const cgltf_memory_options *memory, const cgltf_fi
     wgf_core_priv_fs_read_free((unsigned char *)data);
 }
 
-/* Decode a glTF image (any thread): from a buffer view, a data: URI, or a file beside the
- * glTF file. Failures are warned and marked. */
-static void decode_image(prepared_t *prepared, const cgltf_image *img)
+/* `img`'s file as a path under fs's root, into `out`: false for one inside the glTF file, or outside the root. */
+static bool image_path(const prepared_t *prepared, const cgltf_image *img, char *out, size_t out_size)
+{
+    return img->buffer_view == NULL && img->uri != NULL && strncmp(img->uri, "data:", 5) != 0 &&
+           join_relative(prepared->path, img->uri, out, out_size);
+}
+
+/* Prepare a glTF image (any thread): one in a file is left to its texture's own load; one in a buffer view or
+ * a data: URI is decoded. Failures are warned and marked. */
+static void prepare_image(prepared_t *prepared, const cgltf_image *img)
 {
     gltf_image_t *image = &prepared->images[img - prepared->gltf->images];
     const unsigned char *bytes = NULL;
-    unsigned char *read = NULL;
     void *owned = NULL;
     char path[WGF_CORE_PRIV_FS_PATH_MAX];
     int size = 0;
 
-    if (image->decoded != NULL || image->failed) return;
+    if (image->decoded != NULL || image->shared || image->failed) return;
+    if (image_path(prepared, img, path, sizeof(path)) && wgf_core_priv_fs_exists(path)) {
+        image->shared = true;
+        return;
+    }
     if (img->buffer_view != NULL) {
         const cgltf_buffer_view *view = img->buffer_view;
         if (view->buffer != NULL && view->buffer->data != NULL) {
@@ -139,9 +149,6 @@ static void decode_image(prepared_t *prepared, const cgltf_image *img)
                 bytes = (const unsigned char *)owned;
             }
         }
-    } else if (img->uri != NULL && join_relative(prepared->path, img->uri, path, sizeof(path)) &&
-               wgf_core_priv_fs_read(path, &read, &size)) {
-        bytes = read;
     }
     if (bytes == NULL) {
         wgf_log_warn("wgf_gfx_mesh: %s: image %d (%s) couldn't be read; using the placeholder texture",
@@ -153,7 +160,6 @@ static void decode_image(prepared_t *prepared, const cgltf_image *img)
     image->decoded = wgf_gfx_priv_texture_decode(bytes, size, prepared->path);
     image->failed = image->decoded == NULL; /* warned */
     free(owned);
-    if (read != NULL) wgf_core_priv_fs_read_free(read);
 }
 
 /* Compressed textures: tools/compress_textures.py --gltf assigns a texture the
@@ -181,31 +187,48 @@ static const cgltf_image *ktx_image(const cgltf_data *g, const cgltf_texture *t)
     return NULL;
 }
 
-/* The variant this GPU can use of a texture's compressed image read (any thread): false
- * when there isn't one, or it can't be used (warned), so the texture's own image is
- * decoded instead. */
-static bool read_ktx(prepared_t *prepared, const cgltf_image *img)
+/* The path of the variant this GPU can use of a texture's compressed image `img`, into `out` (any thread):
+ * false when it doesn't have one. */
+static bool ktx_variant(const prepared_t *prepared, const cgltf_image *img, char *out, size_t out_size)
+{
+    char uri[WGF_CORE_PRIV_FS_PATH_MAX];
+    const size_t n = img->uri != NULL ? strlen(img->uri) : 0;
+    return img->buffer_view == NULL && n >= 4 && strcmp(img->uri + n - 4, ".ktx") == 0 &&
+           wgf_gfx_priv_texture_ktx_path(img->uri, uri, sizeof(uri)) && strcmp(uri + strlen(uri) - 4, ".ktx") == 0 &&
+           join_relative(prepared->path, uri, out, out_size);
+}
+
+/* Whether a texture's compressed image is used (any thread): shared by its variant's path. False when this GPU
+ * doesn't have a variant, or its file isn't here, so the texture's own image is. */
+static bool prepare_ktx(prepared_t *prepared, const cgltf_image *img)
 {
     gltf_image_t *image = &prepared->images[img - prepared->gltf->images];
-    char uri[WGF_CORE_PRIV_FS_PATH_MAX], path[WGF_CORE_PRIV_FS_PATH_MAX];
-    const size_t n = img->uri != NULL ? strlen(img->uri) : 0;
-    if (image->ktx_file != NULL) return true;
-    if (image->failed || img->buffer_view != NULL || n < 4 || strcmp(img->uri + n - 4, ".ktx") != 0 ||
-        !wgf_gfx_priv_texture_ktx_path(img->uri, uri, sizeof(uri)) || strcmp(uri + strlen(uri) - 4, ".ktx") != 0 ||
-        !join_relative(prepared->path, uri, path, sizeof(path))) {
-        return false; /* not compressed for this GPU */
+    char path[WGF_CORE_PRIV_FS_PATH_MAX];
+    if (image->shared) return true;
+    if (image->failed || !ktx_variant(prepared, img, path, sizeof(path))) return false; /* not for this GPU */
+    image->shared = wgf_core_priv_fs_exists(path); /* where it isn't, the asset part fell back to the own image */
+    image->failed = !image->shared;
+    return image->shared;
+}
+
+/* The texture of image `img`'s file, created: the variant's for a compressed one. */
+static wgf_texture_t shared_texture(const prepared_t *prepared, const cgltf_image *img)
+{
+    char path[WGF_CORE_PRIV_FS_PATH_MAX];
+    if (!ktx_variant(prepared, img, path, sizeof(path)) && !image_path(prepared, img, path, sizeof(path))) return 0;
+    return wgf_gfx_priv_texture_create(path);
+}
+
+/* The compressed image `img` couldn't be used: the own image of each texture that has it is. */
+static void use_own_images(prepared_t *prepared, const cgltf_image *img)
+{
+    cgltf_size t;
+    for (t = 0; t < prepared->gltf->textures_count; t++) {
+        const cgltf_texture *texture = &prepared->gltf->textures[t];
+        if (texture->image != NULL && texture->image != img && ktx_image(prepared->gltf, texture) == img) {
+            prepare_image(prepared, texture->image);
+        }
     }
-    if (!wgf_core_priv_fs_exists(path)) { /* the asset part fell back to the texture's own image */
-        image->failed = true;
-        return false;
-    }
-    image->ktx_file = wgf_gfx_priv_texture_read_ktx(path, &image->ktx); /* warns */
-    if (image->ktx_file == NULL) {
-        wgf_log_warn("wgf_gfx_mesh: %s: using the texture's own image instead of %s", prepared->path, uri);
-        image->failed = true;
-        return false;
-    }
-    return true;
 }
 
 static wgf_texture_wrap_t gltf_wrap(cgltf_wrap_mode mode)
@@ -932,7 +955,6 @@ static void discard(void *data)
     if (prepared->images != NULL) {
         for (i = 0; i < prepared->gltf->images_count; i++) {
             wgf_gfx_priv_texture_decoded_free(prepared->images[i].decoded);
-            wgf_gfx_priv_texture_ktx_free(prepared->images[i].ktx_file);
             /* materials retain theirs */
             if (prepared->images[i].texture != 0) wgf_core_priv_resource_release(prepared->images[i].texture);
         }
@@ -969,12 +991,12 @@ static void *prepare(const char *path)
         discard(prepared);
         return NULL;
     }
-    /* the images textures use, decoded here: the slow part of most models */
+    /* the images textures use, those inside the file decoded here: the slow part of most models */
     for (t = 0; t < prepared->gltf->textures_count; t++) {
         const cgltf_texture *texture = &prepared->gltf->textures[t];
         const cgltf_image *compressed = ktx_image(prepared->gltf, texture);
-        if (compressed != NULL && read_ktx(prepared, compressed)) continue; /* uploaded as it is: no decoding */
-        if (texture->image != NULL) decode_image(prepared, texture->image);
+        if (compressed != NULL && prepare_ktx(prepared, compressed)) continue; /* uploaded as it is: no decoding */
+        if (texture->image != NULL) prepare_image(prepared, texture->image);
     }
     return prepared;
 }
@@ -1058,6 +1080,37 @@ static void reload_into(mesh_t *mesh_ptr, wgf_mesh_t *parts, int part_count)
     wgf_gfx_priv_mesh_free_data(&old); /* releases a mesh the models no longer retain */
 }
 
+/* The textures of the images in files: created all at once, so that they load together, then waited for.
+ * False while one is loading. */
+static bool finish_shared(prepared_t *prepared)
+{
+    const cgltf_size count = prepared->gltf->images_count;
+    bool loading = false;
+    cgltf_size i;
+    for (i = 0; i < count; i++) {
+        gltf_image_t *image = &prepared->images[i];
+        if (!image->shared || image->failed || image->texture != 0) continue;
+        image->texture = shared_texture(prepared, &prepared->gltf->images[i]);
+        image->failed = image->texture == 0;
+    }
+    for (i = 0; i < count; i++) {
+        gltf_image_t *image = &prepared->images[i];
+        wgf_resource_status_t status;
+        if (!image->shared || image->texture == 0) continue;
+        status = wgf_resource_get_status(image->texture);
+        if (status == WGF_RESOURCE_STATUS_PENDING) loading = true;
+        if (status != WGF_RESOURCE_STATUS_FAILED) continue;
+        wgf_log_warn("wgf_gfx_mesh: %s: image %d (%s) couldn't be loaded", prepared->path, (int)i,
+                     prepared->gltf->images[i].uri);
+        wgf_core_priv_resource_release(image->texture);
+        image->texture = 0;
+        image->failed = true;
+        use_own_images(prepared, &prepared->gltf->images[i]);
+        loading = true; /* an own image may be one to create now */
+    }
+    return !loading;
+}
+
 static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
 {
     prepared_t *prepared = (prepared_t *)data;
@@ -1082,15 +1135,9 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
         prepared->step = 1;
         return WGF_CORE_PRIV_LOAD_MORE;
     }
+    if (!finish_shared(prepared)) return WGF_CORE_PRIV_LOAD_WAIT;
     while (prepared->next_image < prepared->gltf->images_count) {
         gltf_image_t *image = &prepared->images[prepared->next_image++];
-        if (image->ktx_file != NULL) {
-            image->texture = wgf_gfx_priv_texture_create_ktx(image->ktx, prepared->path); /* warns */
-            image->failed = image->texture == 0;
-            wgf_gfx_priv_texture_ktx_free(image->ktx_file);
-            image->ktx_file = NULL;
-            return WGF_CORE_PRIV_LOAD_MORE;
-        }
         if (image->decoded != NULL) { /* in a page, the browser's decode waited for */
             const wgf_gfx_priv_decode_state_t state = wgf_gfx_priv_texture_decoded_wait(image->decoded, prepared->path);
             if (state == WGF_GFX_PRIV_DECODE_PENDING) {
@@ -1114,7 +1161,9 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
     images = prepared->gltf->images_count > 0
                  ? (wgf_texture_t *)calloc(prepared->gltf->images_count, sizeof(wgf_texture_t))
                  : NULL;
-    for (i = 0; images != NULL && i < prepared->gltf->images_count; i++) images[i] = prepared->images[i].texture;
+    for (i = 0; images != NULL && i < prepared->gltf->images_count; i++) { /* a file's makes itself again */
+        images[i] = prepared->images[i].shared ? 0 : prepared->images[i].texture;
+    }
     mesh_ptr = wgf_gfx_priv_mesh_record(resource); /* resolved again: the parts' adds may have moved the pool */
     if (wgf_core_priv_resource_is_reloading(resource)) {
         reload_into(mesh_ptr, parts, part_count);
@@ -1146,9 +1195,10 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
     return WGF_CORE_PRIV_LOAD_DONE;
 }
 
-/* The GPU's context restored: the file read again (as this run has it) and only its
- * images made again, each into the texture it made before (its handle, which its materials
- * retain), one a step; its triangles, retained on the CPU, are the meshes' part's to send again. */
+/* The GPU's context restored: the file read again (as this run has it) and only the images inside it
+ * made again (one in a file of its own is its texture's to), each into the texture it made before (its
+ * handle, which its materials retain), one a step; its triangles, retained on the CPU, are the meshes'
+ * part's to send again. */
 static wgf_core_priv_load_step_t finish_images(void *data, wgf_handle_t resource)
 {
     prepared_t *prepared = (prepared_t *)data;
@@ -1161,12 +1211,6 @@ static wgf_core_priv_load_step_t finish_images(void *data, wgf_handle_t resource
         gltf_image_t *image = &prepared->images[at];
         const wgf_texture_t texture = (int)at < mesh_ptr->image_count ? mesh_ptr->images[at] : 0;
         if (texture == 0) continue;
-        if (image->ktx_file != NULL) {
-            wgf_gfx_priv_texture_refill_ktx(texture, image->ktx, prepared->path); /* warns */
-            wgf_gfx_priv_texture_ktx_free(image->ktx_file);
-            image->ktx_file = NULL;
-            return WGF_CORE_PRIV_LOAD_MORE;
-        }
         if (image->decoded != NULL) {
             const wgf_gfx_priv_decode_state_t state = wgf_gfx_priv_texture_decoded_wait(image->decoded, prepared->path);
             if (state == WGF_GFX_PRIV_DECODE_PENDING) {

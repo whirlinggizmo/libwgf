@@ -95,8 +95,6 @@ wgf_gfx_priv_decode_state_t wgf_gfx_priv_texture_decoded_wait(void *decoded, con
 const unsigned char *wgf_gfx_priv_texture_decoded_pixels(const void *decoded, int *width, int *height);
 wgf_texture_t wgf_gfx_priv_texture_create_decoded(void *decoded);
 
-struct wgf_gfx_priv_ktx_t; /* texture/wgf_gfx_ktx_priv.h */
-
 /* Compressed textures (KTX). The file to read for `path`, a texture's "name.ktx": this
  * GPU's variant (name.bc7.ktx, name.astc.ktx, name.etc2.ktx, the first it can sample),
  * or name.png when it can't sample any; a variant named outright is itself. False for a
@@ -107,14 +105,6 @@ bool wgf_gfx_priv_texture_ktx_path(const char *path, char *out, size_t out_size)
 /* The variants this GPU is assumed to sample in place of querying it, bit i the i-th above
  * (0: none, so the PNG); -1 queries it again. For tests. */
 void wgf_gfx_priv_texture_set_ktx_support(int mask);
-/* A KTX file at `path` read and parsed, on any thread: the file, which *ktx points into,
- * freed with ktx_free; NULL (warned) when it can't be read or isn't one gfx can use. */
-void *wgf_gfx_priv_texture_read_ktx(const char *path, const struct wgf_gfx_priv_ktx_t **ktx);
-void wgf_gfx_priv_texture_ktx_free(void *file);
-/* A texture of its own, READY, from a parsed KTX file, on the main thread: 0 (warned,
- * naming `what`) when this GPU can't sample its format or refused it. */
-wgf_texture_t wgf_gfx_priv_texture_create_ktx(const struct wgf_gfx_priv_ktx_t *ktx, const char *what);
-
 /* The placeholder checker, gfx's own (0 before gfx is set up): what a color texture a file
  * names but couldn't provide is drawn with. */
 wgf_texture_t wgf_gfx_priv_texture_get_placeholder(void);
@@ -134,10 +124,9 @@ void wgf_gfx_priv_texture_frame_drawn(void);
  * sent again, as wgf_render.h states (a file's read again, a blank texture's last write, a
  * target's or blank texture's objects made while lost). */
 void wgf_gfx_priv_texture_restore(void);
-/* A texture of another file's (a glTF's image, a bitmap font's page) made again in place
+/* A texture of another file's (an image inside a glTF, a bitmap font's page) made again in place
  * from what that file's part decoded again: refill_decoded takes the image, as
  * create_decoded does. False (the texture left as it was) when the GPU didn't accept it. */
 bool wgf_gfx_priv_texture_refill_decoded(wgf_texture_t texture, void *decoded);
-bool wgf_gfx_priv_texture_refill_ktx(wgf_texture_t texture, const struct wgf_gfx_priv_ktx_t *ktx, const char *what);
 
 #endif

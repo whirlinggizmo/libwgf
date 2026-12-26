@@ -4036,3 +4036,11 @@ The size check had failed since shortly after its baseline of 2026-12-14. Each f
 - **Mesh colliders** were linked by every application that loads a scene file, a 2D game too, as the loader called `wgf_collider_set_mesh` by name: 3 KB. A scene file's `mesh=` requires `wgf_app_enable_arcade3d` now, as its `box=` did; the call itself doesn't. An arcade body or a query reaches their triangles through a hook.
 - **Holding a clip's root** (`wgf_gfx_root_motion.c`), **the timing of a frame's parts** (`wgf_core_timing.c`), and **the uniforms a shader has already** were linked by applications that never asked for them. Each is reached through a hook now; the uniforms' is set by the first 3D layer, as a frame without one sends little.
 - **A hook in the file that sets it isn't one**, where it is static: the compiler sees its one value and links it. The uniforms' has external linkage for that.
+
+## A glTF file's images shared by their paths (Rob's go, 2026-12-26)
+
+libwgf-haxe timed the ARPG's M4 loading: 42 of 155 requests were for a file already requested, all of them images that several `.gltf` files of a modular kit name, and `createImageBitmap` ran 88 times where about 46 would do. Each file decoded its images itself and made its own textures of them, though `wgf_texture.h` states that a path is one texture.
+
+- **An image in a file of its own is its path's texture**, created as `wgf_texture_create` does while the glTF file finishes, all of them at once, and waited for. A material sets its own sampling, so files that sample one image differently share it too. An image inside the file, and a `data:` URI's, stay its own. A compressed variant is shared by the variant's path; where it can't be used, the texture's own image is loaded after it.
+- **Two loads that ask for one file at once** each downloaded it, as neither found it here yet: the second waits for the first now, and asks for it itself where that failed. A forced download doesn't wait.
+- **Measured** in M4 on the desk: 152 requests to 110, 23.0 MB to 16.4 with a server that doesn't allow caching, 86 decodes to 44, 99 textures to 57, and 461 MB of textures on the GPU to 237. The last image was decoded at 2.5 s before and 2.3 after, two runs each, on a local server.

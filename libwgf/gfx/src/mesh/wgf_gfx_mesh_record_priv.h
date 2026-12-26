@@ -162,8 +162,8 @@ typedef struct wgf_gfx_priv_mesh_record_t {
        and 1, -1 for none, 0 not looked for */
     char root_name[64];
     int root_node;
-    /* A file's images, made textures, by their place in the file (0 for one not made), not
-     * referenced (its materials retain them): what a GPU context restored reads again. */
+    /* The images inside a file, made textures, by their place in it (0 for one not made, or in a file of
+     * its own), not referenced (its materials retain them): what a GPU context restored reads again. */
     wgf_texture_t *images;
     int image_count;
     /* a file's box as its nodes are at rest, its skins posed by them, in its root's space: made as a

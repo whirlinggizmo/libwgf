@@ -238,6 +238,11 @@ void wgf_asset_priv_note_named(const char *file, const char *named);
 uint16_t wgf_asset_priv_task_new_direct(const char *path);
 /* Move every pending task on, and `slot`'s alone (0: all). */
 void wgf_asset_priv_tasks_step(uint16_t slot);
+/* Whether another task is downloading the file this one is about to, from the same place: it waits,
+ * and finds the file here once that has it, or downloads it itself where that failed. A download
+ * that is forced, or a streamed sound's, is its own. */
+bool wgf_asset_priv_task_is_arriving(uint16_t slot);
+
 /* A task's file is local (`ok`) or can't be had: retained, freed, or its group notified. */
 void wgf_asset_priv_task_resolved(uint16_t slot, bool ok);
 /* A task's handle (its generation distinguishes a reused slot: what a fetch in flight is

@@ -466,6 +466,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
         }
         if (native.fetching && (wgf_asset_priv_host_is_url() || task_ptr->fetch_url[0] != '\0')) {
             char partial[600], dest[1024];
+            if (wgf_asset_priv_task_is_arriving(slot)) return;
             if (native.out >= MAX_DOWNLOADS) return; /* waits for a download to finish, as a browser queues them */
             /* the application writes a partial file (.part/), which takes the file's place only
                when it reports it worked: a failed or broken-off download never leaves half a

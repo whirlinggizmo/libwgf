@@ -14634,7 +14634,8 @@ export function wgf_mesh_get_colors(mesh, colors) {
  * It reads all of the file's scene's nodes:
  * - Their meshes. Each glTF mesh is one mesh, shared by every node showing it. Each of its
  *   primitives has a material slot, with glTF's metallic-roughness material. Their textures
- *   load with it.
+ *   load with it. An image in a file of its own is the texture of that path (wgf_texture_create),
+ *   which every glTF file naming it shares; one inside the file is its own.
  * - Their names and places.
  * - The lights KHR_lights_punctual provides.
  *

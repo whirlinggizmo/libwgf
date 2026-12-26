@@ -406,7 +406,8 @@ static void discard_ktx(void *prepared)
     free(file);
 }
 
-void *wgf_gfx_priv_texture_read_ktx(const char *path, const wgf_gfx_priv_ktx_t **ktx)
+/* A KTX file read and parsed, on any thread: NULL (warned) when it can't be read or isn't one gfx can use. */
+static void *prepare_ktx(const char *path)
 {
     int size = 0;
     const char *error = NULL;
@@ -422,18 +423,7 @@ void *wgf_gfx_priv_texture_read_ktx(const char *path, const wgf_gfx_priv_ktx_t *
         discard_ktx(file);
         return NULL;
     }
-    if (ktx != NULL) *ktx = &file->ktx;
     return file;
-}
-
-void wgf_gfx_priv_texture_ktx_free(void *file)
-{
-    discard_ktx(file);
-}
-
-static void *prepare_ktx(const char *path)
-{
-    return wgf_gfx_priv_texture_read_ktx(path, NULL);
 }
 
 /* The compressed levels as they are, in an image and its view: false (warned, naming
@@ -593,22 +583,6 @@ wgf_texture_t wgf_gfx_priv_texture_create_decoded(void *decoded_data)
     return texture;
 }
 
-wgf_texture_t wgf_gfx_priv_texture_create_ktx(const wgf_gfx_priv_ktx_t *ktx, const char *what)
-{
-    wgf_texture_t texture = 0;
-    texture_t *texture_ptr;
-    if (ensure_pool()) texture = wgf_core_priv_resource_add(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE);
-    texture_ptr = texture_of(texture);
-    if (texture_ptr == NULL || !make_ktx_image(ktx, what, &texture_ptr->image, &texture_ptr->view)) {
-        if (texture != 0) wgf_core_priv_resource_release(texture);
-        return 0;
-    }
-    texture_ptr->width = ktx->width;
-    texture_ptr->height = ktx->height; /* READY as it was added: made from numbers */
-    texture_ptr->compressed = true;
-    return texture;
-}
-
 /* A texture's image made again from pixels, in place, under its handle (the GPU's context
  * restored): the old image and view go once the new are made. */
 static bool refill(texture_t *texture_ptr, sg_image image, sg_view view, int width, int height)
@@ -635,15 +609,6 @@ bool wgf_gfx_priv_texture_refill_decoded(wgf_texture_t texture, void *decoded_da
     }
     if (decoded != NULL) discard(decoded);
     return made;
-}
-
-bool wgf_gfx_priv_texture_refill_ktx(wgf_texture_t texture, const wgf_gfx_priv_ktx_t *ktx, const char *what)
-{
-    texture_t *texture_ptr = texture_of(texture);
-    sg_image image = {SG_INVALID_ID};
-    sg_view view = {SG_INVALID_ID};
-    if (texture_ptr == NULL || !make_ktx_image(ktx, what, &image, &view)) return false;
-    return refill(texture_ptr, image, view, ktx->width, ktx->height);
 }
 
 wgf_texture_t wgf_gfx_priv_texture_get_placeholder(void)

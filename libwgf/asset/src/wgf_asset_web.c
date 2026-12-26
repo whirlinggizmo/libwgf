@@ -430,7 +430,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
             if (task_ptr->cache_read == 0) task_ptr->state = WGF_ASSET_PRIV_NEW;
             return;
         }
-        if (fetching >= MAX_FETCHES) return;
+        if (fetching >= MAX_FETCHES || wgf_asset_priv_task_is_arriving(slot)) return;
         if (listed) {
             download(slot); /* listed and changed: fetched as it is now */
         } else {
@@ -438,7 +438,8 @@ void wgf_asset_priv_platform_step(uint16_t slot)
         }
         return;
     }
-    if (fetching >= MAX_FETCHES) return; /* waits for a download to finish */
+    /* waits for a download to finish: any, or the same file's */
+    if (fetching >= MAX_FETCHES || wgf_asset_priv_task_is_arriving(slot)) return;
     download(slot);                      /* a miss, or forced: downloaded, cached, resolved in a later step */
 }
 

@@ -390,6 +390,47 @@ static void test_async_and_order(void)
     fetcher = NULL;
 }
 
+/* A file two tasks ask for at once is downloaded once; where that fails, the other asks for it itself; and a
+ * forced one doesn't wait. */
+static void test_same_file(void)
+{
+    wgf_handle_t a, b;
+    int i;
+    CHECK(wgf_asset_set_host("http://test.invalid") && wgf_asset_set_fetching(true));
+    fetcher = holding_fetcher;
+    held_count = 0;
+    a = wgf_asset_ensure("same/one.png", NULL, 0);
+    b = wgf_asset_ensure("same/one.png", NULL, 0);
+    for (i = 0; i < 5; i++) tick();
+    CHECK(held_count == 1 && wgf_asset_task_get_status(b) == WGF_ASSET_TASK_STATUS_PENDING);
+    if (held_count == 1) wgf_asset_fetch_done(held[0], true);
+    for (i = 0; i < 5; i++) tick();
+    CHECK(held_count == 1 && wgf_asset_task_get_status(a) == WGF_ASSET_TASK_STATUS_DONE &&
+          wgf_asset_task_get_status(b) == WGF_ASSET_TASK_STATUS_DONE);
+    wgf_asset_task_destroy(a), wgf_asset_task_destroy(b);
+
+    held_count = 0;
+    a = wgf_asset_ensure("same/two.png", NULL, 0);
+    b = wgf_asset_ensure("same/two.png", NULL, 0);
+    for (i = 0; i < 5; i++) tick();
+    if (held_count == 1) wgf_asset_fetch_done(held[0], false);
+    for (i = 0; i < 5; i++) tick();
+    CHECK(held_count == 2 && wgf_asset_task_get_status(a) == WGF_ASSET_TASK_STATUS_FAILED);
+    if (held_count == 2) wgf_asset_fetch_done(held[1], true);
+    for (i = 0; i < 5; i++) tick();
+    CHECK(wgf_asset_task_get_status(b) == WGF_ASSET_TASK_STATUS_DONE);
+    wgf_asset_task_destroy(a), wgf_asset_task_destroy(b);
+
+    held_count = 0;
+    a = wgf_asset_ensure("same/three.png", NULL, 0);
+    b = wgf_asset_ensure("same/three.png", NULL, WGF_ASSET_ENSURE_FORCE_FETCH);
+    for (i = 0; i < 5; i++) tick();
+    CHECK(held_count == 2);
+    for (i = 0; i < held_count; i++) wgf_asset_fetch_done(held[i], true);
+    for (i = 0; i < 5; i++) tick();
+    wgf_asset_task_destroy(a), wgf_asset_task_destroy(b);
+}
+
 /* A request taken and never answered: PENDING for good by default (a downloader that
  * drops one is a bug that shows), FAILED past the timeout when one is set. */
 static void test_never_answered(void)
@@ -535,6 +576,7 @@ int main(void)
     test_readonly_host();
     test_broken_download();
     test_async_and_order();
+    test_same_file();
     test_never_answered();
     test_ping();
     test_manifest();

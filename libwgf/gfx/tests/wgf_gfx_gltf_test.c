@@ -154,6 +154,14 @@ static const char car_changed[] =
     "\"min\":[0,0,0],\"max\":[1,1,0]}]}";
 
 /* Update until `mesh` has loaded again (wgf_asset_reload). */
+/* The base color texture of a file's first material; 0 for none. */
+static wgf_texture_t first_texture(wgf_mesh_t file)
+{
+    return wgf_mesh_get_material_count(file) > 0
+               ? wgf_material_get_texture(wgf_mesh_get_material(file, 0), "base_color_texture")
+               : 0;
+}
+
 static void settle_reload(wgf_mesh_t mesh)
 {
     const double start = wgf_time_get_seconds();
@@ -457,7 +465,40 @@ int main(void)
                           : "its variant missing: the texture's own image");
             wgf_resource_release(crated_mesh);
         }
+        /* a variant that isn't a KTX file: the texture's own image, after the variant's load FAILED */
+        {
+            wgf_mesh_t crated_mesh;
+            wgf_texture_t texture;
+            write_file("models/broken/crate.png", crate_png, (int)sizeof(crate_png));
+            write_file("models/broken/crate.bc7.ktx", "not a KTX file", 14);
+            write_file("models/broken/tri.bin", tri, (int)sizeof(tri));
+            write_file("models/broken/crated.gltf", crated, (int)sizeof(crated) - 1);
+            wgf_gfx_priv_texture_set_ktx_support(1);
+            crated_mesh = wgf_mesh_create("models/broken/crated.gltf");
+            settle(&crated_mesh, 1);
+            texture = first_texture(crated_mesh);
+            expect(texture != 0 && wgf_texture_get_width(texture) == 2 &&
+                       strcmp(wgf_resource_get_path(texture), "models/broken/crate.png") == 0,
+                   "its variant broken: the texture's own image");
+            wgf_resource_release(crated_mesh);
+        }
         wgf_gfx_priv_texture_set_ktx_support(-1);
+    }
+
+    /* two files naming one image, and a texture created by its path: one texture */
+    {
+        wgf_mesh_t files[2];
+        wgf_texture_t own;
+        files[0] = wgf_mesh_create("models/crated.gltf");
+        files[1] = wgf_mesh_create("models/crated_bc7.gltf");
+        settle(files, 2);
+        own = wgf_texture_create("models/crate.png");
+        expect(own != 0 && first_texture(files[0]) == own && first_texture(files[1]) == own,
+               "an image two files name, and its path's texture: one texture");
+        wgf_resource_release(own);
+        expect(wgf_resource_release(files[0]) && wgf_texture_get_width(own) == 2, "retained by the other file");
+        wgf_resource_release(files[1]);
+        expect(wgf_resource_get_status(own) == WGF_RESOURCE_STATUS_NONE, "freed with the last");
     }
 
     /* a mesh released while it loads */

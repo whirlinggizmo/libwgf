@@ -330,6 +330,23 @@ static void start_dependencies(uint16_t slot)
     wgf_core_priv_fs_read_free(data);
 }
 
+bool wgf_asset_priv_task_is_arriving(uint16_t slot)
+{
+    const wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
+    if (task_ptr->streams || task_ptr->manifest_root || (task_ptr->flags & WGF_ASSET_ENSURE_FORCE_FETCH) != 0) {
+        return false;
+    }
+    for (uint16_t i = 1; i < pool.capacity; i++) {
+        const wgf_asset_priv_task_t *other = &tasks[i];
+        if (i != slot && pool.occupied[i] && other->state == WGF_ASSET_PRIV_FETCHING && !other->streams &&
+            !other->is_ping && strcmp(other->path, task_ptr->path) == 0 &&
+            strcmp(other->fetch_url, task_ptr->fetch_url) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void wgf_asset_priv_task_resolved(uint16_t slot, bool ok)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
