@@ -23,6 +23,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shader.h"
+#include "wgf_time.h"
 #include "wgf_window.h"
 
 /* A custom shader's wgf_lit and wgf_normal_mapped in a window (tools/run_in_xvfb.py, OpenGL on a virtual
@@ -68,6 +69,35 @@ static void compare(const char *what)
     failures++;
 }
 
+/* A frame drawn again as it was sends each draw's own block alone, where its record is: its lights, its
+ * shadows, and its material are its shader's already. A custom shader's are sent once a frame, for the frame's
+ * time. One value changed is sent. */
+static void still(const char *what, wgf_material_t material)
+{
+    unsigned again, changed;
+    draw(material, wanted);
+    draw(material, got);
+    again = sg_query_stats().prev_frame.gl.num_uniform;
+    if (memcmp(wanted, got, sizeof(got)) != 0 || again == 0 || again > (unsigned)wgf_render_get_draw_calls() + 1) {
+        printf("FAIL: %s drawn again: %u blocks sent by %d draws, or another picture\n", what, again,
+               wgf_render_get_draw_calls());
+        failures++;
+    }
+    wgf_light_set_intensity(sun, 3);
+    draw(material, got);
+    changed = sg_query_stats().prev_frame.gl.num_uniform;
+    if (memcmp(wanted, got, sizeof(got)) == 0 || changed < again) {
+        printf("FAIL: %s with a brighter sun: %u blocks sent, %u before it\n", what, changed, again);
+        failures++;
+    }
+    wgf_light_set_intensity(sun, 2);
+    draw(material, got);
+    if (memcmp(wanted, got, sizeof(got)) != 0) {
+        printf("FAIL: %s with the sun as it was: another picture\n", what);
+        failures++;
+    }
+}
+
 static void surface(float r, float g, float b, float metallic, float roughness, wgf_texture_t normals)
 {
     wgf_material_set_vec4(built_in, "base_color", r, g, b, 1);
@@ -85,7 +115,7 @@ static void on_frame(void *user)
     (void)user;
     if (++frames < 2 || wgf_resource_get_status(custom) == WGF_RESOURCE_STATUS_PENDING ||
         wgf_resource_get_status(sky) == WGF_RESOURCE_STATUS_PENDING) {
-        if (frames < 3600) return;
+        if (wgf_time_get_seconds() < 60.0) return; /* not by frames: a virtual display runs thousands a second */
         failures++;
         printf("FAIL: the shader and the environment load\n");
     }
@@ -120,6 +150,12 @@ static void on_frame(void *user)
     compare("a decal");
     wgf_actor_set_visible(over, true);
     compare("and one over it");
+    wgf_actor_set_visible(stain, false); /* the sun alone, so that the three models' lights are the same */
+    wgf_actor_set_visible(over, false);
+    wgf_actor_set_visible(lamp, false);
+    wgf_actor_set_visible(spot, false);
+    still("a built-in material", built_in);
+    still("a custom shader", custom);
     exit(failures == 0 ? 0 : 1);
 }
 

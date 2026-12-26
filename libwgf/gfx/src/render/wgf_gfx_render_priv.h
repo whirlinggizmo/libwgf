@@ -194,6 +194,9 @@ int wgf_gfx_priv_render_get_command_capacity(void);
 unsigned wgf_gfx_priv_render_get_frame(void);
 unsigned wgf_gfx_priv_render_get_last_frame(void);
 
+/* The seconds since the runtime started, as the frame began: a shader's time, one for a whole frame. */
+double wgf_gfx_priv_render_get_frame_seconds(void);
+
 /* The most mipmap levels an image is created with: a 32768 wide one's, and sokol's own limit
  * while it had one. */
 #define WGF_GFX_PRIV_MAX_MIPMAPS 16

@@ -9,7 +9,6 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
-#include "wgf_time.h"
 #include "wgf_gfx_create_priv.h"
 
 /* Screen effects, libwgt's (wgrender's post-processing): the frame drawn into a texture of
@@ -140,7 +139,7 @@ static void draw_effect(wgf_material_t material, wgf_texture_t source, bool flip
     if (program->has_block[WGF_GFX_PRIV_SHADER_BLOCK_FRAME]) {
         frame.info[0] = (float)effects.width;
         frame.info[1] = (float)effects.height;
-        frame.info[2] = (float)wgf_time_get_seconds();
+        frame.info[2] = (float)wgf_gfx_priv_render_get_frame_seconds();
         frame.info[3] = 0.0f;
         sg_apply_uniforms(WGF_GFX_PRIV_SHADER_BLOCK_FRAME, &SG_RANGE(frame));
     }

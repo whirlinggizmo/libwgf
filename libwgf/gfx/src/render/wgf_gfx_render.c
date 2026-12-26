@@ -12,6 +12,7 @@
 #include "wgf_material.h"
 #include "wgf_platform_priv.h"
 #include "wgf_presentation.h"
+#include "wgf_time.h"
 
 /* gfx's start and stop, and the frame, as libwgt's: sokol_gfx set up on the window's
  * device, and each frame one pass into the window, both as the platform provides them
@@ -27,6 +28,7 @@ static bool setup;
 static bool in_frame;
 static unsigned frame_number;
 static unsigned last_frame;
+static double frame_seconds; /* wgf_time_get_seconds as the frame began */
 static int drawn_order; /* layers drawn on the screen this frame, counted */
 static wgf_color_t clear_color = 0x000000FFu; /* black */
 static wgf_color_t bar_color = 0x000000FFu;   /* black: the presentation's bars (wgf_presentation.h) */
@@ -462,6 +464,7 @@ void wgf_gfx_priv_begin_frame(void)
     wgf_gfx_priv_render_set_2d();
     if (present.bars && fill_bars != NULL) fill_bars();
     frame_number++;
+    frame_seconds = wgf_time_get_seconds();
     drawn_order = 0;
 }
 
@@ -834,6 +837,11 @@ void wgf_gfx_priv_render_get_viewport(int rect[4])
 unsigned wgf_gfx_priv_render_get_frame(void)
 {
     return frame_number;
+}
+
+double wgf_gfx_priv_render_get_frame_seconds(void)
+{
+    return frame_seconds;
 }
 
 unsigned wgf_gfx_priv_render_get_last_frame(void)

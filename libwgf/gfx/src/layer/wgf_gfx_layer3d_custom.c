@@ -5,8 +5,8 @@
 #include "material/wgf_gfx_shader_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "layer/wgf_gfx_layer3d_draw_priv.h"
+#include "render/wgf_gfx_render_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
-#include "wgf_time.h"
 #include "wgf_math_draw_trig_priv.h"
 
 /* A layer's items drawn by a custom material's shader (wgf_shader.h), libwgt's scene's
@@ -91,7 +91,7 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
     out->camera_time[0] = draw->camera_position.x;
     out->camera_time[1] = draw->camera_position.y;
     out->camera_time[2] = draw->camera_position.z;
-    out->camera_time[3] = (float)wgf_time_get_seconds();
+    out->camera_time[3] = (float)wgf_gfx_priv_render_get_frame_seconds();
     memcpy(out->ambient_count, draw->ambient, sizeof(draw->ambient));
     out->ambient_count[3] = (float)item->light_count;
     out->output[0] = item->material_sprite                          ? item->cutoff /* a sprite's own alpha mode */
@@ -205,7 +205,7 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
     if (program->has_block[WGF_GFX_PRIV_SHADER_BLOCK_OBJECT]) {
         object_block_t object;
         memcpy(object.view_proj, draw->clip_proj.m, sizeof(object.view_proj));
-        object.time_base[0] = (float)wgf_time_get_seconds();
+        object.time_base[0] = (float)wgf_gfx_priv_render_get_frame_seconds();
         object.time_base[1] = (float)item->record; /* its run's records follow it */
         object.time_base[2] = object.time_base[3] = 0.0f;
         sg_apply_uniforms(WGF_GFX_PRIV_SHADER_BLOCK_OBJECT, &SG_RANGE(object));

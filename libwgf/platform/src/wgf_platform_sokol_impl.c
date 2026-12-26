@@ -25,9 +25,25 @@ __attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActi
  * sokol_gl's too: a pass into an image of another format than the screen's requires its pipelines of that
  * format, so what is applied in one may be exchanged (wgf_platform_priv_set_pipeline_exchange). */
 #define sg_apply_pipeline sokol_apply_pipeline
+/* And its uniforms' and its shutdown the same way: a uniform block its shader has already isn't sent (below). */
+#define sg_apply_uniforms sokol_apply_uniforms
+#define sg_shutdown sokol_shutdown
+#if defined(SOKOL_GLES3) && defined(__EMSCRIPTEN__)
+/* On the web, an attribute's divisor too, which sokol_gfx sets with each of its pointers (below). */
+#include <GLES3/gl3.h>
+static void set_divisor(GLuint index, GLuint divisor);
+#define glVertexAttribDivisor set_divisor
 #include "sokol_gfx.h"
+#undef glVertexAttribDivisor
+#else
+#include "sokol_gfx.h"
+#endif
 #undef sg_apply_pipeline
+#undef sg_apply_uniforms
+#undef sg_shutdown
 SOKOL_GFX_API_DECL void sg_apply_pipeline(sg_pipeline pip);
+SOKOL_GFX_API_DECL void sg_apply_uniforms(int ub_slot, const sg_range *data);
+SOKOL_GFX_API_DECL void sg_shutdown(void);
 static sg_pipeline (*exchange)(sg_pipeline pipeline);
 
 void wgf_platform_priv_set_pipeline_exchange(sg_pipeline (*hook)(sg_pipeline pipeline))
@@ -39,6 +55,126 @@ void sg_apply_pipeline(sg_pipeline pip)
 {
     sokol_apply_pipeline(exchange != NULL ? exchange(pip) : pip);
 }
+
+#if defined(SOKOL_GLES3) && defined(__EMSCRIPTEN__)
+#define ATTRIBUTES SG_MAX_VERTEX_ATTRIBUTES
+
+/* What each attribute's divisor is, in sokol_gfx's one vertex array: plus 1, 0 where it isn't known. */
+static GLuint divisors[ATTRIBUTES];
+
+/* A draw of another mesh sets every attribute's pointer again, and with it a divisor that is what it was: in the
+ * ARPG's hall, a fifth of a frame's calls. */
+static void set_divisor(GLuint index, GLuint divisor)
+{
+    if (index < ATTRIBUTES && divisors[index] == divisor + 1) return;
+    glVertexAttribDivisor(index, divisor);
+    if (index < ATTRIBUTES) divisors[index] = divisor + 1;
+}
+#endif
+
+/* ---- the uniforms a shader has already -------------------------------------------------
+ *
+ * GL retains a program's uniforms from one draw to the next, and a frame's draws share most of
+ * them (its camera, its shadows, a material's values), so a block equal to the last its shader
+ * was sent isn't sent again. On the web each one is copied into the browser's command queue,
+ * and once the queue is full a call waits for the GPU to be done with an earlier frame. What was
+ * sent is retained by the shader's slot, for the shader of that id alone. The other backends
+ * send every block, as their uniforms don't outlast a draw. */
+#if defined(_SOKOL_ANY_GL)
+#include <stdlib.h>
+
+typedef struct sent_t {
+    uint32_t shader; /* whose blocks these are, 0 none */
+    unsigned blocks; /* a bit for each block sent */
+    int at[SG_MAX_UNIFORMBLOCK_BINDSLOTS]; /* a block's place in `bytes` */
+    unsigned char *bytes;
+} sent_t;
+
+static sent_t *sent; /* by shader slot, as many as sokol's pool */
+static int sent_count;
+
+static void forget_sent(void)
+{
+    int i;
+    for (i = 0; i < sent_count; i++) sent[i].shader = 0;
+#if defined(SOKOL_GLES3) && defined(__EMSCRIPTEN__)
+    memset(divisors, 0, sizeof(divisors));
+#endif
+}
+
+static void free_sent(void)
+{
+    int i;
+    forget_sent();
+    for (i = 0; i < sent_count; i++) free(sent[i].bytes);
+    free(sent);
+    sent = NULL;
+    sent_count = 0;
+}
+
+/* The shader's record, made or made again when its slot was another's; NULL without memory. */
+static sent_t *sent_of(const _sg_shader_t *shader)
+{
+    const int slot = (int)(shader->slot.id & _SG_SLOT_MASK);
+    sent_t *of;
+    int i, size = 0;
+    if (sent == NULL) {
+        sent = (sent_t *)calloc((size_t)_sg.pools.shader_pool.size, sizeof(sent_t));
+        if (sent == NULL) return NULL;
+        sent_count = _sg.pools.shader_pool.size;
+    }
+    of = &sent[slot];
+    if (of->shader == shader->slot.id) return of;
+    for (i = 0; i < SG_MAX_UNIFORMBLOCK_BINDSLOTS; i++) {
+        of->at[i] = size;
+        size += (int)shader->cmn.uniform_blocks[i].size;
+    }
+    free(of->bytes);
+    of->bytes = (unsigned char *)malloc((size_t)size);
+    of->shader = of->bytes != NULL ? shader->slot.id : 0;
+    of->blocks = 0;
+    return of->bytes != NULL ? of : NULL;
+}
+
+void sg_apply_uniforms(int ub_slot, const sg_range *data)
+{
+    const unsigned bit = 1u << ub_slot;
+    const _sg_shader_t *shader;
+    sent_t *of;
+    if (!_sg.cur_pass.valid || _sg_skipdraw_pip_ub(ub_slot)) { /* it doesn't send any */
+        sokol_apply_uniforms(ub_slot, data);
+        return;
+    }
+    shader = _sg_shader_ref_ptr(&_sg_pipeline_ref_ptr(&_sg.cur_pip)->cmn.shader);
+    of = data->size == shader->cmn.uniform_blocks[ub_slot].size ? sent_of(shader) : NULL;
+    if (of != NULL && (of->blocks & bit) != 0 && memcmp(of->bytes + of->at[ub_slot], data->ptr, data->size) == 0) {
+#if defined(SOKOL_DEBUG)
+        _sg.validate.applied_bindings_and_uniforms |= bit; /* a draw's validation requires every block applied */
+#endif
+        return;
+    }
+    sokol_apply_uniforms(ub_slot, data);
+    if (of == NULL || _sg_skipdraw_pip_ub(ub_slot)) return;
+    memcpy(of->bytes + of->at[ub_slot], data->ptr, data->size);
+    of->blocks |= bit;
+}
+
+void sg_shutdown(void)
+{
+    sokol_shutdown();
+    free_sent(); /* a shader made after the next setup may have an earlier one's id */
+}
+#else
+void sg_apply_uniforms(int ub_slot, const sg_range *data)
+{
+    sokol_apply_uniforms(ub_slot, data);
+}
+
+void sg_shutdown(void)
+{
+    sokol_shutdown();
+}
+#endif
 
 #include "util/sokol_gl.h"
 #if !defined(SOKOL_DUMMY_BACKEND)
@@ -345,6 +481,7 @@ bool wgf_platform_priv_gpu_restore(void)
 {
     bool ok = true;
     int i;
+    forget_sent(); /* its programs are made again, under their shaders' ids, and its vertex array, all as new */
     wgf_platform_priv_gpu_reset();
     for (i = 0; i < 16 && glGetError() != GL_NO_ERROR; i++) {
     }

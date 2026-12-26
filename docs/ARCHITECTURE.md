@@ -78,7 +78,7 @@ The window, its events, and input, under gfx and audio, which query it for what 
 
 **Input** is read, never called back. Held state is shared; edges (pressed, released, movement, scrolling, typing) are stored twice, since they are relative to whoever reads them: inside a tick, since the previous tick; inside a frame, since the previous frame. A frame that doesn't run a tick carries the tick edges over, so every press is received by exactly one tick. A key pressed and released within one read is PRESSED, so a tap is never missed.
 
-sokol's implementations are compiled once each, by the layer that owns them: gfx, gl, app, app_utils, and glue in platform's `wgf_platform_sokol_impl.c`, time in core's.
+sokol's implementations are compiled once each, by the layer that owns them: gfx, gl, app, app_utils, and glue in platform's `wgf_platform_sokol_impl.c`, time in core's. Two of sokol_gfx's calls are replaced there, for whatever draws: `sg_apply_pipeline`, whose pipeline may be exchanged (a layer's look), and `sg_apply_uniforms`, which on GL doesn't send a block equal to the last its shader was sent. On the web an attribute's divisor isn't set again to what it is either.
 
 ### net
 
