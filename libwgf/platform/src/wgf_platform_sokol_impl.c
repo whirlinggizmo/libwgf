@@ -76,10 +76,11 @@ static void set_divisor(GLuint index, GLuint divisor)
  *
  * GL retains a program's uniforms from one draw to the next, and a frame's draws share most of
  * them (its camera, its shadows, a material's values), so a block equal to the last its shader
- * was sent isn't sent again. On the web each one is copied into the browser's command queue,
- * and once the queue is full a call waits for the GPU to be done with an earlier frame. What was
- * sent is retained by the shader's slot, for the shader of that id alone. The other backends
- * send every block, as their uniforms don't outlast a draw. */
+ * was sent isn't sent again, and one that differs is sent as far as it does: what changes with
+ * each draw is best first in its block. On the web each one is copied into the browser's command
+ * queue, and once the queue is full a call waits for the GPU to be done with an earlier frame.
+ * What was sent is retained by the shader's slot, for the shader of that id alone. The other
+ * backends send every block, as their uniforms don't outlast a draw. */
 #if defined(_SOKOL_ANY_GL)
 #include <stdlib.h>
 
@@ -147,11 +148,25 @@ void sg_apply_uniforms(int ub_slot, const sg_range *data)
     }
     shader = _sg_shader_ref_ptr(&_sg_pipeline_ref_ptr(&_sg.cur_pip)->cmn.shader);
     of = data->size == shader->cmn.uniform_blocks[ub_slot].size ? sent_of(shader) : NULL;
-    if (of != NULL && (of->blocks & bit) != 0 && memcmp(of->bytes + of->at[ub_slot], data->ptr, data->size) == 0) {
+    if (of != NULL && (of->blocks & bit) != 0) {
+        const _sg_gl_uniform_block_t *block = &shader->gl.uniform_blocks[ub_slot];
+        const _sg_gl_uniform_t *whole = &block->uniforms[0];
+        unsigned char *had = of->bytes + of->at[ub_slot];
+        const unsigned char *now = (const unsigned char *)data->ptr;
+        size_t end = data->size;
+        while (end >= 16 && memcmp(had + end - 16, now + end - 16, 16) == 0) end -= 16;
+        /* sokol-shdc writes a block as one array of vectors, whose first ones can be sent alone */
+        if (end == 0 || (block->num_uniforms == 1 && whole->type == SG_UNIFORMTYPE_FLOAT4 && whole->offset == 0)) {
 #if defined(SOKOL_DEBUG)
-        _sg.validate.applied_bindings_and_uniforms |= bit; /* a draw's validation requires every block applied */
+            _sg.validate.applied_bindings_and_uniforms |= bit; /* a draw's validation requires every block applied */
 #endif
-        return;
+            if (end == 0 || whole->gl_loc == -1) return;
+            glUniform4fv(whole->gl_loc, (GLsizei)(end / 16 < whole->count ? end / 16 : whole->count),
+                         (const GLfloat *)data->ptr);
+            _sg_stats_inc(gl.num_uniform);
+            memcpy(had, now, end);
+            return;
+        }
     }
     sokol_apply_uniforms(ub_slot, data);
     if (of == NULL || _sg_skipdraw_pip_ub(ub_slot)) return;

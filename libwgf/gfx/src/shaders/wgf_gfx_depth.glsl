@@ -21,8 +21,8 @@
 
 @block depth_params
 layout(binding=0) uniform vs_depth_params {
+    vec4 instance_base; /* first, so that the rest isn't sent with it */
     mat4 light_view_proj;
-    vec4 instance_base;
 };
 @end
 

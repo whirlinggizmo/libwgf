@@ -21,7 +21,7 @@
  * result is tone mapped and encoded back to sRGB. Vertex colors (linear rgba; white for
  * generated meshes) multiply the base color.
  *
- * vs_params: view_proj, and instance_base (x: the draw's first record); a skinned part's
+ * vs_params: instance_base (x: the draw's first record), and view_proj; a skinned part's
  *   record's extra.x is its skin's first joint matrix
  * fs_params, the material's (the model's tint is its record's, times the vertex color):
  *   u_base_color      linear rgba
@@ -72,8 +72,8 @@
 @vs vs
 @include_block instance_data
 layout(binding=0) uniform vs_params {
+    vec4 instance_base; /* x: the draw's first record; first, so that the rest isn't sent with it */
     mat4 view_proj;
-    vec4 instance_base; /* x: the draw's first record */
 };
 in vec3 position;
 in vec3 normal;
@@ -115,8 +115,8 @@ void main() {
 @include_block instance_data
 @include_block joint_data
 layout(binding=0) uniform vs_params {
+    vec4 instance_base; /* x: the draw's first record; first, so that the rest isn't sent with it */
     mat4 view_proj;
-    vec4 instance_base; /* x: the draw's first record */
 };
 in vec3 position;
 in vec3 normal;
@@ -161,8 +161,8 @@ void main() {
 @include_block instance_data
 @include_block joint_data
 layout(binding=0) uniform vs_params {
+    vec4 instance_base; /* x: the draw's first record; first, so that the rest isn't sent with it */
     mat4 view_proj;
-    vec4 instance_base; /* x: the draw's first record */
 };
 in vec3 position;
 in vec3 normal;
