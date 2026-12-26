@@ -54,6 +54,17 @@
  *                         A dissolve's amount, a damage glow. The built-in shading flashes
  *                         toward white by it; a surface shader reads it and does as it likes
  * and functions:
+ *   wgf_lit(albedo, metallic, roughness, normal)   the surface lit as a built-in PBR material
+ *                         is: by the layer's lights, their highlights and shadows, its ambient
+ *                         light, and its environment (linear rgb, for wgf_output). `albedo` is
+ *                         the base color, linear; `normal` a unit vector, wgf_normal_mapped's,
+ *                         or a shader's own. So a shader that changes one thing, a hole, a
+ *                         dissolve, a color, says that alone and calls this. What glows is
+ *                         added to it
+ *   wgf_normal_mapped(texel)   the unit normal here, bent by a normal map's `texel`, sampled
+ *                         at wgf_uv0, or at it scaled and moved (glTF's maps: green is up the
+ *                         texture). vec3(0.5, 0.5, 1.0) for no map. It faces the viewer on a
+ *                         back face
  *   wgf_time()             seconds since the program started
  *   wgf_camera_position()  world space
  *   wgf_ambient()          the layer's ambient light, linear rgb
@@ -488,6 +499,66 @@ float wgf_shadow(int i, vec3 pos, vec3 n) {
     }
     lit /= float(count);
     return mix(1.0, lit, edge * wgf_shadow_extra[slot].x);
+}
+
+vec3 wgf_normal_mapped(vec3 texel) {
+    vec3 n = normalize(wgf_normal);
+    vec3 t = wgf_tangent.xyz - n * dot(n, wgf_tangent.xyz);
+    if (dot(t, t) > 1e-8) {
+        t = normalize(t);
+        vec3 b = cross(n, t) * wgf_tangent.w;
+        n = normalize(mat3(t, b, n) * (texel * 2.0 - 1.0));
+    }
+    return n * (gl_FrontFacing ? 1.0 : -1.0);
+}
+
+/* The built-in shading (libwgf/gfx/src/shaders/wgf_gfx_model.glsl), whole, for one surface. */
+vec3 wgf_lit(vec3 albedo, float metallic, float roughness, vec3 normal) {
+    const float PI = 3.14159265359;
+    float metal = clamp(metallic, 0.0, 1.0);
+    float rough = clamp(roughness, 0.03, 1.0);
+    float a2 = rough * rough * rough * rough;
+    vec3 f0 = mix(vec3(0.04), albedo, metal);
+    vec3 diffuse = albedo * (1.0 - metal);
+    vec3 v = normalize(wgf_camera_position() - wgf_world_pos);
+    float n_v = clamp(abs(dot(normal, v)), 1e-4, 1.0);
+    vec3 color = wgf_ambient() * (diffuse + f0);
+    int count = wgf_light_count();
+    for (int i = 0; i < 8; i++) {
+        if (i >= count) {
+            break;
+        }
+        vec3 l;
+        vec3 arriving = wgf_light(i, wgf_world_pos, l);
+        float n_l = dot(normal, l);
+        if (n_l <= 0.0 || max(arriving.r, max(arriving.g, arriving.b)) <= 0.0) {
+            continue;
+        }
+        float reaches = wgf_shadow(i, wgf_world_pos, normal);
+        int slot = int(wgf_light_spot[i].z);
+        if (slot >= 0) { /* the tint stands in for light a shadow retains */
+            color += wgf_shadow_tint[slot].rgb * (1.0 - reaches) * diffuse;
+        }
+        arriving *= n_l * reaches;
+        float shows = wgf_light_specular(i);
+        if (shows <= 0.0) { /* a light without a highlight: the diffuse term alone */
+            color += arriving * diffuse / PI;
+            continue;
+        }
+        vec3 h = normalize(l + v);
+        float n_h = clamp(dot(normal, h), 0.0, 1.0);
+        float v_h = clamp(dot(v, h), 0.0, 1.0);
+        vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - v_h, 5.0);
+        float d = n_h * n_h * (a2 - 1.0) + 1.0;
+        float visible = 0.5 / max(n_l * sqrt(n_v * n_v * (1.0 - a2) + a2) + n_v * sqrt(n_l * n_l * (1.0 - a2) + a2), 1e-6);
+        color += arriving * ((1.0 - fresnel) * diffuse / PI + shows * fresnel * (a2 / (PI * d * d)) * visible);
+    }
+    if (wgf_environment_intensity() > 0.0) {
+        vec2 ab = wgf_environment_brdf(n_v, rough);
+        color += wgf_environment_diffuse(normal) * diffuse +
+                 wgf_environment_specular(normal, v, rough) * (f0 * ab.x + ab.y);
+    }
+    return color;
 }
 
 vec3 wgf_tonemap_neutral(vec3 color) {

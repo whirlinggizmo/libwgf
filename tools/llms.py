@@ -118,6 +118,10 @@ HOW = [
      'past 1, '
      'a strong light, ADD particles; `wgf_layer3d_set_contrast`, `wgf_layer3d_set_saturation`, and '
      '`wgf_layer3d_set_color_filter` grade it, and the UI stays as it is', 'gfx-bloom'),
+    ('A custom shader that changes one thing and is lit as everything else: a hole, a dissolve, a tint',
+     'a surface shader (`wgf_shader_create`, `wgf_material_create_custom`) that ends with '
+     '`wgf_output(wgf_lit(albedo, metallic, roughness, normal), alpha)`, its functions listed at the top of '
+     '`shaders/wgf.glsl`', 'gfx-shaders'),
     ('Find an actor, or walk the tree',
      '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on '
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),
