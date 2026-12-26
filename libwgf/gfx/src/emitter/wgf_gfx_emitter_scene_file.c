@@ -127,6 +127,10 @@ static void apply(wgf_actor_t actor, const char *key, const double *n, int count
         }
     } else if (strcmp(key, "local_space") == 0) {
         e->local = truth;
+    } else if (strcmp(key, "lit") == 0) {
+        e->lit = fminf(fmaxf((float)n[0], 0.0f), 1.0f);
+    } else if (strcmp(key, "light_layer") == 0) {
+        e->light_layer = (int)n[0];
     }
 }
 
@@ -210,6 +214,8 @@ static const char *line(wgf_actor_t actor)
     put(" spin=%.9g,%.9g alpha=%s cutoff=%.9g seed=%d ending=%s lingering=%s", e->spin_min, e->spin_max,
         alpha[e->alpha_mode], e->alpha_cutoff, (int)e->seed, e->ending ? "true" : "false",
         e->lingering ? "true" : "false");
+    if (e->lit > 0.0f) put(" lit=%.9g", e->lit);
+    if (e->light_layer != 1) put(" light_layer=%d", e->light_layer);
     return out.text;
 }
 

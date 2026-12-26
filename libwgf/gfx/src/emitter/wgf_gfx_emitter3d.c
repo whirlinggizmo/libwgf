@@ -530,6 +530,34 @@ float wgf_emitter3d_get_alpha_cutoff(wgf_actor_t emitter)
     return e != NULL ? e->alpha_cutoff : 0.0f;
 }
 
+bool wgf_emitter3d_set_lit(wgf_actor_t emitter, float amount)
+{
+    wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    if (e == NULL || isnan(amount)) return false;
+    e->lit = fminf(fmaxf(amount, 0.0f), 1.0f);
+    return true;
+}
+
+float wgf_emitter3d_get_lit(wgf_actor_t emitter)
+{
+    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    return e != NULL ? e->lit : 0.0f;
+}
+
+bool wgf_emitter3d_set_light_layer(wgf_actor_t emitter, int layers)
+{
+    wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    if (e == NULL) return false;
+    e->light_layer = layers;
+    return true;
+}
+
+int wgf_emitter3d_get_light_layer(wgf_actor_t emitter)
+{
+    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    return e != NULL ? e->light_layer : 0;
+}
+
 bool wgf_emitter3d_set_seed(wgf_actor_t emitter, int seed)
 {
     wgf_gfx_priv_emitter_t *e = EMITTER(emitter);

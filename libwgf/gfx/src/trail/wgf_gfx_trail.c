@@ -281,13 +281,14 @@ static void ensure_gpu(void)
 
 /* A trail met by a 3D layer's draw: its edge read, and its ribbon recorded. -1 for none. */
 static int record(wgf_actor_t actor, const wgf_mat4_t *world, const float view_proj[16], wgf_vec3_t axis_x,
-                  wgf_vec3_t axis_y, int *mode)
+                  wgf_vec3_t axis_y, const wgf_gfx_priv_layer3d_light_here_t *light, int *mode)
 {
     wgf_gfx_priv_trail_t *t = trail_at(actor, NULL);
     ribbon_t *ribbon;
     int first = tx.vertex_count, count;
     (void)axis_x;
     (void)axis_y;
+    (void)light; /* a ribbon is unlit */
     if (t == NULL) return -1;
     take_sample(t, world);
     if (t->count < 2) return -1;

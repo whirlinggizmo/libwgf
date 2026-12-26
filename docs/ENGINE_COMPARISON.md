@@ -183,6 +183,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
 | **Emitters** | 2D and 3D on the GPU: rates, bursts, curves, spin, stretch, wander, orbits | emitters on the CPU: five shapes, modifiers (acceleration, drag, radial, vortex), flipbooks | GPUParticles and CPUParticles, 2D and 3D: collisions, attractors, sub-emitters | the Particles extra: 3D on the GPU, 2D on the CPU |
+| **Lit by the scene's lights** | 3D: a particle at a time, by 16 lights and the ambient light, or a share of it; without shadows | none built in | by a material: a vertex or a pixel at a time, with shadows | none |
 | **Collisions, attractors, sub-emitters** | none | none (radial and vortex modifiers) | all three (GPUParticles) | none |
 
 ### Structure

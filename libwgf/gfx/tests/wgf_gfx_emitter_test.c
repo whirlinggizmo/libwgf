@@ -550,6 +550,14 @@ static void test_behavior_settings(void)
                !wgf_emitter3d_is_spawn_shell(deep) && !wgf_emitter3d_is_local_space(deep) &&
                !wgf_emitter3d_is_aligned_to_motion(deep),
            "3D defaults");
+    expect(wgf_emitter3d_get_lit(deep) == 0 && wgf_emitter3d_get_light_layer(deep) == 1 &&
+               wgf_emitter3d_set_lit(deep, 0.25f) && wgf_emitter3d_get_lit(deep) == 0.25f &&
+               wgf_emitter3d_set_lit(deep, 3) && wgf_emitter3d_get_lit(deep) == 1 &&
+               !wgf_emitter3d_set_lit(deep, NAN) && wgf_emitter3d_get_lit(deep) == 1 &&
+               wgf_emitter3d_set_light_layer(deep, 6) &&
+               wgf_emitter3d_get_light_layer(deep) == 6 && !wgf_emitter3d_set_lit(flat, 1) &&
+               wgf_emitter3d_get_light_layer(flat) == 0,
+           "unlit on light layer 1, then lit, held to 0..1, and on others; not a 2D emitter");
     expect(wgf_emitter2d_set_wander(flat, 12, 0.5f) && wgf_emitter2d_get_wander(flat).x == 12 &&
                wgf_emitter2d_get_wander(flat).y == 0.5f,
            "2D wander");

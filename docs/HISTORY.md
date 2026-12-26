@@ -4014,3 +4014,14 @@ libwgf-haxe drew M4's hall, cut down (100 lights, 50 zombies), in libwgf and in 
 What was left of the wait above: M4's 260 KB of uniforms a frame, each block new. Most of a new block is what the shader had: a material's texture transforms, the shadow slots a model doesn't use, the camera's matrix beside a draw's record number. sokol-shdc writes a block as one array of vectors, and GL accepts the first of an array alone, so `sg_apply_uniforms` now sends a block up to its last vector that differs. The record's number moved to the front of its block, in the model's and the depth shaders: a draw sends 16 bytes of it, not 80.
 
 - **Measured** with M4 as it is now, its zombies drawn by a custom shader, whose block has everything (1.6 KB): 269 KB a frame before, 134 after. On the laptop the main thread's frame went from 6.7 ms to 5.0, twice each, its drawing from 4.4 to 2.7, about the desk's: it doesn't wait any more. GPU time is as it was, 25.4 ms.
+
+## Lit particles (Rob's go, 2026-12-26)
+
+Smoke over the ARPG's torches and dust where a blow lands, in the light around them. `wgf_emitter3d_set_lit`, how much of the layer's light an emitter's particles have, and `wgf_emitter3d_set_light_layer`, as a model's.
+
+- **Lit in the vertex shader**, each particle at its center, so its pixels cost what they did; a pixel's lighting on a pile of see-through quads is what an integrated GPU can't afford. The light, raised to 1 / 2.2, multiplies the particle's sRGB color, as the texture does after it: within 2 of 255 of the exact conversion for the grays tested. The first version converted and tone mapped exactly, for 0.8 KB more.
+- **From every side alike**: a puff doesn't have a front, so a lamp behind it lights it as one before it does. It has half of what a surface facing the light would: a sphere's average is a quarter, and looked too dark beside the floor.
+- **At most its own color**, so smoke above a flame isn't white: the sum of the light, by the layer's exposure, is held to 1. So there isn't anything to tone map, as an unlit particle isn't either.
+- **16 lights an emitter**, those that reach a box around its particles most, by the models' choice. An emitter over a whole hall is lit wrongly far from those, which its header states.
+- **In the one shader**, not a second. gfx-particles downloads 2.2 KB more, and gfx-layer2d, whose particles are 2D and can't be lit, 1.7, the block sent as far as it differs included.
+- **Measured** in M4 on the laptop with 24 smokes of 30 particles: 0.3 ms on the main thread; on the GPU 1.1 ms, which the smoke costs unlit too (25.2 ms unlit and 25.1 lit, in a run of the two).

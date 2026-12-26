@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b1d44af306e3ce75" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "33be0d67cdb67297" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -12506,6 +12506,63 @@ export function wgf_emitter3d_get_alpha_mode(emitter) {
  */
 export function wgf_emitter3d_get_alpha_cutoff(emitter) {
     const value = host["_wgf_emitter3d_get_alpha_cutoff"](emitter);
+    return value;
+}
+
+// wgf: call wgf_emitter3d_set_lit
+/**
+ * Sets or gets how much of the layer's light the particles have: from 0, none (the default), which draws
+ * their own colors, to 1, all of it. Lit, smoke has the color of the torch beside it, and is dark in the dark.
+ *
+ * - Each particle is lit as one, at its center, by the layer's lights and its ambient light, its
+ *   environment's included. The lights don't cost its pixels anything.
+ * - A light reaches it from every side alike, and lights it half as much as a surface that faces the light.
+ * - The layer's exposure applies to the light. However bright that is, a particle is never brighter than its own
+ *   color, so its tone mapping doesn't have anything to do.
+ * - Shadows don't fall on it.
+ * - The emitter's particles are lit by the 16 lights that reach them most, by priority (wgf_light.h). So
+ *   give each part of a large place an emitter of its own, not one that throws dust all over it.
+ * - Between 0 and 1, it is a mix of the two: smoke with a glow of its own.
+ *
+ * Use BLEND for smoke and dust: with ADD, a dark particle isn't there. `amount` is clamped to 0..1. The
+ * setter returns false if it isn't a number.
+ */
+export function wgf_emitter3d_set_lit(emitter, amount) {
+    const value = host["_wgf_emitter3d_set_lit"](emitter, amount);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter3d_get_lit
+/**
+ * Sets or gets how much of the layer's light the particles have: from 0, none (the default), which draws
+ * their own colors, to 1, all of it. Lit, smoke has the color of the torch beside it, and is dark in the dark.
+ *
+ * See wgf_emitter3d_set_lit for the rest.
+ */
+export function wgf_emitter3d_get_lit(emitter) {
+    const value = host["_wgf_emitter3d_get_lit"](emitter);
+    return value;
+}
+
+// wgf: call wgf_emitter3d_set_light_layer
+/**
+ * Sets or gets the light layers the emitter's particles are on, as bits (default: 1): a light lights them where
+ * its mask has one of them, as a model's (wgf_model_set_light_layer). At 0, no light does. Any number is
+ * accepted.
+ */
+export function wgf_emitter3d_set_light_layer(emitter, layers) {
+    const value = host["_wgf_emitter3d_set_light_layer"](emitter, layers);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter3d_get_light_layer
+/**
+ * Sets or gets the light layers the emitter's particles are on, as bits (default: 1): a light lights them where
+ * its mask has one of them, as a model's (wgf_model_set_light_layer). At 0, no light does. Any number is
+ * accepted.
+ */
+export function wgf_emitter3d_get_light_layer(emitter) {
+    const value = host["_wgf_emitter3d_get_light_layer"](emitter);
     return value;
 }
 

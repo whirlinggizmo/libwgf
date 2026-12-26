@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_actor.h"
 #include "wgf_color.h"
 #include "wgf_mat4.h"
@@ -79,6 +80,8 @@ typedef struct wgf_gfx_priv_emitter_t {
     float frames_per_second;   /* 0: once over the life */
     wgf_alpha_mode_t alpha_mode;
     float alpha_cutoff;
+    float lit;               /* 3D: how much of the layer's light its particles have (0..1) */
+    int light_layer;         /* the light layers they are on, a bit each */
     uint32_t seed;           /* as last set (or given) */
     uint32_t rng;
     float time;              /* the emitter's clock, seconds (rebased now and then) */
@@ -123,8 +126,9 @@ wgf_gfx_priv_emitter_t *wgf_gfx_priv_emitter_place(wgf_actor_t actor);
  * space) with `axis_x` and `axis_y` the quad's right and up before spin (3D: the camera's;
  * 2D: right and up the screen, in layer units), 2D or 3D's pipelines: its live window
  * into the frame's buffer, and one draw. The draw's number, to draw it in its place; -1
- * for nothing to draw. */
-int wgf_gfx_priv_emitter_record(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y);
+ * for nothing to draw. `light` is what a lit emitter's are lit by; NULL on a 2D layer. */
+int wgf_gfx_priv_emitter_record(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y,
+                                const wgf_gfx_priv_layer3d_light_here_t *light);
 /* Inside the frame's pass: draw `index`. */
 void wgf_gfx_priv_emitter_draw(int index);
 

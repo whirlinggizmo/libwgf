@@ -658,7 +658,7 @@ int main(void)
                                                          "size_keys=0:0.5,0.2:2,1:3 "
                                                          "color_keys=0:#E0E0E000,0.1:#E0E0E080,1:#60606000 "
                                                          "spawn_shell=true aligned=true wander=0.5,2 orbit=1,3 "
-                                                         "pulse=4,2 local_space=true\n"
+                                                         "pulse=4,2 local_space=true lit=0.75 light_layer=6\n"
                                                          "  motion\n"
                                                          "end\n");
             wgf_actor_t smoke;
@@ -683,6 +683,9 @@ int main(void)
                        wgf_emitter3d_get_pulse(smoke).x == 4.0f && wgf_emitter3d_get_pulse(smoke).y == 1.0f &&
                        wgf_emitter3d_is_local_space(smoke),
                    "its shell, alignment, wander, orbit, pulse (its depth held to 1), and local space");
+            expect(wgf_emitter3d_get_lit(smoke) == 0.75f && wgf_emitter3d_get_light_layer(smoke) == 6 &&
+                       strstr(wgf_world_dump(), " lingering=false lit=0.75 light_layer=6\n") != NULL,
+                   "its light and its light layers, dumped too");
             expect(strstr(wgf_world_dump(), "spawn_shell=true drag=0 inherit=0 stretch=0 aligned=true wander=0.5,2 "
                                             "orbit=1,3 pulse=4,1 local_space=true") != NULL,
                    "and dumped");

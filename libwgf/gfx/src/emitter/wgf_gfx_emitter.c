@@ -11,6 +11,7 @@
 #include "wgf_core_load_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
+#include "wgf_light.h"
 #include "wgf_log.h"
 #include "wgf_rng.h"
 
@@ -44,6 +45,8 @@
 #define DRAWS_INITIAL 16
 #define EMITTERS_INITIAL 16
 #define TAU 6.28318530718f
+#define LIGHTS 16 /* a lit emitter's (the shader's arrays) */
+#define BOUNDS_LOOKED_AT 256 /* of its particles, for the box its lights are picked by */
 
 /* One emitter's draw this frame. */
 typedef struct particle_draw_t {
@@ -51,6 +54,7 @@ typedef struct particle_draw_t {
     uint32_t view, sampler;
     int first, count; /* its particles in the frame's buffer */
     particle_params_t params;
+    particle_light_t light; /* zeros: unlit */
 } particle_draw_t;
 
 enum {
@@ -553,6 +557,7 @@ wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d)
     e->color_values[0] = e->color_values[1] = 0xFFFFFFFFu;
     e->color_keys = 2;
     e->birth_color = 0xFFFFFFFFu;
+    e->light_layer = 1;
     e->columns = e->rows = e->frames = 1;
     e->alpha_mode = WGF_ALPHA_MODE_ADD;
     e->alpha_cutoff = 0.5f;
@@ -1076,7 +1081,71 @@ static void color4(float out[4], wgf_color_t color)
          (float)wgf_color_get_blue(color) / 255.0f, (float)wgf_color_get_alpha(color) / 255.0f);
 }
 
-int wgf_gfx_priv_emitter_record(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y)
+/* A box around where an emitter's particles are, near enough to pick lights by: some of a great many, and what
+ * wandering and an orbit can add. False when none is alive. */
+static bool particle_bounds(const wgf_gfx_priv_emitter_t *e, wgf_vec3_t *lo, wgf_vec3_t *hi)
+{
+    const int step = e->live / BOUNDS_LOOKED_AT + 1, from = oldest(e);
+    bool any = false;
+    int i;
+    for (i = 0; i < e->live; i += step) {
+        const wgf_gfx_priv_particle_t *p = &e->ring[(from + i) % e->max];
+        const float age = e->time - p->born[3];
+        const wgf_vec3_t origin = wgf_vec3_make(p->origin[0], p->origin[1], p->origin[2]);
+        const wgf_vec3_t motion = wgf_vec3_make(p->motion[0], p->motion[1], p->motion[2]);
+        wgf_vec3_t at = wgf_vec3_make(p->born[0], p->born[1], p->born[2]);
+        float reach = 2.0f * e->wander;
+        if (age < 0.0f || age >= p->motion[3]) continue;
+        if (e->drag > 0.0001f) {
+            const wgf_vec3_t terminal = wgf_vec3_scale(e->gravity, 1.0f / e->drag);
+            at = wgf_vec3_add(at, wgf_vec3_add(wgf_vec3_scale(terminal, age),
+                                               wgf_vec3_scale(wgf_vec3_sub(motion, terminal),
+                                                              (1.0f - expf(-e->drag * age)) / e->drag)));
+        } else {
+            at = wgf_vec3_add(at, wgf_vec3_add(wgf_vec3_scale(motion, age),
+                                               wgf_vec3_scale(e->gravity, 0.5f * age * age)));
+        }
+        if (p->origin[3] != 0.0f) { /* somewhere around where the emitter was */
+            reach += wgf_vec3_length(wgf_vec3_sub(at, origin));
+            at = origin;
+        }
+        if (e->local) at = wgf_vec3_add(at, wgf_vec3_sub(e->position, origin));
+        if (!any) *lo = *hi = at;
+        lo->x = fminf(lo->x, at.x - reach), hi->x = fmaxf(hi->x, at.x + reach);
+        lo->y = fminf(lo->y, at.y - reach), hi->y = fmaxf(hi->y, at.y + reach);
+        lo->z = fminf(lo->z, at.z - reach), hi->z = fmaxf(hi->z, at.z + reach);
+        any = true;
+    }
+    return any;
+}
+
+/* What a lit emitter's particles are lit by, as the shader has it. */
+static void light_particles(const wgf_gfx_priv_emitter_t *e, const wgf_gfx_priv_layer3d_light_here_t *here,
+                            particle_light_t *out)
+{
+    wgf_vec3_t lo, hi;
+    const float shine = here->exposure / TAU; /* over pi, as a surface's, and half of it */
+    int picked[LIGHTS], count = 0, i;
+    if (particle_bounds(e, &lo, &hi)) {
+        count = here->select(here->lights, here->count, e->light_layer, lo, hi, picked, LIGHTS);
+    }
+    set4(out->lit, e->lit, (float)count, 0, 0);
+    set4(out->ambient, here->ambient[0] * here->exposure, here->ambient[1] * here->exposure,
+         here->ambient[2] * here->exposure, 0);
+    for (i = 0; i < count; i++) {
+        const wgf_gfx_priv_layer3d_light_t *l = &here->lights[picked[i]];
+        set4(out->light_place[i], l->position.x, l->position.y, l->position.z,
+             l->type == WGF_LIGHT_TYPE_DIRECTIONAL ? -1.0f
+             : l->type == WGF_LIGHT_TYPE_SPOT      ? -2.0f - l->range
+                                                   : l->range);
+        set4(out->light_color[i], l->radiance.x * shine, l->radiance.y * shine, l->radiance.z * shine, l->cos_inner);
+        if (l->type != WGF_LIGHT_TYPE_SPOT) continue; /* the last of the block: left at 0, it isn't sent */
+        set4(out->light_way[i], l->direction.x, l->direction.y, l->direction.z, l->cos_outer);
+    }
+}
+
+int wgf_gfx_priv_emitter_record(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y,
+                                const wgf_gfx_priv_layer3d_light_here_t *light)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     const wgf_gfx_priv_emitter_t *e;
@@ -1138,6 +1207,7 @@ int wgf_gfx_priv_emitter_record(wgf_actor_t actor, const float view_proj[16], wg
     } else {
         set4(d->params.source, 0, 0, 1, 1);
     }
+    if (e->lit > 0.0f && light != NULL) light_particles(e, light, &d->light);
     d->pipeline = (e->two_d ? PIPELINE_2D_OPAQUE : PIPELINE_3D_OPAQUE) +
                   (e->alpha_mode == WGF_ALPHA_MODE_ADD ? 2 : e->alpha_mode == WGF_ALPHA_MODE_BLEND ? 1 : 0);
 
@@ -1195,6 +1265,7 @@ void wgf_gfx_priv_emitter_draw(int index)
     bind.samplers[SMP_particle_smp].id = d->sampler;
     sg_apply_bindings(&bind);
     sg_apply_uniforms(UB_particle_params, &SG_RANGE(d->params));
+    sg_apply_uniforms(UB_particle_light, &SG_RANGE(d->light));
     sg_draw(0, 6, d->count);
 }
 
@@ -1247,20 +1318,20 @@ static void draw_2d(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, co
     int index;
     (void)actor_ptr;
     (void)placed;
-    index = wgf_gfx_priv_emitter_record(actor, view_proj.m, axis_x, axis_y);
+    index = wgf_gfx_priv_emitter_record(actor, view_proj.m, axis_x, axis_y, NULL);
     if (index >= 0) wgf_gfx_priv_render_add_command(wgf_gfx_priv_emitter_draw, index);
 }
 
 /* On a 3D layer, through its hook: the particles recorded, and their alpha mode, which
  * specifies where among the layer's parts they are drawn. */
 static int record_3d(wgf_actor_t actor, const wgf_mat4_t *world, const float view_proj[16], wgf_vec3_t axis_x,
-                     wgf_vec3_t axis_y, int *mode)
+                     wgf_vec3_t axis_y, const wgf_gfx_priv_layer3d_light_here_t *light, int *mode)
 {
     const wgf_gfx_priv_emitter_t *e = wgf_gfx_priv_emitter_of_at(actor, false, NULL);
     (void)world; /* its particles are where they were born */
     if (e == NULL) return -1;
     *mode = (int)e->alpha_mode;
-    return wgf_gfx_priv_emitter_record(actor, view_proj, axis_x, axis_y);
+    return wgf_gfx_priv_emitter_record(actor, view_proj, axis_x, axis_y, light);
 }
 
 static const wgf_gfx_priv_self_drawn_t self_drawn = {record_3d, wgf_gfx_priv_emitter_draw};

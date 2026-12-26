@@ -633,6 +633,7 @@ typedef struct walk_models_t {
     bool orthographic;
     bool decals; /* the layer's are laid on what is drawn (FULL) */
     bool simple_decals; /* or drawn over it (SIMPLE) */
+    wgf_gfx_priv_layer3d_light_here_t light; /* what a part that draws its own actors lights them by */
 } walk_models_t;
 
 static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world,
@@ -1234,6 +1235,24 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     if (blob_owner != NULL) blob_item(blob_handle, blob_owner, w);
 }
 
+/* The light of the draw under way, its lights gathered: an environment's from every side is the first of its
+ * harmonics, which doesn't turn with it. */
+static void light_here(wgf_gfx_priv_layer3d_light_here_t *out)
+{
+    const layer_draw_t *draw = &frame.draws[frame.draw_count];
+    wgf_gfx_priv_env_lighting_t env;
+    int i;
+    out->lights = &frame.lights[draw->first_light];
+    out->count = draw->light_count;
+    out->exposure = exp2f(draw->exposure);
+    out->select = wgf_gfx_priv_light_select;
+    memcpy(out->ambient, draw->ambient, sizeof(out->ambient));
+    if (draw->environment != 0 && draw->environment_intensity > 0.0f && environment_hooks.lighting != NULL &&
+        environment_hooks.lighting(draw->environment, &env)) {
+        for (i = 0; i < 3; i++) out->ambient[i] += env.sh.c[0][i] * 0.282095f * draw->environment_intensity;
+    }
+}
+
 /* A 3D emitter's particles or a trail's ribbon, recorded through its part's hook: an item drawn with the
  * opaque parts (OPAQUE, MASK), among the see-through ones by where it is (BLEND), or after them (ADD).
  * Not culled, not casting or receiving anything. */
@@ -1248,7 +1267,7 @@ static void visit_self_drawn(wgf_actor_t actor, const wgf_gfx_priv_actor_t *acto
     item_t *item;
     int index, mode = WGF_ALPHA_MODE_ADD;
     if (drawn == NULL || drawn->record == NULL) return;
-    index = drawn->record(actor, world, draw->clip_proj.m, w->right, w->up, &mode);
+    index = drawn->record(actor, world, draw->clip_proj.m, w->right, w->up, &w->light, &mode);
     if (index < 0 || !grow((void **)&frame.items, &frame.item_capacity, frame.item_count + 1, sizeof(item_t))) return;
     item = &frame.items[frame.item_count];
     memset(item, 0, sizeof(*item));
@@ -1712,6 +1731,7 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
         draw->simple_decals =
             simple_decals.cut(recorded, count, frame.items + draw->first, frame.item_count - draw->first);
     }
+    if (emitters_drawn.record != NULL) light_here(&w.light);
     visit_each(visit_self_drawn, &w);
     /* its sprites: the depth-tested ones grouped into one item, the added ones into another,
        each blended one an item of its own until the sort has placed it */

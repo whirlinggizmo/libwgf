@@ -90,13 +90,25 @@ float wgf_gfx_priv_layer3d_get_scale(void);
  * draws at itself. */
 void wgf_gfx_priv_set_layer3d_look(wgf_gfx_priv_layer3d_scaled_t look);
 
+/* What a layer's draw lights with: its lights, its ambient light (linear, its environment's from every side
+ * included), and its exposure. */
+typedef struct wgf_gfx_priv_layer3d_light_here_t {
+    const wgf_gfx_priv_layer3d_light_t *lights;
+    int count;
+    float ambient[3];
+    float exposure; /* a scale, 2^EV */
+    /* wgf_gfx_priv_light_select, by its address: a 2D application with particles doesn't link the lights */
+    int (*select)(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers, wgf_vec3_t world_min,
+                  wgf_vec3_t world_max, int *out_indices, int max_out);
+} wgf_gfx_priv_layer3d_light_here_t;
+
 /* What draws an actor of a kind whose part draws it itself, a 3D emitter or a trail: set as its part is
  * installed, NULL as it stops. `record` is asked in the layer's walk, with where the actor is drawn in
- * the layer, the view, and the camera's right and up: it returns the draw's index, or -1 for none, and
- * its wgf_alpha_mode_t; `draw` then draws it in its place among the layer's. */
+ * the layer, the view, the camera's right and up, and the layer's light: it returns the draw's index, or
+ * -1 for none, and its wgf_alpha_mode_t; `draw` then draws it in its place among the layer's. */
 typedef struct wgf_gfx_priv_self_drawn_t {
     int (*record)(wgf_actor_t actor, const wgf_mat4_t *world, const float view_proj[16], wgf_vec3_t axis_x,
-                  wgf_vec3_t axis_y, int *mode);
+                  wgf_vec3_t axis_y, const wgf_gfx_priv_layer3d_light_here_t *light, int *mode);
     void (*draw)(int index);
 } wgf_gfx_priv_self_drawn_t;
 void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_drawn_t *drawn);

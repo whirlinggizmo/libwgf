@@ -127,6 +127,10 @@ HOW = [
      '`wgf_app_enable_decals`, then `wgf_decal3d_create` of a picture, placed on the ground as any actor: '
      '`wgf_decal3d_set_size`, wet by `wgf_decal3d_set_roughness`, glowing by `wgf_decal3d_set_emissive`, faded by '
      '`wgf_decal3d_set_tint`; `wgf_layer3d_set_decal_mode` draws them simpler on a weaker GPU', 'gfx-decals'),
+    ('Smoke or dust that has the color of the torch beside it, and is dark in the dark',
+     '`wgf_emitter3d_set_lit` at 1 on the emitter, with `wgf_emitter3d_set_alpha_mode` at BLEND (ADD, the default, '
+     'is for what glows); an emitter for each place, as its particles are lit by the 16 lights that reach them '
+     'most', 'gfx-lit-particles'),
     ('Find an actor, or walk the tree',
      '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on '
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),

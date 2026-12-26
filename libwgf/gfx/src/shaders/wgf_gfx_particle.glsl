@@ -27,6 +27,14 @@ layout(binding=0) uniform particle_params {
     vec4 color_times[2];
     vec4 color_values[8];
 };
+/* what a lit emitter's particles are lit by (3D): its layer's lights that reach them most */
+layout(binding=1) uniform particle_light {
+    vec4 lit;             /* x how much of it they have (0 none), y how many lights */
+    vec4 ambient;         /* rgb linear, times the exposure */
+    vec4 light_place[16]; /* xyz where, w its range (0 unlimited); a sun's w -1, a spot's -2 less its range */
+    vec4 light_color[16]; /* rgb its radiance times the exposure and 1 / (2 pi), w a spot's cos(inner) */
+    vec4 light_way[16];   /* xyz the way a spot's light travels, w cos(outer) */
+};
 in vec2 corner;
 in vec4 born;   /* xyz where, w when */
 in vec4 motion; /* xyz velocity, w life (seconds) */
@@ -83,6 +91,33 @@ vec4 color_at(float t) {
         prev_t = key_t;
     }
     return value;
+}
+
+/* What the light at a particle `size` across at `at` multiplies its color by, which is sRGB as the light then is:
+   the light from every side alike, so half of what a surface facing it has, and at most 1, so a particle beside a
+   flame has its own color, not white. Within its size of a light it is as one that far off. */
+vec3 light_at(vec3 at, float size) {
+    vec3 total = ambient.rgb;
+    for (int i = 0; i < 16; i++) {
+        if (float(i) >= lit.y) break;
+        vec4 place = light_place[i];
+        vec4 shine = light_color[i];
+        vec4 way = light_way[i];
+        float arrives = 1.0;
+        if (place.w != -1.0) {
+            vec3 off = at - place.xyz;
+            float d = length(off);
+            float range = place.w < 0.0 ? -place.w - 2.0 : place.w;
+            float r = range > 0.0 ? d / range : 0.0;
+            float w = clamp(1.0 - r * r * r * r, 0.0, 1.0);
+            arrives = w * w / max(d * d, max(size * size, 0.01));
+            if (place.w < 0.0) {
+                arrives *= smoothstep(way.w, max(shine.w, way.w + 0.0001), dot(off, way.xyz) / max(d, 0.000001));
+            }
+        }
+        total += shine.rgb * arrives;
+    }
+    return pow(total / max(max(total.r, max(total.g, total.b)), 1.0), vec3(1.0 / 2.2));
 }
 
 void main() {
@@ -184,6 +219,9 @@ void main() {
     }
     uv = vec2(mix(cell.x, cell.z, corner.x + 0.5), mix(cell.y, cell.w, 0.5 - corner.y));
     color = color_at(t) * tint;
+    if (lit.x > 0.0) {
+        color.rgb *= mix(vec3(1.0), light_at(pos, size), lit.x);
+    }
     /* the pulse: the alpha down by up to its depth, on the particle's own phase */
     if (wander_pulse.z > 0.0) {
         color.a *= 1.0 - wander_pulse.w * (0.5 + 0.5 * sin(6.28318530718 * fract(wander_pulse.z * age + axis.w)));

@@ -688,6 +688,8 @@ function makeLayer() {
     expect(smoke.setDrag(0.5) && near(smoke.getDrag(), 0.5), "its drag");
     expect(smoke.setInheritVelocity(0.5) && near(smoke.getInheritVelocity(), 0.5), "its inherited velocity");
     expect(smoke.setStretch(0.1) && near(smoke.getStretch(), 0.1), "its stretch");
+    expect(smoke.getLit() === 0 && smoke.setLit(0.5) && near(smoke.getLit(), 0.5), "lit, by half");
+    expect(smoke.getLightLayer() === 1 && smoke.setLightLayer(6) && smoke.getLightLayer() === 6, "its light layers");
     expect(smoke.setSpawnShell(true) && smoke.isSpawnShell() && smoke.setSpawnShell(false),
         "its spawn shell");
     expect(smoke.setAlignedToMotion(true) && smoke.isAlignedToMotion(), "aligned to its motion");

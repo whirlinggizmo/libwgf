@@ -2318,6 +2318,14 @@ export class Emitter3d extends Actor {
     getAlphaMode() { return raw.wgf_emitter3d_get_alpha_mode(this.handle); }
     // wgf: member getAlphaCutoff call calls wgf_emitter3d_get_alpha_cutoff
     getAlphaCutoff() { return raw.wgf_emitter3d_get_alpha_cutoff(this.handle); }
+    // wgf: member setLit call calls wgf_emitter3d_set_lit
+    setLit(amount) { return raw.wgf_emitter3d_set_lit(this.handle, amount); }
+    // wgf: member getLit call calls wgf_emitter3d_get_lit
+    getLit() { return raw.wgf_emitter3d_get_lit(this.handle); }
+    // wgf: member setLightLayer call calls wgf_emitter3d_set_light_layer
+    setLightLayer(layers) { return raw.wgf_emitter3d_set_light_layer(this.handle, layers); }
+    // wgf: member getLightLayer call calls wgf_emitter3d_get_light_layer
+    getLightLayer() { return raw.wgf_emitter3d_get_light_layer(this.handle); }
     // wgf: member setSeed call calls wgf_emitter3d_set_seed
     setSeed(seed) { return raw.wgf_emitter3d_set_seed(this.handle, seed); }
     // wgf: member getSeed call calls wgf_emitter3d_get_seed
