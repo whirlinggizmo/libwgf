@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "e10f75cb1b0c2494" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "564d29fedbe220ce" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1283,7 +1283,7 @@ export const WGF_DECAL_MODE_SIMPLE = 1;
 export const WGF_DECAL_MODE_FULL = 2;
 
 /**
- * What may change on a layer, for wgf_layer3d_prepare_shaders: added together.
+ * What may change on a layer, for wgf_layer3d_prepare_shaders: combined with |.
  */
 export const WGF_LAYER3D_CHANGE_NONE = 0;
 export const WGF_LAYER3D_CHANGE_HIGHLIGHTS = 1;
@@ -13466,7 +13466,10 @@ export function wgf_layer3d_draw(layer) {
  *
  * - They are those of every model in the layer: out of view, hidden, and disabled ones too. A model whose mesh
  *   is PENDING isn't counted yet, so call it once the files are loaded.
- * - `changes` states what may change later, WGF_LAYER3D_CHANGE_* added together, and the shaders for that are
+ * - They are what could be required, wherever things stand and move, so more than one view requires. Set the
+ *   limits a model has first, as fewer are built for it: without decals (wgf_model_set_max_decals at 0, or on
+ *   other layers than the decals), or without shadows (wgf_model_set_max_shadows at 0, or not receiving them).
+ * - `flags` states what may change later, WGF_LAYER3D_CHANGE_* flags combined, and the shaders for that are
  *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
  *   name what the game does, not all of them.
  * - Shadows and decals are prepared only where they are enabled (wgf_app.h).
@@ -13476,8 +13479,8 @@ export function wgf_layer3d_draw(layer) {
  * Returns how many are to be built that weren't: 0 where all are there, for a handle that isn't a 3D layer, and
  * before gfx runs.
  */
-export function wgf_layer3d_prepare_shaders(layer, changes) {
-    const value = host["_wgf_layer3d_prepare_shaders"](layer, changes);
+export function wgf_layer3d_prepare_shaders(layer, flags) {
+    const value = host["_wgf_layer3d_prepare_shaders"](layer, flags);
     return value;
 }
 

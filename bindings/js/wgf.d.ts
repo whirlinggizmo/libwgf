@@ -992,13 +992,13 @@ export declare const WGF_DECAL_MODE_FULL: 2;
 export type wgf_decal_mode_t = typeof WGF_DECAL_MODE_NONE | typeof WGF_DECAL_MODE_SIMPLE | typeof WGF_DECAL_MODE_FULL;
 
 /**
- * What may change on a layer, for wgf_layer3d_prepare_shaders: added together.
+ * What may change on a layer, for wgf_layer3d_prepare_shaders: combined with |.
  */
 export declare const WGF_LAYER3D_CHANGE_NONE: 0;
 export declare const WGF_LAYER3D_CHANGE_HIGHLIGHTS: 1;
 export declare const WGF_LAYER3D_CHANGE_SHADOWS: 2;
 export declare const WGF_LAYER3D_CHANGE_DECALS: 4;
-export type wgf_layer3d_change_t = typeof WGF_LAYER3D_CHANGE_NONE | typeof WGF_LAYER3D_CHANGE_HIGHLIGHTS | typeof WGF_LAYER3D_CHANGE_SHADOWS | typeof WGF_LAYER3D_CHANGE_DECALS;
+export type wgf_layer3d_change_flag_t = typeof WGF_LAYER3D_CHANGE_NONE | typeof WGF_LAYER3D_CHANGE_HIGHLIGHTS | typeof WGF_LAYER3D_CHANGE_SHADOWS | typeof WGF_LAYER3D_CHANGE_DECALS;
 
 /**
  * A light: an actor that lights the layer it is on (wgf_layer3d.h).
@@ -9504,7 +9504,10 @@ export declare function wgf_layer3d_draw(layer: wgf_actor_t | 0): void;
  *
  * - They are those of every model in the layer: out of view, hidden, and disabled ones too. A model whose mesh
  *   is PENDING isn't counted yet, so call it once the files are loaded.
- * - `changes` states what may change later, WGF_LAYER3D_CHANGE_* added together, and the shaders for that are
+ * - They are what could be required, wherever things stand and move, so more than one view requires. Set the
+ *   limits a model has first, as fewer are built for it: without decals (wgf_model_set_max_decals at 0, or on
+ *   other layers than the decals), or without shadows (wgf_model_set_max_shadows at 0, or not receiving them).
+ * - `flags` states what may change later, WGF_LAYER3D_CHANGE_* flags combined, and the shaders for that are
  *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
  *   name what the game does, not all of them.
  * - Shadows and decals are prepared only where they are enabled (wgf_app.h).
@@ -9514,7 +9517,7 @@ export declare function wgf_layer3d_draw(layer: wgf_actor_t | 0): void;
  * Returns how many are to be built that weren't: 0 where all are there, for a handle that isn't a 3D layer, and
  * before gfx runs.
  */
-export declare function wgf_layer3d_prepare_shaders(layer: wgf_actor_t | 0, changes: number): number;
+export declare function wgf_layer3d_prepare_shaders(layer: wgf_actor_t | 0, flags: number): number;
 
 /**
  * Draws the layer as wgf_layer3d_draw does, but through `camera` in place of its own.

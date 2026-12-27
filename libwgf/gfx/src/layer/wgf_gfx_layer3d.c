@@ -2764,17 +2764,18 @@ static void flush(void)
 typedef struct layer_has_t {
     bool whole, plain, part;    /* lights of all, of none, and of some of their highlight */
     bool sun, local, soft_edge; /* lights that cast: a sun, points and spots, and one whose filter is any's */
-    bool decal, environment;
+    bool environment;
+    int decals; /* the decal layers its decals are laid on; 0 without any */
 } layer_has_t;
 
 /* Awaits a material's shaders: what the layer has, crossed with what may change. */
 static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_t *material, int skins, bool rigid,
-                            bool receives, int changes)
+                            bool receives, bool lit, bool decaled, unsigned int flags)
 {
     const bool unlit = material->shading == WGF_MATERIAL_SHADING_UNLIT;
     const bool any_highlight =
-        (changes & WGF_LAYER3D_CHANGE_HIGHLIGHTS) != 0 || has->part || (has->whole && has->plain);
-    const bool any_shadow = (changes & WGF_LAYER3D_CHANGE_SHADOWS) != 0;
+        (flags & WGF_LAYER3D_CHANGE_HIGHLIGHTS) != 0 || has->part || (has->whole && has->plain);
+    const bool any_shadow = (flags & WGF_LAYER3D_CHANGE_SHADOWS) != 0;
     int count = 0, skin, form, shadow, decal, t;
     shader_kind_t kind;
     memset(&kind, 0, sizeof(kind));
@@ -2792,6 +2793,7 @@ static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_
             continue;
         }
         for (form = 0; form < LIGHTS_KINDS; form++) {
+            if (form != LIGHTS_FULL && !lit) break; /* by the ambient light alone */
             /* a model no light reaches is drawn as one whose lights are whole */
             if (form != LIGHTS_FULL && !any_highlight && !(form == LIGHTS_PLAIN && has->plain)) continue;
             kind.lights = form;
@@ -2809,10 +2811,7 @@ static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_
                 kind.sun = shadow == 1;
                 kind.local = shadow == 2;
                 for (decal = 0; decal < 2; decal++) {
-                    if (decal == 1 && !(decals.record != NULL &&
-                                        ((changes & WGF_LAYER3D_CHANGE_DECALS) != 0 || has->decal))) {
-                        continue;
-                    }
+                    if (decal == 1 && !decaled) continue;
                     kind.decals = decal == 1;
                     count += await_shader(&kind) ? 1 : 0;
                 }
@@ -2823,17 +2822,23 @@ static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_
 }
 
 /* A model's parts' shaders. */
-static int prepare_model(const layer_has_t *has, const wgf_gfx_priv_actor_t *actor_ptr, int changes)
+static int prepare_model(const layer_has_t *has, const wgf_gfx_priv_actor_t *actor_ptr, unsigned int flags)
 {
     const wgf_mesh_t mesh = actor_ptr->as.model.mesh;
     wgf_resource_status_t status = WGF_RESOURCE_STATUS_NONE;
     wgf_vec3_t lo, hi;
-    bool casts, receives;
+    bool casts, receives, lit, decaled;
     int count = 0, parts, p;
     if (mesh == 0 || actor_ptr->as.model.file_root) return 0;
     parts = wgf_gfx_priv_mesh_get_drawable(mesh, &status, &lo, &hi);
     if (status != WGF_RESOURCE_STATUS_READY) return 0;
     shadow_settings(actor_ptr, &casts, &receives);
+    /* what the model is set not to have isn't built for it */
+    lit = max_lights_of(actor_ptr) > 0 && light_layers_of(actor_ptr) != 0;
+    receives = receives && lit && wgf_gfx_priv_model_max_shadows(actor_ptr) > 0;
+    decaled = decals.record != NULL && wgf_gfx_priv_model_max_decals(actor_ptr) > 0 &&
+              (((flags & WGF_LAYER3D_CHANGE_DECALS) != 0 ? -1 : has->decals) &
+               wgf_gfx_priv_model_decal_layer(actor_ptr)) != 0;
     for (p = 0; p < parts; p++) {
         wgf_gfx_priv_mesh_primitive_t primitive;
         const wgf_gfx_priv_material_t *material;
@@ -2843,12 +2848,12 @@ static int prepare_model(const layer_has_t *has, const wgf_gfx_priv_actor_t *act
         if (material == NULL || material->custom != NULL) continue;
         skinned = actor_ptr->as.model.skin_root != 0 && primitive.skin.id != SG_INVALID_ID;
         count += prepare_material(has, material, skinned, skinned && primitive.rigid_index_count > 0, receives,
-                                  changes);
+                                  lit, decaled, flags);
     }
     return count;
 }
 
-int wgf_layer3d_prepare_shaders(wgf_actor_t layer, int changes)
+int wgf_layer3d_prepare_shaders(wgf_actor_t layer, unsigned int flags)
 {
     const wgf_gfx_priv_actor_t *layer_ptr = layer_of(layer);
     layer_has_t has;
@@ -2856,7 +2861,7 @@ int wgf_layer3d_prepare_shaders(wgf_actor_t layer, int changes)
     if (layer_ptr == NULL || !wgf_gfx_priv_render_is_running()) return 0;
     memset(&has, 0, sizeof(has));
     has.environment = layer_ptr->as.layer3d.environment != 0 && environment_texts != NULL;
-    if ((changes & WGF_LAYER3D_CHANGE_DECALS) != 0 && decal_install != NULL) decal_install();
+    if ((flags & WGF_LAYER3D_CHANGE_DECALS) != 0 && decal_install != NULL) decal_install();
     make_prepared = make_awaited;
     for (pass = 0; pass < 2; pass++) { /* its lights and decals, then its models */
         int count = 0;
@@ -2879,9 +2884,9 @@ int wgf_layer3d_prepare_shaders(wgf_actor_t layer, int changes)
                     }
                 }
             } else if (pass == 0 && actor_ptr->type == WGF_ACTOR_KIND_DECAL3D) {
-                has.decal = layer_ptr->as.layer3d.decal_mode == WGF_DECAL_MODE_FULL;
+                if (layer_ptr->as.layer3d.decal_mode == WGF_DECAL_MODE_FULL) has.decals |= actor_ptr->as.decal->mask;
             } else if (pass == 1 && actor_ptr->type == WGF_ACTOR_KIND_MODEL) {
-                prepared += prepare_model(&has, actor_ptr, changes);
+                prepared += prepare_model(&has, actor_ptr, flags);
             }
             children = wgf_gfx_priv_actor_children_of(actor_ptr, &child_count);
             if (!grow((void **)&frame.todo, &frame.todo_capacity, count + child_count, sizeof(wgf_actor_t))) {

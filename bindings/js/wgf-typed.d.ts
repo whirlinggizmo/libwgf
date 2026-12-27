@@ -9653,7 +9653,10 @@ export declare class Layer3d extends ActorKindBase {
      *
      * - They are those of every model in the layer: out of view, hidden, and disabled ones too. A model whose mesh
      *   is PENDING isn't counted yet, so call it once the files are loaded.
-     * - `changes` states what may change later, WGF_LAYER3D_CHANGE_* added together, and the shaders for that are
+     * - They are what could be required, wherever things stand and move, so more than one view requires. Set the
+     *   limits a model has first, as fewer are built for it: without decals (Model.setMaxDecals at 0, or on
+     *   other layers than the decals), or without shadows (Model.setMaxShadows at 0, or not receiving them).
+     * - `flags` states what may change later, WGF_LAYER3D_CHANGE_* flags combined, and the shaders for that are
      *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
      *   name what the game does, not all of them.
      * - Shadows and decals are prepared only where they are enabled (App).
@@ -9663,7 +9666,7 @@ export declare class Layer3d extends ActorKindBase {
      * Returns how many are to be built that weren't: 0 where all are there, for a handle that isn't a 3D layer, and
      * before gfx runs.
      */
-    prepareShaders(changes: number): number;
+    prepareShaders(flags: number): number;
     /**
      * Draws the layer as Layer3d.draw does, but through `camera` in place of its own.
      *
@@ -18610,9 +18613,9 @@ export declare const Joint2dType: { readonly REVOLUTE: Joint2dType; readonly DIS
 export type KeyboardKey = 0 | 32 | 39 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 59 | 61 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 96 | 161 | 162 | 256 | 257 | 258 | 259 | 260 | 261 | 262 | 263 | 264 | 265 | 266 | 267 | 268 | 269 | 280 | 281 | 282 | 283 | 284 | 290 | 291 | 292 | 293 | 294 | 295 | 296 | 297 | 298 | 299 | 300 | 301 | 302 | 303 | 304 | 305 | 306 | 307 | 308 | 309 | 310 | 311 | 312 | 313 | 314 | 320 | 321 | 322 | 323 | 324 | 325 | 326 | 327 | 328 | 329 | 330 | 331 | 332 | 333 | 334 | 335 | 336 | 340 | 341 | 342 | 343 | 344 | 345 | 346 | 347 | 348;
 export declare const KeyboardKey: { readonly NONE: KeyboardKey; readonly SPACE: KeyboardKey; readonly APOSTROPHE: KeyboardKey; readonly COMMA: KeyboardKey; readonly MINUS: KeyboardKey; readonly PERIOD: KeyboardKey; readonly SLASH: KeyboardKey; readonly KEY_0: KeyboardKey; readonly KEY_1: KeyboardKey; readonly KEY_2: KeyboardKey; readonly KEY_3: KeyboardKey; readonly KEY_4: KeyboardKey; readonly KEY_5: KeyboardKey; readonly KEY_6: KeyboardKey; readonly KEY_7: KeyboardKey; readonly KEY_8: KeyboardKey; readonly KEY_9: KeyboardKey; readonly SEMICOLON: KeyboardKey; readonly EQUAL: KeyboardKey; readonly A: KeyboardKey; readonly B: KeyboardKey; readonly C: KeyboardKey; readonly D: KeyboardKey; readonly E: KeyboardKey; readonly F: KeyboardKey; readonly G: KeyboardKey; readonly H: KeyboardKey; readonly I: KeyboardKey; readonly J: KeyboardKey; readonly K: KeyboardKey; readonly L: KeyboardKey; readonly M: KeyboardKey; readonly N: KeyboardKey; readonly O: KeyboardKey; readonly P: KeyboardKey; readonly Q: KeyboardKey; readonly R: KeyboardKey; readonly S: KeyboardKey; readonly T: KeyboardKey; readonly U: KeyboardKey; readonly V: KeyboardKey; readonly W: KeyboardKey; readonly X: KeyboardKey; readonly Y: KeyboardKey; readonly Z: KeyboardKey; readonly LEFT_BRACKET: KeyboardKey; readonly BACKSLASH: KeyboardKey; readonly RIGHT_BRACKET: KeyboardKey; readonly GRAVE_ACCENT: KeyboardKey; readonly WORLD_1: KeyboardKey; readonly WORLD_2: KeyboardKey; readonly ESCAPE: KeyboardKey; readonly ENTER: KeyboardKey; readonly TAB: KeyboardKey; readonly BACKSPACE: KeyboardKey; readonly INSERT: KeyboardKey; readonly DELETE: KeyboardKey; readonly RIGHT: KeyboardKey; readonly LEFT: KeyboardKey; readonly DOWN: KeyboardKey; readonly UP: KeyboardKey; readonly PAGE_UP: KeyboardKey; readonly PAGE_DOWN: KeyboardKey; readonly HOME: KeyboardKey; readonly END: KeyboardKey; readonly CAPS_LOCK: KeyboardKey; readonly SCROLL_LOCK: KeyboardKey; readonly NUM_LOCK: KeyboardKey; readonly PRINT_SCREEN: KeyboardKey; readonly PAUSE: KeyboardKey; readonly F1: KeyboardKey; readonly F2: KeyboardKey; readonly F3: KeyboardKey; readonly F4: KeyboardKey; readonly F5: KeyboardKey; readonly F6: KeyboardKey; readonly F7: KeyboardKey; readonly F8: KeyboardKey; readonly F9: KeyboardKey; readonly F10: KeyboardKey; readonly F11: KeyboardKey; readonly F12: KeyboardKey; readonly F13: KeyboardKey; readonly F14: KeyboardKey; readonly F15: KeyboardKey; readonly F16: KeyboardKey; readonly F17: KeyboardKey; readonly F18: KeyboardKey; readonly F19: KeyboardKey; readonly F20: KeyboardKey; readonly F21: KeyboardKey; readonly F22: KeyboardKey; readonly F23: KeyboardKey; readonly F24: KeyboardKey; readonly F25: KeyboardKey; readonly KP_0: KeyboardKey; readonly KP_1: KeyboardKey; readonly KP_2: KeyboardKey; readonly KP_3: KeyboardKey; readonly KP_4: KeyboardKey; readonly KP_5: KeyboardKey; readonly KP_6: KeyboardKey; readonly KP_7: KeyboardKey; readonly KP_8: KeyboardKey; readonly KP_9: KeyboardKey; readonly KP_DECIMAL: KeyboardKey; readonly KP_DIVIDE: KeyboardKey; readonly KP_MULTIPLY: KeyboardKey; readonly KP_SUBTRACT: KeyboardKey; readonly KP_ADD: KeyboardKey; readonly KP_ENTER: KeyboardKey; readonly KP_EQUAL: KeyboardKey; readonly LEFT_SHIFT: KeyboardKey; readonly LEFT_CONTROL: KeyboardKey; readonly LEFT_ALT: KeyboardKey; readonly LEFT_SUPER: KeyboardKey; readonly RIGHT_SHIFT: KeyboardKey; readonly RIGHT_CONTROL: KeyboardKey; readonly RIGHT_ALT: KeyboardKey; readonly RIGHT_SUPER: KeyboardKey; readonly MENU: KeyboardKey; };
 
-// type Layer3dChange
-export type Layer3dChange = 0 | 1 | 2 | 4;
-export declare const Layer3dChange: { readonly NONE: Layer3dChange; readonly HIGHLIGHTS: Layer3dChange; readonly SHADOWS: Layer3dChange; readonly DECALS: Layer3dChange; };
+// type Layer3dChangeFlag
+export type Layer3dChangeFlag = 0 | 1 | 2 | 4;
+export declare const Layer3dChangeFlag: { readonly NONE: Layer3dChangeFlag; readonly HIGHLIGHTS: Layer3dChangeFlag; readonly SHADOWS: Layer3dChangeFlag; readonly DECALS: Layer3dChangeFlag; };
 
 // type Layer3dTonemap
 export type Layer3dTonemap = 0 | 1 | 2;

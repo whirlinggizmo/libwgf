@@ -665,11 +665,13 @@ static void test_prepare(void)
     wgf_layer3d_set_camera(layer, camera);
     wgf_actor_set_enabled(model, false); /* a disabled one counts */
     CHECK(wgf_layer3d_prepare_shaders(model, 0) == 0 && wgf_render_get_waiting_count() == 0);
-    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_NONE) == 1);
+    wgf_model_set_max_shadows(model, 0); /* none of the shadows' for it */
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_SHADOWS) == 1);
+    wgf_model_set_max_shadows(model, 4);
     CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_NONE) == 0 && wgf_render_get_waiting_count() == 1);
     CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_HIGHLIGHTS) == 2);
     CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_SHADOWS) == 3);
-    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_HIGHLIGHTS + WGF_LAYER3D_CHANGE_SHADOWS) == 6);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_HIGHLIGHTS | WGF_LAYER3D_CHANGE_SHADOWS) == 6);
     CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_DECALS) == 0); /* not enabled */
     CHECK(wgf_render_get_waiting_count() == 12);
     for (i = 0; i < 12 && wgf_render_get_waiting_count() > 0; i++) (void)shadow_draws(layer, NULL, NULL);

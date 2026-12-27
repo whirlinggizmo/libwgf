@@ -44,13 +44,13 @@ typedef enum wgf_decal_mode_t {
     WGF_DECAL_MODE_FULL = 2    /* a part of the surface's own lighting (the default) */
 } wgf_decal_mode_t;
 
-/* What may change on a layer, for wgf_layer3d_prepare_shaders: added together. */
-typedef enum wgf_layer3d_change_t {
+/* What may change on a layer, for wgf_layer3d_prepare_shaders: combined with |. */
+typedef enum wgf_layer3d_change_flag_t {
     WGF_LAYER3D_CHANGE_NONE = 0,       /* nothing: what it requires as it is */
     WGF_LAYER3D_CHANGE_HIGHLIGHTS = 1, /* lights of another share of their highlight (wgf_light_set_specular) */
     WGF_LAYER3D_CHANGE_SHADOWS = 2,    /* a first light that casts, of any type, or the last of them gone */
     WGF_LAYER3D_CHANGE_DECALS = 4      /* a first decal on a model (wgf_decal3d.h, at FULL) */
-} wgf_layer3d_change_t;
+} wgf_layer3d_change_flag_t;
 
 /* Creates a 3D layer, without a camera or ambient light, and with NEUTRAL tone mapping
  * at an exposure of 0.
@@ -77,7 +77,10 @@ WGF_API void wgf_layer3d_draw(wgf_actor_t layer);
  *
  * - They are those of every model in the layer: out of view, hidden, and disabled ones too. A model whose mesh
  *   is PENDING isn't counted yet, so call it once the files are loaded.
- * - `changes` states what may change later, WGF_LAYER3D_CHANGE_* added together, and the shaders for that are
+ * - They are what could be required, wherever things stand and move, so more than one view requires. Set the
+ *   limits a model has first, as fewer are built for it: without decals (wgf_model_set_max_decals at 0, or on
+ *   other layers than the decals), or without shadows (wgf_model_set_max_shadows at 0, or not receiving them).
+ * - `flags` states what may change later, WGF_LAYER3D_CHANGE_* flags combined, and the shaders for that are
  *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
  *   name what the game does, not all of them.
  * - Shadows and decals are prepared only where they are enabled (wgf_app.h).
@@ -86,7 +89,7 @@ WGF_API void wgf_layer3d_draw(wgf_actor_t layer);
  *
  * Returns how many are to be built that weren't: 0 where all are there, for a handle that isn't a 3D layer, and
  * before gfx runs. */
-WGF_API int wgf_layer3d_prepare_shaders(wgf_actor_t layer, int changes);
+WGF_API int wgf_layer3d_prepare_shaders(wgf_actor_t layer, unsigned int flags);
 
 /* Draws the layer as wgf_layer3d_draw does, but through `camera` in place of its own.
  *
