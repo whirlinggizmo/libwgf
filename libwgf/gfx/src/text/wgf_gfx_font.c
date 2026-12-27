@@ -785,9 +785,21 @@ static void set_color(wgf_color_t color)
             (uint8_t)wgf_color_get_alpha(color));
 }
 
+/* The same, each corner placed by `user`, as wgf_gfx_priv_fontstash_place places fontstash's. */
+static void emit_placed_quad(const float q[8], void *user)
+{
+    static const int corners[6][2] = {{0, 1}, {2, 1}, {2, 3}, {0, 1}, {2, 3}, {0, 3}};
+    const float *m = (const float *)user;
+    int i;
+    for (i = 0; i < 6; i++) {
+        const int cx = corners[i][0], cy = corners[i][1];
+        sgl_v2f_t2f(q[cx] * m[0] + q[cy] * m[2] + m[4], q[cx] * m[1] + q[cy] * m[3] + m[5], q[cx + 4], q[cy + 4]);
+    }
+}
+
 /* A line of a bitmap font's text in 2D, page by page, through the pipeline immediate mode
- * has now (its blend mode). */
-static void bitmap_draw_line(const char *start, const char *end, float x, float top)
+ * has now (its blend mode), placed by `place`. */
+static void bitmap_draw_line(const char *start, const char *end, float x, float top, float *place)
 {
     int page;
     for (page = 0; page < sel.bitmap->page_count; page++) {
@@ -798,7 +810,7 @@ static void bitmap_draw_line(const char *start, const char *end, float x, float 
         sgl_texture(view, sampler);
         sgl_begin_triangles();
         set_color(sel.color);
-        bitmap_run(start, end, x, top, page, emit_quad, NULL);
+        bitmap_run(start, end, x, top, page, emit_placed_quad, place);
         sgl_end();
         sgl_disable_texture();
     }
@@ -957,16 +969,17 @@ typedef struct block_draw_t {
     float left, top, line_height, box_width; /* in the font's (rasterized) pixels */
     wgf_text_halign_t halign;
     int page; /* a bitmap font's page drawn in 3D */
+    float place[6]; /* in 2D: from those pixels to where the block goes */
 } block_draw_t;
 
 static void draw_line(const char *start, const char *end, int index, void *user)
 {
-    const block_draw_t *ctx = (const block_draw_t *)user;
+    block_draw_t *ctx = (block_draw_t *)user;
     float x = ctx->left;
     if (end <= start) return;
     if (ctx->halign == WGF_TEXT_HALIGN_CENTER) x += (ctx->box_width - span_width(start, end)) * 0.5f;
     else if (ctx->halign == WGF_TEXT_HALIGN_RIGHT) x += ctx->box_width - span_width(start, end);
-    if (sel.bitmap != NULL) bitmap_draw_line(start, end, x, ctx->top + (float)index * ctx->line_height);
+    if (sel.bitmap != NULL) bitmap_draw_line(start, end, x, ctx->top + (float)index * ctx->line_height, ctx->place);
     else fonsDrawText(fons, x, ctx->top + (float)index * ctx->line_height, start, end);
 }
 
@@ -1003,16 +1016,20 @@ void wgf_gfx_priv_font_draw_block(wgf_handle_t font, const char *text, float siz
     ctx.halign = halign;
     ctx.page = -1;
 
-    /* laid out and drawn in the rasterized pixels, scaled back to logical ones:
-       fontstash emits each call's vertices before returning, so they get this matrix */
-    sgl_matrix_mode_modelview();
-    if (matrix != NULL) sgl_load_matrix(matrix);
-    else sgl_load_identity();
-    sgl_scale(1.0f / scale, 1.0f / scale, 1.0f);
+    /* laid out in the rasterized pixels, scaled back to logical ones and placed vertex by vertex, the
+       recording's matrix left as it is, so texts of one font share a draw: fontstash emits each
+       call's vertices before returning */
+    ctx.place[0] = (matrix != NULL ? matrix[0] : 1.0f) / scale;
+    ctx.place[1] = (matrix != NULL ? matrix[1] : 0.0f) / scale;
+    ctx.place[2] = (matrix != NULL ? matrix[4] : 0.0f) / scale;
+    ctx.place[3] = (matrix != NULL ? matrix[5] : 1.0f) / scale;
+    ctx.place[4] = matrix != NULL ? matrix[12] : 0.0f;
+    ctx.place[5] = matrix != NULL ? matrix[13] : 0.0f;
     snap_glyphs(matrix, scale);
+    wgf_gfx_priv_fontstash_place(ctx.place);
     walk_lines(text, text + strlen(text), wrap_width * scale, &widest, draw_line, &ctx);
+    wgf_gfx_priv_fontstash_place(NULL);
     wgf_gfx_priv_fontstash_snap(false, 0.0f, 0.0f, 0.0f, 0.0f);
-    sgl_load_identity(); /* back as the rest of the frame expects it */
 }
 
 /* Text in 3D, libwgt's (wgrender's text3d): each glyph's quad, two triangles, through

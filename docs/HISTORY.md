@@ -4066,3 +4066,10 @@ M4 at its high level had 493 MB of render targets at 1920 by 1080, more than its
 ## Wounds on a character (Rob's, 2026-12-26)
 
 Whether a decal could be a wound was only stated. It can: gfx-wounds places one where a click hits, under the nearest joint, and a windowed test moves and turns a joint and finds the wound on it. What else a game may want is ROADMAP.md's ("Damage that builds up on a character").
+
+## Texts that share a draw (Rob's go, 2026-12-27)
+
+libwgf-haxe counted 176 draws for M5's 176 labels. They seemed to take 2.7 ms of the laptop's main thread with the rectangles under them, but most of that was the page waiting in GL calls for a GPU that was behind: with the GPU idle they are about 0.5 ms, text layout included. Each text set sokol_gl's matrix to its place and its scale, and sokol_gl starts a draw at every change of a matrix, the same one or not; a text actor set the whole 2D state again after its own.
+
+- **A text's glyphs are placed as they are recorded**, by the hook that already snapped them to the framebuffer's pixels, and the matrix is left as it is. Texts one after another, whatever their size, color, place, turn, or TrueType font (the fonts share an atlas), are one draw, and so are a text actor's letters with its outline and its shadow. A bitmap font's are one draw a page. Text in 3D isn't changed.
+- **The pictures are the same**: ten examples with text were drawn before and after, and those that don't move don't differ in a pixel.

@@ -53,11 +53,12 @@ void wgf_gfx_priv_fontstash_restore(struct FONScontext *context)
     sfons->img_dirty_rect.y1 = sfons->cur_height;
 }
 
-/* Snapping glyphs to the framebuffer's pixels (wgf_gfx_font_priv.h): sokol_fontstash's draw,
- * wrapped. fontstash passes six vertices a glyph, two triangles of its quad. */
+/* Snapping glyphs to the framebuffer's pixels, and placing them (wgf_gfx_font_priv.h):
+ * sokol_fontstash's draw, wrapped. fontstash passes six vertices a glyph, two triangles of its quad. */
 static struct {
     bool on;
     float ax, bx, ay, by;
+    const float *place; /* NULL: left where they are */
     void (*draw)(void *user, const float *verts, const float *tcoords, const unsigned int *colors, int nverts);
     float verts[FONS_VERTEX_COUNT * 2];
 } snapping;
@@ -66,12 +67,12 @@ static void snapped_draw(void *user, const float *verts, const float *tcoords, c
                          int nverts)
 {
     int i, j;
-    if (!snapping.on || nverts > FONS_VERTEX_COUNT) {
+    if ((!snapping.on && snapping.place == NULL) || nverts > FONS_VERTEX_COUNT) {
         snapping.draw(user, verts, tcoords, colors, nverts);
         return;
     }
     memcpy(snapping.verts, verts, sizeof(float) * 2 * (size_t)nverts);
-    for (i = 0; i + 6 <= nverts; i += 6) {
+    for (i = 0; snapping.on && i + 6 <= nverts; i += 6) {
         float *quad = snapping.verts + 2 * i, left = quad[0], top = quad[1], x, y, dx, dy;
         for (j = 1; j < 6; j++) {
             if (quad[2 * j] < left) left = quad[2 * j];
@@ -86,6 +87,11 @@ static void snapped_draw(void *user, const float *verts, const float *tcoords, c
             quad[2 * j + 1] += dy;
         }
     }
+    for (i = 0; snapping.place != NULL && i < nverts; i++) {
+        const float *m = snapping.place, x = snapping.verts[2 * i], y = snapping.verts[2 * i + 1];
+        snapping.verts[2 * i] = x * m[0] + y * m[2] + m[4];
+        snapping.verts[2 * i + 1] = x * m[1] + y * m[3] + m[5];
+    }
     snapping.draw(user, snapping.verts, tcoords, colors, nverts);
 }
 
@@ -94,6 +100,11 @@ void wgf_gfx_priv_fontstash_hook_snapping(struct FONScontext *context)
     if (context == NULL || context->params.renderDraw == snapped_draw) return;
     snapping.draw = context->params.renderDraw;
     context->params.renderDraw = snapped_draw;
+}
+
+void wgf_gfx_priv_fontstash_place(const float *place)
+{
+    snapping.place = place;
 }
 
 void wgf_gfx_priv_fontstash_snap(bool on, float ax, float bx, float ay, float by)

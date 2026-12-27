@@ -71,6 +71,10 @@ bool wgf_gfx_priv_fontstash_pipeline(struct FONScontext *context, sgl_pipeline *
  * (hook); on for a draw's glyphs alone, then off. */
 void wgf_gfx_priv_fontstash_hook_snapping(struct FONScontext *context);
 void wgf_gfx_priv_fontstash_snap(bool on, float ax, float bx, float ay, float by);
+/* Each vertex fontstash draws, once snapped, placed by `place`, retained until the next call (NULL:
+ * none): (x, y) at (x * [0] + y * [2] + [4], x * [1] + y * [3] + [5]). Placed here, not by
+ * sokol_gl's matrix, whose every change starts a draw: texts one after another are one draw. */
+void wgf_gfx_priv_fontstash_place(const float *place);
 /* The GPU's context restored: the atlas sent again from fontstash's copy at the next flush. */
 void wgf_gfx_priv_fontstash_restore(struct FONScontext *context);
 

@@ -6,7 +6,6 @@
 
 #include "actor/wgf_gfx_actor_priv.h"
 #include "text/wgf_gfx_font_priv.h"
-#include "render/wgf_gfx_render_priv.h"
 #include "sprite/wgf_gfx_sprite3d_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_font.h"
@@ -228,7 +227,6 @@ static void text_draw(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, 
     wgf_gfx_priv_font_set_spacing(true, text->letter_spacing, text->line_spacing);
     draw_layers(text, size_of(actor, actor_ptr), wgf_gfx_priv_font_draw_block, placed);
     wgf_gfx_priv_font_set_spacing(false, 0.0f, 0.0f);
-    wgf_gfx_priv_render_set_2d(); /* fontstash left its own state */
 }
 
 bool wgf_text_set_spacing(wgf_actor_t text, float letter, float line)

@@ -285,6 +285,34 @@ int main(void)
     expect(wgf_text_set_font(text, again), "and back");
 
     /* what is recorded */
+    { /* texts one after another share a draw, each at its own place, size, color, and turn */
+        const wgf_handle_t layer = wgf_layer2d_create();
+        int i, commands, vertices;
+        for (i = 0; i < 3; i++) {
+            const wgf_handle_t label = wgf_text_create(0);
+            wgf_text_set_string(label, "turned");
+            wgf_actor_set_position(label, 20.0f * (float)i, 30.0f, 0.0f);
+            wgf_actor_set_rotation(label, 0.0f, 0.0f, 0.5f * (float)i);
+            wgf_actor_set_parent(label, layer);
+        }
+        begin_frame(640, 480, 1.0f);
+        for (i = 0; i < 50; i++) wgf_draw_rectangle((float)i, 0, 4, 4, WGF_COLOR_RED);
+        commands = sgl_num_commands();
+        vertices = sgl_num_vertices();
+        for (i = 0; i < 50; i++) {
+            wgf_draw_text_aligned(0, "label", (float)i, (float)i, 10.0f + (float)(i % 3),
+                                  i % 2 ? WGF_COLOR_RED : WGF_COLOR_BLUE, WGF_TEXT_HALIGN_CENTER,
+                                  WGF_TEXT_VALIGN_MIDDLE);
+        }
+        expect(sgl_num_commands() == commands + 1, "50 labels: one draw");
+        wgf_layer2d_draw(layer);
+        expect(sgl_num_commands() == commands + 2, "a layer's three texts, turned: one draw");
+        expect(sgl_num_vertices() - vertices == (50 * 5 + 3 * 6) * 6, "every glyph of each recorded");
+        wgf_draw_rectangle(0, 0, 4, 4, WGF_COLOR_RED);
+        expect(sgl_num_commands() == commands + 3, "a rectangle after them: another");
+        wgf_gfx_priv_end_frame();
+        wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+    }
     {
         const wgf_handle_t layer = wgf_layer2d_create(), empty = wgf_text_create(0);
         int before, after_text, after_empty;
