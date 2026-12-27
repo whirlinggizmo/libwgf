@@ -24,6 +24,9 @@
  *     @end
  *
  * Textures 8 and up, samplers 8 and up, and uniform blocks 0, 1, and 4 are libwgf's.
+ * What your vertex block passes to your fragment shader has locations 8 to 11, which are yours: 0 to 7 are
+ * libwgf's, and those past 11 may be. In the vertex block, `layout(location=8) out vec3 glow;`, and in the
+ * fragment shader, `layout(location=8) in vec3 glow;`.
  * Parameters: the members of uniform block binding 2 in the fragment shader and binding 3
  * in the vertex hook, set by name with wgf_material_set_float / _vec2 / _vec3 / _vec4 /
  * _int / _color (float, vec2, vec3, vec4, int; not arrays or matrices). Names must differ

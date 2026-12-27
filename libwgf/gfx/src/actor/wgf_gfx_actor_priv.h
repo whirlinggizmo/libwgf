@@ -152,6 +152,7 @@ typedef struct wgf_gfx_priv_model_t {
        `blob_frame` recorded already (wgf_gfx_layer3d.c), so a file's tree casts one */
     unsigned char shadow_shape;
     unsigned char max_shadows; /* how many of its lights may shadow it, plus 1; 0: not set */
+    unsigned char max_lights;  /* how many lights light it, plus 1; 0: not set */
     bool light_layer_set;      /* its own light layers, or its file's root's, or 1 */
     int light_layer;
     bool decal_layer_set;      /* and so its decal layers */

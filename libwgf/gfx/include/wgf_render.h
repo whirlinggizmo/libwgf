@@ -66,6 +66,18 @@ WGF_API int wgf_render_get_draw_calls(void);
 WGF_API double wgf_render_get_triangle_count(void);
 WGF_API double wgf_render_get_gpu_bytes(void);
 
+/* Returns how many shaders are being built: those that models of the last frame require, and those built ahead
+ * (wgf_layer3d_prepare_shaders).
+ *
+ * In a page, a model on the screen isn't drawn until its shader is built, which takes the browser a few frames,
+ * or more on a phone. So a loading screen waits until its files are loaded (wgf_resource_get_pending_count),
+ * draws the scene behind its cover, and lifts the cover once this is 0. Natively a shader is built as it is
+ * first drawn with, and only those built ahead are counted.
+ *
+ * Shaders of an application's own (wgf_shader.h), and those of particles, trails, outlines, and a layer's look,
+ * are built where they are first drawn with, and aren't counted: draw one behind the cover too. */
+WGF_API int wgf_render_get_waiting_count(void);
+
 /* Returns whether the GPU context is lost, and whether it was restored this frame.
  *
  * On the web, the browser drops WebGL when a phone backgrounds the page or the GPU resets,

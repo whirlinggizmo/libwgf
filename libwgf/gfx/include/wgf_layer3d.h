@@ -44,6 +44,14 @@ typedef enum wgf_decal_mode_t {
     WGF_DECAL_MODE_FULL = 2    /* a part of the surface's own lighting (the default) */
 } wgf_decal_mode_t;
 
+/* What may change on a layer, for wgf_layer3d_prepare_shaders: added together. */
+typedef enum wgf_layer3d_change_t {
+    WGF_LAYER3D_CHANGE_NONE = 0,       /* nothing: what it requires as it is */
+    WGF_LAYER3D_CHANGE_HIGHLIGHTS = 1, /* lights of another share of their highlight (wgf_light_set_specular) */
+    WGF_LAYER3D_CHANGE_SHADOWS = 2,    /* a first light that casts, of any type, or the last of them gone */
+    WGF_LAYER3D_CHANGE_DECALS = 4      /* a first decal on a model (wgf_decal3d.h, at FULL) */
+} wgf_layer3d_change_t;
+
 /* Creates a 3D layer, without a camera or ambient light, and with NEUTRAL tone mapping
  * at an exposure of 0.
  *
@@ -63,6 +71,22 @@ WGF_API wgf_actor_t wgf_layer3d_create(void);
  *
  * Outside a frame, or without a camera, it doesn't do anything. */
 WGF_API void wgf_layer3d_draw(wgf_actor_t layer);
+
+/* Builds ahead the shaders the layer's models require, so that none is built as something first appears, which
+ * in a page can stop a frame for tens of milliseconds, and on a phone for longer.
+ *
+ * - They are those of every model in the layer: out of view, hidden, and disabled ones too. A model whose mesh
+ *   is PENDING isn't counted yet, so call it once the files are loaded.
+ * - `changes` states what may change later, WGF_LAYER3D_CHANGE_* added together, and the shaders for that are
+ *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
+ *   name what the game does, not all of them.
+ * - Shadows and decals are prepared only where they are enabled (wgf_app.h).
+ * - They are built over the next frames, within the load budget (wgf_resource_set_load_budget), and
+ *   wgf_render_get_waiting_count returns how many are left.
+ *
+ * Returns how many are to be built that weren't: 0 where all are there, for a handle that isn't a 3D layer, and
+ * before gfx runs. */
+WGF_API int wgf_layer3d_prepare_shaders(wgf_actor_t layer, int changes);
 
 /* Draws the layer as wgf_layer3d_draw does, but through `camera` in place of its own.
  *

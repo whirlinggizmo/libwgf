@@ -130,7 +130,7 @@ WGF_API bool wgf_model_is_shadow_receiving(wgf_actor_t model);
 
 /* Sets or gets how many lights can shadow the model at once, 0..8 (default: 4).
  *
- * A model is lit by the 8 lights that reach it most (wgf_light.h). Of those that cast shadows, the
+ * A model is lit by the 8 lights that reach it most, or fewer (set_max_lights). Of those that cast shadows, the
  * strongest `count` shadow it; the others light it without a shadow. More is closer to the truth and
  * costs more on every pixel of the model. Pieces of one floor given different counts, or fewer than
  * cast on them, may show a line where they meet.
@@ -139,6 +139,18 @@ WGF_API bool wgf_model_is_shadow_receiving(wgf_actor_t model);
  * to 0..8. get_max_shadows returns 0 for a handle that isn't a model. */
 WGF_API bool wgf_model_set_max_shadows(wgf_actor_t model, int count);
 WGF_API int wgf_model_get_max_shadows(wgf_actor_t model);
+
+/* Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+ * priority and then their strength there (wgf_light.h).
+ *
+ * Each costs time on every pixel of the model, so give a hall's many small things 2 or 3: each has the ones
+ * that matter where it lies, and nothing goes black. On a model that moves, a small count may show as one light
+ * takes another's place. The ambient light isn't counted.
+ *
+ * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
+ * to 0..8. get_max_lights returns 0 for a handle that isn't a model. */
+WGF_API bool wgf_model_set_max_lights(wgf_actor_t model, int count);
+WGF_API int wgf_model_get_max_lights(wgf_actor_t model);
 
 /* Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
  * has one of them (wgf_light_set_light_mask), and every light does until it is given one: so put the tops of

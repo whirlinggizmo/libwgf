@@ -111,9 +111,14 @@ HOW = [
      '`wgf_model_set_outline_priority`', 'gfx-outline'),
     ('A hall of torches: many lights, and which of them count',
      'each with a range (`wgf_light_set_range`), a model lit by the 8 that reach it most; one that must always '
-     'count raised by `wgf_light_set_priority`, how many shadow a model by `wgf_model_set_max_shadows`, and small '
-     'ones made cheaper by `wgf_light_set_specular` at 0; a light that is to leave some models out by '
+     'count raised by `wgf_light_set_priority`, how many shadow a model by `wgf_model_set_max_shadows`, how many '
+     'light it by `wgf_model_set_max_lights` (2 or 3 for a hall\'s small things), and small lights made cheaper by '
+     '`wgf_light_set_specular` at 0; a light that is to leave some models out by '
      '`wgf_light_set_light_mask` and `wgf_model_set_light_layer`', None),
+    ('A loading screen that lifts once everything is there, without a stop as something first appears',
+     'create what the scene requires and wait until `wgf_resource_get_pending_count` is 0 '
+     '(`wgf_resource_get_failed_count` for what is missing); then `wgf_layer3d_prepare_shaders` with what may change '
+     'in play, draw the scene behind the cover, and lift it once `wgf_render_get_waiting_count` is 0', None),
     ('A glow around flames and lamps (bloom), or a mood for the whole scene',
      '`wgf_layer3d_set_bloom` on the 3D layer, over what is lit brighter than white: an "emissive" color '
      'past 1, '
@@ -127,6 +132,10 @@ HOW = [
      '`wgf_app_enable_decals`, then `wgf_decal3d_create` of a picture, placed on the ground as any actor: '
      '`wgf_decal3d_set_size`, wet by `wgf_decal3d_set_roughness`, glowing by `wgf_decal3d_set_emissive`, faded by '
      '`wgf_decal3d_set_tint`; `wgf_layer3d_set_decal_mode` draws them simpler on a weaker GPU', 'gfx-decals'),
+    ('A wound that stays on a character as it moves',
+     'a decal under the nearest of its joints (`wgf_model_find_node`, `wgf_actor_set_parent`), out of the surface '
+     'where `wgf_layer3d_pick` hit it; kept off the others by `wgf_model_set_decal_layer` and '
+     '`wgf_decal3d_set_decal_mask`', 'gfx-wounds'),
     ('Smoke or dust that has the color of the torch beside it, and is dark in the dark',
      '`wgf_emitter3d_set_lit` at 1 on the emitter, with `wgf_emitter3d_set_alpha_mode` at BLEND (ADD, the default, '
      'is for what glows); an emitter for each place, as its particles are lit by the 16 lights that reach them '

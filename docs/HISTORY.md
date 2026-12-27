@@ -4045,3 +4045,24 @@ libwgf-haxe timed the ARPG's M4 loading: 42 of 155 requests were for a file alre
 - **An image in a file of its own is its path's texture**, created as `wgf_texture_create` does while the glTF file finishes, all of them at once, and waited for. A material sets its own sampling, so files that sample one image differently share it too. An image inside the file, and a `data:` URI's, stay its own. A compressed variant is shared by the variant's path; where it can't be used, the texture's own image is loaded after it.
 - **Two loads that ask for one file at once** each downloaded it, as neither found it here yet: the second waits for the first now, and asks for it itself where that failed. A forced download doesn't wait.
 - **Measured** in M4 on the desk: 152 requests to 110, 23.0 MB to 16.4 with a server that doesn't allow caching, 86 decodes to 44, 99 textures to 57, and 461 MB of textures on the GPU to 237. The last image was decoded at 2.5 s before and 2.3 after, two runs each, on a local server.
+
+## Shaders built ahead, loads counted, and a model's lights limited (Rob's go, 2026-12-26)
+
+For the ARPG's M4 and M5. A loading cover was lifted after a fixed number of frames, as nothing reported what was still to come; a fire potion linked 12 to 14 programs as it landed, and one frame took up to 100 ms; and 200 items on the floor cost an integrated GPU 14 ms.
+
+- **What linked them**: the potion's light had no highlight, among lights that had theirs, so each surface it reached required the shader for a mix (445cff5a's). `wgf_light_set_specular` states the rule now, and `wgf_light_set_shadow_casting` the same for shadows.
+- **`wgf_layer3d_prepare_shaders`** builds what a layer's models require, hidden and disabled ones too, crossed with what the application says may change. Not every combination: a layer's few kinds of material by all of them are over a hundred shaders, and each takes a phone a while.
+- **The shaders the browser is done with are made once a frame**, within the load budget: a dozen used to be made in one. Made from the flush, they were linked by every 3D layer, one without models too, 11 KB of gzip which the size check caught; so the flush makes them only where some were built ahead, and else the first model drawn does.
+- **`wgf_render_get_waiting_count`, `wgf_resource_get_pending_count`, and `wgf_resource_get_failed_count`**: a loading screen waits for the second, prepares, draws behind its cover, and lifts it once the first is 0.
+- **`wgf_model_set_max_lights`**: libwgf-haxe's trials on the laptop put most of the items' cost in their pixels' lights. Of 6 ms left once their triangles were cut, unlit saved about 4.5, and 4 lights by a mask about 3, but then what lay away from those was black; by a count, each has its own strongest.
+
+## A render target's buffers, half the size and let go of (Rob's go, 2026-12-26)
+
+M4 at its high level had 493 MB of render targets at 1920 by 1080, more than its textures: the shadow map 256, sixteen lights at 2048, which is the game's to choose, and a target of 2880 by 1620 at 4 samples, whose depth was 142.
+
+- **Depth and stencil in 32 bits a sample**, not 64: sokol_gfx's format for them on GL is 32 bits of float and a stencil's 8, padded to 64. Its name is replaced where sokol is compiled, by 24 bits and 8, on the web and Android. (Defined before GL's own header, it did nothing, which only the sizes in M4's page showed.) The depth isn't reversed, so the float's digits were near the camera, where they weren't required. 71 MB less there.
+- **A target that isn't drawn into lets go of its samples and its depth** after 60 frames, and has them again as it is begun. M5 draws a picture of each item once: 24 of them held about 33 MB that nothing read.
+
+## Wounds on a character (Rob's, 2026-12-26)
+
+Whether a decal could be a wound was only stated. It can: gfx-wounds places one where a click hits, under the nearest joint, and a windowed test moves and turns a joint and finds the wound on it. What else a game may want is ROADMAP.md's ("Damage that builds up on a character").

@@ -538,6 +538,13 @@ static bool hold(wgf_texture_t *held, wgf_texture_t texture)
     return true;
 }
 
+/* The part and the layer's hooks: by the first decal, or as the shaders for one are built ahead. */
+static void install(void)
+{
+    wgf_core_priv_part_install(&part);
+    wgf_gfx_priv_set_decal_hooks(&hooks);
+}
+
 wgf_actor_t wgf_decal3d_create(wgf_texture_t texture)
 {
     static bool logged;
@@ -551,8 +558,7 @@ wgf_actor_t wgf_decal3d_create(wgf_texture_t texture)
     }
     d = (wgf_gfx_priv_decal_t *)calloc(1, sizeof(*d));
     if (d == NULL) return 0;
-    wgf_core_priv_part_install(&part);
-    wgf_gfx_priv_set_decal_hooks(&hooks);
+    install();
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_DECAL3D, &kind);
     actor = wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_DECAL3D);
     actor_ptr = wgf_gfx_priv_actor_of(actor);
@@ -731,4 +737,5 @@ void wgf_gfx_priv_enable_decals(void)
 {
     enabled = true;
     wgf_gfx_priv_set_decal3d_scene_file(&scene_file);
+    wgf_gfx_priv_set_decal_install(install);
 }

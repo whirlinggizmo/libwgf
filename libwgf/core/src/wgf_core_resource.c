@@ -315,6 +315,28 @@ wgf_resource_status_t wgf_resource_get_status(wgf_handle_t resource)
     return record_ptr != NULL ? record_ptr->status : WGF_RESOURCE_STATUS_NONE;
 }
 
+static int count_of(wgf_resource_status_t status)
+{
+    int count = 0;
+    for (unsigned kind = 0; kind < KINDS; kind++) {
+        const wgf_core_priv_handle_pool_t *pool = kinds[kind].pool;
+        for (uint16_t i = 1; pool != NULL && i < pool->capacity; i++) {
+            if (pool->occupied[i] && header(pool, i)->status == status) count++;
+        }
+    }
+    return count;
+}
+
+int wgf_resource_get_pending_count(void)
+{
+    return count_of(WGF_RESOURCE_STATUS_PENDING);
+}
+
+int wgf_resource_get_failed_count(void)
+{
+    return count_of(WGF_RESOURCE_STATUS_FAILED);
+}
+
 const char *wgf_resource_get_path(wgf_handle_t resource)
 {
     const wgf_core_priv_resource_t *record_ptr = wgf_core_priv_resource_get(resource);

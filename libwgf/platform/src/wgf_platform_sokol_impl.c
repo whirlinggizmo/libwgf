@@ -21,6 +21,17 @@ __attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActi
 #define SG_GL_FUNCS_EXT                                                                                                \
     _SG_XMACRO(glReadPixels, void,                                                                                     \
                (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *data))
+/* On OpenGL ES (the web and Android), a target's depth and stencil in 32 bits a sample, 24 of them depth, where
+ * sokol_gfx has 64, 32 of them depth: the depth isn't reversed, so a float's extra digits are near the camera,
+ * where they aren't required. 142 MB became 71 for a 2880 by 1620 target of 4 samples. GL's own header first, or it
+ * would define the names again. */
+#if defined(SOKOL_GLES3)
+#include <GLES3/gl3.h>
+#undef GL_DEPTH32F_STENCIL8
+#define GL_DEPTH32F_STENCIL8 GL_DEPTH24_STENCIL8
+#undef GL_FLOAT_32_UNSIGNED_INT_24_8_REV
+#define GL_FLOAT_32_UNSIGNED_INT_24_8_REV GL_UNSIGNED_INT_24_8
+#endif
 /* sokol_gfx's own sg_apply_pipeline by another name here, and libwgf's in its place, which every draw calls,
  * sokol_gl's too: a pass into an image of another format than the screen's requires its pipelines of that
  * format, so what is applied in one may be exchanged (wgf_platform_priv_set_pipeline_exchange). */

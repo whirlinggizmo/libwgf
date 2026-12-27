@@ -606,6 +606,18 @@ static void install_stats(void)
     sg_install_trace_hooks(&hooks);
 }
 
+static int waiting; /* the shaders being built, as the 3D layers' part has them */
+
+void wgf_gfx_priv_render_set_waiting(int count)
+{
+    waiting = count;
+}
+
+int wgf_render_get_waiting_count(void)
+{
+    return waiting;
+}
+
 int wgf_render_get_draw_calls(void)
 {
     return stats.last_draws;

@@ -66,6 +66,12 @@ WGF_API float wgf_light_get_intensity(wgf_actor_t light);
  * them costs a little more than 1 does. So for many small lights, such as candles, use 0. A metal shows
  * nothing of a light but its highlight, so it is black under lights at 0.
  *
+ * A model is drawn by one shader where every light that reaches it has all of its highlight, by another where
+ * none has any, and by a third for a mix. So in a page, a light whose share is of another kind than those
+ * already on a surface, such as an explosion's at 0 among lights at 1, has shaders built as it appears, one for
+ * each kind of material it reaches. Give it the others' share, or build them ahead
+ * (wgf_layer3d_prepare_shaders).
+ *
  * It is clamped to 0..1. set_specular returns false for a number that isn't one. */
 WGF_API bool wgf_light_set_specular(wgf_actor_t light, float amount);
 WGF_API float wgf_light_get_specular(wgf_actor_t light);
@@ -139,6 +145,8 @@ WGF_API wgf_vec2_t wgf_light_get_spot_cone(wgf_actor_t light);
  * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
  *   (a HUD's) is lit without shadows.
  * - A model out of the camera's view still casts when its shadow reaches the view.
+ * - In a page, the first light that casts on a surface, or the first of another type (a sun's among lamps), has
+ *   shaders built as it appears: build them ahead with wgf_layer3d_prepare_shaders.
  *
  * Shadows are an optional part, enabled with wgf_app_enable_shadows (wgf_app.h). Until then,
  * turning casting on is refused (returns false, logged once). */

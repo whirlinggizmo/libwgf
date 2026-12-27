@@ -93,6 +93,13 @@ WGF_API_RELEASE bool wgf_resource_release(wgf_handle_t resource);
 WGF_API bool wgf_resource_set_owner(wgf_handle_t owner);
 WGF_API wgf_handle_t wgf_resource_get_owner(void);
 
+/* Returns how many resources of every kind are PENDING, and how many have FAILED and haven't been released.
+ *
+ * For a loading screen: create what the scene requires, and wait until none is pending. A file that is only
+ * being fetched ahead (wgf_asset_ensure) isn't a resource, and isn't counted. */
+WGF_API int wgf_resource_get_pending_count(void);
+WGF_API int wgf_resource_get_failed_count(void);
+
 /* Sets or gets the load budget: the milliseconds each frame may spend on loading, so that
  * loading doesn't stall the frames it runs beside (default: 4).
  *

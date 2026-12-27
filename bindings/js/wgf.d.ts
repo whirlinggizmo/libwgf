@@ -992,6 +992,15 @@ export declare const WGF_DECAL_MODE_FULL: 2;
 export type wgf_decal_mode_t = typeof WGF_DECAL_MODE_NONE | typeof WGF_DECAL_MODE_SIMPLE | typeof WGF_DECAL_MODE_FULL;
 
 /**
+ * What may change on a layer, for wgf_layer3d_prepare_shaders: added together.
+ */
+export declare const WGF_LAYER3D_CHANGE_NONE: 0;
+export declare const WGF_LAYER3D_CHANGE_HIGHLIGHTS: 1;
+export declare const WGF_LAYER3D_CHANGE_SHADOWS: 2;
+export declare const WGF_LAYER3D_CHANGE_DECALS: 4;
+export type wgf_layer3d_change_t = typeof WGF_LAYER3D_CHANGE_NONE | typeof WGF_LAYER3D_CHANGE_HIGHLIGHTS | typeof WGF_LAYER3D_CHANGE_SHADOWS | typeof WGF_LAYER3D_CHANGE_DECALS;
+
+/**
  * A light: an actor that lights the layer it is on (wgf_layer3d.h).
  *
  * Place and aim it with the actor calls (wgf_actor_look_at). A light shines down its -z.
@@ -2687,6 +2696,21 @@ export declare function wgf_resource_set_owner(owner: wgf_handle_t | 0): boolean
  * See wgf_resource_set_owner for the rest.
  */
 export declare function wgf_resource_get_owner(): wgf_handle_t;
+
+/**
+ * Returns how many resources of every kind are PENDING, and how many have FAILED and haven't been released.
+ *
+ * For a loading screen: create what the scene requires, and wait until none is pending. A file that is only
+ * being fetched ahead (wgf_asset_ensure) isn't a resource, and isn't counted.
+ */
+export declare function wgf_resource_get_pending_count(): number;
+
+/**
+ * Returns how many resources of every kind are PENDING, and how many have FAILED and haven't been released.
+ *
+ * See wgf_resource_get_pending_count for the rest.
+ */
+export declare function wgf_resource_get_failed_count(): number;
 
 /**
  * Sets or gets the load budget: the milliseconds each frame may spend on loading, so that
@@ -5680,7 +5704,8 @@ export declare function wgf_texture_create(path: string | null): wgf_texture_t;
  *   (wgf_render.h).
  * - You then use it as any texture: drawn (wgf_draw_texture), on a sprite, or on a material.
  * - It has the screen's pixel format and samples (wgf_window_get_msaa_samples), and a depth buffer of
- *   its own, so whatever draws to the screen draws into it.
+ *   its own, so whatever draws to the screen draws into it. Those are released once it hasn't been
+ *   drawn into for about a second, and created again when it is: a picture drawn once retains its image alone.
  * - It doesn't have mipmaps.
  * - It is created from numbers: READY at once, without a path.
  * - What was drawn into it is gone when the web's GPU context is lost
@@ -9474,6 +9499,24 @@ export declare function wgf_layer3d_create(): wgf_actor_t;
 export declare function wgf_layer3d_draw(layer: wgf_actor_t | 0): void;
 
 /**
+ * Builds ahead the shaders the layer's models require, so that none is built as something first appears, which
+ * in a page can stop a frame for tens of milliseconds, and on a phone for longer.
+ *
+ * - They are those of every model in the layer: out of view, hidden, and disabled ones too. A model whose mesh
+ *   is PENDING isn't counted yet, so call it once the files are loaded.
+ * - `changes` states what may change later, WGF_LAYER3D_CHANGE_* added together, and the shaders for that are
+ *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
+ *   name what the game does, not all of them.
+ * - Shadows and decals are prepared only where they are enabled (wgf_app.h).
+ * - They are built over the next frames, within the load budget (wgf_resource_set_load_budget), and
+ *   wgf_render_get_waiting_count returns how many are left.
+ *
+ * Returns how many are to be built that weren't: 0 where all are there, for a handle that isn't a 3D layer, and
+ * before gfx runs.
+ */
+export declare function wgf_layer3d_prepare_shaders(layer: wgf_actor_t | 0, changes: number): number;
+
+/**
  * Draws the layer as wgf_layer3d_draw does, but through `camera` in place of its own.
  *
  * The layer's own camera is left as it is. Use it for a second view of the same layer, such as
@@ -9897,6 +9940,12 @@ export declare function wgf_light_get_intensity(light: wgf_actor_t | 0): number;
  * them costs a little more than 1 does. So for many small lights, such as candles, use 0. A metal shows
  * nothing of a light but its highlight, so it is black under lights at 0.
  *
+ * A model is drawn by one shader where every light that reaches it has all of its highlight, by another where
+ * none has any, and by a third for a mix. So in a page, a light whose share is of another kind than those
+ * already on a surface, such as an explosion's at 0 among lights at 1, has shaders built as it appears, one for
+ * each kind of material it reaches. Give it the others' share, or build them ahead
+ * (wgf_layer3d_prepare_shaders).
+ *
  * It is clamped to 0..1. set_specular returns false for a number that isn't one.
  */
 export declare function wgf_light_set_specular(light: wgf_actor_t | 0, amount: number): boolean;
@@ -10014,6 +10063,8 @@ export declare function wgf_light_get_spot_cone(light: wgf_actor_t | 0, into?: w
  * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
  *   (a HUD's) is lit without shadows.
  * - A model out of the camera's view still casts when its shadow reaches the view.
+ * - In a page, the first light that casts on a surface, or the first of another type (a sun's among lamps), has
+ *   shaders built as it appears: build them ahead with wgf_layer3d_prepare_shaders.
  *
  * Shadows are an optional part, enabled with wgf_app_enable_shadows (wgf_app.h). Until then,
  * turning casting on is refused (returns false, logged once).
@@ -10702,7 +10753,7 @@ export declare function wgf_model_is_shadow_receiving(model: wgf_actor_t | 0): b
 /**
  * Sets or gets how many lights can shadow the model at once, 0..8 (default: 4).
  *
- * A model is lit by the 8 lights that reach it most (wgf_light.h). Of those that cast shadows, the
+ * A model is lit by the 8 lights that reach it most, or fewer (set_max_lights). Of those that cast shadows, the
  * strongest `count` shadow it; the others light it without a shadow. More is closer to the truth and
  * costs more on every pixel of the model. Pieces of one floor given different counts, or fewer than
  * cast on them, may show a line where they meet.
@@ -10718,6 +10769,27 @@ export declare function wgf_model_set_max_shadows(model: wgf_actor_t | 0, count:
  * See wgf_model_set_max_shadows for the rest.
  */
 export declare function wgf_model_get_max_shadows(model: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+ * priority and then their strength there (wgf_light.h).
+ *
+ * Each costs time on every pixel of the model, so give a hall's many small things 2 or 3: each has the ones
+ * that matter where it lies, and nothing goes black. On a model that moves, a small count may show as one light
+ * takes another's place. The ambient light isn't counted.
+ *
+ * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
+ * to 0..8. get_max_lights returns 0 for a handle that isn't a model.
+ */
+export declare function wgf_model_set_max_lights(model: wgf_actor_t | 0, count: number): boolean;
+
+/**
+ * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+ * priority and then their strength there (wgf_light.h).
+ *
+ * See wgf_model_set_max_lights for the rest.
+ */
+export declare function wgf_model_get_max_lights(model: wgf_actor_t | 0): number;
 
 /**
  * Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
@@ -11659,6 +11731,20 @@ export declare function wgf_render_get_triangle_count(): number;
  * See wgf_render_get_draw_calls for the rest.
  */
 export declare function wgf_render_get_gpu_bytes(): number;
+
+/**
+ * Returns how many shaders are being built: those that models of the last frame require, and those built ahead
+ * (wgf_layer3d_prepare_shaders).
+ *
+ * In a page, a model on the screen isn't drawn until its shader is built, which takes the browser a few frames,
+ * or more on a phone. So a loading screen waits until its files are loaded (wgf_resource_get_pending_count),
+ * draws the scene behind its cover, and lifts the cover once this is 0. Natively a shader is built as it is
+ * first drawn with, and only those built ahead are counted.
+ *
+ * Shaders of an application's own (wgf_shader.h), and those of particles, trails, outlines, and a layer's look,
+ * are built where they are first drawn with, and aren't counted: draw one behind the cover too.
+ */
+export declare function wgf_render_get_waiting_count(): number;
 
 /**
  * Returns whether the GPU context is lost, and whether it was restored this frame.

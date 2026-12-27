@@ -59,6 +59,8 @@ typedef struct wgf_gfx_priv_decal_hooks_t {
     const sg_shader_desc *(*describe)(sg_backend backend, int vertex);
 } wgf_gfx_priv_decal_hooks_t;
 void wgf_gfx_priv_set_decal_hooks(const wgf_gfx_priv_decal_hooks_t *hooks);
+/* What sets them without a decal (wgf_layer3d_prepare_shaders), from when decals are enabled. */
+void wgf_gfx_priv_set_decal_install(void (*install)(void));
 
 /* A layer's decals at SIMPLE (wgf_gfx_decal3d_simple.c), set by the first layer drawn so: `cut` makes the pieces
  * of `items` in the draw's decals, once its items are recorded, and returns their batch, -1 for none; `draw` draws

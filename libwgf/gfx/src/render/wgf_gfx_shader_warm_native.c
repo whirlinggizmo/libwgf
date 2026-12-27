@@ -8,6 +8,11 @@ bool wgf_gfx_priv_shader_warm(const char *vertex, const char *fragment)
     return true;
 }
 
+bool wgf_gfx_priv_shader_is_warmed(void)
+{
+    return false;
+}
+
 void wgf_gfx_priv_shader_warm_none(void)
 {
 }

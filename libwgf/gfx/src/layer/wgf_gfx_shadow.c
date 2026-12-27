@@ -102,6 +102,7 @@ bool wgf_light_set_shadow_casting(wgf_actor_t light, bool casting)
 void wgf_gfx_priv_enable_shadows(void)
 {
     wgf_gfx_priv_set_light_shadows(wgf_light_set_shadow_casting);
+    wgf_gfx_priv_layer3d_set_shadow_texts(wgf_gfx_priv_shadows_shader_text); /* here: they may be built ahead */
 }
 
 bool wgf_light_is_shadow_casting(wgf_actor_t light)
@@ -1092,6 +1093,5 @@ static wgf_core_priv_part_t part = {.name = "shadows",
 
 void wgf_gfx_priv_shadow_install(void)
 {
-    wgf_gfx_priv_layer3d_set_shadow_texts(wgf_gfx_priv_shadows_shader_text);
     wgf_core_priv_part_install(&part);
 }

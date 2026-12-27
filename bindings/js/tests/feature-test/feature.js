@@ -23,7 +23,7 @@ const {
     Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     Outline, PresentationMode, Probe, Rng, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
-    SpriteFacing, Stage, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
+    SpriteFacing, Stage, Layer2d, Layer3d, Layer3dChange, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch, Trail3d,
     Decal3d, DecalMode,
@@ -414,6 +414,7 @@ function core() {
     tasks.push(Fs.list("feature"));
     tasks.push(Fs.write("feature/a.txt", new TextEncoder().encode("feature")));
     expect(Resource.setLoadBudget(4) && near(Resource.getLoadBudget(), 4), "the load budget");
+    expect(Resource.getPendingCount() >= 0 && Resource.getFailedCount() >= 0, "how many are loading, and FAILED");
 }
 
 function platform() {
@@ -786,6 +787,10 @@ function makeLayer() {
         && model.setLightLayer(1), "which light layers a model is on");
     expect(model.getMaxShadows() === 4 && model.setMaxShadows(8) && model.getMaxShadows() === 8
         && model.setMaxShadows(4), "how many lights can shadow it");
+    expect(model.getMaxLights() === 8 && model.setMaxLights(2) && model.getMaxLights() === 2
+        && model.setMaxLights(8), "how many lights light it");
+    expect(layer3d.prepareShaders(Layer3dChange.HIGHLIGHTS + Layer3dChange.SHADOWS) >= 0
+        && Render.getWaitingCount() >= 0, "a layer's shaders built ahead");
     expect(layer3d.getBloom() === 0 && layer3d.setBloom(0.5) && layer3d.getBloom() === 0.5
         && layer3d.getBloomThreshold() === 1 && layer3d.setBloomThreshold(2) && layer3d.getBloomThreshold() === 2
         && layer3d.getBloomRadius() === 0.5 && layer3d.setBloomRadius(7) && layer3d.getBloomRadius() === 1

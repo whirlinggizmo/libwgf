@@ -10,6 +10,8 @@
  * the same sources is answered from the browser's cache. Natively always true. The sources are
  * static strings, known by their addresses. */
 bool wgf_gfx_priv_shader_warm(const char *vertex, const char *fragment);
+/* Whether a shader has to be waited for at all: in a page, unless a test turned it off (below). */
+bool wgf_gfx_priv_shader_is_warmed(void);
 /* Every shader ready at its first call from now on: for a test that reads its first frames. */
 void wgf_gfx_priv_shader_warm_none(void);
 

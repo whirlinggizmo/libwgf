@@ -14,7 +14,7 @@ typedef const uint8_t *(*wgf_gfx_priv_shader_texts_t)(sg_backend backend, bool w
 const uint8_t *wgf_gfx_priv_environment_shader_text(sg_backend backend, bool with_shadows);
 const uint8_t *wgf_gfx_priv_shadows_shader_text(sg_backend backend, bool with_shadows);
 
-/* What the layer reaches each through: set as environments and shadows are installed. */
+/* What the layer reaches each through: set as environments are installed, and shadows enabled. */
 void wgf_gfx_priv_layer3d_set_environment_texts(wgf_gfx_priv_shader_texts_t texts);
 void wgf_gfx_priv_layer3d_set_shadow_texts(wgf_gfx_priv_shader_texts_t texts);
 

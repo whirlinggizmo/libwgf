@@ -48,6 +48,11 @@ void wgf_gfx_priv_shader_warm_none(void)
     none = true;
 }
 
+bool wgf_gfx_priv_shader_is_warmed(void)
+{
+    return !none;
+}
+
 bool wgf_gfx_priv_shader_warm(const char *vertex, const char *fragment)
 {
     return none || wgf_gfx_js_shader_warm(vertex, fragment) != 0;

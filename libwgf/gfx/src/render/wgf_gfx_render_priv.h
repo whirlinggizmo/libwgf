@@ -194,6 +194,9 @@ int wgf_gfx_priv_render_get_command_capacity(void);
 unsigned wgf_gfx_priv_render_get_frame(void);
 unsigned wgf_gfx_priv_render_get_last_frame(void);
 
+/* How many shaders are being built (wgf_render_get_waiting_count): the 3D layers' part's to state. */
+void wgf_gfx_priv_render_set_waiting(int count);
+
 /* The seconds since the runtime started, as the frame began: a shader's time, one for a whole frame. */
 double wgf_gfx_priv_render_get_frame_seconds(void);
 

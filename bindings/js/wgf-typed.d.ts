@@ -6199,7 +6199,8 @@ export declare class Texture extends Handle {
      *   (Render).
      * - You then use it as any texture: drawn (Draw.texture), on a sprite, or on a material.
      * - It has the screen's pixel format and samples (Window.getMsaaSamples), and a depth buffer of
-     *   its own, so whatever draws to the screen draws into it.
+     *   its own, so whatever draws to the screen draws into it. Those are released once it hasn't been
+     *   drawn into for about a second, and created again when it is: a picture drawn once retains its image alone.
      * - It doesn't have mipmaps.
      * - It is created from numbers: READY at once, without a path.
      * - What was drawn into it is gone when the web's GPU context is lost
@@ -9647,6 +9648,23 @@ export declare class Layer3d extends ActorKindBase {
      */
     draw(): void;
     /**
+     * Builds ahead the shaders the layer's models require, so that none is built as something first appears, which
+     * in a page can stop a frame for tens of milliseconds, and on a phone for longer.
+     *
+     * - They are those of every model in the layer: out of view, hidden, and disabled ones too. A model whose mesh
+     *   is PENDING isn't counted yet, so call it once the files are loaded.
+     * - `changes` states what may change later, WGF_LAYER3D_CHANGE_* added together, and the shaders for that are
+     *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
+     *   name what the game does, not all of them.
+     * - Shadows and decals are prepared only where they are enabled (App).
+     * - They are built over the next frames, within the load budget (Resource.setLoadBudget), and
+     *   Render.getWaitingCount returns how many are left.
+     *
+     * Returns how many are to be built that weren't: 0 where all are there, for a handle that isn't a 3D layer, and
+     * before gfx runs.
+     */
+    prepareShaders(changes: number): number;
+    /**
      * Draws the layer as Layer3d.draw does, but through `camera` in place of its own.
      *
      * The layer's own camera is left as it is. Use it for a second view of the same layer, such as
@@ -10033,6 +10051,12 @@ export declare class Light extends ActorKindBase {
      * them costs a little more than 1 does. So for many small lights, such as candles, use 0. A metal shows
      * nothing of a light but its highlight, so it is black under lights at 0.
      *
+     * A model is drawn by one shader where every light that reaches it has all of its highlight, by another where
+     * none has any, and by a third for a mix. So in a page, a light whose share is of another kind than those
+     * already on a surface, such as an explosion's at 0 among lights at 1, has shaders built as it appears, one for
+     * each kind of material it reaches. Give it the others' share, or build them ahead
+     * (Layer3d.prepareShaders).
+     *
      * It is clamped to 0..1. setSpecular returns false for a number that isn't one.
      */
     setSpecular(amount: number): boolean;
@@ -10140,6 +10164,8 @@ export declare class Light extends ActorKindBase {
      * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
      *   (a HUD's) is lit without shadows.
      * - A model out of the camera's view still casts when its shadow reaches the view.
+     * - In a page, the first light that casts on a surface, or the first of another type (a sun's among lamps), has
+     *   shaders built as it appears: build them ahead with Layer3d.prepareShaders.
      *
      * Shadows are an optional part, enabled with App.enableShadows (App). Until then,
      * turning casting on is refused (returns false, logged once).
@@ -10426,7 +10452,7 @@ export declare class Model extends ActorKindBase {
     /**
      * Sets or gets how many lights can shadow the model at once, 0..8 (default: 4).
      *
-     * A model is lit by the 8 lights that reach it most (Light). Of those that cast shadows, the
+     * A model is lit by the 8 lights that reach it most, or fewer (setMaxLights). Of those that cast shadows, the
      * strongest `count` shadow it; the others light it without a shadow. More is closer to the truth and
      * costs more on every pixel of the model. Pieces of one floor given different counts, or fewer than
      * cast on them, may show a line where they meet.
@@ -10441,6 +10467,25 @@ export declare class Model extends ActorKindBase {
      * See setMaxShadows for the rest.
      */
     getMaxShadows(): number;
+    /**
+     * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+     * priority and then their strength there (Light).
+     *
+     * Each costs time on every pixel of the model, so give a hall's many small things 2 or 3: each has the ones
+     * that matter where it lies, and nothing goes black. On a model that moves, a small count may show as one light
+     * takes another's place. The ambient light isn't counted.
+     *
+     * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
+     * to 0..8. getMaxLights returns 0 for a handle that isn't a model.
+     */
+    setMaxLights(count: number): boolean;
+    /**
+     * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+     * priority and then their strength there (Light).
+     *
+     * See setMaxLights for the rest.
+     */
+    getMaxLights(): number;
     /**
      * Sets or gets the light layers the model is on, as bits (default: 1). A light lights the model where its mask
      * has one of them (Light.setLightMask), and every light does until it is given one: so put the tops of
@@ -15897,6 +15942,19 @@ export declare const Render: {
      */
     readonly getGpuBytes: () => number;
     /**
+     * Returns how many shaders are being built: those that models of the last frame require, and those built ahead
+     * (Layer3d.prepareShaders).
+     *
+     * In a page, a model on the screen isn't drawn until its shader is built, which takes the browser a few frames,
+     * or more on a phone. So a loading screen waits until its files are loaded (Resource.getPendingCount),
+     * draws the scene behind its cover, and lifts the cover once this is 0. Natively a shader is built as it is
+     * first drawn with, and only those built ahead are counted.
+     *
+     * Shaders of an application's own (Shader), and those of particles, trails, outlines, and a layer's look,
+     * are built where they are first drawn with, and aren't counted: draw one behind the cover too.
+     */
+    readonly getWaitingCount: () => number;
+    /**
      * Returns whether the GPU context is lost, and whether it was restored this frame.
      *
      * On the web, the browser drops WebGL when a phone backgrounds the page or the GPU resets,
@@ -16306,6 +16364,19 @@ export declare const Resource: {
      * See setOwner for the rest.
      */
     readonly getOwner: () => Handle | null;
+    /**
+     * Returns how many resources of every kind are PENDING, and how many have FAILED and haven't been released.
+     *
+     * For a loading screen: create what the scene requires, and wait until none is pending. A file that is only
+     * being fetched ahead (Asset.ensure) isn't a resource, and isn't counted.
+     */
+    readonly getPendingCount: () => number;
+    /**
+     * Returns how many resources of every kind are PENDING, and how many have FAILED and haven't been released.
+     *
+     * See getPendingCount for the rest.
+     */
+    readonly getFailedCount: () => number;
     /**
      * Sets or gets the load budget: the milliseconds each frame may spend on loading, so that
      * loading doesn't stall the frames it runs beside (default: 4).
@@ -18538,6 +18609,10 @@ export declare const Joint2dType: { readonly REVOLUTE: Joint2dType; readonly DIS
 // type KeyboardKey
 export type KeyboardKey = 0 | 32 | 39 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 59 | 61 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 96 | 161 | 162 | 256 | 257 | 258 | 259 | 260 | 261 | 262 | 263 | 264 | 265 | 266 | 267 | 268 | 269 | 280 | 281 | 282 | 283 | 284 | 290 | 291 | 292 | 293 | 294 | 295 | 296 | 297 | 298 | 299 | 300 | 301 | 302 | 303 | 304 | 305 | 306 | 307 | 308 | 309 | 310 | 311 | 312 | 313 | 314 | 320 | 321 | 322 | 323 | 324 | 325 | 326 | 327 | 328 | 329 | 330 | 331 | 332 | 333 | 334 | 335 | 336 | 340 | 341 | 342 | 343 | 344 | 345 | 346 | 347 | 348;
 export declare const KeyboardKey: { readonly NONE: KeyboardKey; readonly SPACE: KeyboardKey; readonly APOSTROPHE: KeyboardKey; readonly COMMA: KeyboardKey; readonly MINUS: KeyboardKey; readonly PERIOD: KeyboardKey; readonly SLASH: KeyboardKey; readonly KEY_0: KeyboardKey; readonly KEY_1: KeyboardKey; readonly KEY_2: KeyboardKey; readonly KEY_3: KeyboardKey; readonly KEY_4: KeyboardKey; readonly KEY_5: KeyboardKey; readonly KEY_6: KeyboardKey; readonly KEY_7: KeyboardKey; readonly KEY_8: KeyboardKey; readonly KEY_9: KeyboardKey; readonly SEMICOLON: KeyboardKey; readonly EQUAL: KeyboardKey; readonly A: KeyboardKey; readonly B: KeyboardKey; readonly C: KeyboardKey; readonly D: KeyboardKey; readonly E: KeyboardKey; readonly F: KeyboardKey; readonly G: KeyboardKey; readonly H: KeyboardKey; readonly I: KeyboardKey; readonly J: KeyboardKey; readonly K: KeyboardKey; readonly L: KeyboardKey; readonly M: KeyboardKey; readonly N: KeyboardKey; readonly O: KeyboardKey; readonly P: KeyboardKey; readonly Q: KeyboardKey; readonly R: KeyboardKey; readonly S: KeyboardKey; readonly T: KeyboardKey; readonly U: KeyboardKey; readonly V: KeyboardKey; readonly W: KeyboardKey; readonly X: KeyboardKey; readonly Y: KeyboardKey; readonly Z: KeyboardKey; readonly LEFT_BRACKET: KeyboardKey; readonly BACKSLASH: KeyboardKey; readonly RIGHT_BRACKET: KeyboardKey; readonly GRAVE_ACCENT: KeyboardKey; readonly WORLD_1: KeyboardKey; readonly WORLD_2: KeyboardKey; readonly ESCAPE: KeyboardKey; readonly ENTER: KeyboardKey; readonly TAB: KeyboardKey; readonly BACKSPACE: KeyboardKey; readonly INSERT: KeyboardKey; readonly DELETE: KeyboardKey; readonly RIGHT: KeyboardKey; readonly LEFT: KeyboardKey; readonly DOWN: KeyboardKey; readonly UP: KeyboardKey; readonly PAGE_UP: KeyboardKey; readonly PAGE_DOWN: KeyboardKey; readonly HOME: KeyboardKey; readonly END: KeyboardKey; readonly CAPS_LOCK: KeyboardKey; readonly SCROLL_LOCK: KeyboardKey; readonly NUM_LOCK: KeyboardKey; readonly PRINT_SCREEN: KeyboardKey; readonly PAUSE: KeyboardKey; readonly F1: KeyboardKey; readonly F2: KeyboardKey; readonly F3: KeyboardKey; readonly F4: KeyboardKey; readonly F5: KeyboardKey; readonly F6: KeyboardKey; readonly F7: KeyboardKey; readonly F8: KeyboardKey; readonly F9: KeyboardKey; readonly F10: KeyboardKey; readonly F11: KeyboardKey; readonly F12: KeyboardKey; readonly F13: KeyboardKey; readonly F14: KeyboardKey; readonly F15: KeyboardKey; readonly F16: KeyboardKey; readonly F17: KeyboardKey; readonly F18: KeyboardKey; readonly F19: KeyboardKey; readonly F20: KeyboardKey; readonly F21: KeyboardKey; readonly F22: KeyboardKey; readonly F23: KeyboardKey; readonly F24: KeyboardKey; readonly F25: KeyboardKey; readonly KP_0: KeyboardKey; readonly KP_1: KeyboardKey; readonly KP_2: KeyboardKey; readonly KP_3: KeyboardKey; readonly KP_4: KeyboardKey; readonly KP_5: KeyboardKey; readonly KP_6: KeyboardKey; readonly KP_7: KeyboardKey; readonly KP_8: KeyboardKey; readonly KP_9: KeyboardKey; readonly KP_DECIMAL: KeyboardKey; readonly KP_DIVIDE: KeyboardKey; readonly KP_MULTIPLY: KeyboardKey; readonly KP_SUBTRACT: KeyboardKey; readonly KP_ADD: KeyboardKey; readonly KP_ENTER: KeyboardKey; readonly KP_EQUAL: KeyboardKey; readonly LEFT_SHIFT: KeyboardKey; readonly LEFT_CONTROL: KeyboardKey; readonly LEFT_ALT: KeyboardKey; readonly LEFT_SUPER: KeyboardKey; readonly RIGHT_SHIFT: KeyboardKey; readonly RIGHT_CONTROL: KeyboardKey; readonly RIGHT_ALT: KeyboardKey; readonly RIGHT_SUPER: KeyboardKey; readonly MENU: KeyboardKey; };
+
+// type Layer3dChange
+export type Layer3dChange = 0 | 1 | 2 | 4;
+export declare const Layer3dChange: { readonly NONE: Layer3dChange; readonly HIGHLIGHTS: Layer3dChange; readonly SHADOWS: Layer3dChange; readonly DECALS: Layer3dChange; };
 
 // type Layer3dTonemap
 export type Layer3dTonemap = 0 | 1 | 2;

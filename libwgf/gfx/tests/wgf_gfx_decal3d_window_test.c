@@ -10,6 +10,7 @@
 #include "wgf_app.h"
 #include "wgf_camera3d.h"
 #include "wgf_color.h"
+#include "wgf_core_fs_priv.h"
 #include "wgf_decal3d.h"
 #include "wgf_gfx_enable_priv.h"
 #include "wgf_image.h"
@@ -31,7 +32,7 @@
 #define SIZE 400
 
 static int failures, frames;
-static wgf_actor_t layer, camera, square, wall, sun, decal, second;
+static wgf_actor_t layer, camera, square, wall, sun, decal, second, character;
 static wgf_texture_t picture, normals;
 static wgf_material_t stone, painted;
 static unsigned char pixels[SIZE * SIZE * 4], wanted[SIZE * SIZE * 4];
@@ -264,15 +265,80 @@ static void test_simple(void)
     expect(at(0.5f, 0.5f)[2] > 180 && at(0.5f, 0.5f)[0] < 20, "its light, in the dark");
 }
 
+/* A skinned square 2 across, facing up, all of it one joint's ("bone"): a character at its simplest. */
+static const char skinned_square[] =
+    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,1]}],"
+    "\"nodes\":[{\"name\":\"bone\"},{\"name\":\"body\",\"mesh\":0,\"skin\":0}],"
+    "\"skins\":[{\"joints\":[0],\"inverseBindMatrices\":4}],"
+    "\"materials\":[{\"pbrMetallicRoughness\":{\"metallicFactor\":0,\"roughnessFactor\":1}}],"
+    "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1,\"JOINTS_0\":2,\"WEIGHTS_0\":3},"
+    "\"indices\":5,\"material\":0}]}],"
+    "\"bufferViews\":[{\"buffer\":0,\"byteLength\":252}],\"accessors\":["
+    "{\"bufferView\":0,\"componentType\":5126,\"count\":4,\"type\":\"VEC3\",\"min\":[-1,0,-1],\"max\":[1,0,1]},"
+    "{\"bufferView\":0,\"byteOffset\":48,\"componentType\":5126,\"count\":4,\"type\":\"VEC3\"},"
+    "{\"bufferView\":0,\"byteOffset\":96,\"componentType\":5121,\"count\":4,\"type\":\"VEC4\"},"
+    "{\"bufferView\":0,\"byteOffset\":112,\"componentType\":5126,\"count\":4,\"type\":\"VEC4\"},"
+    "{\"bufferView\":0,\"byteOffset\":176,\"componentType\":5126,\"count\":1,\"type\":\"MAT4\"},"
+    "{\"bufferView\":0,\"byteOffset\":240,\"componentType\":5123,\"count\":6,\"type\":\"SCALAR\"}],"
+    "\"buffers\":[{\"byteLength\":252,\"uri\":\"data:application/octet-stream;base64,"
+    "AACAvwAAAAAAAIC/AACAPwAAAAAAAIC/AACAPwAAAAAAAIA/AACAvwAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAA"
+    "AAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAA"
+    "AAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAA"
+    "AAAAAAAAAAAAAAAAAIA/AAACAAEAAAADAAIA"
+    "\"}]}";
+
+/* A wound under a character's joint: laid on its skin, and carried with it as the joint moves. */
+static void test_character(void)
+{
+    const wgf_actor_t body = character, bone = wgf_model_find_node(body, "bone");
+    const wgf_actor_t mark = wgf_decal3d_create(0);
+    unsigned char plain[4];
+    expect(bone != 0, "the character's file loaded");
+    wgf_actor_set_visible(square, false);
+    wgf_actor_set_visible(wall, false);
+    wgf_actor_set_visible(decal, false);
+    wgf_actor_set_visible(second, false);
+    wgf_layer3d_set_decal_mode(layer, WGF_DECAL_MODE_FULL);
+    wgf_light_set_intensity(sun, 2);
+    wgf_actor_set_visible(body, true);
+    wgf_decal3d_set_tint(mark, wgf_color_make(0, 0, 0, 255));
+    wgf_decal3d_set_size(mark, 0.4f, 0.4f, 0.4f);
+    wgf_actor_set_position(mark, -0.5f, 0, -0.5f);
+    wgf_actor_set_visible(mark, false);
+    wgf_actor_set_parent(mark, bone);
+    draw();
+    memcpy(plain, at(-0.5f, -0.5f), 4);
+    expect(plain[0] > 60, "the character, lit");
+    wgf_actor_set_visible(mark, true);
+    draw();
+    expect(near_color(at(-0.5f, -0.5f), 0, 0, 0, 40) && near_color(at(0.5f, -0.5f), plain[0], plain[1], plain[2], 3),
+           "a wound where it was made");
+    wgf_actor_set_position(bone, 0.8f, 0, 0.6f);
+    draw();
+    expect(near_color(at(0.3f, 0.1f), 0, 0, 0, 40) && !near_color(at(-0.1f, -0.3f), 0, 0, 0, 40),
+           "carried with its joint");
+    wgf_actor_set_rotation(bone, 0, 1.5707963f, 0); /* a quarter turn about up: its corner goes from -x -z to -x +z */
+    draw();
+    expect(near_color(at(0.8f - 0.5f, 0.6f + 0.5f), 0, 0, 0, 40), "and turned with it");
+    wgf_model_set_decal_layer(body, 2);
+    wgf_decal3d_set_decal_mask(mark, 1);
+    draw();
+    expect(!near_color(at(0.3f, 1.1f), 0, 0, 0, 40), "another's wound, by its layer: not shown");
+    wgf_actor_destroy(mark, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 static void on_frame(void *user)
 {
     (void)user;
-    if (++frames < 2) return;
+    if (++frames < 2 || wgf_model_find_node(character, "bone") == 0) {
+        if (frames < 600) return; /* its file loading */
+    }
     test_same();
     test_cover();
     test_order_and_masks();
     test_surface();
     test_simple();
+    test_character();
     exit(failures == 0 ? 0 : 1);
 }
 
@@ -343,6 +409,16 @@ static void on_init(void *user)
     wgf_actor_set_position(second, -0.5f, 0, 0);
     wgf_actor_set_parent(second, layer);
     wgf_actor_set_visible(second, false);
+    {
+        wgf_mesh_t file;
+        wgf_core_priv_fs_write("wgf_gfx_decal3d_character.gltf", (const unsigned char *)skinned_square,
+                               (int)sizeof(skinned_square) - 1);
+        file = wgf_mesh_create("wgf_gfx_decal3d_character.gltf");
+        character = wgf_model_create(file);
+        wgf_resource_release(file);
+        wgf_actor_set_visible(character, false);
+        wgf_actor_set_parent(character, layer);
+    }
 }
 
 int main(void)
@@ -350,6 +426,7 @@ int main(void)
     wgf_window_set_size(SIZE, SIZE);
     wgf_render_set_clear_color(WGF_COLOR_BLACK);
     wgf_gfx_priv_enable_decals();
+    wgf_app_enable_gltf();
     wgf_app_enable_shadows();
     wgf_app_run(on_init, NULL, on_frame, NULL, NULL);
     return 0;

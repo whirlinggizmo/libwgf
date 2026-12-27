@@ -157,6 +157,7 @@ int main(void)
     a = wgf_core_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_TEST_A, "notes/a.txt");
     expect(wgf_resource_get_status(a) == WGF_RESOURCE_STATUS_PENDING && note(a)->defaults == 7,
            "PENDING at once, with the kind's defaults");
+    expect(wgf_resource_get_pending_count() >= 1 && wgf_resource_get_failed_count() == 0, "counted as pending");
     again = wgf_core_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_TEST_A, "notes/./a.txt");
     expect(again == a && note(a)->resource.refs == 2, "the same path, however written: the same resource");
     expect(strcmp(wgf_resource_get_path(a), "") == 0, "no path until READY");
@@ -173,6 +174,7 @@ int main(void)
     expect(wgf_resource_get_status(missing) == WGF_RESOURCE_STATUS_FAILED &&
                wgf_resource_get_status(bad) == WGF_RESOURCE_STATUS_FAILED,
            "a missing file, or one its loader refuses: FAILED");
+    expect(wgf_resource_get_failed_count() == 2, "both counted as failed");
 
     locks = 0;
     made = wgf_core_priv_resource_add(WGF_CORE_PRIV_HANDLE_KIND_TEST_A);

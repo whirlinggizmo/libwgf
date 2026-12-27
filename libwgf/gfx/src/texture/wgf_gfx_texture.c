@@ -45,6 +45,7 @@ typedef struct texture_t {
     bool plain;              /* one sample a pixel and no depth, whatever the screen has */
     sg_image images[2];     /* its samples (with MSAA), its depth */
     sg_view attachments[3]; /* color, resolve (with MSAA), depth */
+    unsigned drawn_into;    /* the last frame it was: idle, it lets go of its samples and its depth */
     /* made blank (wgf_texture_create_blank): written by the application */
     bool blank;
     uint32_t written; /* the frame it was last written in, + 1 */
@@ -641,6 +642,7 @@ static void init_texture(void *record)
 /* A target's own GPU objects, freed through a hook wgf_texture_create_target sets, so an
  * application that doesn't create one doesn't link any of it. */
 static void (*free_target)(texture_t *texture_ptr);
+static void (*release_idle)(void); /* set by the first target, as free_target is */
 
 /* What a record contains past the header: its GPU image once it has one. */
 /* A view's parts (wgf_texture_create_view's), reached through these, which it sets, so an
@@ -717,6 +719,7 @@ void wgf_gfx_priv_texture_frame_drawn(void)
         if (late.images[i].id != SG_INVALID_ID) sg_destroy_image(late.images[i]);
     }
     late.count = 0;
+    if (release_idle != NULL) release_idle();
 }
 
 static void free_target_objects(texture_t *texture_ptr)
@@ -728,64 +731,113 @@ static void free_target_objects(texture_t *texture_ptr)
     for (i = 0; i < 2; i++) wgf_gfx_priv_destroy_later(nothing, texture_ptr->images[i]);
 }
 
+/* The samples a target is drawn with: the screen's, but for a plain one. */
+static int samples_of(const texture_t *t)
+{
+    const int samples = sg_query_desc().environment.defaults.sample_count;
+    return samples > 1 && !t->plain ? samples : 1;
+}
+
+/* The pixel format of a target's image, and of its samples. */
+static sg_pixel_format target_format(const texture_t *t)
+{
+    const sg_pixel_format screen = sg_query_desc().environment.defaults.color_format;
+    return t->format != _SG_PIXELFORMAT_DEFAULT ? t->format
+           : screen != _SG_PIXELFORMAT_DEFAULT  ? screen
+                                                : SG_PIXELFORMAT_RGBA8;
+}
+
+/* What a target requires only while it is drawn into: its samples, and its depth. Made with it, let go of once it
+ * hasn't been drawn into for a while (release_idle_targets), and made again as it is. */
+static bool make_target_scratch(texture_t *t)
+{
+    const sg_environment_defaults env = sg_query_desc().environment.defaults;
+    const int samples = samples_of(t);
+    sg_image_desc image;
+    sg_view_desc view;
+    if (t->plain || t->images[1].id != SG_INVALID_ID) return true;
+    if (samples > 1) {
+        memset(&image, 0, sizeof(image));
+        image.usage.color_attachment = true;
+        image.width = t->width;
+        image.height = t->height;
+        image.pixel_format = target_format(t);
+        image.sample_count = samples;
+        image.label = "wgf-target-samples";
+        t->images[0] = sg_make_image(&image);
+        memset(&view, 0, sizeof(view));
+        view.color_attachment.image = t->images[0];
+        t->attachments[0] = sg_make_view(&view);
+    }
+    memset(&image, 0, sizeof(image));
+    image.usage.depth_stencil_attachment = true;
+    image.width = t->width;
+    image.height = t->height;
+    image.pixel_format = env.depth_format != _SG_PIXELFORMAT_DEFAULT ? env.depth_format : SG_PIXELFORMAT_DEPTH_STENCIL;
+    image.sample_count = samples;
+    image.label = "wgf-target-depth";
+    t->images[1] = sg_make_image(&image);
+    memset(&view, 0, sizeof(view));
+    view.depth_stencil_attachment.image = t->images[1];
+    t->attachments[2] = sg_make_view(&view);
+    return sg_query_image_state(t->images[1]) == SG_RESOURCESTATE_VALID;
+}
+
 /* A target's GPU objects, libwgt's: the screen's pixel format, samples, and a depth buffer,
  * so every pipeline made for the screen draws into it; with samples, the image drawn is
  * resolved into the one sampled. False when the GPU didn't accept them. */
 static bool make_target_objects(texture_t *t)
 {
-    sg_environment_defaults env;
+    const int samples = samples_of(t);
     sg_image_desc image;
     sg_view_desc view;
-    int samples;
-    env = sg_query_desc().environment.defaults;
-    samples = env.sample_count > 1 && !t->plain ? env.sample_count : 1;
     memset(&image, 0, sizeof(image));
     image.usage.color_attachment = samples == 1;
     image.usage.resolve_attachment = samples > 1;
     image.width = t->width;
     image.height = t->height;
-    image.pixel_format = t->format != _SG_PIXELFORMAT_DEFAULT      ? t->format
-                         : env.color_format != _SG_PIXELFORMAT_DEFAULT ? env.color_format
-                                                                       : SG_PIXELFORMAT_RGBA8;
+    image.pixel_format = target_format(t);
     image.sample_count = 1;
     image.label = "wgf-target-color";
     t->image = sg_make_image(&image);
     memset(&view, 0, sizeof(view));
-    if (samples > 1) {
-        memset(&image.usage, 0, sizeof(image.usage));
-        image.usage.color_attachment = true;
-        image.sample_count = samples;
-        image.label = "wgf-target-samples";
-        t->images[0] = sg_make_image(&image);
-        view.color_attachment.image = t->images[0];
-        t->attachments[0] = sg_make_view(&view);
-        memset(&view, 0, sizeof(view));
-        view.resolve_attachment.image = t->image;
-        t->attachments[1] = sg_make_view(&view);
-    } else {
-        view.color_attachment.image = t->image;
-        t->attachments[0] = sg_make_view(&view);
-    }
-    if (!t->plain) {
-        memset(&image, 0, sizeof(image));
-        image.usage.depth_stencil_attachment = true;
-        image.width = t->width;
-        image.height = t->height;
-        image.pixel_format =
-            env.depth_format != _SG_PIXELFORMAT_DEFAULT ? env.depth_format : SG_PIXELFORMAT_DEPTH_STENCIL;
-        image.sample_count = samples;
-        image.label = "wgf-target-depth";
-        t->images[1] = sg_make_image(&image);
-        memset(&view, 0, sizeof(view));
-        view.depth_stencil_attachment.image = t->images[1];
-        t->attachments[2] = sg_make_view(&view);
-    }
+    if (samples > 1) view.resolve_attachment.image = t->image;
+    else view.color_attachment.image = t->image;
+    t->attachments[samples > 1 ? 1 : 0] = sg_make_view(&view);
     memset(&view, 0, sizeof(view));
     view.texture.image = t->image;
     t->view = sg_make_view(&view);
-    return sg_query_image_state(t->image) == SG_RESOURCESTATE_VALID &&
-           (t->plain || sg_query_image_state(t->images[1]) == SG_RESOURCESTATE_VALID) &&
+    return make_target_scratch(t) && sg_query_image_state(t->image) == SG_RESOURCESTATE_VALID &&
            sg_query_view_state(t->view) == SG_RESOURCESTATE_VALID;
+}
+
+#define IDLE_FRAMES 60 /* a target not drawn into for this long lets go of its samples and its depth */
+
+/* Every IDLE_FRAMES frames: a picture drawn once retains its image alone, a fifth of what it was with 4 samples. */
+static void release_idle_targets(void)
+{
+    const unsigned now = wgf_gfx_priv_render_get_last_frame();
+    static unsigned looked;
+    uint16_t i;
+    if (now - looked < IDLE_FRAMES) return;
+    looked = now;
+    for (i = 1; pool_ready && i < texture_pool.capacity; i++) {
+        const sg_view nothing = {SG_INVALID_ID};
+        const sg_image none = {SG_INVALID_ID};
+        texture_t *t = &textures[i];
+        if (!texture_pool.occupied[i] || !t->target || t->images[1].id == SG_INVALID_ID ||
+            now - t->drawn_into < IDLE_FRAMES) {
+            continue;
+        }
+        if (t->images[0].id != SG_INVALID_ID) { /* without samples, the first attachment is the image itself */
+            wgf_gfx_priv_destroy_later(t->attachments[0], t->images[0]);
+            t->attachments[0].id = SG_INVALID_ID;
+            t->images[0].id = SG_INVALID_ID;
+        }
+        wgf_gfx_priv_destroy_later(t->attachments[2], t->images[1]);
+        t->attachments[2] = nothing;
+        t->images[1] = none;
+    }
 }
 
 wgf_texture_t wgf_gfx_priv_texture_create_target(int width, int height)
@@ -809,12 +861,14 @@ wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pi
     t = texture_of(texture);
     if (t == NULL) return 0;
     free_target = free_target_objects;
+    release_idle = release_idle_targets;
     t->width = width;
     t->height = height; /* READY as it was added: made from numbers */
     t->target = true;
     t->format = format;
     t->plain = plain;
     t->clear_color = 0x00000000u; /* transparent black */
+    t->drawn_into = wgf_gfx_priv_render_get_last_frame();
     if (wgf_gfx_priv_render_is_lost()) return texture; /* its GPU objects made when the context is back */
     if (!make_target_objects(t)) {
         wgf_log_error("wgf_texture_create_target: the GPU didn't accept a %dx%d target", width, height);
@@ -1026,8 +1080,10 @@ void wgf_gfx_priv_texture_restore(void)
 
 bool wgf_gfx_priv_texture_get_target(wgf_texture_t texture, sg_attachments *attachments, int *width, int *height)
 {
-    const texture_t *texture_ptr = texture_of(texture);
+    texture_t *texture_ptr = texture_of(texture);
     if (texture_ptr == NULL || !texture_ptr->target) return false;
+    texture_ptr->drawn_into = wgf_gfx_priv_render_get_last_frame();
+    if (texture_ptr->image.id != SG_INVALID_ID && !make_target_scratch(texture_ptr)) return false;
     memset(attachments, 0, sizeof(*attachments));
     attachments->colors[0] = texture_ptr->attachments[0];
     attachments->resolves[0] = texture_ptr->attachments[1];

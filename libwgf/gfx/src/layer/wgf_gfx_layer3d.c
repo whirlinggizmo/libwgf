@@ -23,9 +23,11 @@
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
+#include "wgf_core_time_priv.h"
 #include "wgf_light.h"
 #include "wgf_log.h"
 #include "wgf_model.h"
+#include "wgf_resource.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's
    dummy backend accepts the GL one, which it only checks the layout of */
@@ -185,6 +187,13 @@ void wgf_gfx_priv_set_self_drawn(wgf_actor_kind_t kind, const wgf_gfx_priv_self_
 /* The decals' part's (wgf_gfx_decal3d.c), set by the first decal; NULL until then. */
 static wgf_gfx_priv_decal_hooks_t decals;
 
+static void (*decal_install)(void);
+
+void wgf_gfx_priv_set_decal_install(void (*install)(void))
+{
+    decal_install = install;
+}
+
 void wgf_gfx_priv_set_decal_hooks(const wgf_gfx_priv_decal_hooks_t *hooks)
 {
     if (hooks != NULL) decals = *hooks;
@@ -260,6 +269,12 @@ static void end_frame(void)
 
 static void flush(void);
 
+static void forget_awaited(void);
+
+/* What makes the shaders built ahead as a frame flushes, whether or not a model is drawn, set by
+ * wgf_layer3d_prepare_shaders. Named here it would link the models' shaders into every 3D layer. */
+static void (*make_prepared)(void);
+
 static void stop(void)
 {
     int i;
@@ -309,6 +324,7 @@ static void stop(void)
         sg_destroy_image(frame.white_cube_image);
     }
     memset(&frame, 0, sizeof(frame));
+    forget_awaited();
 }
 
 static wgf_core_priv_part_t part = {.name = "layer",
@@ -1070,6 +1086,30 @@ static int light_layers_of(const wgf_gfx_priv_actor_t *model_ptr)
                : 1;
 }
 
+/* How many lights may light a model, found as its light layers are. */
+static int max_lights_of(const wgf_gfx_priv_actor_t *model_ptr)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = model_ptr->from_file ? wgf_gfx_priv_actor_raw(model_ptr->file_root) : NULL;
+    int count = model_ptr->as.model.max_lights;
+    if (count == 0 && root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL) count = root_ptr->as.model.max_lights;
+    return count > 0 ? count - 1 : WGF_GFX_PRIV_MAX_DRAW_LIGHTS;
+}
+
+bool wgf_model_set_max_lights(wgf_actor_t model, int count)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL) return false;
+    count = count < 0 ? 0 : (count > WGF_GFX_PRIV_MAX_DRAW_LIGHTS ? WGF_GFX_PRIV_MAX_DRAW_LIGHTS : count);
+    actor_ptr->as.model.max_lights = (unsigned char)(count + 1);
+    return true;
+}
+
+int wgf_model_get_max_lights(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? max_lights_of(actor_ptr) : 0;
+}
+
 bool wgf_model_set_light_layer(wgf_actor_t model, int layers)
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(model);
@@ -1114,7 +1154,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     wgf_color_t tint_color = actor_ptr->as.model.tint;
     wgf_color_t mask_tint;
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
-    int count = 0, p, joint_base = -1, max_shadows, max_decals;
+    int count = 0, p, joint_base = -1, max_lights, max_shadows, max_decals;
     bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored, casts, receives;
     wgf_gfx_priv_actor_t *blob_owner = NULL; /* the model whose blob it casts in place of its parts */
     wgf_actor_t blob_handle = 0;
@@ -1150,6 +1190,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
     }
     shadow_settings(actor_ptr, &casts, &receives);
+    max_lights = max_lights_of(actor_ptr);
     max_shadows = wgf_gfx_priv_model_max_shadows(actor_ptr);
     max_decals = w->decals ? wgf_gfx_priv_model_max_decals(actor_ptr) : 0;
     if (casts && blob_source != NULL) { /* a blob in place of its parts: its own shape, or a file's node its root's */
@@ -1214,7 +1255,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT && !shadow_only
                                 ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
                                                             light_layers_of(actor_ptr), box_lo, box_hi,
-                                                            item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
+                                                            item->lights, max_lights)
                                 : 0;
         finish_lights(draw, item, max_shadows);
         item->decal_count = max_decals > 0 && !shadow_only && material->shading != WGF_MATERIAL_SHADING_UNLIT
@@ -2131,6 +2172,68 @@ static sg_shader model_shader(const shader_kind_t *kind)
     return frame.shaders[index];
 }
 
+/* The shaders being built: those a draw was left out for, and those prepared ahead. Each is made as a frame
+ * is drawn, once it can be without a wait, within the load budget, so several ending at once don't stop one. */
+static struct {
+    shader_kind_t kinds[sizeof(frame.shaders) / sizeof(frame.shaders[0])];
+    int count;
+} awaited;
+
+static void forget_awaited(void)
+{
+    awaited.count = 0;
+    wgf_gfx_priv_render_set_waiting(0);
+}
+
+/* The kind's shader awaited: false when it is there already, or awaited, or there isn't room for one. */
+static bool await_shader(const shader_kind_t *kind)
+{
+    const int index = shader_index(kind);
+    int i;
+    if (frame.shaders[index].id != SG_INVALID_ID || frame.shaders_out) return false;
+    for (i = 0; i < awaited.count; i++) {
+        if (shader_index(&awaited.kinds[i]) == index) return false;
+    }
+    awaited.kinds[awaited.count++] = *kind;
+    if (wgf_gfx_priv_shader_is_warmed()) (void)shader_warm(kind); /* started; asked after from the next flush */
+    wgf_gfx_priv_render_set_waiting(awaited.count);
+    return true;
+}
+
+/* Once a frame: as it flushes, where some are built ahead, else at the first model drawn. */
+static void make_awaited(void)
+{
+    static uint32_t made_in;
+    const double started = wgf_core_priv_time_monotonic();
+    const double budget = (double)wgf_resource_get_load_budget() / 1000.0;
+    int i, left = 0;
+    bool spent = false;
+    if (awaited.count == 0 || made_in == frame.serial || wgf_gfx_priv_render_is_lost()) return;
+    made_in = frame.serial;
+    for (i = 0; i < awaited.count; i++) {
+        const shader_kind_t kind = awaited.kinds[i];
+        if (frame.shaders[shader_index(&kind)].id != SG_INVALID_ID || frame.shaders_out) continue;
+        if (!spent && shader_warm(&kind)) {
+            (void)model_shader(&kind);
+            spent = wgf_core_priv_time_monotonic() - started >= budget; /* one at least */
+        } else {
+            awaited.kinds[left++] = kind;
+        }
+    }
+    awaited.count = left;
+    wgf_gfx_priv_render_set_waiting(left);
+}
+
+/* Whether a draw on the screen may use the kind's shader: made, or to be made here. In a page it is awaited. */
+static bool shader_ready(const shader_kind_t *kind)
+{
+    if (frame.shaders[shader_index(kind)].id != SG_INVALID_ID || !wgf_gfx_priv_shader_is_warmed()) return true;
+    make_awaited();
+    if (frame.shaders[shader_index(kind)].id != SG_INVALID_ID) return true;
+    await_shader(kind);
+    return false;
+}
+
 /* The pipeline for see-through or not, double sided or not, a placement that mirrors (its
  * triangles' winding turned), and the kind's shader, made the first time it's required. */
 /* The model shaders' locations of a mesh's attributes (wgf_gfx_priv_mesh_layout's order): the
@@ -2389,7 +2492,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             if (end <= begin) continue;
             kind.rigid = range == 0;
             /* a render target's shader is waited for: what is drawn into one once is kept */
-            if (draw->screen && !shader_warm(&kind)) continue;
+            if (draw->screen && !shader_ready(&kind)) continue;
             sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
                                        item->mirrored != draw->flipped, &kind));
             sg_apply_bindings(&bindings);
@@ -2610,6 +2713,7 @@ static void flush(void)
 {
     int rows, wanted, records = 0, i;
     sg_write_image_desc write;
+    if (make_prepared != NULL) make_prepared();
     for (i = 0; i < frame.item_count; i++) {
         frame.items[i].record = frame.items[i].mesh != 0 ? records++ : -1;
     }
@@ -2652,6 +2756,141 @@ static void flush(void)
     sg_write_image_transient(&write);
     frame.instances_written = true;
     flush_joints(); /* the records' sampler is theirs too */
+}
+
+/* ------------------------------------------------- shaders built ahead ---- */
+
+/* What a layer has that its models' shaders depend on (wgf_layer3d_prepare_shaders). */
+typedef struct layer_has_t {
+    bool whole, plain, part;    /* lights of all, of none, and of some of their highlight */
+    bool sun, local, soft_edge; /* lights that cast: a sun, points and spots, and one whose filter is any's */
+    bool decal, environment;
+} layer_has_t;
+
+/* Awaits a material's shaders: what the layer has, crossed with what may change. */
+static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_t *material, int skins, bool rigid,
+                            bool receives, int changes)
+{
+    const bool unlit = material->shading == WGF_MATERIAL_SHADING_UNLIT;
+    const bool any_highlight =
+        (changes & WGF_LAYER3D_CHANGE_HIGHLIGHTS) != 0 || has->part || (has->whole && has->plain);
+    const bool any_shadow = (changes & WGF_LAYER3D_CHANGE_SHADOWS) != 0;
+    int count = 0, skin, form, shadow, decal, t;
+    shader_kind_t kind;
+    memset(&kind, 0, sizeof(kind));
+    kind.alpha_tested = material->alpha_mode == WGF_ALPHA_MODE_MASK && material->alpha_cutoff > 0.0f;
+    kind.unlit = unlit;
+    kind.environment = !unlit && has->environment;
+    for (t = 0; !unlit && t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
+        if (t != WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR && material->textures[t].texture != 0) kind.maps = true;
+    }
+    for (skin = 0; skin < (skins && rigid ? 2 : 1); skin++) {
+        kind.skinned = skins != 0;
+        kind.rigid = skin == 1;
+        if (unlit) {
+            count += await_shader(&kind) ? 1 : 0;
+            continue;
+        }
+        for (form = 0; form < LIGHTS_KINDS; form++) {
+            /* a model no light reaches is drawn as one whose lights are whole */
+            if (form != LIGHTS_FULL && !any_highlight && !(form == LIGHTS_PLAIN && has->plain)) continue;
+            kind.lights = form;
+            for (shadow = 0; shadow < 4; shadow++) { /* none, a sun's alone, points' and spots', any's */
+                const bool casting = has->sun || has->local;
+                bool wanted = shadow == 0;
+                if (shadow > 0 && (shadow_texts == NULL || !receives)) break;
+                if (shadow == 1) wanted = !kind.alpha_tested && (any_shadow || has->sun);
+                if (shadow == 2) wanted = !kind.alpha_tested && (any_shadow || has->local);
+                if (shadow == 3) {
+                    wanted = any_shadow || has->soft_edge || (has->sun && has->local) || (kind.alpha_tested && casting);
+                }
+                if (!wanted) continue;
+                kind.shadows = shadow > 0;
+                kind.sun = shadow == 1;
+                kind.local = shadow == 2;
+                for (decal = 0; decal < 2; decal++) {
+                    if (decal == 1 && !(decals.record != NULL &&
+                                        ((changes & WGF_LAYER3D_CHANGE_DECALS) != 0 || has->decal))) {
+                        continue;
+                    }
+                    kind.decals = decal == 1;
+                    count += await_shader(&kind) ? 1 : 0;
+                }
+            }
+        }
+    }
+    return count;
+}
+
+/* A model's parts' shaders. */
+static int prepare_model(const layer_has_t *has, const wgf_gfx_priv_actor_t *actor_ptr, int changes)
+{
+    const wgf_mesh_t mesh = actor_ptr->as.model.mesh;
+    wgf_resource_status_t status = WGF_RESOURCE_STATUS_NONE;
+    wgf_vec3_t lo, hi;
+    bool casts, receives;
+    int count = 0, parts, p;
+    if (mesh == 0 || actor_ptr->as.model.file_root) return 0;
+    parts = wgf_gfx_priv_mesh_get_drawable(mesh, &status, &lo, &hi);
+    if (status != WGF_RESOURCE_STATUS_READY) return 0;
+    shadow_settings(actor_ptr, &casts, &receives);
+    for (p = 0; p < parts; p++) {
+        wgf_gfx_priv_mesh_primitive_t primitive;
+        const wgf_gfx_priv_material_t *material;
+        bool skinned;
+        if (!wgf_gfx_priv_mesh_get_primitive(mesh, p, &primitive)) continue;
+        material = wgf_gfx_priv_material_get(material_of(actor_ptr, mesh, primitive.material));
+        if (material == NULL || material->custom != NULL) continue;
+        skinned = actor_ptr->as.model.skin_root != 0 && primitive.skin.id != SG_INVALID_ID;
+        count += prepare_material(has, material, skinned, skinned && primitive.rigid_index_count > 0, receives,
+                                  changes);
+    }
+    return count;
+}
+
+int wgf_layer3d_prepare_shaders(wgf_actor_t layer, int changes)
+{
+    const wgf_gfx_priv_actor_t *layer_ptr = layer_of(layer);
+    layer_has_t has;
+    int pass, prepared = 0;
+    if (layer_ptr == NULL || !wgf_gfx_priv_render_is_running()) return 0;
+    memset(&has, 0, sizeof(has));
+    has.environment = layer_ptr->as.layer3d.environment != 0 && environment_texts != NULL;
+    if ((changes & WGF_LAYER3D_CHANGE_DECALS) != 0 && decal_install != NULL) decal_install();
+    make_prepared = make_awaited;
+    for (pass = 0; pass < 2; pass++) { /* its lights and decals, then its models */
+        int count = 0;
+        if (!grow((void **)&frame.todo, &frame.todo_capacity, 64, sizeof(wgf_actor_t))) return prepared;
+        frame.todo[count++] = layer;
+        while (count > 0) {
+            wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_raw(frame.todo[--count]);
+            const wgf_actor_t *children;
+            int i, child_count;
+            if (actor_ptr == NULL || actor_ptr->barren) continue;
+            if (pass == 0 && actor_ptr->type == WGF_ACTOR_KIND_LIGHT) {
+                const wgf_gfx_priv_light_t *light = &actor_ptr->as.light;
+                const bool sun = light->type == WGF_LIGHT_TYPE_DIRECTIONAL;
+                *(light->specular >= 1.0f ? &has.whole : light->specular > 0.0f ? &has.part : &has.plain) = true;
+                if (light->shadow_casting) {
+                    *(sun ? &has.sun : &has.local) = true;
+                    if (light->shadow_filter == WGF_LIGHT_SHADOW_FILTER_SOFTER &&
+                        light->type != WGF_LIGHT_TYPE_POINT) {
+                        has.soft_edge = true;
+                    }
+                }
+            } else if (pass == 0 && actor_ptr->type == WGF_ACTOR_KIND_DECAL3D) {
+                has.decal = layer_ptr->as.layer3d.decal_mode == WGF_DECAL_MODE_FULL;
+            } else if (pass == 1 && actor_ptr->type == WGF_ACTOR_KIND_MODEL) {
+                prepared += prepare_model(&has, actor_ptr, changes);
+            }
+            children = wgf_gfx_priv_actor_children_of(actor_ptr, &child_count);
+            if (!grow((void **)&frame.todo, &frame.todo_capacity, count + child_count, sizeof(wgf_actor_t))) {
+                return prepared;
+            }
+            for (i = 0; i < child_count; i++) frame.todo[count++] = children[i];
+        }
+    }
+    return prepared;
 }
 
 /* ------------------------------------------------- the shadow pass's view ---- */

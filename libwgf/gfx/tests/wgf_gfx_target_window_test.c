@@ -124,6 +124,33 @@ static void on_frame(void *user)
     show_target();
     expect_pixel(16, 6, WGF_COLOR_DARKGRAY, 0, "through a camera looking away: none of the plane");
     expect(wgf_layer3d_get_camera(layer) != away, "the layer's own camera left as it was");
+
+    { /* not drawn into for a while: its image retained, its depth (and samples) let go of until it is again */
+        const double before = wgf_render_get_gpu_bytes();
+        double idle;
+        int i;
+        begin_frame();
+        wgf_render_begin_target(target);
+        wgf_draw_rectangle(0, 0, 8, 8, WGF_COLOR_YELLOW);
+        wgf_render_end_target();
+        wgf_gfx_priv_end_frame();
+        for (i = 0; i < 130; i++) {
+            begin_frame();
+            wgf_gfx_priv_end_frame();
+        }
+        idle = wgf_render_get_gpu_bytes();
+        expect(idle <= before - 32 * 32 * 4, "idle: its depth gone");
+        begin_frame();
+        show_target();
+        expect_pixel(2, 2, WGF_COLOR_YELLOW, 0, "and its picture still there");
+        begin_frame();
+        wgf_render_begin_target(target);
+        wgf_layer3d_draw(layer);
+        wgf_render_end_target();
+        show_target();
+        expect_pixel(16, 6, WGF_COLOR_RED, 0, "drawn into again");
+        expect(wgf_render_get_gpu_bytes() == before, "its depth made again");
+    }
     exit(failures == 0 ? 0 : 1);
 }
 

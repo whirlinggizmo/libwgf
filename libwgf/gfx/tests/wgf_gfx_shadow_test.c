@@ -14,6 +14,7 @@
 #include "wgf_mesh.h"
 #include "wgf_model.h"
 #include "wgf_platform_priv.h"
+#include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
 #include "wgf_time.h"
@@ -399,6 +400,10 @@ static void test_many(void)
     CHECK(wgf_model_set_max_shadows(model, 20) && wgf_model_get_max_shadows(model) == 8);
     CHECK(wgf_model_set_max_shadows(model, -1) && wgf_model_get_max_shadows(model) == 0);
     CHECK(!wgf_model_set_max_shadows(camera, 2) && wgf_model_set_max_shadows(model, 4));
+    CHECK(wgf_model_get_max_lights(model) == 8 && wgf_model_get_max_lights(0) == 0);
+    CHECK(wgf_model_set_max_lights(model, 20) && wgf_model_get_max_lights(model) == 8);
+    CHECK(wgf_model_set_max_lights(model, -1) && wgf_model_get_max_lights(model) == 0);
+    CHECK(!wgf_model_set_max_lights(camera, 2) && wgf_model_set_max_lights(model, 8));
     for (i = 0; i < 20; i++) { /* the later, the nearer, and so the stronger */
         lamps[i] = wgf_light_create(WGF_LIGHT_TYPE_POINT);
         wgf_light_set_range(lamps[i], 10);
@@ -408,6 +413,14 @@ static void test_many(void)
     }
     (void)shadow_draws(layer, &layers, NULL);
     CHECK(layers == 16 && item_lights == 8);
+    wgf_model_set_max_lights(model, 5); /* the strongest 5: the last 5, of which the last 4 don't cast */
+    (void)shadow_draws(layer, NULL, NULL);
+    CHECK(item_lights == 5 && item_shadowed == 0x10);
+    wgf_model_set_max_lights(model, 0);
+    (void)shadow_draws(layer, NULL, NULL);
+    CHECK(item_lights == 0 && item_shadowed == 0);
+    wgf_model_set_max_lights(model, 8);
+    (void)shadow_draws(layer, NULL, NULL);
     /* its 8 are the last 8, of which the last 4 don't cast, past the 16: the 4 before them shadow it */
     shadowed = item_shadowed;
     CHECK(shadowed == 0xF0);
@@ -573,6 +586,10 @@ static void test_file_root(void)
     CHECK(wgf_model_get_max_shadows(wgf_actor_find(root, "body")) == 7);
     wgf_model_set_max_shadows(wgf_actor_find(root, "body/arm"), 1);
     CHECK(wgf_model_get_max_shadows(wgf_actor_find(root, "body/arm")) == 1 && wgf_model_get_max_shadows(root) == 7);
+    wgf_model_set_max_lights(root, 3);
+    wgf_model_set_max_lights(wgf_actor_find(root, "body/arm"), 1);
+    CHECK(wgf_model_get_max_lights(wgf_actor_find(root, "body")) == 3 &&
+          wgf_model_get_max_lights(wgf_actor_find(root, "body/arm")) == 1);
     wgf_resource_release(plane);
     wgf_resource_release(file);
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
@@ -637,6 +654,31 @@ static void test_blob(void)
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
+/* A layer's shaders built ahead: as it is, and for what may change; each once, and all of them in a few frames. */
+static void test_prepare(void)
+{
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
+    const wgf_mesh_t cube = wgf_mesh_create_cube(1, 1, 1);
+    const wgf_actor_t model = add_model(layer, cube, 0, 0, 0);
+    int i;
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_enabled(model, false); /* a disabled one counts */
+    CHECK(wgf_layer3d_prepare_shaders(model, 0) == 0 && wgf_render_get_waiting_count() == 0);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_NONE) == 1);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_NONE) == 0 && wgf_render_get_waiting_count() == 1);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_HIGHLIGHTS) == 2);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_SHADOWS) == 3);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_HIGHLIGHTS + WGF_LAYER3D_CHANGE_SHADOWS) == 6);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_DECALS) == 0); /* not enabled */
+    CHECK(wgf_render_get_waiting_count() == 12);
+    for (i = 0; i < 12 && wgf_render_get_waiting_count() > 0; i++) (void)shadow_draws(layer, NULL, NULL);
+    CHECK(wgf_render_get_waiting_count() == 0);
+    CHECK(wgf_layer3d_prepare_shaders(layer, WGF_LAYER3D_CHANGE_HIGHLIGHTS) == 0);
+    wgf_resource_release(cube);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 int main(void)
 {
     wgf_core_priv_init();
@@ -645,6 +687,7 @@ int main(void)
     CHECK(wgf_gfx_priv_start());
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals warn on purpose */
     test_state();
+    test_prepare();
     wgf_log_set_level(WGF_LOG_LEVEL_INFO);
     test_fit();
     test_fit_spot();
