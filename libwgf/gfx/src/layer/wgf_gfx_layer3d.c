@@ -364,6 +364,10 @@ wgf_actor_t wgf_layer3d_create(void)
     actor_ptr->as.layer3d.bloom_radius = 0.5f;
     actor_ptr->as.layer3d.contrast = actor_ptr->as.layer3d.saturation = 1.0f;
     actor_ptr->as.layer3d.color_filter = WGF_COLOR_WHITE;
+    actor_ptr->as.layer3d.fog = (wgf_gfx_priv_fog_t){.linear_color = 0xC8C8C8FFu, .exponential_color = 0xC8C8C8FFu,
+                                                     .floor_color = 0xC8C8C8FFu, .linear_start = 10.0f,
+                                                     .linear_end = 100.0f, .exponential_density = 0.02f,
+                                                     .floor_density = 0.1f, .floor_falloff = 2.0f};
     actor_ptr->as.layer3d.decal_mode = WGF_DECAL_MODE_FULL;
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_LAYER3D, &actor_kind);
     wgf_core_priv_part_install(&part);
@@ -1684,7 +1688,19 @@ static void record_texts(layer_draw_t *draw)
         if (actor_ptr == NULL || kind == NULL || kind->draw_3d == NULL) continue;
         item->text = wgf_gfx_priv_render_begin_side_layer(draw->view_proj.m);
         if (item->text < 0) continue;
-        kind->draw_3d(actor_ptr, &text->plane);
+        if (draw->fogged) { /* a text is one color: seen through the fog where it is */
+            const wgf_vec3_t offset =
+                wgf_vec3_sub(wgf_vec3_make(text->plane.m[12], text->plane.m[13], text->plane.m[14]),
+                             draw->camera_position);
+            wgf_gfx_priv_actor_t seen_text = *actor_ptr;
+            wgf_gfx_priv_text_t *colors = &seen_text.as.text;
+            colors->color = wgf_gfx_priv_fog->fade(&draw->fog, offset, colors->color);
+            colors->outline_color = wgf_gfx_priv_fog->fade(&draw->fog, offset, colors->outline_color);
+            colors->shadow_color = wgf_gfx_priv_fog->fade(&draw->fog, offset, colors->shadow_color);
+            kind->draw_3d(&seen_text, &text->plane);
+        } else {
+            kind->draw_3d(actor_ptr, &text->plane);
+        }
         wgf_gfx_priv_render_end_side_layer();
     }
 }
@@ -1751,6 +1767,9 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
         draw->shadow_camera.ortho_height = lens->ortho_height;
         draw->shadow_camera.near_z = lens->near_z;
         draw->shadow_camera.aspect = height > 0.0f ? width / height : 1.0f;
+        draw->fogged = wgf_gfx_priv_fog != NULL &&
+                       wgf_gfx_priv_fog->fill(&layer_ptr->as.layer3d, &draw->shadow_camera, lens->far_z, draw->viewport,
+                                              wgf_render_get_height(), draw->flipped, &draw->fog);
     }
 
     /* its lights first, every model lit by the same list; then its models */
@@ -1939,6 +1958,7 @@ typedef struct {
        (LIGHTS_FULL and the others; wgf_light_set_specular) */
     int lights;
     bool decals; /* a lit one's: some are laid on it (wgf_gfx_model_decals.glsl) */
+    bool fogged; /* with the layer's fog around it (wgf_gfx_fog.c) */
 } shader_kind_t;
 
 /* where the variants with decals have them, which the shader here doesn't (wgf_gfx_model_blocks.glsl) */
@@ -1946,7 +1966,8 @@ typedef struct {
 #define UB_DECALS 5
 
 enum { LIGHTS_FULL, LIGHTS_PLAIN, LIGHTS_MIXED, LIGHTS_KINDS };
-enum { DECALS_FROM = 3 * LIGHTS_KINDS }; /* the kinds with decals are numbered after the rest */
+/* the kinds with decals are numbered after the rest, and those with fog after all of them */
+enum { DECALS_FROM = 3 * LIGHTS_KINDS, FOGGED_FROM = 2 * DECALS_FROM };
 
 static const char *fragment_source(sg_backend backend, int fragment, int lights, bool with_decals);
 
@@ -1958,15 +1979,22 @@ static int shader_index(const shader_kind_t *kind)
     const int parts = (kind->shadows ? 1 : 0) + (kind->environment ? 2 : 0) + (kind->maps ? 4 : 0);
     const int whole = (kind->alpha_tested ? 0 : 1) + (kind->unlit ? 0 : 2 + 2 * parts);
     const int fragment = !kind->shadows ? whole : kind->sun ? 18 + parts / 2 : kind->local ? 22 + parts / 2 : whole;
-    return ((kind->decals ? DECALS_FROM : 0) + (kind->unlit ? LIGHTS_FULL : kind->lights) * 3 + vertex) *
+    return ((kind->fogged ? FOGGED_FROM : 0) + (kind->decals ? DECALS_FROM : 0) +
+            (kind->unlit ? LIGHTS_FULL : kind->lights) * 3 + vertex) *
                MODEL_FRAGMENTS + fragment;
 }
 
-/* The kind's index, taken apart: its fragment shader, its light loop's form, and whether it has decals. */
+/* The kind's index, taken apart: its fragment shader, its light loop's form, and whether it has decals, and fog,
+ * which is put around the text without it. */
 static const char *fragment_of(int index)
 {
-    const int fragment = index % MODEL_FRAGMENTS, form = index / (3 * MODEL_FRAGMENTS);
-    return fragment_source(shader_backend(), fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
+    const int fragment = index % MODEL_FRAGMENTS, whole = index / (3 * MODEL_FRAGMENTS);
+    const int form = whole % (2 * LIGHTS_KINDS);
+    const char *text = fragment_source(shader_backend(), fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
+    char **fogged = &frame.fragments[whole * MODEL_FRAGMENTS + fragment];
+    if (whole == form || text == NULL) return text;
+    if (*fogged == NULL && wgf_gfx_priv_fog != NULL) *fogged = wgf_gfx_priv_fog->wrap(text);
+    return *fogged;
 }
 
 /* Where the texts that environments and shadows link are (wgf_gfx_layer3d_shader_environment.c and _shadows.c):
@@ -2145,6 +2173,7 @@ static sg_shader model_shader(const shader_kind_t *kind)
         if (full == NULL) return frame.shaders[index];
         desc = *full;
         desc.fragment_func.source = fragment_of(index);
+        if (kind->fogged && wgf_gfx_priv_fog != NULL) wgf_gfx_priv_fog->describe(&desc);
         if (kind->unlit) memset(&desc.uniform_blocks[UB_fs_lights], 0, sizeof(desc.uniform_blocks[UB_fs_lights]));
         if (!kind->shadows) {
             memset(&desc.uniform_blocks[UB_fs_shadows], 0, sizeof(desc.uniform_blocks[UB_fs_shadows]));
@@ -2341,6 +2370,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     kind.skinned = item->skinned;
     kind.alpha_tested = alpha_cutoff(item, material) > 0.0f;
     kind.unlit = material->shading == WGF_MATERIAL_SHADING_UNLIT;
+    kind.fogged = draw->fogged;
     memset(&bindings, 0, sizeof(bindings));
     wgf_gfx_priv_mesh_bind(&bindings, &primitive, item->skinned ? skinned_locations : static_locations);
     if (item->skinned) {
@@ -2502,6 +2532,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             if (!kind.unlit) sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
             if (kind.shadows) sg_apply_uniforms(UB_fs_shadows, &SG_RANGE(shadow_data));
             if (kind.decals) decals.apply(item->decals, item->decal_count, UB_DECALS);
+            if (kind.fogged) wgf_gfx_priv_fog->send(&draw->fog, WGF_GFX_PRIV_FOG_TO_COLOR);
             sg_draw(begin, end - begin, count);
             frame.draw_calls++;
         }
@@ -2554,6 +2585,7 @@ static void replay(int index)
                                      draw->background_intensity, draw->background_rotation, draw->tonemap,
                                      draw->exposure);
     }
+    wgf_gfx_priv_fog_now = draw->fogged ? &draw->fog : NULL; /* the environment behind the layer isn't fogged */
     memset(&env, 0, sizeof(env));
     lit = draw->environment != 0 && draw->environment_intensity > 0.0f && environment_hooks.lighting != NULL &&
           environment_hooks.lighting(draw->environment, &env);
@@ -2572,6 +2604,7 @@ static void replay(int index)
         sg_apply_viewport(draw->viewport[0], draw->viewport[1], draw->viewport[2], draw->viewport[3], true);
     }
     if (frame.instances_written) draw_items(draw, i, draw->first + draw->count, lit, &env);
+    wgf_gfx_priv_fog_now = NULL;
 }
 
 /* ------------------------------------------------------ the instance records ---- */
@@ -2766,7 +2799,19 @@ typedef struct layer_has_t {
     bool sun, local, soft_edge; /* lights that cast: a sun, points and spots, and one whose filter is any's */
     bool environment;
     int decals; /* the decal layers its decals are laid on; 0 without any */
+    bool fog, clear; /* seen through fog, and without any: both, where that may change */
 } layer_has_t;
+
+/* Awaits a kind, with the layer's fog, without, or both. */
+static int await_kind(const layer_has_t *has, shader_kind_t *kind)
+{
+    int count = 0;
+    kind->fogged = false;
+    if (has->clear) count += await_shader(kind) ? 1 : 0;
+    kind->fogged = true;
+    if (has->fog) count += await_shader(kind) ? 1 : 0;
+    return count;
+}
 
 /* Awaits a material's shaders: what the layer has, crossed with what may change. */
 static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_t *material, int skins, bool rigid,
@@ -2789,7 +2834,7 @@ static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_
         kind.skinned = skins != 0;
         kind.rigid = skin == 1;
         if (unlit) {
-            count += await_shader(&kind) ? 1 : 0;
+            count += await_kind(has, &kind);
             continue;
         }
         for (form = 0; form < LIGHTS_KINDS; form++) {
@@ -2813,7 +2858,7 @@ static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_
                 for (decal = 0; decal < 2; decal++) {
                     if (decal == 1 && !decaled) continue;
                     kind.decals = decal == 1;
-                    count += await_shader(&kind) ? 1 : 0;
+                    count += await_kind(has, &kind);
                 }
             }
         }
@@ -2861,6 +2906,13 @@ int wgf_layer3d_prepare_shaders(wgf_actor_t layer, unsigned int flags)
     if (layer_ptr == NULL || !wgf_gfx_priv_render_is_running()) return 0;
     memset(&has, 0, sizeof(has));
     has.environment = layer_ptr->as.layer3d.environment != 0 && environment_texts != NULL;
+    {
+        const wgf_gfx_priv_fog_t *fog = &layer_ptr->as.layer3d.fog;
+        const bool fogged = fog->linear || fog->exponential || fog->floor;
+        const bool any = (flags & WGF_LAYER3D_CHANGE_FOG) != 0 && wgf_gfx_priv_fog != NULL;
+        has.fog = fogged || any;
+        has.clear = !fogged || any;
+    }
     if ((flags & WGF_LAYER3D_CHANGE_DECALS) != 0 && decal_install != NULL) decal_install();
     make_prepared = make_awaited;
     for (pass = 0; pass < 2; pass++) { /* its lights and decals, then its models */

@@ -84,6 +84,8 @@ wgf_layer(gfx
         src/layer/wgf_gfx_layer3d_scene_file.c
         src/layer/wgf_gfx_layer3d_scale.c
         src/layer/wgf_gfx_layer3d_look.c
+        src/layer/wgf_gfx_fog.c
+        src/layer/wgf_gfx_fog_hooks.c
         src/layer/wgf_gfx_pick3d.c
         src/text/wgf_gfx_font.c
         src/text/wgf_gfx_font_bitmap.c
@@ -146,6 +148,7 @@ if(WGF_TESTS)
         wgf_test(gfx wgf_gfx_shadow_test)
         wgf_test(gfx wgf_gfx_outline_test)
         wgf_test(gfx wgf_gfx_layer3d_look_test)
+        wgf_test(gfx wgf_gfx_fog_test)
         wgf_test(gfx wgf_gfx_environment_test)
         wgf_test(gfx wgf_gfx_shape3d_test)
         wgf_test(gfx wgf_gfx_text_test)
@@ -202,13 +205,14 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_outline_window_test)
     wgf_window_test(gfx wgf_gfx_layer3d_look_window_test)
     wgf_window_test(gfx wgf_gfx_lit_window_test)
+    wgf_window_test(gfx wgf_gfx_fog_window_test)
     wgf_window_test(gfx wgf_gfx_decal3d_window_test)
     wgf_window_test(gfx wgf_gfx_emitter_lit_window_test)
     wgf_window_test(gfx wgf_gfx_light_specular_window_test)
     wgf_window_test(gfx wgf_gfx_shadow_point_window_test)
     wgf_window_test(gfx wgf_gfx_depth_window_test)
     foreach(test wgf_gfx_shader_window_test wgf_gfx_effect_window_test wgf_gfx_cubemap_window_test
-            wgf_gfx_layer3d_look_window_test wgf_gfx_lit_window_test)
+            wgf_gfx_layer3d_look_window_test wgf_gfx_lit_window_test wgf_gfx_fog_window_test)
         if(TARGET ${test}) # the tests' packed shaders, from where they are
             target_compile_definitions(${test} PRIVATE WGF_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/tests")
         endif()
@@ -232,7 +236,7 @@ if(WGF_TESTS)
                              "$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map" --absent
                              wgf_gfx_sprite_nine3d.c wgf_gfx_priv_sprite_nine3d wgf_gfx_sprite_material.c
                              wgf_gfx_layer3d_scale.c wgf_render_set_3d_scale
-                             wgf_gfx_layer3d_look.c wgf_gfx_outline.c)
+                             wgf_gfx_layer3d_look.c wgf_gfx_outline.c wgf_gfx_fog.c)
         endif()
     endif()
     wgf_web_test(gfx wgf_gfx_target_web_test 1)

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "actor/wgf_gfx_actor_priv.h"
+#include "layer/wgf_gfx_fog_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
 #include "sokol_gfx.h"
 #include "trail/wgf_gfx_trail_priv.h"
@@ -342,7 +343,10 @@ static void draw(int index)
     bind.vertex_buffers[0] = tx.buffer;
     memcpy(params.view_proj, ribbon->view_proj, sizeof(params.view_proj));
     for (i = 0; i < 2; i++) {
-        sg_apply_pipeline(i == 1 ? tx.unmark : tx.pipelines[ribbon->additive ? 1 : 0]);
+        if (i == 1) sg_apply_pipeline(tx.unmark);
+        else wgf_gfx_priv_fog_apply_pipeline(tx.pipelines[ribbon->additive ? 1 : 0], trail_shader_desc,
+                                             ribbon->additive ? WGF_GFX_PRIV_FOG_TO_NOTHING
+                                                              : WGF_GFX_PRIV_FOG_TO_COLOR);
         sg_apply_bindings(&bind);
         sg_apply_uniforms(UB_trail_params, &SG_RANGE(params));
         sg_draw(ribbon->first, ribbon->count, 1);

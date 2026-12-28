@@ -56,6 +56,7 @@ typedef enum wgf_gfx_priv_shader_view_t {
 
 typedef struct wgf_gfx_priv_shader_program_t {
     sg_shader shader;
+    const sg_shader_desc *desc; /* what it was made from, its sources too, for its twin with fog (wgf_gfx_fog.c) */
     bool has_block[WGF_GFX_PRIV_SHADER_BLOCK_COUNT]; /* the blocks it uses (unused ones are compiled out) */
     int view_slot[WGF_GFX_PRIV_SHADER_MAX_TEXTURES];    /* the shader's texture t: its view slot, -1 unused */
     int sampler_slot[WGF_GFX_PRIV_SHADER_MAX_TEXTURES]; /* and the sampler it is paired with, -1 none */
@@ -82,6 +83,7 @@ typedef struct wgf_gfx_priv_shader_t {
     char textures[WGF_GFX_PRIV_SHADER_MAX_TEXTURES][WGF_GFX_PRIV_SHADER_NAME_MAX];
     bool texture_cube[WGF_GFX_PRIV_SHADER_MAX_TEXTURES]; /* a textureCube (a cubemap's), not a texture2D */
     int texture_count;
+    void *retained; /* what those are in */
     unsigned loads; /* 1 as first loaded, one more each time it loads again: a material checks its values again */
 } wgf_gfx_priv_shader_t;
 

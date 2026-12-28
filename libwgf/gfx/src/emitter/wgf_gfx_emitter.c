@@ -6,6 +6,7 @@
 
 #include "actor/wgf_gfx_actor_priv.h"
 #include "render/wgf_gfx_render_priv.h"
+#include "layer/wgf_gfx_fog_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_load_priv.h"
@@ -1256,7 +1257,9 @@ void wgf_gfx_priv_emitter_draw(int index)
     sg_bindings bind;
     if (!px.ready || index < 0 || index >= px.draw_count || px.buffer.id == SG_INVALID_ID) return;
     d = &px.draws[index];
-    sg_apply_pipeline(px.pipelines[d->pipeline]);
+    wgf_gfx_priv_fog_apply_pipeline(px.pipelines[d->pipeline], particle_shader_desc,
+                                    d->pipeline == PIPELINE_3D_ADD ? WGF_GFX_PRIV_FOG_TO_NOTHING
+                                                                   : WGF_GFX_PRIV_FOG_TO_COLOR);
     memset(&bind, 0, sizeof(bind));
     bind.vertex_buffers[0] = px.quad;
     bind.vertex_buffers[1] = px.buffer;

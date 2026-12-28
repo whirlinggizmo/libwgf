@@ -1,3 +1,4 @@
+#include "layer/wgf_gfx_fog_priv.h"
 #include "sprite/wgf_gfx_sprite_batch_priv.h"
 
 #include <stdlib.h>
@@ -487,7 +488,10 @@ void wgf_gfx_priv_sprite_batch_draw(int index, bool follows)
     before = follows && batch.last_drawn >= 0 ? &batch.batches[batch.last_drawn] : NULL;
     batch.last_drawn = index;
     if (before == NULL || before->pipeline != b->pipeline) {
-        sg_apply_pipeline(batch.pipelines[b->pipeline]);
+        wgf_gfx_priv_fog_apply_pipeline(batch.pipelines[b->pipeline],
+                                        BASE_INSTANCE ? sprite_shader_desc : sprite_pulled_shader_desc,
+                                        b->pipeline == PIPELINE_ADD ? WGF_GFX_PRIV_FOG_TO_NOTHING
+                                                                    : WGF_GFX_PRIV_FOG_TO_COLOR);
         before = NULL; /* a new pipeline requires its uniforms again */
     }
     /* every batch binds the same instances (base instance) or sprite texture (read by

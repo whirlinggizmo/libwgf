@@ -758,16 +758,25 @@ static float bitmap_run(const char *start, const char *end, float x, float top, 
     return pen - x;
 }
 
-/* A glyph's quad as two triangles, in the recording begun. */
+/* A glyph's quad as two triangles, in the recording begun, each corner placed by `user` as
+ * wgf_gfx_priv_fontstash_place places fontstash's (NULL: where it is). */
 static void emit_quad(const float q[8], void *user)
 {
-    (void)user;
-    sgl_v2f_t2f(q[0], q[1], q[4], q[5]);
-    sgl_v2f_t2f(q[2], q[1], q[6], q[5]);
-    sgl_v2f_t2f(q[2], q[3], q[6], q[7]);
-    sgl_v2f_t2f(q[0], q[1], q[4], q[5]);
-    sgl_v2f_t2f(q[2], q[3], q[6], q[7]);
-    sgl_v2f_t2f(q[0], q[3], q[4], q[7]);
+    static const float where_it_is[6] = {1, 0, 0, 1, 0, 0};
+    const float *m = user != NULL ? (const float *)user : where_it_is;
+    float x[4], y[4]; /* left top, right top, right bottom, left bottom */
+    int i;
+    for (i = 0; i < 4; i++) {
+        const float at_x = q[i == 1 || i == 2 ? 2 : 0], at_y = q[i < 2 ? 1 : 3];
+        x[i] = at_x * m[0] + at_y * m[2] + m[4];
+        y[i] = at_x * m[1] + at_y * m[3] + m[5];
+    }
+    sgl_v2f_t2f(x[0], y[0], q[4], q[5]);
+    sgl_v2f_t2f(x[1], y[1], q[6], q[5]);
+    sgl_v2f_t2f(x[2], y[2], q[6], q[7]);
+    sgl_v2f_t2f(x[0], y[0], q[4], q[5]);
+    sgl_v2f_t2f(x[2], y[2], q[6], q[7]);
+    sgl_v2f_t2f(x[3], y[3], q[4], q[7]);
 }
 
 /* A bitmap font's page as it is drawn; false while it can't be. */
@@ -785,18 +794,6 @@ static void set_color(wgf_color_t color)
             (uint8_t)wgf_color_get_alpha(color));
 }
 
-/* The same, each corner placed by `user`, as wgf_gfx_priv_fontstash_place places fontstash's. */
-static void emit_placed_quad(const float q[8], void *user)
-{
-    static const int corners[6][2] = {{0, 1}, {2, 1}, {2, 3}, {0, 1}, {2, 3}, {0, 3}};
-    const float *m = (const float *)user;
-    int i;
-    for (i = 0; i < 6; i++) {
-        const int cx = corners[i][0], cy = corners[i][1];
-        sgl_v2f_t2f(q[cx] * m[0] + q[cy] * m[2] + m[4], q[cx] * m[1] + q[cy] * m[3] + m[5], q[cx + 4], q[cy + 4]);
-    }
-}
-
 /* A line of a bitmap font's text in 2D, page by page, through the pipeline immediate mode
  * has now (its blend mode), placed by `place`. */
 static void bitmap_draw_line(const char *start, const char *end, float x, float top, float *place)
@@ -810,7 +807,7 @@ static void bitmap_draw_line(const char *start, const char *end, float x, float 
         sgl_texture(view, sampler);
         sgl_begin_triangles();
         set_color(sel.color);
-        bitmap_run(start, end, x, top, page, emit_placed_quad, place);
+        bitmap_run(start, end, x, top, page, emit_quad, place);
         sgl_end();
         sgl_disable_texture();
     }
@@ -1053,12 +1050,8 @@ static void draw_line_quads(const char *start, const char *end, int index, void 
     }
     fonsTextIterInit(fons, &iter, x, ctx->top + (float)index * ctx->line_height, start, end);
     while (fonsTextIterNext(fons, &iter, &quad)) {
-        sgl_v2f_t2f(quad.x0, quad.y0, quad.s0, quad.t0);
-        sgl_v2f_t2f(quad.x1, quad.y0, quad.s1, quad.t0);
-        sgl_v2f_t2f(quad.x1, quad.y1, quad.s1, quad.t1);
-        sgl_v2f_t2f(quad.x0, quad.y0, quad.s0, quad.t0);
-        sgl_v2f_t2f(quad.x1, quad.y1, quad.s1, quad.t1);
-        sgl_v2f_t2f(quad.x0, quad.y1, quad.s0, quad.t1);
+        const float corners[8] = {quad.x0, quad.y0, quad.x1, quad.y1, quad.s0, quad.t0, quad.s1, quad.t1};
+        emit_quad(corners, NULL);
     }
 }
 

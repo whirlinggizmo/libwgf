@@ -156,6 +156,7 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
     const wgf_gfx_priv_shader_program_t *program;
     wgf_gfx_priv_mesh_primitive_t primitive;
     sg_bindings bindings;
+    sg_pipeline pipeline;
     int t, laid = 0; /* the decals laid on it */
 
     if (shader == NULL || shader->screen || material == NULL) return; /* still loading, failed, or an effect's */
@@ -164,9 +165,12 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
     if (item->skinned && (!frame->joints_written || primitive.skin.id == SG_INVALID_ID)) return; /* no room */
     program = &shader->programs[item->skinned ? WGF_GFX_PRIV_SHADER_PROGRAM_MODEL_SKINNED
                                               : WGF_GFX_PRIV_SHADER_PROGRAM_MODEL];
-    sg_apply_pipeline(
-        pipeline_of(shader, item->blended, material->double_sided || item->material_sprite,
-                    item->mirrored != draw->flipped, item->skinned));
+    pipeline = pipeline_of(shader, item->blended, material->double_sided || item->material_sprite,
+                           item->mirrored != draw->flipped, item->skinned);
+    if (!draw->fogged) sg_apply_pipeline(pipeline);
+    else if (!wgf_gfx_priv_fog->apply(pipeline, program->desc, &draw->fog, WGF_GFX_PRIV_FOG_TO_COLOR, !draw->screen)) {
+        return; /* being built: not drawn until it is there, as any model's */
+    }
 
     memset(&bindings, 0, sizeof(bindings));
     wgf_gfx_priv_mesh_bind(&bindings, &primitive, item->skinned ? skinned_locations : static_locations);

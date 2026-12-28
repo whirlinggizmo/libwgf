@@ -124,6 +124,10 @@ HOW = [
      'past 1, '
      'a strong light, ADD particles; `wgf_layer3d_set_contrast`, `wgf_layer3d_set_saturation`, and '
      '`wgf_layer3d_set_color_filter` grade it, and the UI stays as it is', 'gfx-bloom'),
+    ('Fog: a far edge hidden, a haze over the distance, or a mist on the floor',
+     '`wgf_layer3d_set_linear_fog` (clear to one distance, whole from another), `wgf_layer3d_set_exponential_fog`, or '
+     '`wgf_layer3d_set_floor_fog`, any of them at once, then `wgf_layer3d_set_linear_fog_enabled` and its likes; its '
+     'color the clear color\'s, so the distance ends in it', 'gfx-fog'),
     ('A custom shader that changes one thing and is lit as everything else: a hole, a dissolve, a tint',
      'a surface shader (`wgf_shader_create`, `wgf_material_create_custom`) that ends with '
      '`wgf_output(wgf_lit(albedo, metallic, roughness, normal), alpha)`, its functions listed at the top of '

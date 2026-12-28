@@ -9657,8 +9657,8 @@ export declare class Layer3d extends ActorKindBase {
      *   limits a model has first, as fewer are built for it: without decals (Model.setMaxDecals at 0, or on
      *   other layers than the decals), or without shadows (Model.setMaxShadows at 0, or not receiving them).
      * - `flags` states what may change later, WGF_LAYER3D_CHANGE_* flags combined, and the shaders for that are
-     *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
-     *   name what the game does, not all of them.
+     *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 each for the decals
+     *   and the fog: so name what the game does, not all of them.
      * - Shadows and decals are prepared only where they are enabled (App).
      * - They are built over the next frames, within the load budget (Resource.setLoadBudget), and
      *   Render.getWaitingCount returns how many are left.
@@ -9900,6 +9900,146 @@ export declare class Layer3d extends ActorKindBase {
      * as it is): a pale blue for the night, an orange for a fire. Its alpha is ignored.
      */
     getColorFilter(): Color;
+    /**
+     * Sets or gets the layer's linear fog: none up to `start` from the camera, thickening evenly to `end`, from where
+     * all that is seen is its color (default: light gray, from 10 to 100). It hides the edge of a world: what is
+     * farther than `end` can come and go unseen.
+     *
+     * Setting a fog doesn't enable it: that is Layer3d.setLinearFogEnabled's, below. There are three kinds,
+     * this one, the exponential, and the floor's, each with its own settings, and any of them can be enabled at once.
+     *
+     * What is true of each:
+     * - It fades what is on the layer: models, sprites, particles, trails, decals, and text, whose letters are faded
+     *   together, by where the text is. What adds light (ADD) fades to nothing. Shapes (Shape3d) and outlines
+     *   aren't faded, nor is anything in 2D.
+     * - A custom shader (Shader) is faded as the rest, and doesn't state anything for it.
+     * - What is behind the layer isn't faded, a clear color or an environment (Layer3d.setBackground): choose the
+     *   fog's color to match it. What is fogged whole is shown in exactly that color, whatever the layer's tone
+     *   mapping and exposure.
+     * - It doesn't have light in it: a lamp doesn't light the fog around it. For that, add a few large, soft, lit
+     *   particles (Emitter3d.setLit).
+     * - A layer without fog enabled doesn't spend anything on it. The first frame with some requires other shaders,
+     *   which in a page can take a moment: enable it before Layer3d.prepareShaders, or name
+     *   Layer3dChangeFlag.FOG there. Changing a fog's settings doesn't require any.
+     *
+     * Returns false for a handle that isn't a 3D layer, a number that isn't finite, a start below 0, and an end that
+     * isn't past the start.
+     */
+    setLinearFog(color: Color, start: number, end: number): boolean;
+    /**
+     * Sets or gets the layer's linear fog: none up to `start` from the camera, thickening evenly to `end`, from where
+     * all that is seen is its color (default: light gray, from 10 to 100). It hides the edge of a world: what is
+     * farther than `end` can come and go unseen.
+     *
+     * See setLinearFog for the rest.
+     */
+    getLinearFogColor(): Color;
+    /**
+     * Sets or gets the layer's linear fog: none up to `start` from the camera, thickening evenly to `end`, from where
+     * all that is seen is its color (default: light gray, from 10 to 100). It hides the edge of a world: what is
+     * farther than `end` can come and go unseen.
+     *
+     * See setLinearFog for the rest.
+     */
+    getLinearFogStart(): number;
+    /**
+     * Sets or gets the layer's linear fog: none up to `start` from the camera, thickening evenly to `end`, from where
+     * all that is seen is its color (default: light gray, from 10 to 100). It hides the edge of a world: what is
+     * farther than `end` can come and go unseen.
+     *
+     * See setLinearFog for the rest.
+     */
+    getLinearFogEnd(): number;
+    /**
+     * Enables or disables the layer's linear fog (default: disabled), its settings as they are.
+     */
+    setLinearFogEnabled(enabled: boolean): boolean;
+    /**
+     * Enables or disables the layer's linear fog (default: disabled), its settings as they are.
+     */
+    isLinearFogEnabled(): boolean;
+    /**
+     * Sets or gets the layer's exponential fog, a haze (default: light gray, 0.02): each unit of distance hides the
+     * same share of what the one before it left, so it thickens at once and never hides all. At 0.02 half is hidden 35
+     * units away, at 0.1 7; a density of 0 is none. It is clamped to 0 or more. See Layer3d.setLinearFog for
+     * what is true of every kind.
+     */
+    setExponentialFog(color: Color, density: number): boolean;
+    /**
+     * Sets or gets the layer's exponential fog, a haze (default: light gray, 0.02): each unit of distance hides the
+     * same share of what the one before it left, so it thickens at once and never hides all. At 0.02 half is hidden 35
+     * units away, at 0.1 7; a density of 0 is none. It is clamped to 0 or more. See Layer3d.setLinearFog for
+     * what is true of every kind.
+     */
+    getExponentialFogColor(): Color;
+    /**
+     * Sets or gets the layer's exponential fog, a haze (default: light gray, 0.02): each unit of distance hides the
+     * same share of what the one before it left, so it thickens at once and never hides all. At 0.02 half is hidden 35
+     * units away, at 0.1 7; a density of 0 is none. It is clamped to 0 or more. See Layer3d.setLinearFog for
+     * what is true of every kind.
+     */
+    getExponentialFogDensity(): number;
+    /**
+     * Enables or disables the layer's exponential fog (default: disabled), its settings as they are.
+     */
+    setExponentialFogEnabled(enabled: boolean): boolean;
+    /**
+     * Enables or disables the layer's exponential fog (default: disabled), its settings as they are.
+     */
+    isExponentialFogEnabled(): boolean;
+    /**
+     * Sets or gets the layer's floor fog, a mist (default: light gray, 0.1, at 0, over 2 units): as thick as the
+     * exponential fog of `density` at `height` and below, and thinner above it, a third of it left each `falloff`
+     * units up (0: it ends at `height`, a flat top).
+     *
+     * - What counts is how much of it lies between the camera and what is seen. So from above, a floor is hazy while
+     *   the head of who stands on it is clear, and a long look across it is hazier than a short one down.
+     * - It is one height for the whole layer. For mist in one pit alone, use particles.
+     *
+     * The density and the falloff are clamped to 0 or more. See Layer3d.setLinearFog for what is true of every
+     * kind.
+     */
+    setFloorFog(color: Color, density: number, height: number, falloff: number): boolean;
+    /**
+     * Sets or gets the layer's floor fog, a mist (default: light gray, 0.1, at 0, over 2 units): as thick as the
+     * exponential fog of `density` at `height` and below, and thinner above it, a third of it left each `falloff`
+     * units up (0: it ends at `height`, a flat top).
+     *
+     * See setFloorFog for the rest.
+     */
+    getFloorFogColor(): Color;
+    /**
+     * Sets or gets the layer's floor fog, a mist (default: light gray, 0.1, at 0, over 2 units): as thick as the
+     * exponential fog of `density` at `height` and below, and thinner above it, a third of it left each `falloff`
+     * units up (0: it ends at `height`, a flat top).
+     *
+     * See setFloorFog for the rest.
+     */
+    getFloorFogDensity(): number;
+    /**
+     * Sets or gets the layer's floor fog, a mist (default: light gray, 0.1, at 0, over 2 units): as thick as the
+     * exponential fog of `density` at `height` and below, and thinner above it, a third of it left each `falloff`
+     * units up (0: it ends at `height`, a flat top).
+     *
+     * See setFloorFog for the rest.
+     */
+    getFloorFogHeight(): number;
+    /**
+     * Sets or gets the layer's floor fog, a mist (default: light gray, 0.1, at 0, over 2 units): as thick as the
+     * exponential fog of `density` at `height` and below, and thinner above it, a third of it left each `falloff`
+     * units up (0: it ends at `height`, a flat top).
+     *
+     * See setFloorFog for the rest.
+     */
+    getFloorFogFalloff(): number;
+    /**
+     * Enables or disables the layer's floor fog (default: disabled), its settings as they are.
+     */
+    setFloorFogEnabled(enabled: boolean): boolean;
+    /**
+     * Enables or disables the layer's floor fog (default: disabled), its settings as they are.
+     */
+    isFloorFogEnabled(): boolean;
     /**
      * Sets or gets an environment (Environment) that lights the layer's PBR models (default:
      * none).
@@ -18614,8 +18754,8 @@ export type KeyboardKey = 0 | 32 | 39 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 
 export declare const KeyboardKey: { readonly NONE: KeyboardKey; readonly SPACE: KeyboardKey; readonly APOSTROPHE: KeyboardKey; readonly COMMA: KeyboardKey; readonly MINUS: KeyboardKey; readonly PERIOD: KeyboardKey; readonly SLASH: KeyboardKey; readonly KEY_0: KeyboardKey; readonly KEY_1: KeyboardKey; readonly KEY_2: KeyboardKey; readonly KEY_3: KeyboardKey; readonly KEY_4: KeyboardKey; readonly KEY_5: KeyboardKey; readonly KEY_6: KeyboardKey; readonly KEY_7: KeyboardKey; readonly KEY_8: KeyboardKey; readonly KEY_9: KeyboardKey; readonly SEMICOLON: KeyboardKey; readonly EQUAL: KeyboardKey; readonly A: KeyboardKey; readonly B: KeyboardKey; readonly C: KeyboardKey; readonly D: KeyboardKey; readonly E: KeyboardKey; readonly F: KeyboardKey; readonly G: KeyboardKey; readonly H: KeyboardKey; readonly I: KeyboardKey; readonly J: KeyboardKey; readonly K: KeyboardKey; readonly L: KeyboardKey; readonly M: KeyboardKey; readonly N: KeyboardKey; readonly O: KeyboardKey; readonly P: KeyboardKey; readonly Q: KeyboardKey; readonly R: KeyboardKey; readonly S: KeyboardKey; readonly T: KeyboardKey; readonly U: KeyboardKey; readonly V: KeyboardKey; readonly W: KeyboardKey; readonly X: KeyboardKey; readonly Y: KeyboardKey; readonly Z: KeyboardKey; readonly LEFT_BRACKET: KeyboardKey; readonly BACKSLASH: KeyboardKey; readonly RIGHT_BRACKET: KeyboardKey; readonly GRAVE_ACCENT: KeyboardKey; readonly WORLD_1: KeyboardKey; readonly WORLD_2: KeyboardKey; readonly ESCAPE: KeyboardKey; readonly ENTER: KeyboardKey; readonly TAB: KeyboardKey; readonly BACKSPACE: KeyboardKey; readonly INSERT: KeyboardKey; readonly DELETE: KeyboardKey; readonly RIGHT: KeyboardKey; readonly LEFT: KeyboardKey; readonly DOWN: KeyboardKey; readonly UP: KeyboardKey; readonly PAGE_UP: KeyboardKey; readonly PAGE_DOWN: KeyboardKey; readonly HOME: KeyboardKey; readonly END: KeyboardKey; readonly CAPS_LOCK: KeyboardKey; readonly SCROLL_LOCK: KeyboardKey; readonly NUM_LOCK: KeyboardKey; readonly PRINT_SCREEN: KeyboardKey; readonly PAUSE: KeyboardKey; readonly F1: KeyboardKey; readonly F2: KeyboardKey; readonly F3: KeyboardKey; readonly F4: KeyboardKey; readonly F5: KeyboardKey; readonly F6: KeyboardKey; readonly F7: KeyboardKey; readonly F8: KeyboardKey; readonly F9: KeyboardKey; readonly F10: KeyboardKey; readonly F11: KeyboardKey; readonly F12: KeyboardKey; readonly F13: KeyboardKey; readonly F14: KeyboardKey; readonly F15: KeyboardKey; readonly F16: KeyboardKey; readonly F17: KeyboardKey; readonly F18: KeyboardKey; readonly F19: KeyboardKey; readonly F20: KeyboardKey; readonly F21: KeyboardKey; readonly F22: KeyboardKey; readonly F23: KeyboardKey; readonly F24: KeyboardKey; readonly F25: KeyboardKey; readonly KP_0: KeyboardKey; readonly KP_1: KeyboardKey; readonly KP_2: KeyboardKey; readonly KP_3: KeyboardKey; readonly KP_4: KeyboardKey; readonly KP_5: KeyboardKey; readonly KP_6: KeyboardKey; readonly KP_7: KeyboardKey; readonly KP_8: KeyboardKey; readonly KP_9: KeyboardKey; readonly KP_DECIMAL: KeyboardKey; readonly KP_DIVIDE: KeyboardKey; readonly KP_MULTIPLY: KeyboardKey; readonly KP_SUBTRACT: KeyboardKey; readonly KP_ADD: KeyboardKey; readonly KP_ENTER: KeyboardKey; readonly KP_EQUAL: KeyboardKey; readonly LEFT_SHIFT: KeyboardKey; readonly LEFT_CONTROL: KeyboardKey; readonly LEFT_ALT: KeyboardKey; readonly LEFT_SUPER: KeyboardKey; readonly RIGHT_SHIFT: KeyboardKey; readonly RIGHT_CONTROL: KeyboardKey; readonly RIGHT_ALT: KeyboardKey; readonly RIGHT_SUPER: KeyboardKey; readonly MENU: KeyboardKey; };
 
 // type Layer3dChangeFlag
-export type Layer3dChangeFlag = 0 | 1 | 2 | 4;
-export declare const Layer3dChangeFlag: { readonly NONE: Layer3dChangeFlag; readonly HIGHLIGHTS: Layer3dChangeFlag; readonly SHADOWS: Layer3dChangeFlag; readonly DECALS: Layer3dChangeFlag; };
+export type Layer3dChangeFlag = 0 | 1 | 2 | 4 | 8;
+export declare const Layer3dChangeFlag: { readonly NONE: Layer3dChangeFlag; readonly HIGHLIGHTS: Layer3dChangeFlag; readonly SHADOWS: Layer3dChangeFlag; readonly DECALS: Layer3dChangeFlag; readonly FOG: Layer3dChangeFlag; };
 
 // type Layer3dTonemap
 export type Layer3dTonemap = 0 | 1 | 2;

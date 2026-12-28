@@ -4073,3 +4073,15 @@ libwgf-haxe counted 176 draws for M5's 176 labels. They seemed to take 2.7 ms of
 
 - **A text's glyphs are placed as they are recorded**, by the hook that already snapped them to the framebuffer's pixels, and the matrix is left as it is. Texts one after another, whatever their size, color, place, turn, or TrueType font (the fonts share an atlas), are one draw, and so are a text actor's letters with its outline and its shadow. A bitmap font's are one draw a page. Text in 3D isn't changed.
 - **The pictures are the same**: ten examples with text were drawn before and after, and those that don't move don't differ in a pixel.
+- **The glyph's six vertices once**: a page's text grew by 0.8 KB of gzip with this (libwgf-beef's count), a loop over a bitmap glyph's corners which the compiler wrote out six times. Its corners are placed first now, and text in 3D draws its glyphs by the same function: 0.1 to 0.3 KB are left. The size check had passed it, as less than its tolerance.
+
+## Fog (Rob's go, 2026-12-27)
+
+A 3D layer's fog, of three kinds that are set, enabled, and combined each by itself: linear, which hides a world's edge; exponential, a haze; and the floor's, a mist, which is what shows from above, where all is about as far away.
+
+- **The calls** are one a kind, with all of its numbers, in place of one call with a mode: with a mode, a number that another mode uses was accepted and did nothing. Enabling is apart from setting (Rob's), as an audio effect's, so a graphics menu's switch doesn't need the numbers.
+- **It is put around a shader, not in it.** A pixel's place comes from `gl_FragCoord` and the camera, so one text wraps the `main` of any fragment shader as it is made: the lit shader's variants, particles, sprites, trails, decals, and an application's own, which don't have to be packed again. An application that doesn't use fog doesn't download it, and one that does downloads 2.3 KB of gzip.
+- **Faded as shown**, after the tone mapping, so that a clear color of the fog's color is matched exactly. By the squares of the colors at first, nearer to how light mixes, which cost three roots a pixel.
+- **What it costs** in the ARPG's M5 at 1080p with 4 samples, on a UHD 630: 3.7 ms of a 31.9 ms frame, by the floor's or by all three. A blend by a fixed amount alone is 1.7 of it, and the distance 1.1 more; the particles' share is too small to see. Four times fewer slow operations than a first version saved 0.6.
+- **Not done**: the environment behind a layer isn't fogged, nor are shapes and outlines; light doesn't show in the fog. A scene file doesn't set it, as reading it there would link it in every application with scene files, as it would bloom.
+- **Checked** by `wgf_gfx_fog_window_test`, which adds the fog up along each line of sight in 4,000 steps and compares that with the pixels: by each kind and by all, on built-in and custom shaders, sprites, particles, and a text, in perspective and without, in a target, at a 3D scale, and in a picture with a look.

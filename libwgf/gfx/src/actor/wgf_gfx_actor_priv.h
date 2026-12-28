@@ -96,6 +96,15 @@ typedef struct wgf_gfx_priv_camera3d_t {
     float ortho_height;
 } wgf_gfx_priv_camera3d_t;
 
+/* A 3D layer's fog (wgf_gfx_fog.c): each kind's settings, and whether it is enabled. */
+typedef struct wgf_gfx_priv_fog_t {
+    bool linear, exponential, floor;
+    wgf_color_t linear_color, exponential_color, floor_color;
+    float linear_start, linear_end;
+    float exponential_density;
+    float floor_density, floor_height, floor_falloff;
+} wgf_gfx_priv_fog_t;
+
 typedef struct wgf_gfx_priv_layer3d_t {
     wgf_actor_t camera;
     wgf_color_t ambient_color;
@@ -105,6 +114,7 @@ typedef struct wgf_gfx_priv_layer3d_t {
     /* its look (wgf_gfx_layer3d_look.c), all of it off as the layer is created */
     float bloom, bloom_threshold, bloom_radius, contrast, saturation;
     wgf_color_t color_filter;
+    wgf_gfx_priv_fog_t fog;
     int decal_mode; /* wgf_decal_mode_t */
     bool culling;
     bool depth_cleared; /* the depth cleared before each of its draws (wgf_layer3d_set_depth_cleared) */

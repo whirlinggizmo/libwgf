@@ -49,7 +49,8 @@ typedef enum wgf_layer3d_change_flag_t {
     WGF_LAYER3D_CHANGE_NONE = 0,       /* nothing: what it requires as it is */
     WGF_LAYER3D_CHANGE_HIGHLIGHTS = 1, /* lights of another share of their highlight (wgf_light_set_specular) */
     WGF_LAYER3D_CHANGE_SHADOWS = 2,    /* a first light that casts, of any type, or the last of them gone */
-    WGF_LAYER3D_CHANGE_DECALS = 4      /* a first decal on a model (wgf_decal3d.h, at FULL) */
+    WGF_LAYER3D_CHANGE_DECALS = 4,     /* a first decal on a model (wgf_decal3d.h, at FULL) */
+    WGF_LAYER3D_CHANGE_FOG = 8         /* the first of its fogs enabled, or the last disabled */
 } wgf_layer3d_change_flag_t;
 
 /* Creates a 3D layer, without a camera or ambient light, and with NEUTRAL tone mapping
@@ -81,8 +82,8 @@ WGF_API void wgf_layer3d_draw(wgf_actor_t layer);
  *   limits a model has first, as fewer are built for it: without decals (wgf_model_set_max_decals at 0, or on
  *   other layers than the decals), or without shadows (wgf_model_set_max_shadows at 0, or not receiving them).
  * - `flags` states what may change later, WGF_LAYER3D_CHANGE_* flags combined, and the shaders for that are
- *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 for the decals: so
- *   name what the game does, not all of them.
+ *   built too. Each multiplies them, by up to 3 for the highlights, 4 for the shadows, and 2 each for the decals
+ *   and the fog: so name what the game does, not all of them.
  * - Shadows and decals are prepared only where they are enabled (wgf_app.h).
  * - They are built over the next frames, within the load budget (wgf_resource_set_load_budget), and
  *   wgf_render_get_waiting_count returns how many are left.
@@ -240,6 +241,71 @@ WGF_API float wgf_layer3d_get_saturation(wgf_actor_t layer);
  * as it is): a pale blue for the night, an orange for a fire. Its alpha is ignored. */
 WGF_API bool wgf_layer3d_set_color_filter(wgf_actor_t layer, wgf_color_t color);
 WGF_API wgf_color_t wgf_layer3d_get_color_filter(wgf_actor_t layer);
+
+/* Sets or gets the layer's linear fog: none up to `start` from the camera, thickening evenly to `end`, from where
+ * all that is seen is its color (default: light gray, from 10 to 100). It hides the edge of a world: what is
+ * farther than `end` can come and go unseen.
+ *
+ * Setting a fog doesn't enable it: that is wgf_layer3d_set_linear_fog_enabled's, below. There are three kinds,
+ * this one, the exponential, and the floor's, each with its own settings, and any of them can be enabled at once.
+ *
+ * What is true of each:
+ * - It fades what is on the layer: models, sprites, particles, trails, decals, and text, whose letters are faded
+ *   together, by where the text is. What adds light (ADD) fades to nothing. Shapes (wgf_shape3d.h) and outlines
+ *   aren't faded, nor is anything in 2D.
+ * - A custom shader (wgf_shader.h) is faded as the rest, and doesn't state anything for it.
+ * - What is behind the layer isn't faded, a clear color or an environment (wgf_layer3d_set_background): choose the
+ *   fog's color to match it. What is fogged whole is shown in exactly that color, whatever the layer's tone
+ *   mapping and exposure.
+ * - It doesn't have light in it: a lamp doesn't light the fog around it. For that, add a few large, soft, lit
+ *   particles (wgf_emitter3d_set_lit).
+ * - A layer without fog enabled doesn't spend anything on it. The first frame with some requires other shaders,
+ *   which in a page can take a moment: enable it before wgf_layer3d_prepare_shaders, or name
+ *   WGF_LAYER3D_CHANGE_FOG there. Changing a fog's settings doesn't require any.
+ *
+ * Returns false for a handle that isn't a 3D layer, a number that isn't finite, a start below 0, and an end that
+ * isn't past the start. */
+WGF_API bool wgf_layer3d_set_linear_fog(wgf_actor_t layer, wgf_color_t color, float start, float end);
+WGF_API wgf_color_t wgf_layer3d_get_linear_fog_color(wgf_actor_t layer);
+WGF_API float wgf_layer3d_get_linear_fog_start(wgf_actor_t layer);
+WGF_API float wgf_layer3d_get_linear_fog_end(wgf_actor_t layer);
+
+/* Enables or disables the layer's linear fog (default: disabled), its settings as they are. */
+WGF_API bool wgf_layer3d_set_linear_fog_enabled(wgf_actor_t layer, bool enabled);
+WGF_API bool wgf_layer3d_is_linear_fog_enabled(wgf_actor_t layer);
+
+/* Sets or gets the layer's exponential fog, a haze (default: light gray, 0.02): each unit of distance hides the
+ * same share of what the one before it left, so it thickens at once and never hides all. At 0.02 half is hidden 35
+ * units away, at 0.1 7; a density of 0 is none. It is clamped to 0 or more. See wgf_layer3d_set_linear_fog for
+ * what is true of every kind. */
+WGF_API bool wgf_layer3d_set_exponential_fog(wgf_actor_t layer, wgf_color_t color, float density);
+WGF_API wgf_color_t wgf_layer3d_get_exponential_fog_color(wgf_actor_t layer);
+WGF_API float wgf_layer3d_get_exponential_fog_density(wgf_actor_t layer);
+
+/* Enables or disables the layer's exponential fog (default: disabled), its settings as they are. */
+WGF_API bool wgf_layer3d_set_exponential_fog_enabled(wgf_actor_t layer, bool enabled);
+WGF_API bool wgf_layer3d_is_exponential_fog_enabled(wgf_actor_t layer);
+
+/* Sets or gets the layer's floor fog, a mist (default: light gray, 0.1, at 0, over 2 units): as thick as the
+ * exponential fog of `density` at `height` and below, and thinner above it, a third of it left each `falloff`
+ * units up (0: it ends at `height`, a flat top).
+ *
+ * - What counts is how much of it lies between the camera and what is seen. So from above, a floor is hazy while
+ *   the head of who stands on it is clear, and a long look across it is hazier than a short one down.
+ * - It is one height for the whole layer. For mist in one pit alone, use particles.
+ *
+ * The density and the falloff are clamped to 0 or more. See wgf_layer3d_set_linear_fog for what is true of every
+ * kind. */
+WGF_API bool wgf_layer3d_set_floor_fog(wgf_actor_t layer, wgf_color_t color, float density, float height,
+                                       float falloff);
+WGF_API wgf_color_t wgf_layer3d_get_floor_fog_color(wgf_actor_t layer);
+WGF_API float wgf_layer3d_get_floor_fog_density(wgf_actor_t layer);
+WGF_API float wgf_layer3d_get_floor_fog_height(wgf_actor_t layer);
+WGF_API float wgf_layer3d_get_floor_fog_falloff(wgf_actor_t layer);
+
+/* Enables or disables the layer's floor fog (default: disabled), its settings as they are. */
+WGF_API bool wgf_layer3d_set_floor_fog_enabled(wgf_actor_t layer, bool enabled);
+WGF_API bool wgf_layer3d_is_floor_fog_enabled(wgf_actor_t layer);
 
 /* Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
  * none).

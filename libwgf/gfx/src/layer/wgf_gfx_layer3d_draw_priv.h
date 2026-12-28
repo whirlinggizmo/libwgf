@@ -7,6 +7,7 @@
 #include "sokol_gfx.h"
 #include "decal/wgf_gfx_decal3d_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
+#include "layer/wgf_gfx_fog_priv.h"
 #include "layer/wgf_gfx_shadow_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_mat4.h"
@@ -80,6 +81,8 @@ typedef struct wgf_gfx_priv_layer3d_draw_t {
     float ambient[3]; /* linear, times its intensity */
     int tonemap;
     float exposure;
+    bool fogged; /* seen through the layer's fog, which is `fog` (wgf_gfx_fog.c) */
+    wgf_gfx_priv_fog_block_t fog;
     int viewport[4]; /* the visible area, in the pass's pixels */
     wgf_gfx_priv_shadow_camera_t shadow_camera; /* what its shadows are fitted around */
     int shadow_count;                           /* its lights with a shadow slot */
@@ -106,11 +109,12 @@ typedef struct wgf_gfx_priv_layer3d_frame_t {
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[2 * 3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
+    sg_shader shaders[2 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
     bool shaders_out; /* there wasn't room for one: no more are made */
-    char *fragments[2 * 3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop, then
-                                                 with decals, joined when first required */
-    sg_pipeline pipelines[8 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
+    char *fragments[2 * 2 * 3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop, then
+                                                     with decals, then all of them with fog, joined when first
+                                                     required */
+    sg_pipeline pipelines[8 * 2 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;

@@ -800,6 +800,19 @@ function makeLayer() {
         && layer3d.getColorFilter() === Color.get(ColorStock.WHITE)
         && layer3d.setColorFilter(Color.get(ColorStock.GOLD))
         && layer3d.getColorFilter() === Color.get(ColorStock.GOLD), "its grading");
+    const mist = Color.get(ColorStock.GOLD);
+    expect(!layer3d.isLinearFogEnabled() && layer3d.setLinearFog(mist, 5, 50) && !layer3d.isLinearFogEnabled()
+        && layer3d.setLinearFogEnabled(true) && layer3d.isLinearFogEnabled() && layer3d.getLinearFogColor() === mist
+        && layer3d.getLinearFogStart() === 5 && layer3d.getLinearFogEnd() === 50
+        && !layer3d.setLinearFog(mist, 50, 5), "a layer's linear fog");
+    expect(!layer3d.isExponentialFogEnabled() && layer3d.setExponentialFog(mist, 0.25)
+        && layer3d.setExponentialFogEnabled(true) && layer3d.isExponentialFogEnabled()
+        && layer3d.getExponentialFogColor() === mist && layer3d.getExponentialFogDensity() === 0.25,
+        "its exponential fog");
+    expect(!layer3d.isFloorFogEnabled() && layer3d.setFloorFog(mist, 0.5, -1, 2) && layer3d.setFloorFogEnabled(true)
+        && layer3d.isFloorFogEnabled() && layer3d.getFloorFogColor() === mist && layer3d.getFloorFogDensity() === 0.5
+        && layer3d.getFloorFogHeight() === -1 && layer3d.getFloorFogFalloff() === 2, "its floor fog");
+    expect(layer3d.prepareShaders(Layer3dChangeFlag.FOG) >= 0, "its shaders with fog and without");
     expect(model.getOutline() === Outline.NONE && model.getOutlineWidth() === 2
         && model.getOutlineColor() === Color.get(ColorStock.WHITE), "a model without an outline");
     expect(model.getOutlinePriority() === 0 && model.setOutlinePriority(2) && model.getOutlinePriority() === 2,

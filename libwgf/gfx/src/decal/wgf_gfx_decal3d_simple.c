@@ -315,7 +315,9 @@ static void draw_batch(int index, const float clip_proj[16])
         memset(&bindings, 0, sizeof(bindings));
         bindings.vertex_buffers[0] = sx.buffer;
         if (!wgf_gfx_priv_decal_bind(&bindings.views[VIEW_picture_tex], &bindings.samplers[SMP_picture_smp])) return;
-        sg_apply_pipeline(pipeline_of(pass));
+        wgf_gfx_priv_fog_apply_pipeline(pipeline_of(pass),
+                                        pass == 0 ? decal_stain_shader_desc : decal_light_shader_desc,
+                                        pass == 0 ? WGF_GFX_PRIV_FOG_TO_HALF : WGF_GFX_PRIV_FOG_TO_NOTHING);
         sg_apply_bindings(&bindings);
         sg_apply_uniforms(UB_simple_params, &SG_RANGE(params));
         sg_draw(first, count, 1);

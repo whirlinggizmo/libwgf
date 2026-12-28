@@ -348,9 +348,21 @@ static void find_slots(const wgf_gfx_priv_shader_t *shader, const program_desc_t
     }
 }
 
+static void free_programs(program_desc_t *programs)
+{
+    int i;
+    for (i = 0; programs != NULL && i < WGF_GFX_PRIV_SHADER_PROGRAM_COUNT; i++) {
+        free(programs[i].sources[0]);
+        free(programs[i].sources[1]);
+    }
+    free(programs);
+}
+
 static void destroy_gpu(wgf_gfx_priv_shader_t *shader)
 {
     int i;
+    free_programs((program_desc_t *)shader->retained);
+    shader->retained = NULL;
     for (i = 0; i < 16; i++) {
         if (shader->pipelines[i].id != SG_INVALID_ID) sg_destroy_pipeline(shader->pipelines[i]);
     }
@@ -436,16 +448,14 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
             }
         }
         program->shader = sg_make_shader(&p->desc);
+        program->desc = shader.screen ? NULL : &p->desc;
         if (sg_query_shader_state(program->shader) != SG_RESOURCESTATE_VALID) {
             error = "the graphics backend refused it (the error above reports why)";
             ok = false;
         }
     }
-    for (i = 0; programs != NULL && i < WGF_GFX_PRIV_SHADER_PROGRAM_COUNT; i++) {
-        free(programs[i].sources[0]);
-        free(programs[i].sources[1]);
-    }
-    free(programs);
+    if (ok && !shader.screen) shader.retained = programs;
+    else free_programs(programs);
     if (ok && shader_ptr->resource.status == WGF_RESOURCE_STATUS_READY && shader.screen != shader_ptr->shader.screen) {
         error = "loaded again as the other kind (a surface shader, a screen effect): what it was is retained";
         ok = false;
