@@ -154,7 +154,7 @@ RESOURCE_TYPES = {'wgf_sound_t', 'wgf_scene_file_t', 'wgf_environment_t', 'wgf_t
 # on a sprite, wgf_motion_* on an actor with motion, wgf_layer2d_* on a 2D layer.
 ACTOR_FACETS = ('sprite', 'text', 'shape2d', 'shape3d', 'emitter2d', 'model', 'light', 'camera2d', 'camera3d',
                 'clip2d', 'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'layer2d', 'layer3d', 'body', 'vehicle',
-                'tilemap_layer', 'nav_agent', 'trail3d', 'decal3d')
+                'tilemap_layer', 'nav_agent', 'trail3d', 'decal3d', 'light_volume')
 
 # Sections whose names begin with their layer's, each with why; every other section doesn't name its
 # layer (CONVENTIONS.md, "Naming"). A decision, not a backlog.

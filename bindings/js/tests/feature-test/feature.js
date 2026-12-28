@@ -18,7 +18,7 @@ const {
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FramePart, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Http, HttpTask, HttpTaskStatus, Identity, Image, Input, Joint2d, Joint2dType,
-    InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
+    InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, LightVolume, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Navmesh, Net, NetEventType, NetListener, NetSession, NetSessionKind, NetStat,
     Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     Outline, PresentationMode, Probe, Rng, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
@@ -789,6 +789,11 @@ function makeLayer() {
         && model.setMaxShadows(4), "how many lights can shadow it");
     expect(model.getMaxLights() === 8 && model.setMaxLights(2) && model.getMaxLights() === 2
         && model.setMaxLights(8), "how many lights light it");
+    const volume = LightVolume.create(4, 2, 4, 0.5);
+    volume.setParent(layer3d);
+    expect(volume.getKind() === ActorKind.LIGHT_VOLUME && !sun.isBaked() && sun.setBaked(true) && sun.isBaked()
+        && volume.bake() && sun.setBaked(false) && LightVolume.create(1, 1, 1, 0) === null, "a light volume baked");
+    volume.destroy(ActorDestroy.DESTROY_CHILDREN);
     expect(layer3d.prepareShaders(Layer3dChangeFlag.HIGHLIGHTS | Layer3dChangeFlag.SHADOWS) >= 0
         && Render.getWaitingCount() >= 0, "a layer's shaders built ahead");
     expect(layer3d.getBloom() === 0 && layer3d.setBloom(0.5) && layer3d.getBloom() === 0.5

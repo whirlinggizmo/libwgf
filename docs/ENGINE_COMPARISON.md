@@ -82,7 +82,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Instancing** | automatic: parts that share a mesh and material are one draw | instanced and instanced skinned materials | MultiMesh; automatic in Forward+ | instanced meshes |
 | **Culling** | the camera's view; casters out of view culled from shadows | frustum culling in the render script | frustum, occlusion culling, visibility ranges | none |
 | **LOD** | none | none | automatic mesh LOD | none |
-| **Lightmaps** | none (ROADMAP: deferred) | none | LightmapGI | none |
+| **Baked light** | still lights into a grid over a box, at load, walls stopping them: for whatever is in it, moving or not (`wgf_light_volume.h`); no lightmaps (ROADMAP: deferred), nor light that bounces | none | LightmapGI, with probes for what moves; bounced light | none |
 | **Fog** | linear, exponential, and on the floor, of one color each, any at once; on every material, particle, and custom shader | none built in | depth, height, volumetric | none |
 | **Decals** | lit with the surface, with a normal map, roughness, and light, 8 on a model; or simpler and cheaper, cut from the surface | none | Decal | none |
 | **3D sprites and text** | sprites and text on a 3D layer, billboarded or not | the label component (world-space text) | Sprite3D, Label3D | raylib's billboards |

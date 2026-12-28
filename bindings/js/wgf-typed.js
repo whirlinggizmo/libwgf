@@ -2510,6 +2510,10 @@ export class Light extends Actor {
     setLightMask(mask) { return raw.wgf_light_set_light_mask(this.handle, mask); }
     // wgf: member getLightMask call calls wgf_light_get_light_mask
     getLightMask() { return raw.wgf_light_get_light_mask(this.handle); }
+    // wgf: member setBaked call calls wgf_light_set_baked
+    setBaked(baked) { return raw.wgf_light_set_baked(this.handle, baked); }
+    // wgf: member isBaked call calls wgf_light_is_baked
+    isBaked() { return raw.wgf_light_is_baked(this.handle); }
     // wgf: member setRange call calls wgf_light_set_range
     setRange(range) { return raw.wgf_light_set_range(this.handle, range); }
     // wgf: member getRange call calls wgf_light_get_range
@@ -2548,6 +2552,14 @@ export class Light extends Actor {
     getShadowBias(into) { return raw.wgf_light_get_shadow_bias(this.handle, into); }
 }
 actorKinds[10] = Light;
+// wgf: class LightVolume extends Actor
+export class LightVolume extends Actor {
+    // wgf: member static create call calls wgf_light_volume_create wgf_actor_get_kind uses Actor
+    static create(width, height, depth, cell) { return wrapActor(raw.wgf_light_volume_create(width, height, depth, cell)); }
+    // wgf: member bake call calls wgf_light_volume_bake
+    bake() { return raw.wgf_light_volume_bake(this.handle); }
+}
+actorKinds[19] = LightVolume;
 // wgf: class Model extends Actor
 export class Model extends Actor {
     // wgf: member static create call calls wgf_model_create wgf_actor_get_kind uses Actor
@@ -4457,7 +4469,7 @@ raw.wrapBehaviorActors?.(wrapActor);
 // wgf: enum ActorDestroy
 export const ActorDestroy = Object.freeze({ DESTROY_CHILDREN: 0, KEEP_CHILDREN: 1 });
 // wgf: enum ActorKind
-export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16, TRAIL3D: 17, DECAL3D: 18 });
+export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15, CLIP2D: 16, TRAIL3D: 17, DECAL3D: 18, LIGHT_VOLUME: 19 });
 // wgf: enum AlphaMode
 export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, MULTIPLY: 4, PREMULTIPLIED: 5 });
 // wgf: enum Arcade3dShape

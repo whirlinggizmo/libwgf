@@ -50,6 +50,20 @@ wgf_light_type_t wgf_light_get_type(wgf_actor_t light)
     return actor_ptr != NULL ? (wgf_light_type_t)actor_ptr->as.light.type : WGF_LIGHT_TYPE_DIRECTIONAL;
 }
 
+bool wgf_light_set_baked(wgf_actor_t light, bool baked)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.light.baked = baked;
+    return true;
+}
+
+bool wgf_light_is_baked(wgf_actor_t light)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    return actor_ptr != NULL && actor_ptr->as.light.baked;
+}
+
 bool wgf_light_set_color(wgf_actor_t light, wgf_color_t color)
 {
     wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
@@ -173,6 +187,7 @@ void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_
     out->cos_outer = draw_cos(light_ptr->as.light.outer_angle);
     out->shadow_casting = light_ptr->as.light.shadow_casting;
     out->shadow_slot = -1;
+    out->volumes = 0;
     out->shadow_distance = light_ptr->as.light.shadow_distance;
     out->shadow_map_size = light_ptr->as.light.shadow_map_size;
     out->shadow_strength = light_ptr->as.light.shadow_strength;
@@ -211,6 +226,25 @@ static float clampf(float v, float lo, float hi)
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
+float wgf_gfx_priv_light_arriving(const wgf_gfx_priv_layer3d_light_t *light, wgf_vec3_t at, wgf_vec3_t *to,
+                                  float *distance)
+{
+    const wgf_vec3_t way = wgf_vec3_sub(light->position, at);
+    float arrives;
+    if (light->type == WGF_LIGHT_TYPE_DIRECTIONAL) {
+        *to = wgf_vec3_scale(light->direction, -1.0f);
+        *distance = 1e6f;
+        return 1.0f;
+    }
+    *distance = wgf_vec3_length(way);
+    *to = *distance > 1e-6f ? wgf_vec3_scale(way, 1.0f / *distance) : wgf_vec3_make(0.0f, 1.0f, 0.0f);
+    arrives = attenuation(*distance, light->range);
+    if (light->type == WGF_LIGHT_TYPE_SPOT) {
+        arrives *= spot_factor(-wgf_vec3_dot(*to, light->direction), light->cos_inner, light->cos_outer);
+    }
+    return arrives;
+}
+
 /* What `light` is estimated to contribute to a model in the box [bmin, bmax]; 0: it can't reach it. */
 static float score_light(const wgf_gfx_priv_layer3d_light_t *light, wgf_vec3_t bmin, wgf_vec3_t bmax)
 {
@@ -242,14 +276,16 @@ static float score_light(const wgf_gfx_priv_layer3d_light_t *light, wgf_vec3_t b
     return score;
 }
 
-int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers,
+int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers, int left_out,
                               wgf_vec3_t world_min, wgf_vec3_t world_max, int *out_indices, int max_out)
 {
     float scores[WGF_GFX_PRIV_MAX_LAYER_LIGHTS];
     int chosen = 0, i, j;
     if (max_out > WGF_GFX_PRIV_MAX_LAYER_LIGHTS) max_out = WGF_GFX_PRIV_MAX_LAYER_LIGHTS;
     for (i = 0; i < count && i < WGF_GFX_PRIV_MAX_LAYER_LIGHTS; i++) {
-        const float score = (lights[i].mask & layers) != 0 ? score_light(&lights[i], world_min, world_max) : 0.0f;
+        const float score = (lights[i].mask & layers) != 0 && (lights[i].volumes & left_out) == 0
+                                ? score_light(&lights[i], world_min, world_max)
+                                : 0.0f;
         const int priority = lights[i].priority;
         int at = chosen;
         if (score <= 0.0f) continue;

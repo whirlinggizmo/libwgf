@@ -73,7 +73,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
      ['sprite', 'sprite_batch', 'sheet', 'shape2d', 'draw', 'text', 'font', 'tilemap', 'tilemap_layer', 'camera2d',
       'clip2d', 'emitter2d', 'color', 'image']),
     ('Draw in 3D: models, materials, lights, shadows',
-     ['model', 'blend_space', 'mesh', 'material', 'shader', 'light', 'environment', 'cubemap', 'camera3d', 'shape3d',
+     ['model', 'blend_space', 'mesh', 'material', 'shader', 'light', 'light_volume', 'environment', 'cubemap', 'camera3d', 'shape3d',
       'emitter3d', 'trail3d', 'decal3d']),
     ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'easing', 'spline']),
     ('Input: keys, mouse, touch, gamepads, actions', ['input', 'action', 'keyboard', 'mouse', 'gamepad', 'touch', 'tilt',
@@ -124,6 +124,9 @@ HOW = [
      'past 1, '
      'a strong light, ADD particles; `wgf_layer3d_set_contrast`, `wgf_layer3d_set_saturation`, and '
      '`wgf_layer3d_set_color_filter` grade it, and the UI stays as it is', 'gfx-bloom'),
+    ('Many still lights, a hall of torches or a street of lamps, for about what one costs',
+     '`wgf_light_set_baked` on each, a `wgf_light_volume_create` box around the place, and `wgf_light_volume_bake` once '
+     'its files are loaded; what moves or flickers stays live', 'gfx-light-volume'),
     ('Fog: a far edge hidden, a haze over the distance, or a mist on the floor',
      '`wgf_layer3d_set_linear_fog` (clear to one distance, whole from another), `wgf_layer3d_set_exponential_fog`, or '
      '`wgf_layer3d_set_floor_fog`, any of them at once, then `wgf_layer3d_set_linear_fog_enabled` and its likes; its '

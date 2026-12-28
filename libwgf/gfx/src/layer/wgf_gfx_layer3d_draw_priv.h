@@ -8,6 +8,7 @@
 #include "decal/wgf_gfx_decal3d_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
 #include "layer/wgf_gfx_fog_priv.h"
+#include "layer/wgf_gfx_light_volume_priv.h"
 #include "layer/wgf_gfx_shadow_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_mat4.h"
@@ -22,6 +23,8 @@
  * objects they are drawn with -- for the code that draws an item it doesn't: a custom
  * material's (wgf_gfx_layer3d_custom.c), reached through the material's hooks
  * (material/wgf_gfx_material_priv.h), so an application without one doesn't link any of it. */
+
+struct wgf_gfx_priv_material_t; /* material/wgf_gfx_material_priv.h */
 
 typedef struct wgf_gfx_priv_layer3d_item_t {
     wgf_mat4_t world;
@@ -48,6 +51,7 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
     uint64_t group;  /* its group key's hash: alike opaque ones sorted together */
     int lights[WGF_GFX_PRIV_MAX_DRAW_LIGHTS]; /* into the draw's lights */
     int light_count;
+    int volume; /* the light volume it is lit by, the frame's, from 1; 0 none */
     int highlights; /* how many of them, its first, have a highlight (wgf_light_set_specular) */
     bool highlights_whole; /* and each of its lights shows all of its own */
     bool casting, receiving; /* shadows: its model's */
@@ -70,6 +74,7 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
 typedef struct wgf_gfx_priv_layer3d_draw_t {
     int first, count; /* its items */
     int first_light, light_count;
+    bool volumes; /* it has baked light volumes (wgf_gfx_light_volume.c) */
     int simple_decals; /* its decals' batch at SIMPLE; -1: none */
     int shapes; /* its 3D shapes' side layer of immediate mode (-1: none), drawn after its opaque models */
     wgf_actor_t layer;
@@ -109,12 +114,13 @@ typedef struct wgf_gfx_priv_layer3d_frame_t {
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[2 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
+    sg_shader shaders[2 * 2 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
     bool shaders_out; /* there wasn't room for one: no more are made */
-    char *fragments[2 * 2 * 3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop, then
-                                                     with decals, then all of them with fog, joined when first
-                                                     required */
-    sg_pipeline pipelines[8 * 2 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
+    char *fragments[2 * 2 * 2 * 3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop,
+                                                         then with decals, then all of them with a light volume, then
+                                                         all of those with fog, joined when first required */
+    /* by blended, double sided, mirrored, and the shader */
+    sg_pipeline pipelines[8 * 2 * 2 * 2 * 3 * 3 * MODEL_FRAGMENTS];
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;

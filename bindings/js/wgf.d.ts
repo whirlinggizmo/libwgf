@@ -760,7 +760,8 @@ export declare const WGF_ACTOR_KIND_TILEMAP_LAYER: 15;
 export declare const WGF_ACTOR_KIND_CLIP2D: 16;
 export declare const WGF_ACTOR_KIND_TRAIL3D: 17;
 export declare const WGF_ACTOR_KIND_DECAL3D: 18;
-export type wgf_actor_kind_t = typeof WGF_ACTOR_KIND_NONE | typeof WGF_ACTOR_KIND_PLAIN | typeof WGF_ACTOR_KIND_LAYER2D | typeof WGF_ACTOR_KIND_SPRITE | typeof WGF_ACTOR_KIND_CAMERA2D | typeof WGF_ACTOR_KIND_TEXT | typeof WGF_ACTOR_KIND_SHAPE2D | typeof WGF_ACTOR_KIND_EMITTER2D | typeof WGF_ACTOR_KIND_CAMERA3D | typeof WGF_ACTOR_KIND_LAYER3D | typeof WGF_ACTOR_KIND_LIGHT | typeof WGF_ACTOR_KIND_MODEL | typeof WGF_ACTOR_KIND_SHAPE3D | typeof WGF_ACTOR_KIND_EMITTER3D | typeof WGF_ACTOR_KIND_SPRITE_BATCH | typeof WGF_ACTOR_KIND_TILEMAP_LAYER | typeof WGF_ACTOR_KIND_CLIP2D | typeof WGF_ACTOR_KIND_TRAIL3D | typeof WGF_ACTOR_KIND_DECAL3D;
+export declare const WGF_ACTOR_KIND_LIGHT_VOLUME: 19;
+export type wgf_actor_kind_t = typeof WGF_ACTOR_KIND_NONE | typeof WGF_ACTOR_KIND_PLAIN | typeof WGF_ACTOR_KIND_LAYER2D | typeof WGF_ACTOR_KIND_SPRITE | typeof WGF_ACTOR_KIND_CAMERA2D | typeof WGF_ACTOR_KIND_TEXT | typeof WGF_ACTOR_KIND_SHAPE2D | typeof WGF_ACTOR_KIND_EMITTER2D | typeof WGF_ACTOR_KIND_CAMERA3D | typeof WGF_ACTOR_KIND_LAYER3D | typeof WGF_ACTOR_KIND_LIGHT | typeof WGF_ACTOR_KIND_MODEL | typeof WGF_ACTOR_KIND_SHAPE3D | typeof WGF_ACTOR_KIND_EMITTER3D | typeof WGF_ACTOR_KIND_SPRITE_BATCH | typeof WGF_ACTOR_KIND_TILEMAP_LAYER | typeof WGF_ACTOR_KIND_CLIP2D | typeof WGF_ACTOR_KIND_TRAIL3D | typeof WGF_ACTOR_KIND_DECAL3D | typeof WGF_ACTOR_KIND_LIGHT_VOLUME;
 
 /**
  * What wgf_actor_destroy does with the actor's children.
@@ -10170,6 +10171,21 @@ export declare function wgf_light_set_light_mask(light: wgf_actor_t | 0, mask: n
 export declare function wgf_light_get_light_mask(light: wgf_actor_t | 0): number;
 
 /**
+ * Sets or gets whether a light volume's bake has the light (wgf_light_volume.h; default: not).
+ *
+ * What is in the volume is lit by its cells once it is baked, and not by the light itself, so any number of still
+ * lights, a hall's torches, costs what one does. Until the bake, and without a volume, it doesn't change anything.
+ */
+export declare function wgf_light_set_baked(light: wgf_actor_t | 0, baked: boolean): boolean;
+
+/**
+ * Sets or gets whether a light volume's bake has the light (wgf_light_volume.h; default: not).
+ *
+ * See wgf_light_set_baked for the rest.
+ */
+export declare function wgf_light_is_baked(light: wgf_actor_t | 0): boolean;
+
+/**
  * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
  *
  * The light fades to nothing at its range. A range below 0 is clamped to 0.
@@ -10354,6 +10370,33 @@ export declare function wgf_light_set_shadow_bias(light: wgf_actor_t | 0, consta
  */
 export declare function wgf_light_get_shadow_bias<T extends number[] | Float32Array | Float64Array>(light: wgf_actor_t | 0, into: T): T;
 export declare function wgf_light_get_shadow_bias(light: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
+
+/**
+ * Creates a light volume `width` by `height` by `depth` (x, y, z), in cells of `cell` at most, each in units of the
+ * layer. It doesn't light anything until it is baked.
+ *
+ * Half a meter is a good cell for rooms: a wall thinner than a cell lets some light through. Halving the cell takes 8
+ * times the memory and the time to bake.
+ *
+ * Returns 0 for a size or a cell that isn't above 0 and finite, for more than 256 cells along a side (each logged),
+ * or if there isn't room for another actor.
+ */
+export declare function wgf_light_volume_create(width: number, height: number, depth: number, cell: number): wgf_actor_t;
+
+/**
+ * Bakes the volume: the lights of its layer set to be baked that shine now, each as it is now, stopped by the models as
+ * they stand. Called again, it is baked anew.
+ *
+ * - It is done when it returns, which takes a while: a second or so for a hall of 90 lights and 40,000 cells. So call
+ *   it behind a loading screen, once the files are loaded (wgf_resource_get_pending_count).
+ * - Bake before wgf_layer3d_prepare_shaders, which builds the shaders for what is in a baked volume.
+ * - A light whose mask leaves layers out (wgf_light_set_light_mask) isn't baked, but stays live.
+ * - Without any light to bake, the volume doesn't light anything, as before its first bake.
+ *
+ * Returns false, and doesn't change anything, for an actor that isn't a light volume; and, logged, if it isn't on a 3D
+ * layer, if a model that would stop light is still loading, or if the GPU can't draw with it.
+ */
+export declare function wgf_light_volume_bake(volume: wgf_actor_t | 0): boolean;
 
 export declare function wgf_mesh_create_plane(width: number, length: number, subdivisions: number): wgf_mesh_t;
 

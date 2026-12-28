@@ -872,6 +872,13 @@
      "js:scenes: 164.9 KB gzip, was 162.3 (allowed 163.9)"
     ],
     "reason": "Rob's, 2026-12-26, for what is left once the leaks were fixed: shadows for point lights, the cheaper sun lookup, and shaders for lights without a highlight, in an application with shadows (the racer, ladder-9-environment); lit particles; soft blob shadows and a crossfade on a busy animation layer (gfx-skinning); bodies that stop with their actor, in 2D and 3D physics; sorting a 3D layer's opaque parts nearest first, and the frame-rate overlay in window points; and the loader of a texture's file where every glTF file is a .glb, for images shared by their paths. HISTORY.md, 2026-12-26."
+   },
+   {
+    "commit": "0ca0781f 2026-12-28",
+    "grown": [
+     "gfx-layers: 150.2 KB gzip, was 148.4 (allowed 149.9)"
+    ],
+    "reason": "gfx-layers: light volumes are 0.26 KB of a 3D layer that uses none; the rest is shaders built ahead, texts that share a draw, and fog (Rob's go)"
    }
   ],
   "applications": {
@@ -1353,14 +1360,26 @@
    },
    "gfx-layers": {
     "js": {
-     "br": 17873,
-     "gz": 20003,
+     "br": 17881,
+     "gz": 20004,
      "raw": 52416
     },
     "wasm": {
-     "br": 108807,
-     "gz": 131990,
-     "raw": 350377
+     "br": 109928,
+     "gz": 133777,
+     "raw": 353863
+    }
+   },
+   "gfx-light-volume": {
+    "js": {
+     "br": 17830,
+     "gz": 20010,
+     "raw": 52428
+    },
+    "wasm": {
+     "br": 121649,
+     "gz": 148002,
+     "raw": 379976
     }
    },
    "gfx-lights": {
@@ -2070,7 +2089,7 @@
    }
   },
   "budgets": {},
-  "commit": "6484a4bf 2026-12-27"
+  "commit": "0ca0781f 2026-12-28"
  },
  "physics2d": {
   "commit": "59420df5 2026-12-02",

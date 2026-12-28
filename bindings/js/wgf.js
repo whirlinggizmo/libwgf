@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "e5271e0104f27bcb" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "3f8c75561a3cbe8f" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1069,6 +1069,7 @@ export const WGF_ACTOR_KIND_TILEMAP_LAYER = 15;
 export const WGF_ACTOR_KIND_CLIP2D = 16;
 export const WGF_ACTOR_KIND_TRAIL3D = 17;
 export const WGF_ACTOR_KIND_DECAL3D = 18;
+export const WGF_ACTOR_KIND_LIGHT_VOLUME = 19;
 
 /**
  * What wgf_actor_destroy does with the actor's children.
@@ -14407,6 +14408,29 @@ export function wgf_light_get_light_mask(light) {
     return value;
 }
 
+// wgf: call wgf_light_set_baked
+/**
+ * Sets or gets whether a light volume's bake has the light (wgf_light_volume.h; default: not).
+ *
+ * What is in the volume is lit by its cells once it is baked, and not by the light itself, so any number of still
+ * lights, a hall's torches, costs what one does. Until the bake, and without a volume, it doesn't change anything.
+ */
+export function wgf_light_set_baked(light, baked) {
+    const value = host["_wgf_light_set_baked"](light, (baked ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_light_is_baked
+/**
+ * Sets or gets whether a light volume's bake has the light (wgf_light_volume.h; default: not).
+ *
+ * See wgf_light_set_baked for the rest.
+ */
+export function wgf_light_is_baked(light) {
+    const value = host["_wgf_light_is_baked"](light);
+    return value !== 0;
+}
+
 // wgf: call wgf_light_set_range
 /**
  * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
@@ -14663,6 +14687,41 @@ export function wgf_light_get_shadow_bias(light, into) {
     const ret = result(8);
     host["_wgf_light_get_shadow_bias"](ret, light);
     return vector(ret, 2, into);
+}
+
+// wgf: call wgf_light_volume_create
+/**
+ * Creates a light volume `width` by `height` by `depth` (x, y, z), in cells of `cell` at most, each in units of the
+ * layer. It doesn't light anything until it is baked.
+ *
+ * Half a meter is a good cell for rooms: a wall thinner than a cell lets some light through. Halving the cell takes 8
+ * times the memory and the time to bake.
+ *
+ * Returns 0 for a size or a cell that isn't above 0 and finite, for more than 256 cells along a side (each logged),
+ * or if there isn't room for another actor.
+ */
+export function wgf_light_volume_create(width, height, depth, cell) {
+    const value = host["_wgf_light_volume_create"](width, height, depth, cell);
+    return value >>> 0;
+}
+
+// wgf: call wgf_light_volume_bake
+/**
+ * Bakes the volume: the lights of its layer set to be baked that shine now, each as it is now, stopped by the models as
+ * they stand. Called again, it is baked anew.
+ *
+ * - It is done when it returns, which takes a while: a second or so for a hall of 90 lights and 40,000 cells. So call
+ *   it behind a loading screen, once the files are loaded (wgf_resource_get_pending_count).
+ * - Bake before wgf_layer3d_prepare_shaders, which builds the shaders for what is in a baked volume.
+ * - A light whose mask leaves layers out (wgf_light_set_light_mask) isn't baked, but stays live.
+ * - Without any light to bake, the volume doesn't light anything, as before its first bake.
+ *
+ * Returns false, and doesn't change anything, for an actor that isn't a light volume; and, logged, if it isn't on a 3D
+ * layer, if a model that would stop light is still loading, or if the GPU can't draw with it.
+ */
+export function wgf_light_volume_bake(volume) {
+    const value = host["_wgf_light_volume_bake"](volume);
+    return value !== 0;
 }
 
 // wgf: call wgf_mesh_create_plane

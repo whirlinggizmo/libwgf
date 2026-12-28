@@ -4085,3 +4085,15 @@ A 3D layer's fog, of three kinds that are set, enabled, and combined each by its
 - **What it costs** in the ARPG's M5 at 1080p with 4 samples, on a UHD 630: 3.7 ms of a 31.9 ms frame, by the floor's or by all three. A blend by a fixed amount alone is 1.7 of it, and the distance 1.1 more; the particles' share is too small to see. Four times fewer slow operations than a first version saved 0.6.
 - **Not done**: the environment behind a layer isn't fogged, nor are shapes and outlines; light doesn't show in the fog. A scene file doesn't set it, as reading it there would link it in every application with scene files, as it would bloom.
 - **Checked** by `wgf_gfx_fog_window_test`, which adds the fog up along each line of sight in 4,000 steps and compares that with the pixels: by each kind and by all, on built-in and custom shaders, sprites, particles, and a text, in perspective and without, in a target, at a 3D scale, and in a picture with a look.
+
+## Light volumes (Rob's go, 2026-12-28)
+
+Still lights baked into a grid over a box of a layer. The ARPG's M5 at medium spent nearly half its frame on an integrated GPU (a UHD 630) on its hall's 100 lights: 32.0 ms with them, 18.2 without.
+
+- **Why a grid, not lightmaps**: 3 of the suite's 81 glTF files have the second set of texture coordinates that a lightmap requires, its walls are a few pieces repeated, and a character isn't lit by one.
+- **The trial** was a page's script, which baked the hall's lights by its solid boxes and put the reading into the shaders' text as they were compiled, before anything was built here. The text is still patched so: a variant of each shader would be more to download for every application with a 3D layer.
+- **What it saves** in M5 at medium and 1080p: 31.3 ms became 27.0, with the 88 still lights baked and the 12 moving ones live. The grid takes 1 to 2 ms, however many lights are in it. The 12 live ones take about 8, more than the 88 did, 3 of it their highlights; what else is to be found.
+- **One way for the three colors.** A ball between an orange, a green, and a blue lamp is gray, where live it has each on its side. A way for each color mends that, and was built twice: as three textures of 64-bit texels it took 1.1 to 1.5 ms more, by either of two arithmetics, and as four of 32 bits, no more memory than the two, 1.9. The reads cost, not their size or what is done with them. So it was left at two: the header says what a mix does.
+- **The bake** of M5's hall, 88 lights and 40,960 cells, takes 0.7 s in a page on a desktop, all of it in one call.
+- **Not done**: light that bounces; a highlight for a baked light; a bake spread over frames, or saved in a file; a scene file's line for one, or for a light's being baked.
+- **Checked** by `wgf_gfx_light_volume_test`, the light in the cells against the inverse square, behind a wall and in it, the tree of boxes against every triangle by itself, and each of the lit shader's 144 texts patched; and by `wgf_gfx_light_volume_window_test`, the same scene live and baked by each kind of shader, 2 to 3 of 255 apart a channel.

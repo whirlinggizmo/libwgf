@@ -107,6 +107,13 @@ WGF_API int wgf_light_get_priority(wgf_actor_t light);
 WGF_API bool wgf_light_set_light_mask(wgf_actor_t light, int mask);
 WGF_API int wgf_light_get_light_mask(wgf_actor_t light);
 
+/* Sets or gets whether a light volume's bake has the light (wgf_light_volume.h; default: not).
+ *
+ * What is in the volume is lit by its cells once it is baked, and not by the light itself, so any number of still
+ * lights, a hall's torches, costs what one does. Until the bake, and without a volume, it doesn't change anything. */
+WGF_API bool wgf_light_set_baked(wgf_actor_t light, bool baked);
+WGF_API bool wgf_light_is_baked(wgf_actor_t light);
+
 /* Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
  *
  * The light fades to nothing at its range. A range below 0 is clamped to 0. */

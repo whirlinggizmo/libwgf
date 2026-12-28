@@ -180,22 +180,22 @@ static void test_instancing(void)
             lights[i].radiance = wgf_vec3_make(1.0f + (float)i, 0, 0);
             lights[i].mask = -1;
         }
-        count = wgf_gfx_priv_light_select(lights, 12, 1, lo, hi, taken, 8);
+        count = wgf_gfx_priv_light_select(lights, 12, 1, 0, lo, hi, taken, 8);
         expect(count == 8 && taken[0] == 11 && taken[7] == 4, "the 8 strongest");
         lights[0].priority = 5; /* the weakest, always */
         lights[2].priority = 1;
         lights[1].priority = 9; /* out of reach: not taken */
         lights[1].position = wgf_vec3_make(0, 30, 0);
         lights[11].priority = -1; /* the strongest, last */
-        count = wgf_gfx_priv_light_select(lights, 12, 1, lo, hi, taken, 8);
+        count = wgf_gfx_priv_light_select(lights, 12, 1, 0, lo, hi, taken, 8);
         expect(count == 8 && taken[0] == 0 && taken[1] == 2 && taken[2] == 10 && taken[7] == 5, "by priority first");
         lights[0].mask = 2; /* the one raised most, and the strongest but one, not for layer 1 */
         lights[10].mask = ~1;
-        count = wgf_gfx_priv_light_select(lights, 12, 1, lo, hi, taken, 8);
+        count = wgf_gfx_priv_light_select(lights, 12, 1, 0, lo, hi, taken, 8);
         expect(count == 8 && taken[0] == 2 && taken[1] == 9 && taken[7] == 3, "lights that leave it out take no place");
-        count = wgf_gfx_priv_light_select(lights, 12, 6, lo, hi, taken, 8);
+        count = wgf_gfx_priv_light_select(lights, 12, 6, 0, lo, hi, taken, 8);
         expect(count == 8 && taken[0] == 0 && taken[2] == 10, "on two layers: lit by a light of either");
-        expect(wgf_gfx_priv_light_select(lights, 12, 0, lo, hi, taken, 8) == 0, "on none: by no light");
+        expect(wgf_gfx_priv_light_select(lights, 12, 0, 0, lo, hi, taken, 8) == 0, "on none: by no light");
     }
     { /* alike models on two light layers, and a light for one of them: two draws, each with its lights */
         const wgf_actor_t light = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);

@@ -86,6 +86,10 @@ wgf_layer(gfx
         src/layer/wgf_gfx_layer3d_look.c
         src/layer/wgf_gfx_fog.c
         src/layer/wgf_gfx_fog_hooks.c
+        src/layer/wgf_gfx_light_volume.c
+        src/layer/wgf_gfx_light_volume_bake.c
+        src/layer/wgf_gfx_light_volume_hooks.c
+        src/render/wgf_gfx_twin.c
         src/layer/wgf_gfx_pick3d.c
         src/text/wgf_gfx_font.c
         src/text/wgf_gfx_font_bitmap.c
@@ -117,10 +121,10 @@ endif()
 # vendored code is compiled as it comes: its warnings are not ours to fix
 set_source_files_properties(src/texture/wgf_gfx_stb_impl.c src/text/wgf_gfx_fontstash_impl.c src/mesh/wgf_gfx_cgltf_impl.c
                             PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
-# an environment's preparation is numeric loops, which unoptimized take seconds on the web for a
+# a light volume's bake and an environment's preparation are numeric loops, which unoptimized take seconds on the web for a
 # 1024 by 512 image (CI's browser check found it still loading at 20 s): optimized in every
 # build (MSVC's debug runtime checks forbid it there, and its builds aren't the web's)
-set_source_files_properties(src/layer/wgf_gfx_environment.c
+set_source_files_properties(src/layer/wgf_gfx_environment.c src/layer/wgf_gfx_light_volume_bake.c
                             PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<C_COMPILER_ID:MSVC>>:-O2>")
 # what includes gfx's private headers (app, gfx's tests) sees sokol's
 target_include_directories(wgf_gfx_priv SYSTEM INTERFACE "${PROJECT_SOURCE_DIR}/deps/sokol"
@@ -149,6 +153,7 @@ if(WGF_TESTS)
         wgf_test(gfx wgf_gfx_outline_test)
         wgf_test(gfx wgf_gfx_layer3d_look_test)
         wgf_test(gfx wgf_gfx_fog_test)
+        wgf_test(gfx wgf_gfx_light_volume_test)
         wgf_test(gfx wgf_gfx_environment_test)
         wgf_test(gfx wgf_gfx_shape3d_test)
         wgf_test(gfx wgf_gfx_text_test)
@@ -206,13 +211,15 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_layer3d_look_window_test)
     wgf_window_test(gfx wgf_gfx_lit_window_test)
     wgf_window_test(gfx wgf_gfx_fog_window_test)
+    wgf_window_test(gfx wgf_gfx_light_volume_window_test)
     wgf_window_test(gfx wgf_gfx_decal3d_window_test)
     wgf_window_test(gfx wgf_gfx_emitter_lit_window_test)
     wgf_window_test(gfx wgf_gfx_light_specular_window_test)
     wgf_window_test(gfx wgf_gfx_shadow_point_window_test)
     wgf_window_test(gfx wgf_gfx_depth_window_test)
     foreach(test wgf_gfx_shader_window_test wgf_gfx_effect_window_test wgf_gfx_cubemap_window_test
-            wgf_gfx_layer3d_look_window_test wgf_gfx_lit_window_test wgf_gfx_fog_window_test)
+            wgf_gfx_layer3d_look_window_test wgf_gfx_lit_window_test wgf_gfx_fog_window_test
+            wgf_gfx_light_volume_window_test)
         if(TARGET ${test}) # the tests' packed shaders, from where they are
             target_compile_definitions(${test} PRIVATE WGF_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/tests")
         endif()
@@ -236,7 +243,8 @@ if(WGF_TESTS)
                              "$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map" --absent
                              wgf_gfx_sprite_nine3d.c wgf_gfx_priv_sprite_nine3d wgf_gfx_sprite_material.c
                              wgf_gfx_layer3d_scale.c wgf_render_set_3d_scale
-                             wgf_gfx_layer3d_look.c wgf_gfx_outline.c wgf_gfx_fog.c)
+                             wgf_gfx_layer3d_look.c wgf_gfx_outline.c wgf_gfx_fog.c
+                             wgf_gfx_light_volume.c wgf_gfx_light_volume_bake.c)
         endif()
     endif()
     wgf_web_test(gfx wgf_gfx_target_web_test 1)

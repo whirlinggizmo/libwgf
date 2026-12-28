@@ -26,6 +26,7 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
     float specular;       /* how much of its highlight shows, 0..1: at 0, the cheaper loop's */
     int priority;         /* taken before those of a lower one, whatever their strengths */
     int mask;             /* the light layers it lights */
+    int volumes;          /* the frame's light volumes that have it baked in, a bit each */
     float cos_inner;
     float cos_outer;
     bool shadow_casting;  /* set to cast */
@@ -38,14 +39,25 @@ typedef struct wgf_gfx_priv_layer3d_light_t {
     float shadow_bias_constant, shadow_bias_slope;
 } wgf_gfx_priv_layer3d_light_t;
 
+/* The material that a model's part `slot` is drawn with: its own, else its mesh's. */
+wgf_material_t wgf_gfx_priv_model_material(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mesh_t mesh, int slot);
+
+/* Whether a model casts and receives shadows: its own settings, and a glTF file's node its root's too. */
+void wgf_gfx_priv_model_shadow_settings(const wgf_gfx_priv_actor_t *actor_ptr, bool *casts, bool *receives);
+
 /* `light` (a light actor, its record `light_ptr`) as it shades, placed by `world`. */
 void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_t world,
                                 wgf_gfx_priv_layer3d_light_t *out);
 
+/* How much of `light` arrives at `at`, a share of its radiance, with the unit vector to it and how far it is. */
+float wgf_gfx_priv_light_arriving(const wgf_gfx_priv_layer3d_light_t *light, wgf_vec3_t at, wgf_vec3_t *to,
+                                  float *distance);
+
 /* Up to `max_out` of the `count` lights for a model on the light layers `layers` whose box in the layer is
  * [world_min, world_max], strongest estimated contribution first; equal ones preserve the
- * lights' order. Writes indices into `lights` and returns how many. */
-int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers,
+ * lights' order. Those baked into a volume of `left_out` aren't taken. Writes indices into `lights` and returns
+ * how many. */
+int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers, int left_out,
                               wgf_vec3_t world_min, wgf_vec3_t world_max, int *out_indices, int max_out);
 /* The `count` selected, those with a highlight moved before those without, each kind in its order;
  * returns how many have one, and whether each of them shows all of it. The shader's first loop is theirs. */
@@ -98,8 +110,8 @@ typedef struct wgf_gfx_priv_layer3d_light_here_t {
     float ambient[3];
     float exposure; /* a scale, 2^EV */
     /* wgf_gfx_priv_light_select, by its address: a 2D application with particles doesn't link the lights */
-    int (*select)(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers, wgf_vec3_t world_min,
-                  wgf_vec3_t world_max, int *out_indices, int max_out);
+    int (*select)(const wgf_gfx_priv_layer3d_light_t *lights, int count, int layers, int left_out,
+                  wgf_vec3_t world_min, wgf_vec3_t world_max, int *out_indices, int max_out);
 } wgf_gfx_priv_layer3d_light_here_t;
 
 /* What draws an actor of a kind whose part draws it itself, a 3D emitter or a trail: set as its part is
@@ -125,6 +137,9 @@ int wgf_gfx_priv_layer3d_get_draw_calls(void);
 int wgf_gfx_priv_layer3d_get_item_lights(int item);
 /* And how many of them, its first, have a highlight. */
 int wgf_gfx_priv_layer3d_get_item_highlights(int item);
+/* For tests: every lit fragment shader's text that is linked given a light volume's light, how many could be, and how
+ * many couldn't into `unpatched`. */
+int wgf_gfx_priv_layer3d_patch_all(int *unpatched);
 /* And which of them shadow it, a bit each. */
 int wgf_gfx_priv_layer3d_get_item_shadowed(int item);
 /* For tests: item `item`'s placement (a skinned part's its root's); and the joint matrices

@@ -1128,7 +1128,7 @@ static void light_particles(const wgf_gfx_priv_emitter_t *e, const wgf_gfx_priv_
     const float shine = here->exposure / TAU; /* over pi, as a surface's, and half of it */
     int picked[LIGHTS], count = 0, i;
     if (particle_bounds(e, &lo, &hi)) {
-        count = here->select(here->lights, here->count, e->light_layer, lo, hi, picked, LIGHTS);
+        count = here->select(here->lights, here->count, e->light_layer, 0, lo, hi, picked, LIGHTS);
     }
     set4(out->lit, e->lit, (float)count, 0, 0);
     set4(out->ambient, here->ambient[0] * here->exposure, here->ambient[1] * here->exposure,

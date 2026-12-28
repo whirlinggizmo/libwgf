@@ -167,11 +167,6 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
                                               : WGF_GFX_PRIV_SHADER_PROGRAM_MODEL];
     pipeline = pipeline_of(shader, item->blended, material->double_sided || item->material_sprite,
                            item->mirrored != draw->flipped, item->skinned);
-    if (!draw->fogged) sg_apply_pipeline(pipeline);
-    else if (!wgf_gfx_priv_fog->apply(pipeline, program->desc, &draw->fog, WGF_GFX_PRIV_FOG_TO_COLOR, !draw->screen)) {
-        return; /* being built: not drawn until it is there, as any model's */
-    }
-
     memset(&bindings, 0, sizeof(bindings));
     wgf_gfx_priv_mesh_bind(&bindings, &primitive, item->skinned ? skinned_locations : static_locations);
     for (t = 0; t < shader->texture_count; t++) {
@@ -198,6 +193,18 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
         sg_sampler sampler = frame->sampler;
         laid = wgf_gfx_priv_decal_bind(&pictures, &sampler) ? item->decal_count : 0;
         bind_library(program, WGF_GFX_PRIV_SHADER_VIEW_DECAL, pictures, sampler, &bindings);
+    }
+    /* its pipeline; a twin's that is being built: not drawn until it is there, as any model's */
+    if (item->volume > 0) {
+        if (!wgf_gfx_priv_light_volumes->apply(pipeline, program->desc, item->volume, &bindings,
+                                               draw->fogged ? &draw->fog : NULL, !draw->screen)) {
+            return;
+        }
+    } else if (!draw->fogged) {
+        sg_apply_pipeline(pipeline);
+    } else if (!wgf_gfx_priv_fog->apply(pipeline, program->desc, &draw->fog, WGF_GFX_PRIV_FOG_TO_COLOR,
+                                        !draw->screen)) {
+        return;
     }
     sg_apply_bindings(&bindings);
 

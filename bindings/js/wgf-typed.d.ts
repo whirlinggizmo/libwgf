@@ -10256,6 +10256,19 @@ export declare class Light extends ActorKindBase {
      */
     getLightMask(): number;
     /**
+     * Sets or gets whether a light volume's bake has the light (LightVolume; default: not).
+     *
+     * What is in the volume is lit by its cells once it is baked, and not by the light itself, so any number of still
+     * lights, a hall's torches, costs what one does. Until the bake, and without a volume, it doesn't change anything.
+     */
+    setBaked(baked: boolean): boolean;
+    /**
+     * Sets or gets whether a light volume's bake has the light (LightVolume; default: not).
+     *
+     * See setBaked for the rest.
+     */
+    isBaked(): boolean;
+    /**
      * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
      *
      * The light fades to nothing at its range. A range below 0 is clamped to 0.
@@ -10423,6 +10436,70 @@ export declare class Light extends ActorKindBase {
      */
     getShadowBias<T extends number[] | Float32Array | Float64Array>(into: T): T;
     getShadowBias(into?: Vec2 | null): Vec2;
+}
+
+// type LightVolume
+/**
+ * A light volume: a box of a 3D layer whose still lights are baked, so that many of them cost what one does. The
+ * torches of a dungeon, the lamps of a street.
+ *
+ * Its box is divided into cells. A bake adds up the light that arrives in each from the lights set to be baked
+ * (Light.setBaked), and which way it comes. What is in the box is then lit by the cell it is in, and not by
+ * those lights, whatever their number:
+ *
+ *     volume = LightVolume.create(40, 4, 32, 0.5f);
+ *     Actor.setPosition(volume, 0, 2, 0);
+ *     Actor.setParent(volume, layer);
+ *     Light.setBaked(torch, true);
+ *     ...
+ *     LightVolume.bake(volume);    the level's files loaded, and everything in its place
+ *
+ * - It lights models, characters among them, with PBR materials, and custom shaders that call wgf_lit (wgf.glsl).
+ *   A baked light doesn't take one of a model's 8 places. What is lit in another way, particles and sprites, and
+ *   what is outside the box, is lit by the light itself, as before.
+ * - Walls stop the light: the models that cast shadows (Model.setShadowCasting) stop it, as they stand at the
+ *   bake, but skinned ones and see-through parts. Such shadows are soft, about a cell across.
+ * - The light is as it was at the bake. A baked light that is moved, dimmed, hidden, or destroyed later still
+ *   lights the box as before, until the next bake; so does one no longer set to be baked. Leave a light that moves
+ *   or flickers live.
+ * - A thing that baked lights of different colors reach from different sides has their mix on every side, not each
+ *   color on its own. A floor or a wall still has the color of what is near each part of it.
+ * - A baked light has no highlight, and doesn't cast a shadow of a character. A metal is lit as if it were rough.
+ * - A light that is close to a surface, such as a candle on the floor, lights a softer pool than it does live: use
+ *   smaller cells, or leave it live.
+ * - The box is along the world's axes, around the actor: a turn or a scale doesn't change it. A model is lit by the
+ *   volume its middle is in, or else the first that it reaches. Up to 8 volumes light a layer.
+ *
+ * A volume is an actor (Actor): place, parent, and destroy it with the actor calls. Without it, destroyed or
+ * hidden, its lights light what was in it by themselves again. It takes 16 bytes a cell on the GPU, and as many beside
+ * it, so 40 by 4 by 32 meters in half-meter cells take 640 KB of each.
+ */
+export declare class LightVolume extends ActorKindBase {
+    /**
+     * Creates a light volume `width` by `height` by `depth` (x, y, z), in cells of `cell` at most, each in units of the
+     * layer. It doesn't light anything until it is baked.
+     *
+     * Half a meter is a good cell for rooms: a wall thinner than a cell lets some light through. Halving the cell takes 8
+     * times the memory and the time to bake.
+     *
+     * Returns null for a size or a cell that isn't above 0 and finite, for more than 256 cells along a side (each logged),
+     * or if there isn't room for another actor.
+     */
+    static create(width: number, height: number, depth: number, cell: number): LightVolume | null;
+    /**
+     * Bakes the volume: the lights of its layer set to be baked that shine now, each as it is now, stopped by the models as
+     * they stand. Called again, it is baked anew.
+     *
+     * - It is done when it returns, which takes a while: a second or so for a hall of 90 lights and 40,000 cells. So call
+     *   it behind a loading screen, once the files are loaded (Resource.getPendingCount).
+     * - Bake before Layer3d.prepareShaders, which builds the shaders for what is in a baked volume.
+     * - A light whose mask leaves layers out (Light.setLightMask) isn't baked, but stays live.
+     * - Without any light to bake, the volume doesn't light anything, as before its first bake.
+     *
+     * Returns false, and doesn't change anything, for an actor that isn't a light volume; and, logged, if it isn't on a 3D
+     * layer, if a model that would stop light is still loading, or if the GPU can't draw with it.
+     */
+    bake(): boolean;
 }
 
 // type Model
@@ -18622,8 +18699,8 @@ export type ActorDestroy = 0 | 1;
 export declare const ActorDestroy: { readonly DESTROY_CHILDREN: ActorDestroy; readonly KEEP_CHILDREN: ActorDestroy; };
 
 // type ActorKind
-export type ActorKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
-export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; readonly CLIP2D: ActorKind; readonly TRAIL3D: ActorKind; readonly DECAL3D: ActorKind; };
+export type ActorKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19;
+export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; readonly CLIP2D: ActorKind; readonly TRAIL3D: ActorKind; readonly DECAL3D: ActorKind; readonly LIGHT_VOLUME: ActorKind; };
 
 // type AlphaMode
 export type AlphaMode = 0 | 1 | 2 | 3 | 4 | 5;

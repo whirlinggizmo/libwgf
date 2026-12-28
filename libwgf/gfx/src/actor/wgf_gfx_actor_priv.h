@@ -142,6 +142,7 @@ typedef struct wgf_gfx_priv_light_t {
     float specular; /* how much of its highlight shows, 0..1 */
     int priority;   /* which are taken first: the higher */
     int mask;       /* the light layers it lights, as bits */
+    bool baked;     /* a light volume's next bake has it (wgf_light_set_baked) */
     int shadow_filter; /* wgf_light_shadow_filter_t */
     wgf_color_t shadow_color;
     float shadow_bias_constant, shadow_bias_slope; /* shadow texels */
@@ -235,6 +236,7 @@ typedef struct wgf_gfx_priv_actor_t {
         struct wgf_gfx_priv_emitter_t *emitter; /* malloc'd (emitter/wgf_gfx_emitter_priv.h) */
         struct wgf_gfx_priv_trail_t *trail;     /* malloc'd (trail/wgf_gfx_trail.c) */
         struct wgf_gfx_priv_decal_t *decal;     /* malloc'd (decal/wgf_gfx_decal3d.c) */
+        struct wgf_gfx_priv_light_volume_t *light_volume; /* malloc'd (layer/wgf_gfx_light_volume.c) */
         struct wgf_gfx_priv_sprite_batch_t *sprite_batch; /* malloc'd (sprite/wgf_gfx_sprite_batch2d.c) */
         struct wgf_gfx_priv_tilemap_layer_t *tilemap_layer; /* malloc'd (tilemap/wgf_gfx_tilemap_layer.c) */
     } as;

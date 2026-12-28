@@ -8,6 +8,7 @@
 #include "layer/wgf_gfx_fog_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "render/wgf_gfx_shader_warm_priv.h"
+#include "render/wgf_gfx_twin_priv.h"
 #include "wgf_color.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_log.h"
@@ -47,13 +48,8 @@ static const char after[] =
     "OUT.rgb=mix(wgf_fog[4].xyz*wgf_fog[7].x+wgf_fog[7].y,OUT.rgb,kept);}"
     "if(OUT.a>1.)OUT.a=1.+(OUT.a-1.)*left;}\n";
 
-typedef struct twin_t {
-    uint32_t plain; /* a pipeline's or a shader's id, 0 none */
-    uint32_t fogged;
-} twin_t;
-
 static struct {
-    twin_t pipelines[WGF_GFX_PRIV_PIPELINE_POOL_SIZE], shaders[WGF_GFX_PRIV_SHADER_POOL_SIZE];
+    wgf_gfx_priv_twin_t pipelines[WGF_GFX_PRIV_PIPELINE_POOL_SIZE], shaders[WGF_GFX_PRIV_SHADER_POOL_SIZE];
     int pipeline_count, shader_count;
 } fog;
 
@@ -118,60 +114,15 @@ static void describe(sg_shader_desc *desc)
     block->glsl_uniforms[0].glsl_name = "wgf_fog";
 }
 
-/* `plain`'s place in `twins`: its own; one whose own was destroyed, a custom shader's loaded again; or a new one. */
-static twin_t *twin_of(twin_t *twins, int *count, int most, uint32_t plain, bool (*gone)(uint32_t id),
-                       void (*destroy)(uint32_t id))
-{
-    int i;
-    for (i = 0; i < *count; i++) {
-        if (twins[i].plain == plain) return &twins[i];
-    }
-    for (i = 0; i < *count; i++) {
-        if (gone(twins[i].plain)) {
-            destroy(twins[i].fogged);
-            break;
-        }
-    }
-    if (i == most) return NULL;
-    if (i == *count) (*count)++;
-    twins[i].plain = plain;
-    twins[i].fogged = SG_INVALID_ID;
-    return &twins[i];
-}
-
-static bool pipeline_gone(uint32_t id)
-{
-    const sg_pipeline pipeline = {id};
-    return sg_query_pipeline_state(pipeline) == SG_RESOURCESTATE_INVALID;
-}
-
-static void destroy_pipeline(uint32_t id)
-{
-    const sg_pipeline pipeline = {id};
-    sg_destroy_pipeline(pipeline);
-}
-
-static bool shader_gone(uint32_t id)
-{
-    const sg_shader shader = {id};
-    return sg_query_shader_state(shader) == SG_RESOURCESTATE_INVALID;
-}
-
-static void destroy_shader(uint32_t id)
-{
-    const sg_shader shader = {id};
-    sg_destroy_shader(shader);
-}
-
 /* The twin of the shader `plain` is made with; SG_INVALID_ID while it is being built, or where there isn't one. */
 static uint32_t shader_twin(uint32_t plain, const sg_shader_desc *plain_desc, bool now)
 {
-    twin_t *twin = twin_of(fog.shaders, &fog.shader_count, WGF_GFX_PRIV_SHADER_POOL_SIZE, plain, shader_gone,
-                           destroy_shader);
+    wgf_gfx_priv_twin_t *twin = wgf_gfx_priv_twin_of(WGF_GFX_PRIV_TWIN_SHADER, fog.shaders, &fog.shader_count,
+                                                     WGF_GFX_PRIV_SHADER_POOL_SIZE, plain);
     sg_shader_desc desc;
     char *text;
-    if (twin == NULL || twin->fogged != SG_INVALID_ID || plain_desc == NULL) {
-        return twin != NULL ? twin->fogged : SG_INVALID_ID;
+    if (twin == NULL || twin->twin != SG_INVALID_ID || plain_desc == NULL) {
+        return twin != NULL ? twin->twin : SG_INVALID_ID;
     }
     desc = *plain_desc;
     text = desc.fragment_func.source != NULL ? wrap(desc.fragment_func.source) : NULL;
@@ -180,10 +131,10 @@ static uint32_t shader_twin(uint32_t plain, const sg_shader_desc *plain_desc, bo
         desc.fragment_func.source = text;
         desc.label = "wgf-fogged";
         describe(&desc);
-        twin->fogged = sg_make_shader(&desc).id;
+        twin->twin = sg_make_shader(&desc).id;
     }
     free(text);
-    return twin->fogged;
+    return twin->twin;
 }
 
 static void send(const wgf_gfx_priv_fog_block_t *values, wgf_gfx_priv_fog_to_t to)
@@ -197,19 +148,19 @@ static void send(const wgf_gfx_priv_fog_block_t *values, wgf_gfx_priv_fog_to_t t
 static bool apply(sg_pipeline plain, const sg_shader_desc *desc, const wgf_gfx_priv_fog_block_t *values,
                   wgf_gfx_priv_fog_to_t to, bool now)
 {
-    twin_t *twin = twin_of(fog.pipelines, &fog.pipeline_count, WGF_GFX_PRIV_PIPELINE_POOL_SIZE, plain.id,
-                           pipeline_gone, destroy_pipeline);
+    wgf_gfx_priv_twin_t *twin = wgf_gfx_priv_twin_of(WGF_GFX_PRIV_TWIN_PIPELINE, fog.pipelines, &fog.pipeline_count,
+                                                     WGF_GFX_PRIV_PIPELINE_POOL_SIZE, plain.id);
     sg_pipeline fogged;
     if (twin == NULL) return false;
-    if (twin->fogged == SG_INVALID_ID) {
+    if (twin->twin == SG_INVALID_ID) {
         sg_pipeline_desc pipeline = sg_query_pipeline_desc(plain);
         const uint32_t shader = shader_twin(pipeline.shader.id, desc, now);
         if (shader == SG_INVALID_ID) return false;
         pipeline.shader.id = shader;
         pipeline.label = "wgf-fogged";
-        twin->fogged = sg_make_pipeline(&pipeline).id;
+        twin->twin = sg_make_pipeline(&pipeline).id;
     }
-    fogged.id = twin->fogged;
+    fogged.id = twin->twin;
     if (sg_query_pipeline_state(fogged) != SG_RESOURCESTATE_VALID) return false;
     sg_apply_pipeline(fogged);
     send(values, to);
@@ -306,9 +257,8 @@ static wgf_color_t fade(const wgf_gfx_priv_fog_block_t *values, wgf_vec3_t offse
 
 static void stop(void)
 {
-    int i;
-    for (i = 0; i < fog.pipeline_count; i++) destroy_pipeline(fog.pipelines[i].fogged);
-    for (i = 0; i < fog.shader_count; i++) destroy_shader(fog.shaders[i].fogged);
+    wgf_gfx_priv_twins_destroy(WGF_GFX_PRIV_TWIN_PIPELINE, fog.pipelines, fog.pipeline_count);
+    wgf_gfx_priv_twins_destroy(WGF_GFX_PRIV_TWIN_SHADER, fog.shaders, fog.shader_count);
     memset(&fog, 0, sizeof(fog));
     wgf_gfx_priv_fog = NULL;
     wgf_gfx_priv_fog_now = NULL;

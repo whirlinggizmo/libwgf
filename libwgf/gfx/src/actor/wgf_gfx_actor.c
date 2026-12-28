@@ -406,8 +406,8 @@ static bool is_under(wgf_actor_t actor, wgf_actor_t ancestor)
     return false;
 }
 
-#define NODE_TYPES 19 /* more than wgf_actor_kind_t's last */
-_Static_assert(WGF_ACTOR_KIND_DECAL3D < NODE_TYPES, "an actor type past the kinds' table");
+#define NODE_TYPES 20 /* more than wgf_actor_kind_t's last */
+_Static_assert(WGF_ACTOR_KIND_LIGHT_VOLUME < NODE_TYPES, "an actor type past the kinds' table");
 static const wgf_gfx_priv_actor_kind_t *kinds[NODE_TYPES];
 
 static const wgf_gfx_priv_model_hooks_t *model_hooks;
