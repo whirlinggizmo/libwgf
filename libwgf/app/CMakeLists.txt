@@ -61,4 +61,5 @@ if(WGF_TESTS)
         endif()
     endif()
     wgf_web_test(app wgf_app_web_test 1) # reads pixels back from WebGL2
+    wgf_web_test(app wgf_app_behind_web_test 1) # a GPU that is behind
 endif()

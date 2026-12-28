@@ -277,7 +277,7 @@ static void on_frame(void)
     if (!app.started) return;
     wgf_gfx_priv_render_update_context(); /* a GPU context lost, or given back, before a load can reach it */
     wgf_core_priv_update();
-    if (!pace()) return;
+    if (!wgf_platform_priv_gpu_is_ready() || !pace()) return; /* skipped: offered again at the next refresh */
     started = wgf_time_get_seconds(); /* the frame's own work, from here to its drawing's end */
     /* the frame's autopilot inputs, before its ticks */
     if (app.autopilot != NULL) app.autopilot->begin_frame(app.frames);
@@ -299,6 +299,7 @@ static void on_frame(void)
     draw(wgf_gfx_priv_begin_frame);
     call_app(app.frame);
     draw(end_frame);
+    wgf_platform_priv_gpu_frame_sent();
     app.frame_ticks = app.ticks;
     wgf_core_priv_timing_end_frame(); /* the parts' times, as the frame's cost is taken */
     {

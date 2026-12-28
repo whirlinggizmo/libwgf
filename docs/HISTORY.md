@@ -4097,3 +4097,14 @@ Still lights baked into a grid over a box of a layer. The ARPG's M5 at medium sp
 - **The bake** of M5's hall, 88 lights and 40,960 cells, takes 0.7 s in a page on a desktop, all of it in one call.
 - **Not done**: light that bounces; a highlight for a baked light; a bake spread over frames, or saved in a file; a scene file's line for one, or for a light's being baked.
 - **Checked** by `wgf_gfx_light_volume_test`, the light in the cells against the inverse square, behind a wall and in it, the tree of boxes against every triangle by itself, and each of the lit shader's 144 texts patched; and by `wgf_gfx_light_volume_window_test`, the same scene live and baked by each kind of shader, 2 to 3 of 255 apart a channel.
+
+## Three unfinished frames in a page (Rob's go, 2026-12-28)
+
+The ARPG's M4 stopped for about 300 ms, up to 12 times in a run, on a UHD 630 in Edge (libwgf-haxe's count: medium, 1080p).
+
+- **The cause**: a browser offers a page its frames whether or not the GPU has finished the ones before, and about 8 were waiting. The page didn't tell the browser to send its work off, and the stops go away once it does: a `gl.flush()` as each frame ends, or a fence after it, and there are none.
+- **A limit is what was built**, not the flush by itself. M4 doesn't stop in any run, and its mean frame is the same. M5 didn't stop before, but its page waited in GL's calls: the page's own time is 6.0 to 6.8 ms a frame where it was 10.5 to 11.4, the 95th percentile of its frames 34.3 to 34.7 ms where it was 37.3 to 38.8, and its mean the same, about 32. A frame is also drawn from newer input, by the count of those waiting; how much newer isn't measured.
+- **Three, not two.** Two did as well on the laptop, but a phone (a Moto G Power) flew the racer in 112 to 149 s with two, where it takes 108 to 114 without a limit and 109 to 113 with three.
+- **A second at a time** is not the limit's: Edge offers a page that was covered about one frame a second for a while, and M5 without a limit stops as often then. The engine drew in each frame it was offered.
+- **Its size** is about 0.1 KB in each web application. It takes three past the size check's limit, most of whose growth is earlier work's, and they are recorded anew (Rob's go): `gfx-heightmap` at 144.4 KB, `gfx-cubemap` at 172.2, and `gfx-render-target` at 209.5.
+- **Checked** by `wgf_app_behind_web_test`, whose fences are made to say that no frame is finished: a fourth one waits, goes on once they pass, and is waited for no more than a second if they never do.

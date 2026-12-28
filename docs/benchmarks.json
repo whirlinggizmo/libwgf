@@ -879,6 +879,15 @@
      "gfx-layers: 150.2 KB gzip, was 148.4 (allowed 149.9)"
     ],
     "reason": "gfx-layers: light volumes are 0.26 KB of a 3D layer that uses none; the rest is shaders built ahead, texts that share a draw, and fog (Rob's go)"
+   },
+   {
+    "commit": "5b737d89 2026-12-28",
+    "grown": [
+     "gfx-cubemap: 172.2 KB gzip, was 170.5 (allowed 172.2)",
+     "gfx-heightmap: 144.4 KB gzip, was 142.9 (allowed 144.3)",
+     "gfx-render-target: 209.5 KB gzip, was 207.4 (allowed 209.5)"
+    ],
+    "reason": "A page leaves its GPU three unfinished frames at most: about 0.1 KB in each web application, which ends the 300 ms stops of the ARPG's M4 (Rob's go)"
    }
   ],
   "applications": {
@@ -1228,14 +1237,14 @@
    },
    "gfx-cubemap": {
     "js": {
-     "br": 19082,
-     "gz": 21447,
-     "raw": 56374
+     "br": 19126,
+     "gz": 21505,
+     "raw": 56592
     },
     "wasm": {
-     "br": 126210,
-     "gz": 153102,
-     "raw": 397598
+     "br": 127411,
+     "gz": 154848,
+     "raw": 400966
     }
    },
    "gfx-decals": {
@@ -1300,14 +1309,14 @@
    },
    "gfx-heightmap": {
     "js": {
-     "br": 17820,
-     "gz": 20002,
-     "raw": 52422
+     "br": 17889,
+     "gz": 20076,
+     "raw": 52640
     },
     "wasm": {
-     "br": 104012,
-     "gz": 126289,
-     "raw": 334724
+     "br": 105341,
+     "gz": 127788,
+     "raw": 338285
     }
    },
    "gfx-hello3d": {
@@ -1504,14 +1513,14 @@
    },
    "gfx-render-target": {
     "js": {
-     "br": 19115,
-     "gz": 21478,
-     "raw": 56489
+     "br": 19193,
+     "gz": 21543,
+     "raw": 56707
     },
     "wasm": {
-     "br": 156179,
-     "gz": 190900,
-     "raw": 490133
+     "br": 157211,
+     "gz": 192985,
+     "raw": 494343
     }
    },
    "gfx-scroll": {
@@ -2089,7 +2098,7 @@
    }
   },
   "budgets": {},
-  "commit": "0ca0781f 2026-12-28"
+  "commit": "5b737d89 2026-12-28"
  },
  "physics2d": {
   "commit": "59420df5 2026-12-02",

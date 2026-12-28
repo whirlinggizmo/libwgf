@@ -465,21 +465,19 @@ bool wgf_platform_priv_can_lock_orientation(void)
     return web_can_lock_orientation() != 0;
 }
 
-/* The canvas's WebGL context: lost now, queried of the context itself (Emscripten's GLctx, the
- * one sokol_app made current), and the restores counted by a listener of the canvas's,
- * added at the first ask; sokol_app's own listener cancels the loss, so the browser restores
- * it. Under quoted keys of Module, as the asset part's state is, so C doesn't
- * export anything. */
+/* The canvas's WebGL context: -1 while it is lost, queried of the context itself (Emscripten's
+ * GLctx, the one sokol_app made current), and otherwise how many times it has been restored,
+ * counted by a listener of the canvas's, added at the first ask; sokol_app's own listener
+ * cancels the loss, so the browser restores it. Under quoted keys of Module, as the asset
+ * part's state is, so C doesn't export anything. */
 EM_JS(int, gpu_state, (void), {
     if (typeof GLctx === "undefined" || !GLctx) return 0;
-    if (!Module["wgfGpuWatched"]) {
-        Module["wgfGpuWatched"] = true;
+    if (Module["wgfGpuRestores"] === undefined) {
         Module["wgfGpuRestores"] = 0;
         GLctx.canvas.addEventListener("webglcontextrestored", function() { Module["wgfGpuRestores"]++; });
     }
-    return GLctx.isContextLost() ? 1 : 0;
+    return GLctx.isContextLost() ? -1 : Module["wgfGpuRestores"];
 })
-EM_JS(int, gpu_restores, (void), { return Module["wgfGpuRestores"] | 0; })
 
 /* Emscripten's side of a context given back: its tables' objects, the lost context's, let
  * go of (never deleted: they don't belong to a context now, and sokol creates its own again), and
@@ -494,6 +492,7 @@ EM_JS(void, gpu_reset, (void), {
             for (var i = 0; i < table.length; i++) table[i] = null;
         }
     }
+    Module["wgfGpuFences"] = null; /* the lost context's too: asking the new one of them is a GL error */
     var context = GL.currentContext;
     if (context) {
         context.initExtensionsDone = false;
@@ -503,12 +502,41 @@ EM_JS(void, gpu_reset, (void), {
 
 bool wgf_platform_priv_gpu_is_lost(void)
 {
-    return gpu_state() != 0;
+    return gpu_state() < 0;
 }
 
 unsigned wgf_platform_priv_gpu_get_restores(void)
 {
-    return (unsigned)gpu_restores();
+    return (unsigned)gpu_state();
+}
+
+/* The last three frames' fences, the oldest first: fences pass in order, so three frames are
+ * unfinished while the oldest hasn't passed. With two, a phone's GPU, which works on more than
+ * one frame at a time, waited for the page. With `sent`, a frame ends now, and its work is sent
+ * off: a browser that isn't told to sends it when it chooses. A lost context's fences are null. */
+EM_JS(int, gpu_frames, (int sent), {
+    var fences = Module["wgfGpuFences"] || (Module["wgfGpuFences"] = []);
+    if (sent) {
+        GLctx.deleteSync(fences[0]);
+        fences[0] = fences[1];
+        fences[1] = fences[2];
+        fences[2] = GLctx.fenceSync(GLctx.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        GLctx.flush();
+    }
+    return !fences[0] || GLctx.getSyncParameter(fences[0], GLctx.SYNC_STATUS) !== GLctx.UNSIGNALED ? 1 : 0;
+})
+
+static double frame_sent_at;
+
+void wgf_platform_priv_gpu_frame_sent(void)
+{
+    gpu_frames(1);
+    frame_sent_at = emscripten_get_now();
+}
+
+bool wgf_platform_priv_gpu_is_ready(void)
+{
+    return gpu_frames(0) || emscripten_get_now() - frame_sent_at > 1000.0;
 }
 
 void wgf_platform_priv_gpu_reset(void)

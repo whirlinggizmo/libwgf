@@ -486,3 +486,12 @@ unsigned wgf_platform_priv_gpu_get_restores(void)
 {
     return gpu_restores;
 }
+
+void wgf_platform_priv_gpu_frame_sent(void)
+{
+}
+
+bool wgf_platform_priv_gpu_is_ready(void)
+{
+    return true;
+}

@@ -104,6 +104,13 @@ bool wgf_platform_priv_gpu_is_lost(void);
 /* How many times the context has come back since the application started: a loss and its
  * return between two frames show here alone. */
 unsigned wgf_platform_priv_gpu_get_restores(void);
+/* A page is offered a frame whether or not the GPU has finished the ones before it, so a GPU
+ * that is behind is left more and more of them, each shown later after its input (and in some
+ * browsers the page stops for a third of a second when there are too many). `sent` is called as
+ * a frame's drawing ends, and `is_ready` answers whether the next may be drawn: false while three
+ * are unfinished, for a second at most. Elsewhere the swapchain does this, and they do nothing. */
+void wgf_platform_priv_gpu_frame_sent(void);
+bool wgf_platform_priv_gpu_is_ready(void);
 /* Emscripten's side of a context given back: its tables' objects let go of, and its
  * extensions enabled again. Called by wgf_platform_sokol_impl.c, which declares it itself;
  * defined on the web alone. */
