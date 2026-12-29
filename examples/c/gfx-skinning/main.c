@@ -146,11 +146,11 @@ static void dress(void)
     int i;
     for (i = 0; i < PARTS; i++) {
         const int clip = wgf_model_find_animation(g.parts[i], "CharacterArmature|Run");
-        wgf_model_play_animation(g.parts[i], clip >= 0 ? clip : 0, 0.0f);
+        wgf_model_play_animation(g.parts[i], clip >= 0 ? clip : 0, 0.0f, true);
     }
     {
         const int clip = wgf_model_find_animation(g.merged, "CharacterArmature|Run");
-        wgf_model_play_animation(g.merged, clip >= 0 ? clip : 0, 0.0f);
+        wgf_model_play_animation(g.merged, clip >= 0 ? clip : 0, 0.0f, true);
     }
     g.dressed = true;
 }
@@ -185,7 +185,7 @@ static void start(void)
     int i;
     for (i = 0; i < ROBOTS; i++) {
         const int clip = wgf_model_find_animation(g.robots[i], clips[i]);
-        wgf_model_play_animation(g.robots[i], clip >= 0 ? clip : 0, 0.0f);
+        wgf_model_play_animation(g.robots[i], clip >= 0 ? clip : 0, 0.0f, true);
         wgf_model_set_animation_time(g.robots[i], 0.37f * (float)i);
     }
     { /* the runner waves from the torso up as it runs: a layer over its run */
@@ -226,7 +226,7 @@ static void next_clip(void)
     const int count = wgf_model_get_animation_count(g.robots[0]);
     if (count == 0) return;
     g.clip = (g.clip + 1) % count;
-    wgf_model_play_animation(g.robots[0], g.clip, FADE);
+    wgf_model_play_animation(g.robots[0], g.clip, FADE, true);
     g.since = 0.0f;
 }
 

@@ -119,7 +119,7 @@ static void init(void *user)
     g.character = wgf_model_create(character);
     wgf_resource_release(character);
     wgf_actor_set_transform(g.character, 1.3f, -1.3f, 0, 0, 0.4f, 0, 0.3f, 0.3f, 0.3f);
-    wgf_model_play_animation(g.character, 3, 0.0f); /* plays once the file is there */
+    wgf_model_play_animation(g.character, 3, 0.0f, true); /* plays once the file is there */
     wgf_actor_set_parent(g.character, g.layer);
 
     /* the lighting is prepared on a worker: the layer shows it once it is READY */

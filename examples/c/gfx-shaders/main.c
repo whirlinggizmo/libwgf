@@ -140,7 +140,7 @@ static void init(void *user)
     g.character = place(wgf_mesh_create(CHARACTER_PATH), -1.9f, FLOOR_Y, 0);
     wgf_actor_set_rotation(g.character, 0, 0.4f, 0);
     wgf_actor_set_scale(g.character, 0.5f, 0.5f, 0.5f); /* feet at its origin */
-    wgf_model_play_animation(g.character, 3, 0.0f); /* plays once the file is there */
+    wgf_model_play_animation(g.character, 3, 0.0f, true); /* plays once the file is there */
     material = custom("shaders/toon.wgfshader");
     wgf_material_set_color(material, "color", wgf_color_make(255, 196, 120, 255));
     wgf_material_set_float(material, "bands", 3.0f);

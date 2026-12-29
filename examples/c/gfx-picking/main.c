@@ -162,7 +162,7 @@ static void frame(void *user)
     if (!g.robot_playing &&
         wgf_resource_get_status(wgf_model_get_mesh(g.models[SHAPES])) == WGF_RESOURCE_STATUS_READY) {
         const int clip = wgf_model_find_animation(g.models[SHAPES], "Robot_Dance");
-        wgf_model_play_animation(g.models[SHAPES], clip >= 0 ? clip : 0, 0.0f);
+        wgf_model_play_animation(g.models[SHAPES], clip >= 0 ? clip : 0, 0.0f, true);
         g.robot_playing = true;
     }
 

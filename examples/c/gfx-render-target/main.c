@@ -115,7 +115,7 @@ static void init(void *user)
     mesh = wgf_mesh_create(CHARACTER_PATH);
     g.character = wgf_model_create(mesh);
     wgf_resource_release(mesh);
-    wgf_model_play_animation(g.character, 3, 0.0f); /* plays once the file is there */
+    wgf_model_play_animation(g.character, 3, 0.0f, true); /* plays once the file is there */
     wgf_actor_set_parent(g.character, g.layer);
 
     /* the globe wears the label: drawn into each frame, used as any texture */

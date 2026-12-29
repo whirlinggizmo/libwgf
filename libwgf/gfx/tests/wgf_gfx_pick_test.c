@@ -256,7 +256,8 @@ static void picking_3d(void)
     wgf_actor_set_position(root, 10, 0, 0);
     expect(wgf_layer3d_pick_ray(layer, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0) == 0,
            "at rest, the triangle is below the ray");
-    expect(wgf_model_play_animation(root, 0, 0.0f) && wgf_model_set_animation_time(root, 0.5f), "played at 0.5 s");
+    expect(wgf_model_play_animation(root, 0, 0.0f, true) && wgf_model_set_animation_time(root, 0.5f),
+           "played at 0.5 s");
     expect(wgf_layer3d_pick_ray(layer, 10.1f, 1.2f, 5, 0, 0, -1, hit, 8) == root && near(hit[4], 10.1f) &&
                near(hit[5], 1.2f) && near(hit[6], 0) && near(hit[2], 1) && near(hit[7], 5),
            "posed half a unit up: hit, as the file's root");

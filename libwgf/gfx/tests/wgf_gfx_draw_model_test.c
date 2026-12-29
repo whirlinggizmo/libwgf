@@ -290,7 +290,8 @@ int main(void)
     expect(wgf_resource_get_status(file_mesh) == WGF_RESOURCE_STATUS_READY, "the file READY");
     body = wgf_actor_find(root, "body");
     wgf_actor_set_position(root, 10, 0, 0);
-    expect(wgf_model_play_animation(root, 0, 0.0f) && wgf_model_set_animation_time(root, 0.5f), "played at 0.5 s");
+    expect(wgf_model_play_animation(root, 0, 0.0f, true) && wgf_model_set_animation_time(root, 0.5f),
+           "played at 0.5 s");
     {
         const posed_t posed = pose(root, &ok);
         expect(ok && posed.parts == 1 && posed.vertices == 3 && posed.indices == 3,
@@ -307,7 +308,8 @@ int main(void)
         int t, count_a = 0, count_b = 0, count_c = 0, space_count = 0;
         wgf_actor_set_position(arrays, 3, 0, 1);
         wgf_actor_set_position(actors, 3, 0, 1);
-        expect(wgf_model_play_animation(arrays, 0, 0.0f) && wgf_model_play_animation(actors, 0, 0.0f), "both played");
+        expect(wgf_model_play_animation(arrays, 0, 0.0f, true) && wgf_model_play_animation(actors, 0, 0.0f, true),
+               "both played");
         wgf_actor_set_position(wgf_actor_find(actors, "hip"), 0, 0, 0); /* where it is: still a game's move */
         for (t = 0; t < 3; t++) {
             wgf_model_set_animation_time(arrays, times[t]);

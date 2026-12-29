@@ -70,7 +70,7 @@ struct wgf_gfx_priv_animation_t {
     bool loop;
     bool fresh; /* played, not moved since: its start the speed specifies, once the file is there */
     /* a crossfade: from `from` at `from_time` (moving on), or from the pose `held` */
-    bool fading, from_held;
+    bool fading, from_held, from_loop; /* `from_loop`: whether `from` looped as it was left */
     int from;
     float from_time, fade, faded;
     trs_t *pose, *held, *scratch; /* a node at a time; the pose last written */
@@ -959,7 +959,8 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
     if (anim->fading) {
         anim->faded += dt;
         if (!anim->from_held) {
-            anim->from_time = wrap(anim->from_time + dt * anim->speed, duration_of(record, anim->from), anim->loop);
+            anim->from_time = wrap(anim->from_time + dt * anim->speed, duration_of(record, anim->from),
+                                   anim->from_loop);
         }
         if (anim->faded >= anim->fade) anim->fading = false;
     }
@@ -1229,7 +1230,7 @@ float wgf_model_get_animation_duration(wgf_actor_t model, int animation)
     return root_ptr != NULL ? duration_of(clips_of(root_ptr), animation) : 0.0f;
 }
 
-bool wgf_model_play_animation(wgf_actor_t model, int animation, float fade)
+bool wgf_model_play_animation(wgf_actor_t model, int animation, float fade, bool loop)
 {
     const wgf_gfx_priv_actor_t *root_ptr = root_of(model);
     const wgf_gfx_priv_mesh_record_t *record = root_ptr != NULL ? clips_of(root_ptr) : NULL;
@@ -1245,6 +1246,7 @@ bool wgf_model_play_animation(wgf_actor_t model, int animation, float fade)
         if (anim->state == WGF_PLAY_STATE_PLAYING && !anim->fading && clip_of(record, anim->animation) != NULL) {
             anim->from = anim->animation; /* still moving as it fades */
             anim->from_time = anim->time;
+            anim->from_loop = anim->loop;
             anim->from_held = false;
         } else { /* a pose held: mid-crossfade, or not moving */
             memcpy(anim->held, anim->pose, sizeof(trs_t) * (size_t)anim->node_count);
@@ -1260,6 +1262,7 @@ bool wgf_model_play_animation(wgf_actor_t model, int animation, float fade)
     anim->animation = animation;
     anim->clip[0] = '\0';
     keep_name(anim->clip, record, animation);
+    anim->loop = loop;
     anim->state = WGF_PLAY_STATE_PLAYING;
     anim->time = 0.0f;
     anim->fresh = anim->begun = true;
@@ -1294,6 +1297,7 @@ bool wgf_model_play_blend_space(wgf_actor_t model, wgf_blend_space_t space, floa
     }
     anim->animation = -1;
     anim->clip[0] = '\0';
+    anim->loop = true;
     anim->state = WGF_PLAY_STATE_PLAYING;
     anim->time = 0.0f;
     anim->fresh = anim->begun = true;

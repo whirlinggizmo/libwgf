@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "83560e2b1a73dffb" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "107af7c27584c599" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -15904,13 +15904,14 @@ export function wgf_model_get_shadow_blob_strength(model) {
  *                    READY), one's name ("" for none), the first one so named (-1 for
  *                    none), and its length in seconds (its last key's time; 0 for none)
  *   play             plays `animation` from its start (from its end with a negative time
- *                    scale),
- *                    PLAYING, from any state. It is posed at once. A `fade` > 0 crossfades
- *                    into it over that many seconds, from what shows now: the clip that was
- *                    playing, still moving, or the pose held (a crossfade's middle, or a
- *                    clip not moving). Each node's place, turn, and scale are blended. A
- *                    `fade` of 0 or less cuts to it. A node that another animation of the
- *                    file moves, and this one doesn't, is at the file's rest pose. Played
+ *                    scale), PLAYING, from any state: again and again with `loop`, once
+ *                    without. It is posed at once. A `fade` > 0 crossfades into it over
+ *                    that many seconds, from what shows now: the clip that was playing,
+ *                    still moving, and looping or not as it did, or the pose held (a
+ *                    crossfade's middle, or a clip not moving). Each node's place, turn,
+ *                    and scale are blended. A `fade` of 0 or less cuts to it. A node that
+ *                    another animation of the file moves, and this one doesn't, is at the
+ *                    file's rest pose. Played
  *                    before the file is READY, it plays once the file is there. If the file
  *                    hasn't that animation, it is dropped then (warned). Returns false for
  *                    a model that isn't a file's root, a negative animation, a fade that
@@ -15931,7 +15932,7 @@ export function wgf_model_get_shadow_blob_strength(model) {
  *                    backwards. 0 holds, still PLAYING. Returns false for a time scale
  *                    that isn't finite
  *   loop             wraps at the end (the default), or holds the last pose and becomes
- *                    COMPLETE
+ *                    COMPLETE. Each play states it; set_loop changes it for what plays now
  *   time             where it is, in seconds from its start. set_time poses it there at
  *                    once, wrapped when looping and clamped to [0, duration] when not. It
  *                    leaves the state as it is. Returns false for a time that isn't finite
@@ -15991,8 +15992,8 @@ export function wgf_model_get_animation_duration(model, animation) {
  *
  * See wgf_model_get_animation_count for the rest.
  */
-export function wgf_model_play_animation(model, animation, fade) {
-    const value = host["_wgf_model_play_animation"](model, animation, fade);
+export function wgf_model_play_animation(model, animation, fade, loop) {
+    const value = host["_wgf_model_play_animation"](model, animation, fade, (loop ? 1 : 0));
     return value !== 0;
 }
 
@@ -16332,8 +16333,9 @@ export function wgf_model_is_root_motion_held(model) {
  * - set_blend_position places the blend: each frame, as the character turns or speeds up. It
  *   starts at (0, 0).
  * - Its clips play in step, the blend moving through its length (its clips' lengths averaged by
- *   their weights) at the model's time scale. Pause, resume, stop, loop, and state work as they do for
- *   a clip. The time (set_animation_time, get_animation_time) is the blend's, in seconds of that
+ *   their weights) at the model's time scale. It loops, whatever was played before it, until
+ *   set_animation_loop changes it. Pause, resume, stop, and state work as they do for a clip.
+ *   The time (set_animation_time, get_animation_time) is the blend's, in seconds of that
  *   length.
  * - get_animation returns the clip weighed most now.
  * - sync_animation copies the space, its position, and its phase, so a modular character's parts

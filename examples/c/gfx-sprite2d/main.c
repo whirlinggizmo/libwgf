@@ -90,8 +90,7 @@ static void init(void *user)
     mesh = wgf_mesh_create(CHARACTER_PATH);
     g.model = wgf_model_create(mesh); /* its nodes appear once it has loaded */
     wgf_resource_release(mesh);
-    wgf_model_play_animation(g.model, 3, 0.0f); /* plays once the file is there */
-    wgf_model_set_animation_loop(g.model, true);
+    wgf_model_play_animation(g.model, 3, 0.0f, true); /* plays once the file is there */
     wgf_actor_set_parent(g.model, g.scene_file);
 
     g.layer = wgf_layer2d_create();

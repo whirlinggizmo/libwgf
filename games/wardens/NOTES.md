@@ -31,8 +31,7 @@ itself on `--frames=N`. These are the notes the briefs ask for. libwgf itself wa
   call to attach another file's node, so the weapon's node is found in its own file (`findNode("Sword")`, `"Pistol"`) and
   parented to the body's `Middle1.R` (`findNode`), keeping its local transform: the bind pose's place in the hand. The weapon
   file's root stays alive, undrawn, holding the file. When the body is swapped the nodes move to the new body's bone first.
-- **A loop per clip.** Looping is the model's (`setAnimationLoop`), not a play's: it is set before each play (Run and Idle
-  loop; an attack, Death, played once).
+- **A loop per clip.** Each play states whether it loops (Run and Idle loop; an attack, Death, played once).
 - **The upper-body attack while moving** is layer 0 on `Abdomen` (Hips and the legs run on); `HitRecieve` on layer 1 for the
   warden, so a hit doesn't cut an attack off, and layer 0 for the enemies, who keep running.
 - **The menus.** libwgf's immediate UI (`Ui`, Clay) draws flat colored widgets; its documents (RmlUi) were the other way. I

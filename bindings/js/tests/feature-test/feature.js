@@ -901,7 +901,7 @@ function meshes() {
     Resource.release(robotFile);
     expect(robot.getAnimationCount() === 0 && robot.findAnimation("Robot_Dance") === -1 && robot.getAnimation() === -1
         && robot.getAnimationState() === PlayState.STOPPED, "no animations while a skinned file loads");
-    expect(robot.playAnimation(0, 0) && robot.getAnimationState() === PlayState.PLAYING,
+    expect(robot.playAnimation(0, 0, true) && robot.getAnimationState() === PlayState.PLAYING,
         "an animation played while it loads");
     const material = cube.getMaterial(0);
     expect(material.getShading() === MaterialShading.PBR && material.getFloat("metallic") === 0, "the mesh's material");
@@ -2170,12 +2170,12 @@ function skinning() {
     expect(dance >= 0 && robot.getAnimationName(dance) === "Robot_Dance" && robot.findAnimation("nope") === -1,
         "animations found by name");
     expect(near(robot.getAnimationDuration(dance), 3.3333333), "an animation's length");
-    expect(robot.playAnimation(dance, 0) && robot.getAnimation() === dance && robot.getAnimationWeight() === 1,
+    expect(robot.playAnimation(dance, 0, true) && robot.getAnimation() === dance && robot.getAnimationWeight() === 1,
         "played, cut to");
     expect(robot.setAnimationTime(1.5) && near(robot.getAnimationTime(), 1.5), "its time set");
     expect(robot.setAnimationTimeScale(0.5) && robot.getAnimationTimeScale() === 0.5, "its time scale");
     expect(robot.setAnimationLoop(false) && !robot.isAnimationLoop() && robot.setAnimationLoop(true), "looping");
-    expect(robot.playAnimation(wave, 0.25) && robot.getAnimationWeight() === 0, "crossfaded into another");
+    expect(robot.playAnimation(wave, 0.25, true) && robot.getAnimationWeight() === 0, "crossfaded into another");
     expect(robot.playLayerAnimation(0, dance, "Torso", 0, true) && robot.getLayerAnimation(0) === dance
         && robot.getLayerState(0) === PlayState.PLAYING && robot.getLayerWeight(0) === 1
         && robot.setLayerTimeScale(0, 1.5) && robot.getLayerTimeScale(0) === 1.5
@@ -2203,7 +2203,7 @@ function skinning() {
         Resource.release(space); // the model retains it
         const file = robot.getMesh();
         expect(file.setAnimationEvent(dance, 0, 4) && file.getAnimationEvent(dance, 0) === 4
-            && robot.playAnimation(dance, 0) && robot.getBlendSpace() === null, "an event at dance's start; dance alone");
+            && robot.playAnimation(dance, 0, true) && robot.getBlendSpace() === null, "an event at dance's start; dance alone");
         expect(file.findAnimation("Robot_Dance") === dance && file.getAnimationDuration(dance) === robot.getAnimationDuration(dance)
             && file.getRootNode() !== "" && file.setRootNode("") && !file.setRootNode("no such node"),
             "a file's clips and its root node, without a model");

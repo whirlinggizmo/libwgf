@@ -121,8 +121,7 @@ static void arm(void)
     wgf_trail3d_set_edge(g.sword_trail, 0, 0.09f, 0.2f, 0, 0.09f, 1.075f);
     wgf_trail3d_set_color(g.sword_trail, wgf_color_make(112, 144, 192, 255), wgf_color_make(0, 64, 112, 0));
     wgf_actor_set_parent(g.sword_trail, hand);
-    wgf_model_play_animation(g.hero, g.clip, 0);
-    wgf_model_set_animation_loop(g.hero, true);
+    wgf_model_play_animation(g.hero, g.clip, 0, true);
     g.armed = true;
 }
 

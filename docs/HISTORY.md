@@ -4126,3 +4126,13 @@ The ARPG's M4 stopped for about 300 ms, up to 12 times in a run, on a UHD 630 in
 - **Its size** is less than none: the grouping took 0.5 KB in an application with shadows, and the shadow pass is now compiled for size in a page, which gives back 1.6. `bench:shadowbench` doesn't show a difference between the two; and 4,000 models that each cast by themselves take 17 ms where they took 20 (a draw no longer sets the light's matrix again, which is likely why).
 - **Not done**: a scene file's line for one; a mesh made lighter by libwgf; what is still in a view being retained while something moves in it, which requires a second map for each light.
 - **Checked** by `wgf_gfx_merge_test` (models that show different things casting one mesh as one draw, while it loads, blobs, tints, and the refusals) and `wgf_gfx_shadow_test` (casters set apart by their lights, materials, and colors as one draw); and `gfx-skinning` with each model's own mesh as its shadow mesh, the same picture as before.
+
+## A play states whether it loops (Rob's go on the call, 2026-12-29)
+
+`wgf_model_play_animation` accepts `loop`, as a layer's play does. Looping was the model's alone, set by a call of its own, and a clip faded from was moved on by it: a clip played once, with less of it left than the fade lasts, went back to its first frame as soon as the clip after it was set looping. The Lich session found it, by zombies that jerked down through the floor as they stood up: the first frame of their rising is a meter under it.
+
+- **The clip faded from ends as it was played**: its own looping is retained as the crossfade begins. A layer's crossfade did so already.
+- **An argument, not a rule about order.** With that alone, looping set before the play still changed the clip faded from, and set after it didn't. Wardens set it before each play.
+- **A blend space loops as it is played**, or one played after an attack would stop at its end. `wgf_model_set_animation_loop` changes what plays now, a clip or a blend space.
+- **The time scale is still both clips'**, as a layer's is: 0 holds the model whole, amid a crossfade too.
+- **Checked** by `wgf_gfx_skin_test`: a clip played once fading into one that loops, held at its end, and a looping one fading into one played once, wrapped (both failed before); and a blend space played after a clip played once.

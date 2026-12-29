@@ -75,13 +75,13 @@ function init() {
 // Once the file is READY: its clips are there, found by name.
 function start() {
     g.clip = Math.max(g.robot.findAnimation("Robot_Idle"), 0);
-    g.robot.playAnimation(g.clip, 0); // cut straight to it
+    g.robot.playAnimation(g.clip, 0, true); // cut straight to it
     g.started = true;
 }
 
 function nextClip() {
     g.clip = (g.clip + 1) % g.robot.getAnimationCount();
-    g.robot.playAnimation(g.clip, FADE); // plays from any state, so a paused robot plays again
+    g.robot.playAnimation(g.clip, FADE, true); // plays from any state, so a paused robot plays again
     g.paused = false;
     g.since = 0;
 }

@@ -174,7 +174,7 @@ static void frame(void *user)
         r.frame_count = (int)ceilf(wgf_model_get_animation_duration(r.robots[0], clip < 0 ? 0 : clip) * FPS);
         if (r.frame_count < 1) r.frame_count = 1;
         for (i = 0; i < r.count; i++) {
-            wgf_model_play_animation(r.robots[i], clip < 0 ? 0 : clip, 0.0f);
+            wgf_model_play_animation(r.robots[i], clip < 0 ? 0 : clip, 0.0f, true);
             wgf_model_pause_animation(r.robots[i]); /* posed by frame, below, as raylib's */
         }
         if (!r.lit) unlit(r.robots[0], 0);

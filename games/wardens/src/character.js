@@ -96,10 +96,7 @@ export class Character {
     }
 
     play(clip, fade, loop) {
-        for (const p of this.parts) {
-            p.setAnimationLoop(loop);
-            p.playAnimation(clip, fade);
-        }
+        for (const p of this.parts) p.playAnimation(clip, fade, loop);
     }
 
     playLayer(index, clip, bone, fade, loop) {

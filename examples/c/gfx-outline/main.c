@@ -107,8 +107,7 @@ static void run(void)
     int i;
     if (clip < 0) return;
     for (i = 0; i < RUNNERS; i++) {
-        wgf_model_play_animation(g.runners[i], clip, 0);
-        wgf_model_set_animation_loop(g.runners[i], true);
+        wgf_model_play_animation(g.runners[i], clip, 0, true);
     }
     g.running = true;
 }

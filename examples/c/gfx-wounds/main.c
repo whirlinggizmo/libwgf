@@ -133,7 +133,8 @@ static void play(void)
 {
     int r;
     for (r = 0; r < ROBOTS; r++) {
-        wgf_model_play_animation(g.robots[r], wgf_model_find_animation(g.robots[r], clips[(g.clip + r) % 4]), 0.25f);
+        wgf_model_play_animation(g.robots[r], wgf_model_find_animation(g.robots[r], clips[(g.clip + r) % 4]), 0.25f,
+                                 true);
     }
 }
 

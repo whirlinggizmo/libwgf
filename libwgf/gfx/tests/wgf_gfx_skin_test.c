@@ -340,7 +340,7 @@ int main(void)
     wgf_actor_set_parent(root, layer);
     expect(wgf_model_get_animation_count(root) == 0 && wgf_model_find_animation(root, "raise") == -1,
            "no animations while the file loads");
-    expect(wgf_model_play_animation(root, 0, 0.0f), "played while it loads");
+    expect(wgf_model_play_animation(root, 0, 0.0f, true), "played while it loads");
     expect(state_of(root) == WGF_PLAY_STATE_PLAYING && wgf_model_get_animation(root) == 0,
            "PLAYING it");
     settle(mesh);
@@ -444,7 +444,7 @@ int main(void)
            "pause and resume only from where they apply");
 
     /* play, pause, resume, stop */
-    expect(wgf_model_play_animation(root, 0, 0.0f) && near(time_of(root), 0.0f), "played again from its start");
+    expect(wgf_model_play_animation(root, 0, 0.0f, false) && near(time_of(root), 0.0f), "played again from its start");
     wgf_core_priv_part_update(0.5f);
     expect(wgf_model_pause_animation(root) && state_of(root) == WGF_PLAY_STATE_PAUSED, "paused");
     wgf_core_priv_part_update(1.0f);
@@ -461,7 +461,7 @@ int main(void)
     /* backwards: from its end */
     expect(wgf_model_set_animation_time_scale(root, -1.0f) && near(wgf_model_get_animation_time_scale(root), -1.0f),
            "time scale -1");
-    wgf_model_play_animation(root, 0, 0.0f);
+    wgf_model_play_animation(root, 0, 0.0f, false);
     expect(near(time_of(root), 2.0f) && near(arm_y(root), 3.0f), "backwards: from its end");
     wgf_core_priv_part_update(0.5f);
     expect(near(time_of(root), 1.5f), "moving toward its start");
@@ -471,18 +471,18 @@ int main(void)
     wgf_model_set_animation_time_scale(root, 1.0f);
 
     /* a cubic spline: flat tangents, halfway between its keys at half its time */
-    wgf_model_play_animation(root, 1, 0.0f);
+    wgf_model_play_animation(root, 1, 0.0f, false);
     wgf_model_set_animation_time(root, 0.5f);
     expect(near(arm_y(root), 5.0f), "the spline halfway at 0.5 s");
     wgf_model_set_animation_time(root, 0.25f);
     expect(near(arm_y(root), 1.0f + 8.0f * (3.0f * 0.0625f - 2.0f * 0.015625f)), "and its curve at 0.25 s");
 
     /* a crossfade: from "raise" held at its end into "spline", over 1 s */
-    wgf_model_play_animation(root, 0, 0.0f);
+    wgf_model_play_animation(root, 0, 0.0f, false);
     wgf_core_priv_part_update(5.0f); /* not looping: COMPLETE at its end, the arm 3 up */
     expect(near(arm_y(root), 3.0f) && near(wgf_model_get_animation_weight(root), 1.0f),
            "the weight 1 with no crossfade");
-    expect(wgf_model_play_animation(root, 1, 1.0f), "crossfaded into the spline");
+    expect(wgf_model_play_animation(root, 1, 1.0f, false), "crossfaded into the spline");
     expect(near(wgf_model_get_animation_weight(root), 0.0f) && near(arm_y(root), 3.0f) &&
                wgf_model_get_animation(root) == 1,
            "the weight 0 as it begins: the pose the one before's");
@@ -494,17 +494,28 @@ int main(void)
     expect(near(wgf_model_get_animation_weight(root), 1.0f) && near(arm_y(root), 9.0f), "through: the spline's alone");
 
     /* a crossfade from one still moving: it moves on as it fades */
-    wgf_model_set_animation_loop(root, true);
-    wgf_model_play_animation(root, 0, 0.0f); /* the arm 1 up, rising a unit a second */
-    expect(wgf_model_play_animation(root, 2, 1.0f), "into the empty clip, from one moving");
+    wgf_model_play_animation(root, 0, 0.0f, true); /* the arm 1 up, rising a unit a second */
+    expect(wgf_model_play_animation(root, 2, 1.0f, true), "into the empty clip, from one moving");
     wgf_core_priv_part_update(0.5f);
     expect(near(arm_y(root), 0.5f * 1.5f + 0.5f * 1.0f),
            "the one faded from moved on (1.5 up), blended with the rest (1)");
 
+    /* and it ends as it was played, whether or not the one played now loops */
+    wgf_model_play_animation(root, 0, 0.0f, false);
+    wgf_core_priv_part_update(1.75f);
+    expect(wgf_model_play_animation(root, 2, 1.0f, true) && wgf_model_is_animation_loop(root), "played looping");
+    wgf_core_priv_part_update(0.5f);
+    expect(near(arm_y(root), 0.5f * 3.0f + 0.5f * 1.0f), "played once, into one that loops: held at its end (3 up)");
+    wgf_model_play_animation(root, 0, 0.0f, true);
+    wgf_core_priv_part_update(1.75f);
+    expect(wgf_model_play_animation(root, 2, 1.0f, false) && !wgf_model_is_animation_loop(root), "played once");
+    wgf_core_priv_part_update(0.5f);
+    expect(near(arm_y(root), 0.5f * 1.25f + 0.5f * 1.0f), "looping, into one played once: wrapped (1.25 up)");
+
     { /* paused: its animation held */
         float before;
         wgf_model_set_animation_time_scale(root, 1.0f);
-        wgf_model_play_animation(root, 0, 0.0f);
+        wgf_model_play_animation(root, 0, 0.0f, true);
         before = wgf_model_get_animation_time(root);
         wgf_actor_set_paused(root, true);
         wgf_core_priv_part_update(0.5f);
@@ -524,7 +535,7 @@ int main(void)
         const wgf_actor_t hip_now = wgf_actor_find(root, "hip");
         wgf_model_set_animation_time_scale(root, 1.0f);
         wgf_model_set_animation_loop(root, true);
-        expect(wgf_model_play_animation(root, 0, 0.0f) && wgf_model_set_animation_time(root, 0.0f),
+        expect(wgf_model_play_animation(root, 0, 0.0f, true) && wgf_model_set_animation_time(root, 0.0f),
                "raise playing below");
         expect(wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, false) &&
                    wgf_model_get_layer_animation(root, 0) == 1 &&
@@ -556,7 +567,7 @@ int main(void)
     }
 
     { /* a clip played on a busy layer: crossfaded into from the layer's own last clip */
-        wgf_model_play_animation(root, 0, 0.0f);
+        wgf_model_play_animation(root, 0, 0.0f, true);
         wgf_model_set_animation_time_scale(root, 0.0f);
         wgf_model_set_animation_time(root, 0.0f); /* the clip below held: the arm at 1 */
         wgf_model_set_layer_time_scale(root, 0, 0.0f);
@@ -638,10 +649,8 @@ int main(void)
                    wgf_model_is_root_motion_held(mover) && !wgf_model_set_root_motion_held(body, true) &&
                    !wgf_model_is_root_motion_held(shown),
                "held: the model's own setting; one that isn't a file's root refused");
-        wgf_model_set_animation_loop(mover, false); /* or 2 s would be its start again */
-        wgf_model_set_animation_loop(shown, false);
-        wgf_model_play_animation(mover, spin, 0.0f);
-        wgf_model_play_animation(shown, spin, 0.0f);
+        wgf_model_play_animation(mover, spin, 0.0f, false); /* once, or 2 s would be its start again */
+        wgf_model_play_animation(shown, spin, 0.0f, false);
         for (t = 0.0f; t <= 2.0f; t += 0.5f) {
             wgf_model_set_animation_time(mover, t);
             wgf_model_set_animation_time(shown, t);
@@ -688,7 +697,7 @@ int main(void)
                    wgf_model_get_animation_count(other) == 1,
                "another file's clips");
         wgf_resource_release(clips); /* the model retains them */
-        expect(wgf_model_play_animation(other, wgf_model_find_animation(other, "raise"), 0.0f) &&
+        expect(wgf_model_play_animation(other, wgf_model_find_animation(other, "raise"), 0.0f, true) &&
                    wgf_model_set_animation_time(other, 1.0f) && near(arm_y(other), 2.0f),
                "played: the arm moved by name, halfway up");
         expect(near(wgf_actor_get_rotation(wgf_actor_find(other, "hip")).z, 1.5707963f), "the hip turned by name");
@@ -708,7 +717,7 @@ int main(void)
     { /* two layers at once: the later over the earlier, each over what is under it */
         float spline_y;
         wgf_model_set_animation_time_scale(root, 1.0f);
-        wgf_model_play_animation(root, 0, 0.0f);
+        wgf_model_play_animation(root, 0, 0.0f, true);
         wgf_model_set_animation_time(root, 0.0f);
         expect(wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true), "layer 0: spline on the arm");
         wgf_core_priv_part_update(0.5f);
@@ -733,7 +742,7 @@ int main(void)
     { /* a layer's own time scale: an attack sped up while the clip below keeps its pace */
         expect(near(wgf_model_get_layer_time_scale(root, 0), 1.0f) && wgf_model_get_layer_time_scale(root, 9) == 0.0f,
                "a layer's time scale 1 until set; 0 outside the layers");
-        wgf_model_play_animation(root, 0, 0.0f);
+        wgf_model_play_animation(root, 0, 0.0f, true);
         wgf_model_set_animation_time(root, 0.0f);
         expect(wgf_model_set_animation_time_scale(root, 0.5f) && wgf_model_set_layer_time_scale(root, 0, 2.0f) &&
                    wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true) &&
@@ -760,7 +769,7 @@ int main(void)
         const wgf_actor_t part = wgf_model_create(mesh);
         wgf_actor_set_parent(part, layer);
         wgf_model_set_animation_time_scale(root, 1.0f);
-        wgf_model_play_animation(root, 0, 0.0f);
+        wgf_model_play_animation(root, 0, 0.0f, true);
         wgf_model_set_animation_time(root, 1.5f);
         wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true);
         wgf_core_priv_part_update(0.25f);
@@ -786,7 +795,7 @@ int main(void)
          their names, whatever their numbers are now, the layer's mask created for one node more */
         float before;
         wgf_model_set_animation_time_scale(root, 1.0f);
-        wgf_model_play_animation(root, 0, 0.0f); /* raise */
+        wgf_model_play_animation(root, 0, 0.0f, true); /* raise */
         wgf_model_set_animation_time(root, 0.5f);
         wgf_model_play_layer_animation(root, 0, 1, "arm", 0.0f, true); /* spline, on the arm */
         wgf_core_priv_part_update(0.25f); /* both moved on, and posed */
@@ -897,7 +906,7 @@ int main(void)
                "a place in small units moving a twentieth of a thousandth: kept, not one key");
         expect(channels != NULL && channels[2].key_count == 1,
                "a place in large units moving a twentieth: the same within its ten-thousandth, one key");
-        expect(wgf_model_play_animation(keys, 0, 0.0f) && wgf_model_set_animation_time(keys, 0.25f),
+        expect(wgf_model_play_animation(keys, 0, 0.0f, true) && wgf_model_set_animation_time(keys, 0.25f),
                "played at a quarter of its turn");
         expect(fabsf(wgf_actor_get_rotation(wgf_actor_find(keys, "a")).z - 0.39269908f) < 1e-3f,
                "turned an eighth of a half turn, as slerp turns (nlerp: 0.9 degrees short)");
@@ -907,14 +916,14 @@ int main(void)
 
     /* refusals */
     plain = wgf_model_create(0);
-    expect(!wgf_model_play_animation(plain, 0, 0.0f) && wgf_model_get_animation_count(plain) == 0 &&
+    expect(!wgf_model_play_animation(plain, 0, 0.0f, true) && wgf_model_get_animation_count(plain) == 0 &&
                wgf_model_get_animation(plain) == -1 && !wgf_model_stop_animation(plain) &&
                !wgf_model_set_animation_time_scale(plain, 1.0f),
            "a model that isn't a file's root doesn't have any");
-    expect(!wgf_model_play_animation(body, 0, 0.0f), "nor a node of a file");
-    expect(!wgf_model_play_animation(root, 3, 0.0f) && !wgf_model_play_animation(root, -1, 0.0f),
+    expect(!wgf_model_play_animation(body, 0, 0.0f, true), "nor a node of a file");
+    expect(!wgf_model_play_animation(root, 3, 0.0f, true) && !wgf_model_play_animation(root, -1, 0.0f, true),
            "an animation the file hasn't refused");
-    expect(!wgf_model_play_animation(root, 0, NAN) && !wgf_model_set_animation_time_scale(root, INFINITY) &&
+    expect(!wgf_model_play_animation(root, 0, NAN, true) && !wgf_model_set_animation_time_scale(root, INFINITY) &&
                !wgf_model_set_animation_time(root, NAN),
            "numbers that aren't refused");
     { /* a blend space's weights: Idle at the middle, four runs around it */
@@ -1034,7 +1043,13 @@ int main(void)
             n = wgf_model_pop_animation_events(blended, events, 8);
             expect(n == 2 && events[0] == 3 && events[1] == 7,
                    "the blend passed raise's start and its 1 s, not spline's");
-            expect(wgf_model_play_animation(blended, raise, 0.0f), "raise played alone");
+            wgf_core_priv_resource_retain(space); /* or the clip would let go of the last of it */
+            wgf_model_play_animation(blended, raise, 0.0f, false);
+            expect(wgf_model_play_blend_space(blended, space, 0.0f) && wgf_model_is_animation_loop(blended),
+                   "a blend space loops, whatever was played before it");
+            wgf_core_priv_resource_release(space);
+            wgf_model_pop_animation_events(blended, events, 8);
+            expect(wgf_model_play_animation(blended, raise, 0.0f, true), "raise played alone");
             wgf_core_priv_part_update(0.5f);
             wgf_core_priv_part_update(0.6f);
             wgf_core_priv_part_update(1.0f); /* 2.1 s: through its end, and its start again */
@@ -1070,7 +1085,7 @@ int main(void)
         expect(!wgf_model_play_blend_space(blended, 12345, 0.0f) && !wgf_model_play_blend_space(plain, space, 0.0f) &&
                    !wgf_model_set_blend_position(blended, NAN, 0.0f),
                "a space that isn't one, a model that isn't a file's root, a position that isn't refused");
-        expect(wgf_model_play_animation(blended, raise, 0.0f) && wgf_model_get_blend_space(blended) == 0,
+        expect(wgf_model_play_animation(blended, raise, 0.0f, true) && wgf_model_get_blend_space(blended) == 0,
                "a clip played: the blend space let go of");
         wgf_actor_destroy(blended, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(part, WGF_ACTOR_DESTROY_CHILDREN);

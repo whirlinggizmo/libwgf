@@ -2657,7 +2657,7 @@ export class Model extends Actor {
     // wgf: member getAnimationDuration call calls wgf_model_get_animation_duration
     getAnimationDuration(animation) { return raw.wgf_model_get_animation_duration(this.handle, animation); }
     // wgf: member playAnimation call calls wgf_model_play_animation
-    playAnimation(animation, fade) { return raw.wgf_model_play_animation(this.handle, animation, fade); }
+    playAnimation(animation, fade, loop) { return raw.wgf_model_play_animation(this.handle, animation, fade, loop); }
     // wgf: member getAnimation call calls wgf_model_get_animation
     getAnimation() { return raw.wgf_model_get_animation(this.handle); }
     // wgf: member getAnimationWeight call calls wgf_model_get_animation_weight
