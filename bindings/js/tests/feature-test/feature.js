@@ -834,6 +834,8 @@ function makeLayer() {
     expect(model.getShadowBlobRadius() === 0 && model.setShadowBlobRadius(1.5) && model.getShadowBlobRadius() === 1.5
         && !model.setShadowBlobRadius(-1) && model.setShadowBlobStrength(2) && model.getShadowBlobStrength() === 1
         && !model.setShadowBlobStrength(NaN), "a blob's radius, a negative refused, and its strength, clamped");
+    expect(model.getShadowMesh() === null && model.setShadowMesh(cube) && model.getShadowMesh() === cube
+        && model.setShadowMesh(null) && model.getShadowMesh() === null, "a shadow mesh, and none again");
     Resource.release(cube);
     const moving = Model.create(0);
     moving.setParent(layer3d);

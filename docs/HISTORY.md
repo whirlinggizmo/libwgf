@@ -4108,3 +4108,21 @@ The ARPG's M4 stopped for about 300 ms, up to 12 times in a run, on a UHD 630 in
 - **A second at a time** is not the limit's: Edge offers a page that was covered about one frame a second for a while, and M5 without a limit stops as often then. The engine drew in each frame it was offered.
 - **Its size** is about 0.1 KB in each web application. It takes three past the size check's limit, most of whose growth is earlier work's, and they are recorded anew (Rob's go): `gfx-heightmap` at 144.4 KB, `gfx-cubemap` at 172.2, and `gfx-render-target` at 209.5.
 - **Checked** by `wgf_app_behind_web_test`, whose fences are made to say that no frame is finished: a fourth one waits, goes on once they pass, and is waited for no more than a second if they never do.
+
+## Shadow meshes (Rob's go on the calls, 2026-12-28)
+
+`wgf_model_set_shadow_mesh`: a lighter mesh of the same skeleton, cast in place of a model's own. And a view of a light's map draws casters of one mesh as one, wherever they are in the layer's order. The ARPG's M5 at high asked for both: 50 zombies, each a merged mesh of its own, and 16 lights that cast (libwgf-haxe's counts, on a Pixel 9 Pro XL in Chrome, a Mali-G715, at 2095 by 1008).
+
+| M5 at high | between frames, ms | draw, ms | draws | triangles |
+|---|---|---|---|---|
+| before | 42.8 to 43.1 | 36.9 to 37.2 | 2,600 | 8.1 M |
+| draws grouped alone | 43.2 to 43.3 | 37.2 | 2,450 | 8.1 M |
+| and a shadow mesh for each of the two bodies | 36.6 to 37.2 | 31.2 to 31.7 | 1,090 | 3.6 M |
+
+- **Where the time was.** At a quarter of the scale, where pixels cost little, drawing the maps took about 10 ms of the page's thread. With blobs for the zombies it took next to nothing, though those were 880 draws, and low detail alone saved 2.5. The cost is in draws of different meshes: one of the mesh before it changes little that the browser has to check. The other 28 ms of the frame aren't the shadows'.
+- **Neither half does it.** Grouped draws alone found only the hall's pieces to group. The shadow mesh gives the zombies something in common, while each is still shown dressed as it is.
+- **What split the draws** was the layer's order, which goes by the lights that reach a part, its material, and its color, for the shading pass. The shadow pass has its own order now, by what a depth draw binds.
+- **What it isn't.** The maps' size didn't matter there: 512 took as long as 2048. Reading the maps costs about 7 ms of the frame, and isn't changed.
+- **Its size** is less than none: the grouping took 0.5 KB in an application with shadows, and the shadow pass is now compiled for size in a page, which gives back 1.6. `bench:shadowbench` doesn't show a difference between the two; and 4,000 models that each cast by themselves take 17 ms where they took 20 (a draw no longer sets the light's matrix again, which is likely why).
+- **Not done**: a scene file's line for one; a mesh made lighter by libwgf; what is still in a view being retained while something moves in it, which requires a second map for each light.
+- **Checked** by `wgf_gfx_merge_test` (models that show different things casting one mesh as one draw, while it loads, blobs, tints, and the refusals) and `wgf_gfx_shadow_test` (casters set apart by their lights, materials, and colors as one draw); and `gfx-skinning` with each model's own mesh as its shadow mesh, the same picture as before.

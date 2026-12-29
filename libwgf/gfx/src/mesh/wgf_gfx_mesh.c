@@ -1132,8 +1132,8 @@ void wgf_gfx_priv_mesh_layout(sg_vertex_layout_state *layout, const int location
         {SLOT_ATTRIBUTES, SG_VERTEXFORMAT_FLOAT4, 28}, {SLOT_ATTRIBUTES, SG_VERTEXFORMAT_FLOAT4, 44},
         {SLOT_SKIN, SG_VERTEXFORMAT_USHORT4N, 0},     {SLOT_SKIN, SG_VERTEXFORMAT_UBYTE4N, 8},
     };
-    static const int strides[3] = {(int)sizeof(float) * 3, (int)sizeof(float) * WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS,
-                                   WGF_GFX_PRIV_MESH_SKIN_BYTES};
+    static const int strides[WGF_GFX_PRIV_MESH_BUFFERS] = {
+        (int)sizeof(float) * 3, (int)sizeof(float) * WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS, WGF_GFX_PRIV_MESH_SKIN_BYTES};
     int a;
     for (a = 0; a < WGF_GFX_PRIV_MESH_ATTR_COUNT; a++) {
         if (locations[a] < 0) continue;

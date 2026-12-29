@@ -76,6 +76,7 @@ wgf_layer(gfx
         src/layer/wgf_gfx_outline.c
         src/layer/wgf_gfx_model_file.c
         src/layer/wgf_gfx_shadow.c
+        src/layer/wgf_gfx_shadow_mesh.c
         src/layer/wgf_gfx_environment.c
         src/layer/wgf_gfx_layer3d_shader_environment.c
         src/layer/wgf_gfx_layer3d_shader_shadows.c

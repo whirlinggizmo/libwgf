@@ -32,8 +32,7 @@
  * the part, so an application that never casts doesn't link any of this (wgrender's lesson: its
  * setters in the light's file kept the module linked); the fits; the depth array, a layer a
  * casting light, and its comparison sampler; and the pass, as the frame flushes, drawing the
- * layer's casters into each layer, one caster a draw (libwgt batches them through its
- * instance records, step 11's). */
+ * layer's casters into each layer, those of one mesh in a view a draw. */
 
 #define SHADOW_PULLBACK 50.0f /* world units the light's near plane is pulled back */
 #define MAP_SIZE_MIN 256
@@ -62,6 +61,8 @@ static struct {
     uint64_t prints[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][WGF_GFX_PRIV_POINT_VIEWS];
     wgf_actor_t owners[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS]; /* whose light each layer was last drawn for */
     int roomy; /* the frames in a row at most half of the layers were used */
+    sg_buffer records; /* the frame's instances, view after view: each one's record's number */
+    int record_capacity;
     sg_shader clear_shader; /* clears one view of a layer, others retained */
     sg_pipeline clear_pipeline;
 } sm;
@@ -648,6 +649,11 @@ static const int caster_locations[CASTER_KINDS][WGF_GFX_PRIV_MESH_ATTR_COUNT] = 
     {ATTR_depth_blob_position, -1, -1, -1, -1, -1, -1, -1},
 };
 
+/* And of an instance's record's number, which the pass has in a buffer of its own, after the mesh's. */
+static const int record_locations[CASTER_KINDS] = {ATTR_depth_instance, ATTR_depth_skinned_instance,
+                                                   ATTR_depth_test_instance, ATTR_depth_skinned_test_instance,
+                                                   ATTR_depth_blob_instance};
+
 /* The depth pipeline of a caster kind, depth only and never culled (a one-sided floor
  * still casts), made the first time. */
 static sg_pipeline caster_pipeline(int kind)
@@ -658,6 +664,10 @@ static sg_pipeline caster_pipeline(int kind)
     memset(&desc, 0, sizeof(desc));
     desc.shader = sm.shaders[kind];
     wgf_gfx_priv_mesh_layout(&desc.layout, caster_locations[kind]);
+    desc.layout.buffers[WGF_GFX_PRIV_MESH_BUFFERS].stride = (int)sizeof(float);
+    desc.layout.buffers[WGF_GFX_PRIV_MESH_BUFFERS].step_func = SG_VERTEXSTEP_PER_INSTANCE;
+    desc.layout.attrs[record_locations[kind]].buffer_index = WGF_GFX_PRIV_MESH_BUFFERS;
+    desc.layout.attrs[record_locations[kind]].format = SG_VERTEXFORMAT_FLOAT;
     desc.index_type = SG_INDEXTYPE_UINT32;
     desc.cull_mode = SG_CULLMODE_NONE;
     desc.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
@@ -730,6 +740,7 @@ static float blob_lift_of(const wgf_gfx_priv_layer3d_light_t *light, float texel
 typedef struct near_t {
     wgf_gfx_priv_caster_t caster;
     int item, kind;
+    uint64_t alike; /* what its draw binds, hashed: those of one draw are together */
     sg_view base_view; /* an alpha-tested one's texture */
     sg_sampler base_sampler;
     float cutoff;
@@ -739,9 +750,48 @@ typedef struct near_t {
 static struct {
     near_t *casters;
     int count, capacity;
-    int *mine; /* those the light being drawn could reach */
-    int mine_count, mine_capacity;
+    int *order; /* them, alike ones together */
+    int *mine; /* of those, the ones the light being drawn could reach; in the same memory, after them */
+    int mine_count, order_capacity;
 } near;
+
+/* The frame's draws into the maps, planned before any: a buffer is written once a frame, outside of a pass. */
+typedef struct caster_draw_t {
+    int caster, first, count; /* the first of its casters, and its records in `plan.records` */
+} caster_draw_t;
+
+typedef struct view_plan_t {
+    wgf_mat4_t view_proj;
+    int first_draw, draw_count;
+    bool stale; /* to be drawn; else what the map has is retained */
+} view_plan_t;
+
+typedef struct layer_plan_t {
+    view_plan_t views[WGF_GFX_PRIV_POINT_VIEWS];
+    int layer, view_count, across, stale;
+    float blob_lift;
+} layer_plan_t;
+
+static struct {
+    layer_plan_t layers[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
+    caster_draw_t *draws;
+    float *records;
+    int draw_count, draw_capacity, record_count, record_capacity;
+} plan;
+
+/* Room for `needed` of `*data`'s, doubled as it grows; false without the memory. */
+static bool reserve(void **data, int *capacity, int needed, size_t size)
+{
+    int room = *capacity > 0 ? *capacity : 256;
+    void *grown;
+    if (needed <= *capacity) return true;
+    while (room < needed) room *= 2;
+    grown = realloc(*data, (size_t)room * size);
+    if (grown == NULL) return false;
+    *data = grown;
+    *capacity = room;
+    return true;
+}
 
 /* The casters `light` could reach, by its reach's box: a point light's six views, and each is asked of
  * every caster twice, would otherwise be most of the pass's time. */
@@ -752,19 +802,14 @@ static void casters_near(const wgf_gfx_priv_layer3d_light_t *light)
     const bool local = light->type != WGF_LIGHT_TYPE_DIRECTIONAL;
     int i;
     near.mine_count = 0;
-    if (near.count > near.mine_capacity) {
-        int *grown = (int *)realloc(near.mine, (size_t)near.capacity * sizeof(int));
-        if (grown == NULL) return;
-        near.mine = grown;
-        near.mine_capacity = near.capacity;
-    }
     for (i = 0; i < near.count; i++) {
-        const wgf_vec3_t lo = near.casters[i].caster.lo, hi = near.casters[i].caster.hi;
+        const near_t *n = &near.casters[near.order[i]];
+        const wgf_vec3_t lo = n->caster.lo, hi = n->caster.hi;
         if (local && (lo.x > at.x + reach || hi.x < at.x - reach || lo.y > at.y + reach || hi.y < at.y - reach ||
                       lo.z > at.z + reach || hi.z < at.z - reach)) {
             continue;
         }
-        near.mine[near.mine_count++] = i;
+        near.mine[near.mine_count++] = near.order[i];
     }
 }
 
@@ -781,17 +826,23 @@ static uint64_t print_of(uint64_t h, const void *data, size_t size)
     return h;
 }
 
-/* The casters of `job`, each with what its draws bind. */
+static int compare_casters(const void *lhs, const void *rhs)
+{
+    const int a = *(const int *)lhs, b = *(const int *)rhs;
+    const uint64_t x = near.casters[a].alike, y = near.casters[b].alike;
+    return x != y ? (x > y) - (x < y) : (a > b) - (a < b);
+}
+
+/* The casters of `job`, each with what its draws bind, and their order: alike ones together, whatever
+ * lights them and however their colors differ, which the layer's own order goes by. */
 static void look_up_casters(const wgf_gfx_priv_shadow_frame_t *job)
 {
+    bool ordered = true;
     int i;
     near.count = 0;
-    if (job->count > near.capacity) {
-        near_t *grown = (near_t *)realloc(near.casters, (size_t)job->count * sizeof(near_t));
-        if (grown == NULL) return;
-        near.casters = grown;
-        near.capacity = job->count;
-    }
+    if (!reserve((void **)&near.casters, &near.capacity, job->count, sizeof(near_t))) return;
+    if (!reserve((void **)&near.order, &near.order_capacity, 2 * job->count, sizeof(int))) return;
+    near.mine = near.order + job->count;
     for (i = job->first; i < job->first + job->count; i++) {
         near_t *n = &near.casters[near.count];
         const wgf_gfx_priv_material_t *material;
@@ -815,6 +866,11 @@ static void look_up_casters(const wgf_gfx_priv_shadow_frame_t *job)
             }
         }
         if (n->caster.material == blob_material && blob_shader_desc != NULL) n->kind = CASTER_BLOB;
+        {
+            const uint32_t bound[5] = {n->caster.primitive.positions.id, n->caster.primitive.indices.id,
+                                       n->base_view.id, n->base_sampler.id, (uint32_t)n->kind};
+            n->alike = print_of(print_of(1469598103934665603ULL, bound, sizeof(bound)), &n->cutoff, sizeof(n->cutoff));
+        }
         if (!(n->kind & (CASTER_SKINNED | CASTER_TESTED)) && !n->caster.primitive.changing) {
             const uint32_t drawn[4] = {n->caster.primitive.positions.id, n->caster.primitive.indices.id,
                                        (uint32_t)n->caster.primitive.index_count, (uint32_t)n->kind};
@@ -823,8 +879,11 @@ static void look_up_casters(const wgf_gfx_priv_shadow_frame_t *job)
             if (n->kind == CASTER_BLOB) n->print = print_of(n->print, &n->caster.alpha, sizeof(n->caster.alpha));
             n->print |= 1u; /* never 0 */
         }
+        ordered = ordered && (near.count == 0 || near.casters[near.count - 1].alike <= n->alike);
+        near.order[near.count] = near.count;
         near.count++;
     }
+    if (!ordered) qsort(near.order, (size_t)near.count, sizeof(int), compare_casters);
 }
 
 /* What the light's fit draws, the same whatever order its casters are in; 0 where one of them may
@@ -846,38 +905,106 @@ static uint64_t view_print(const wgf_mat4_t *view_proj, float planes[6][4], floa
     return still ? sum | 1u : 0;
 }
 
-/* The casters that the light's fit reaches, into the open pass's viewport through its `view_proj`:
- * each where its instance record places it, a run of alike ones (the same mesh, primitive, and
- * material) a draw, as libwgt's. */
-static void draw_casters(const wgf_mat4_t *view_proj, float planes[6][4], float blob_lift)
+/* A view's draws, planned: the casters its planes reach, a draw for those alike. False without the memory. */
+static bool plan_view(view_plan_t *view, float planes[6][4])
+{
+    const near_t *last = NULL;
+    int i;
+    view->first_draw = plan.draw_count;
+    if (!reserve((void **)&plan.records, &plan.record_capacity, plan.record_count + near.mine_count, sizeof(float))) {
+        return false;
+    }
+    for (i = 0; i < near.mine_count; i++) {
+        const near_t *n = &near.casters[near.mine[i]];
+        if (outside(planes, n->caster.lo, n->caster.hi)) continue;
+        if (last == NULL || last->alike != n->alike) {
+            caster_draw_t *draw;
+            if (!reserve((void **)&plan.draws, &plan.draw_capacity, plan.draw_count + 1, sizeof(caster_draw_t))) {
+                return false;
+            }
+            draw = &plan.draws[plan.draw_count++];
+            draw->caster = near.mine[i];
+            draw->first = plan.record_count;
+            draw->count = 0;
+            last = n;
+        }
+        plan.draws[plan.draw_count - 1].count++;
+        plan.records[plan.record_count++] = (float)wgf_gfx_priv_layer3d_record(n->item);
+    }
+    view->draw_count = plan.draw_count - view->first_draw;
+    return true;
+}
+
+/* One layer's views, `count` of them (a point light's six, or one), planned where they aren't what the
+ * layer has already: a view whose casters all stand as they did, and is cast from the same place, is
+ * retained. */
+static void plan_layer(layer_plan_t *out, int layer, const wgf_gfx_priv_shadow_fit_t *fits, int count, int across,
+                       float blob_lift)
+{
+    int v;
+    out->layer = layer;
+    out->view_count = count;
+    out->across = across;
+    out->blob_lift = blob_lift;
+    out->stale = 0;
+    for (v = 0; v < count; v++) {
+        view_plan_t *view = &out->views[v];
+        float planes[6][4];
+        uint64_t print;
+        frustum_planes(&fits[v].view_proj, planes);
+        print = view_print(&fits[v].view_proj, planes, blob_lift);
+        view->view_proj = fits[v].view_proj;
+        view->draw_count = 0;
+        view->stale = print == 0 || print != sm.prints[layer][v];
+        if (view->stale && !plan_view(view, planes)) print = 0; /* without all of them: drawn again */
+        sm.prints[layer][v] = print;
+        out->stale += view->stale;
+    }
+    for (; v < WGF_GFX_PRIV_POINT_VIEWS; v++) sm.prints[layer][v] = 0;
+}
+
+/* The planned draws' records on the GPU: false where they aren't, or the instances they number aren't. */
+static bool write_records(void)
+{
+    sg_write_buffer_desc write;
+    sg_view instances;
+    sg_sampler sampler;
+    if (plan.record_count == 0 || !wgf_gfx_priv_layer3d_instances(&instances, &sampler)) return false;
+    if (plan.record_capacity > sm.record_capacity) {
+        sg_buffer_desc desc;
+        if (sm.records.id != SG_INVALID_ID) sg_destroy_buffer(sm.records);
+        memset(&desc, 0, sizeof(desc));
+        desc.size = sizeof(float) * (size_t)plan.record_capacity;
+        desc.usage.vertex_buffer = true;
+        desc.usage.write_transient = true;
+        desc.label = "wgf-shadow-records";
+        sm.records = sg_make_buffer(&desc);
+        sm.record_capacity = plan.record_capacity;
+    }
+    memset(&write, 0, sizeof(write));
+    write.src.data.ptr = plan.records;
+    write.src.data.size = sizeof(float) * (size_t)plan.record_count;
+    write.dst.buffer = sm.records;
+    sg_write_buffer_transient(&write);
+    return true;
+}
+
+/* A view's draws into the open pass's viewport. */
+static void draw_view(const view_plan_t *view, float blob_lift)
 {
     sg_view instances, joints;
     sg_sampler instance_sampler, joint_sampler;
-    int i = 0, applied = -1; /* the caster kind whose pipeline is applied */
-    if (!wgf_gfx_priv_layer3d_instances(&instances, &instance_sampler)) return; /* the records didn't fit */
-    while (i < near.mine_count) {
-        const near_t *n = &near.casters[near.mine[i]];
+    const bool posed = wgf_gfx_priv_layer3d_joints(&joints, &joint_sampler);
+    int i, applied = -1; /* the caster kind whose pipeline is applied */
+    wgf_gfx_priv_layer3d_instances(&instances, &instance_sampler);
+    for (i = view->first_draw; i < view->first_draw + view->draw_count; i++) {
+        const caster_draw_t *draw = &plan.draws[i];
+        const near_t *n = &near.casters[draw->caster];
         const int kind = n->kind;
-        vs_depth_params_t vs;
         sg_bindings bindings;
-        int last;
-        if (outside(planes, n->caster.lo, n->caster.hi)) {
-            i++;
-            continue;
-        }
-        for (last = i; last + 1 < near.mine_count; last++) { /* the run: alike, their records one after another */
-            const near_t *next = &near.casters[near.mine[last + 1]];
-            if (next->item != n->item + last + 1 - i || outside(planes, next->caster.lo, next->caster.hi) ||
-                !wgf_gfx_priv_layer3d_same_caster(n->item, next->item)) {
-                break;
-            }
-        }
         memset(&bindings, 0, sizeof(bindings));
         if (kind & CASTER_SKINNED) {
-            if (!wgf_gfx_priv_layer3d_joints(&joints, &joint_sampler)) { /* a caster is skinned only with them */
-                i = last + 1;
-                continue;
-            }
+            if (!posed) continue; /* a caster is skinned only with them */
             bindings.views[VIEW_joint_tex] = joints;
             bindings.samplers[SMP_joint_smp] = joint_sampler;
         }
@@ -886,57 +1013,50 @@ static void draw_casters(const wgf_mat4_t *view_proj, float planes[6][4], float 
             bindings.samplers[SMP_base_color_smp] = n->base_sampler;
         }
         if (kind != applied) {
+            vs_depth_params_t vs;
+            memset(&vs, 0, sizeof(vs));
+            memcpy(vs.light_view_proj, view->view_proj.m, sizeof(vs.light_view_proj));
+            vs.blob[1] = (float)sm.size;
+            vs.blob[2] = blob_lift;
             sg_apply_pipeline(caster_pipeline(kind));
+            sg_apply_uniforms(UB_vs_depth_params, &SG_RANGE(vs));
             applied = kind;
         }
         wgf_gfx_priv_mesh_bind(&bindings, &n->caster.primitive, caster_locations[kind]);
         if (!(kind & CASTER_TESTED) && n->caster.primitive.shadow_indices.id != SG_INVALID_ID) {
             bindings.index_buffer = n->caster.primitive.shadow_indices; /* each place drawn once: no texture read */
         }
+        bindings.vertex_buffers[WGF_GFX_PRIV_MESH_BUFFERS] = sm.records;
+        bindings.vertex_buffer_offsets[WGF_GFX_PRIV_MESH_BUFFERS] = draw->first * (int)sizeof(float);
         bindings.views[VIEW_instance_tex] = instances;
         bindings.samplers[SMP_instance_smp] = instance_sampler;
         sg_apply_bindings(&bindings);
-        memset(&vs, 0, sizeof(vs));
-        memcpy(vs.light_view_proj, view_proj->m, sizeof(vs.light_view_proj));
-        vs.instance_base[0] = (float)wgf_gfx_priv_layer3d_record(n->item);
-        vs.instance_base[1] = (float)sm.size;
-        vs.instance_base[2] = blob_lift;
-        sg_apply_uniforms(UB_vs_depth_params, &SG_RANGE(vs));
         if (kind & CASTER_TESTED) {
             const float values[4] = {n->cutoff, 0.0f, 0.0f, 0.0f};
             sg_apply_uniforms(UB_fs_depth_params, &SG_RANGE(values));
         }
-        sg_draw(0, n->caster.primitive.index_count, last - i + 1);
+        sg_draw(0, n->caster.primitive.index_count, draw->count);
         sm.draw_calls++;
-        i = last + 1;
     }
 }
 
-/* One layer's views, `count` of them (a point light's six, or one), drawn where they aren't what the
- * layer has already: a view whose casters all stand as they did, and is cast from the same place, is
- * retained. With none to draw, a pass isn't opened; with some, theirs alone are cleared. */
-static void draw_layer(int layer, const wgf_gfx_priv_shadow_fit_t *fits, int count, int across, float blob_lift)
+/* One layer as planned. With no view to draw, a pass isn't opened; with some, theirs alone are cleared.
+ * `written`: the draws' records are there. */
+static void draw_layer(const layer_plan_t *layer, bool written)
 {
-    float planes[WGF_GFX_PRIV_POINT_VIEWS][6][4];
-    uint64_t prints[WGF_GFX_PRIV_POINT_VIEWS];
-    int stale = 0, view;
-    for (view = 0; view < count; view++) {
-        frustum_planes(&fits[view].view_proj, planes[view]);
-        prints[view] = view_print(&fits[view].view_proj, planes[view], blob_lift);
-        stale += prints[view] == 0 || prints[view] != sm.prints[layer][view];
-    }
-    if (stale == 0) return;
-    begin_layer(layer, stale == count);
-    for (view = 0; view < count; view++) {
-        if (prints[view] != 0 && prints[view] == sm.prints[layer][view]) continue;
-        if (count > 1) sg_apply_viewport(view % 3 * across, view / 3 * across, across, across, false);
-        if (stale < count) clear_view();
-        draw_casters(&fits[view].view_proj, planes[view], blob_lift);
+    int v;
+    if (layer->stale == 0) return;
+    begin_layer(layer->layer, layer->stale == layer->view_count);
+    for (v = 0; v < layer->view_count; v++) {
+        if (!layer->views[v].stale) continue;
+        if (layer->view_count > 1) {
+            sg_apply_viewport(v % 3 * layer->across, v / 3 * layer->across, layer->across, layer->across, false);
+        }
+        if (layer->stale < layer->view_count) clear_view();
+        if (written) draw_view(&layer->views[v], layer->blob_lift);
+        else if (layer->views[v].draw_count > 0) sm.prints[layer->layer][v] = 0;
     }
     sg_end_pass();
-    for (view = 0; view < WGF_GFX_PRIV_POINT_VIEWS; view++) {
-        sm.prints[layer][view] = view < count ? prints[view] : 0;
-    }
 }
 
 /* Each of the job's lights' layer of the map: the one it had, where it had one, so that what the layer
@@ -970,6 +1090,7 @@ static void flush(void)
     bool coarse = true;
     int layers[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS], size = 0, i;
     sm.draw_calls = sm.casters = 0;
+    plan.draw_count = plan.record_count = 0;
     sm.last_layers = 0;
     if (!wgf_gfx_priv_layer3d_shadow_frame(&job)) {
         sm.last_draw_calls = sm.last_casters = 0;
@@ -1000,10 +1121,11 @@ static void flush(void)
                 fits[view] = wgf_gfx_priv_shadow_fit_point(light->position, view, reach, reach * 0.01f, across);
             }
             fit = fits[0];
-            draw_layer(layers[i], fits, WGF_GFX_PRIV_POINT_VIEWS, across, blob_lift_of(light, fit.texel_world));
+            plan_layer(&plan.layers[i], layers[i], fits, WGF_GFX_PRIV_POINT_VIEWS, across,
+                       blob_lift_of(light, fit.texel_world));
         } else {
             fit = fit_light(light, &job.camera, size);
-            draw_layer(layers[i], &fit, 1, size, blob_lift_of(light, fit.texel_world));
+            plan_layer(&plan.layers[i], layers[i], &fit, 1, size, blob_lift_of(light, fit.texel_world));
         }
         slot->view_proj = fit.view_proj;
         slot->point = point;
@@ -1027,6 +1149,10 @@ static void flush(void)
         slot->perspective = fit.perspective;
         slot->near_z = fit.near_z;
         slot->far_z = fit.far_z;
+    }
+    {
+        const bool written = write_records();
+        for (i = 0; i < job.light_count; i++) draw_layer(&plan.layers[i], written);
     }
     job.binding->map = sm.map_view;
     job.binding->sampler = sm.sampler;
@@ -1066,11 +1192,15 @@ static void stop(void)
         sg_destroy_pipeline(sm.clear_pipeline);
         sg_destroy_shader(sm.clear_shader);
     }
+    if (sm.records.id != SG_INVALID_ID) sg_destroy_buffer(sm.records);
     if (sm.sampler.id != SG_INVALID_ID) sg_destroy_sampler(sm.sampler);
     free_map();
     free(near.casters);
-    free(near.mine);
+    free(near.order);
     memset(&near, 0, sizeof(near));
+    free(plan.draws);
+    free(plan.records);
+    memset(&plan, 0, sizeof(plan));
     memset(&sm, 0, sizeof(sm));
 }
 

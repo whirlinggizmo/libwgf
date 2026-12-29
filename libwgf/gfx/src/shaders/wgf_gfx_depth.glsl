@@ -1,8 +1,8 @@
 /* The shadow maps' depth pass (libwgf/gfx/src/layer/wgf_gfx_shadow.c): the casters as a light
  * sees them. libwgt's wgt_gfx_depth.glsl (wgrender's), trimmed as the model shader is:
  * where each caster stands is its record in the frame's instance texture
- * (wgf_gfx_instance.glsl), the one the shading pass reads, so a run of casters that agree
- * on mesh and material is one draw here too; a skinned caster posed by the frame's joint
+ * (wgf_gfx_instance.glsl), the one the shading pass reads. Its number is an attribute of its
+ * instance, so that casters of one mesh are one draw wherever their records are; a skinned caster posed by the frame's joint
  * texture, as the model shader poses it. Written once in sokol-shdc's annotated
  * GLSL; tools/gen_shaders.py generates wgf_gfx_depth.glsl.h, committed.
  *
@@ -12,8 +12,8 @@
  * ones): a shader that can discard turns off a phone's GPU's early depth test, even where
  * it never does, and the others don't pass texture coordinates. A blob's discards too.
  *
- * vs_depth_params  light_view_proj, and instance_base (x: the draw's first record; a blob's, y:
- *                  the map's size, z: how much nearer the light it is cast than it is)
+ * vs_depth_params  light_view_proj, and blob (y: the map's size, z: how much nearer the light a blob
+ *                  is cast than it is)
  * fs_depth_params  cutoff.x: the alpha cutoff (the _test programs)
  */
 
@@ -21,7 +21,7 @@
 
 @block depth_params
 layout(binding=0) uniform vs_depth_params {
-    vec4 instance_base; /* first, so that the rest isn't sent with it */
+    vec4 blob;
     mat4 light_view_proj;
 };
 @end
@@ -30,8 +30,9 @@ layout(binding=0) uniform vs_depth_params {
 @include_block instance_data
 @include_block depth_params
 in vec3 position;
+in float instance;
 void main() {
-    int record = int(instance_base.x) + gl_InstanceIndex;
+    int record = int(instance);
     gl_Position = light_view_proj * (instance_model(record) * vec4(position, 1.0));
 }
 @end
@@ -40,10 +41,11 @@ void main() {
 @include_block instance_data
 @include_block depth_params
 in vec3 position;
+in float instance;
 in vec2 texcoord0;
 out vec2 v_uv0;
 void main() {
-    int record = int(instance_base.x) + gl_InstanceIndex;
+    int record = int(instance);
     gl_Position = light_view_proj * (instance_model(record) * vec4(position, 1.0));
     v_uv0 = texcoord0;
 }
@@ -55,10 +57,11 @@ void main() {
 @include_block joint_data
 @include_block depth_params
 in vec3 position;
+in float instance;
 in vec4 joints;
 in vec4 weights;
 void main() {
-    int record = int(instance_base.x) + gl_InstanceIndex;
+    int record = int(instance);
     mat4 skin = skin_matrix(int(instance_extra(record).x), joints, weights);
     gl_Position = light_view_proj * (instance_model(record) * (skin * vec4(position, 1.0)));
 }
@@ -69,12 +72,13 @@ void main() {
 @include_block joint_data
 @include_block depth_params
 in vec3 position;
+in float instance;
 in vec2 texcoord0;
 in vec4 joints;
 in vec4 weights;
 out vec2 v_uv0;
 void main() {
-    int record = int(instance_base.x) + gl_InstanceIndex;
+    int record = int(instance);
     mat4 skin = skin_matrix(int(instance_extra(record).x), joints, weights);
     gl_Position = light_view_proj * (instance_model(record) * (skin * vec4(position, 1.0)));
     v_uv0 = texcoord0;
@@ -83,15 +87,16 @@ void main() {
 
 /* A blob (wgf_model_set_shadow_shape): a flattened unit sphere, its strength its tint's alpha. It lies on
  * its ground, where the light's bias would hide it: its depth is that of the same point brought
- * instance_base.z nearer the light, so its shadow is where it is. */
+ * blob.z nearer the light, so its shadow is where it is. */
 @vs vs_depth_blob
 @include_block instance_data
 @include_block depth_params
 in vec3 position;
+in float instance;
 out vec3 v_blob; /* across it, its edge at 1; its strength */
 flat out vec2 v_ground; /* the texel the world's origin falls in, which a sun's map moves by whole ones */
 void main() {
-    int record = int(instance_base.x) + gl_InstanceIndex;
+    int record = int(instance);
     vec4 tint = instance_tint(record);
     vec4 clip = light_view_proj * (instance_model(record) * vec4(position, 1.0));
     /* the matrix's rows of depth and w: along the light's view; w's is 0 where the light is directional */
@@ -100,11 +105,11 @@ void main() {
     float far_part = dot(depth, ahead); /* a perspective's depth: far_part + near_part / distance */
     float near_part = clip.z - far_part * clip.w;
     if (dot(ahead, ahead) < 0.5) {
-        clip.z -= instance_base.z * length(depth);
-        v_ground = floor((light_view_proj[3].xy * 0.5 + 0.5) * instance_base.y + 0.5);
+        clip.z -= blob.z * length(depth);
+        v_ground = floor((light_view_proj[3].xy * 0.5 + 0.5) * blob.y + 0.5);
     } else {
         v_ground = vec2(0.0);
-        clip.z = (far_part + near_part / max(clip.w - instance_base.z, 0.01)) * clip.w;
+        clip.z = (far_part + near_part / max(clip.w - blob.z, 0.01)) * clip.w;
     }
     gl_Position = clip;
     v_blob = vec3(position.xz, tint.w);

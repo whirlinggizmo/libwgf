@@ -81,6 +81,9 @@ typedef enum wgf_gfx_priv_mesh_attr_t {
     WGF_GFX_PRIV_MESH_ATTR_COUNT
 } wgf_gfx_priv_mesh_attr_t;
 
+/* The vertex buffers a primitive's layout may read: a caller's own come after them. */
+#define WGF_GFX_PRIV_MESH_BUFFERS 3
+
 /* `layout` reading a primitive's buffers as wgf_gfx_priv_mesh_bind binds them: `locations[a]` the
  * shader's location of attribute `a`, -1 for one it doesn't read. */
 void wgf_gfx_priv_mesh_layout(sg_vertex_layout_state *layout, const int locations[WGF_GFX_PRIV_MESH_ATTR_COUNT]);

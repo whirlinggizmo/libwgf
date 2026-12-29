@@ -4,8 +4,10 @@
 
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
+#include "layer/wgf_gfx_shadow_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_actor.h"
+#include "wgf_camera3d.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_fs.h"
@@ -16,6 +18,7 @@
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
+#include "wgf_light.h"
 #include "wgf_time.h"
 #include "wgf_gfx_enable_priv.h"
 
@@ -30,7 +33,9 @@
  * moved from b's bind to a's; the hat
  * following the arm where b placed it; the merged skin's reach measured again; a model of it
  * the file's root. Merged with no skeleton: a plain mesh, every piece at rest. Waiting while a
- * piece loads; FAILED when one fails; and the refusals. */
+ * piece loads; FAILED when one fails; and the refusals. And shadow meshes (wgf_model_set_shadow_mesh), which
+ * merged ones are made for: cast in place of what each model shows, by models that show different things, as
+ * one draw. */
 
 static int failures;
 
@@ -183,6 +188,80 @@ static int vertex_is(wgf_mesh_t mesh, int p, int v, float x, float y, const floa
            near(prim->skin[(size_t)v * WGF_GFX_PRIV_MESH_SKIN_FLOATS + 4], 1.0f);
 }
 
+/* A frame of `layer`, ended: the casters in its shadow map, and the draws they took. */
+static int casts(wgf_actor_t layer, int *draws)
+{
+    wgf_gfx_priv_begin_frame();
+    wgf_layer3d_draw(layer);
+    wgf_gfx_priv_end_frame();
+    *draws = wgf_gfx_priv_shadow_get_draw_calls();
+    return wgf_gfx_priv_shadow_get_casters();
+}
+
+static void test_shadow_mesh(wgf_mesh_t a, wgf_mesh_t b, wgf_mesh_t merged)
+{
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
+    const wgf_mesh_t plane = wgf_mesh_create_plane(20, 20, 0), cube = wgf_mesh_create_cube(1, 1, 1);
+    const wgf_mesh_t light = wgf_mesh_create_merged(&a, 1, a);
+    const wgf_actor_t floor = wgf_model_create(plane), dressed = wgf_model_create(merged), bare = wgf_model_create(a);
+    const wgf_actor_t box = wgf_model_create(cube);
+    int draws;
+    wgf_actor_set_position(camera, 0, 5, 12);
+    wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_look_at(sun, -0.3f, -1.0f, -0.2f, 0, 1, 0);
+    wgf_light_set_shadow_casting(sun, true);
+    wgf_actor_set_parent(sun, layer);
+    wgf_actor_set_parent(floor, layer);
+    wgf_actor_set_position(dressed, -2, 0, 0);
+    wgf_actor_set_parent(dressed, layer);
+    wgf_actor_set_position(bare, 2, 0, 0);
+    wgf_actor_set_parent(bare, layer);
+    expect(wgf_model_get_shadow_mesh(dressed) == 0, "without a shadow mesh by default");
+    expect(casts(layer, &draws) == 4 && draws == 4, "the floor, the dressed one's two parts, and the bare one's");
+    expect(wgf_model_set_shadow_mesh(dressed, light) && wgf_model_get_shadow_mesh(dressed) == light &&
+               wgf_model_set_shadow_mesh(bare, light),
+           "a shadow mesh, set while it loads");
+    expect(wgf_resource_get_status(light) == WGF_RESOURCE_STATUS_PENDING && casts(layer, &draws) == 4,
+           "its own meshes cast meanwhile");
+    settle(light);
+    expect(casts(layer, &draws) == 3 && draws == 2, "then the shadow mesh of both, one draw, and the floor");
+    expect(casts(layer, &draws) == 3 && draws == 2, "and so in the next frame: a posed one is drawn again");
+    wgf_model_set_shadow_casting(bare, false);
+    expect(casts(layer, &draws) == 2, "one that doesn't cast doesn't cast its shadow mesh");
+    wgf_model_set_shadow_casting(bare, true);
+    wgf_model_set_tint(bare, wgf_color_make(255, 255, 255, 100));
+    expect(casts(layer, &draws) == 2, "nor a see-through one");
+    wgf_model_set_tint(bare, wgf_color_make(255, 255, 255, 255));
+    expect(wgf_model_set_shadow_shape(bare, WGF_SHADOW_SHAPE_BLOB) && casts(layer, &draws) == 3 && draws == 3,
+           "a blob is cast in place of either");
+    wgf_model_set_shadow_shape(bare, WGF_SHADOW_SHAPE_MESH);
+    expect(!wgf_model_set_shadow_mesh(dressed, b) && wgf_model_get_shadow_mesh(dressed) == light,
+           "refused: joints that aren't the model's");
+    expect(!wgf_model_set_shadow_mesh(camera, light) && !wgf_model_set_shadow_mesh(dressed, (wgf_mesh_t)layer) &&
+               !wgf_model_set_shadow_mesh(wgf_actor_find(dressed, "merged"), light) &&
+               wgf_model_get_shadow_mesh(camera) == 0,
+           "refused: one that isn't a model, or a mesh, or a file's node");
+    expect(wgf_model_set_shadow_mesh(dressed, cube) && casts(layer, &draws) == 3 && draws == 3,
+           "a mesh without joints, placed as the model is");
+    wgf_actor_set_position(box, 0, 1, 0);
+    wgf_actor_set_parent(box, layer);
+    expect(casts(layer, &draws) == 4 && draws == 3, "a box that casts itself, one draw with it");
+    expect(!wgf_model_set_shadow_mesh(box, light) && wgf_model_get_shadow_mesh(box) == 0,
+           "refused: joints for a model that hasn't any");
+    expect(wgf_model_set_shadow_mesh(dressed, 0) && wgf_model_get_shadow_mesh(dressed) == 0 &&
+               casts(layer, &draws) == 5,
+           "0: its own meshes again");
+    wgf_resource_release(light);
+    expect(wgf_resource_get_status(light) == WGF_RESOURCE_STATUS_READY, "a model retains its shadow mesh");
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+    expect(!wgf_handle_is_alive(light), "and releases it as it goes");
+    wgf_resource_release(cube);
+    wgf_resource_release(plane);
+}
+
 int main(void)
 {
     static const float red[4] = {1, 0, 0, 1}, blue[4] = {0, 0, 1, 1}, white[4] = {1, 1, 1, 1};
@@ -192,6 +271,7 @@ int main(void)
 
     wgf_core_priv_init();
     wgf_gfx_priv_enable_gltf();
+    wgf_gfx_priv_enable_shadows();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below are logged, on purpose */
     write_glb("models/a.glb", a_json, bin, a_bin(bin));
     write_glb("models/b.glb", b_json, bin, b_bin(bin));
@@ -258,6 +338,8 @@ int main(void)
                    vertex_is(plain, 1, 0, 0, 2.5f, white, -1),
                "each piece where its file placed it, skinned ones at their bind pose, none skinned");
     }
+
+    test_shadow_mesh(a, b, merged);
 
     /* a piece that fails, and the refusals */
     pieces[2] = wgf_mesh_create("models/missing.glb");

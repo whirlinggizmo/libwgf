@@ -11140,6 +11140,40 @@ export declare function wgf_model_set_outline_priority(model: wgf_actor_t | 0, p
 export declare function wgf_model_get_outline_priority(model: wgf_actor_t | 0): number;
 
 /**
+ * Sets or gets the mesh the model casts in place of its own (default: 0, its own): its shadow mesh.
+ *
+ * A character casts into each view of each light that reaches it, so its triangles are drawn many times
+ * over, and a shadow doesn't show them. A lighter mesh of it casts nearly the same shadow for less.
+ *
+ * - Models with the same shadow mesh are drawn into a light's view as one, each in its own pose, whatever
+ *   each of them shows. So a horde whose characters are dressed each in a way of their own casts most
+ *   cheaply with one shadow mesh for all of them.
+ * - Set it on a glTF file's root, for its whole tree. The shadow mesh's skinned parts are posed by the
+ *   model's joints, which must be its own too: the same names, in the same order, bound in the same place.
+ *   Two versions of one character exported with one skeleton are so, and so are two meshes merged with the
+ *   same `skeleton` (wgf_mesh_create_merged).
+ * - A part without a skin is placed by the model's node of the same name, or, where there isn't one, where
+ *   its own file has it.
+ * - It should be about the model's own size: a model whose own parts are out of a light's reach, or whose
+ *   shadow can't be in view, doesn't cast.
+ * - While it is loading, and where the joints aren't the same (logged once it is known), the model casts
+ *   its own meshes. A BLOB (wgf_model_set_shadow_shape) is cast in place of either. Its see-through parts
+ *   don't cast anything, and its cut-out ones cast what they show.
+ *
+ * The model retains the mesh. set_shadow_mesh returns false, and doesn't change anything, for a handle that
+ * isn't a model or a mesh, for a node of a file's tree, and for a loaded mesh whose joints aren't the
+ * model's (logged).
+ */
+export declare function wgf_model_set_shadow_mesh(model: wgf_actor_t | 0, mesh: wgf_mesh_t | 0): boolean;
+
+/**
+ * Sets or gets the mesh the model casts in place of its own (default: 0, its own): its shadow mesh.
+ *
+ * See wgf_model_set_shadow_mesh for the rest.
+ */
+export declare function wgf_model_get_shadow_mesh(model: wgf_actor_t | 0): wgf_mesh_t;
+
+/**
  * Sets or gets what the model casts (default: MESH).
  *
  * A BLOB is a flat, round shadow with a soft edge at the model's feet (its origin's height),

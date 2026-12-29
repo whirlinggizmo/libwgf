@@ -102,16 +102,15 @@ static void model_free(wgf_actor_t model, wgf_gfx_priv_actor_t *actor_ptr)
     actor_ptr->as.model.tree = NULL;
     if (actor_ptr->as.model.animation != NULL && animation_free != NULL) animation_free(actor_ptr->as.model.animation);
     actor_ptr->as.model.animation = NULL;
-    if (actor_ptr->as.model.mesh != 0) wgf_core_priv_resource_release(actor_ptr->as.model.mesh);
+    wgf_core_priv_resource_release(actor_ptr->as.model.mesh); /* 0 is passed over */
+    wgf_core_priv_resource_release(actor_ptr->as.model.shadow_mesh);
     if (actor_ptr->as.model.materials != NULL) {
         for (slot = 0; slot < WGF_GFX_PRIV_MODEL_MATERIAL_SLOTS; slot++) {
-            if (actor_ptr->as.model.materials[slot] != 0) {
-                wgf_core_priv_resource_release(actor_ptr->as.model.materials[slot]);
-            }
+            wgf_core_priv_resource_release(actor_ptr->as.model.materials[slot]);
         }
         free(actor_ptr->as.model.materials);
     }
-    actor_ptr->as.model.mesh = 0;
+    actor_ptr->as.model.mesh = actor_ptr->as.model.shadow_mesh = 0;
     actor_ptr->as.model.materials = NULL;
 }
 
@@ -270,8 +269,9 @@ bool wgf_model_set_mesh(wgf_actor_t model, wgf_mesh_t mesh)
         wgf_core_priv_resource_release(mesh);
         return false;
     }
-    if (actor_ptr->as.model.mesh != 0) wgf_core_priv_resource_release(actor_ptr->as.model.mesh);
+    wgf_core_priv_resource_release(actor_ptr->as.model.mesh);
     actor_ptr->as.model.mesh = mesh;
+    actor_ptr->as.model.shadow_fit = 0; /* its shadow mesh's joints are to be compared with this one's */
     if (file) {
         actor_ptr->as.model.file_root = true;
         if (wgf_resource_get_status(mesh) == WGF_RESOURCE_STATUS_READY) file_part->build(model, mesh);

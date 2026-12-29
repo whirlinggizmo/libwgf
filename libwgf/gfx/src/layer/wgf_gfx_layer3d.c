@@ -943,14 +943,29 @@ void wgf_gfx_priv_layer3d_set_blob_source(wgf_gfx_priv_blob_source_t source)
     blob_source = source;
 }
 
+static item_t *new_item(void);
+
+/* A new item for the shadow pass alone, never on the screen. That pass has an order of its own, so in the
+ * layer's it is only kept apart from what is drawn there. */
+static item_t *new_caster(wgf_mesh_t mesh, wgf_material_t material)
+{
+    item_t *item = new_item();
+    if (item == NULL) return NULL;
+    item->mesh = mesh;
+    item->material = material;
+    item->sided_known = item->casting = item->shadow_only = true;
+    item->order = frame.item_count - frame.draws[frame.draw_count].first;
+    item->group = 1;
+    return item;
+}
+
 /* `owner_ptr`'s blob (a model casting one, or a file's root), recorded once a draw, for the
  * shadow pass alone: a flat, round one under the middle of its box at rest, at its origin's height,
  * its strength its tint's alpha. Its radius is its own, or half its box's width and depth's
  * geometric mean: a character's box at rest has its arms out to its sides, and an ellipse as wide
  * would show them. A box, which its pose moves, isn't read. */
-static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, const walk_models_t *w)
+static void blob_item(wgf_actor_t owner, const wgf_gfx_priv_actor_t *owner_ptr)
 {
-    layer_draw_t *draw = &frame.draws[frame.draw_count];
     const float strength = owner_ptr->as.model.blob_strength;
     float radius = owner_ptr->as.model.blob_radius, height;
     wgf_vec3_t lo, hi, center, scale, radii;
@@ -959,10 +974,7 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, const 
     wgf_mesh_t blob_mesh;
     wgf_material_t blob_material;
     item_t *item;
-    if (owner_ptr->as.model.blob_frame == frame.serial && owner_ptr->as.model.blob_draw == frame.draw_count) return;
-    owner_ptr->as.model.blob_frame = frame.serial;
-    owner_ptr->as.model.blob_draw = frame.draw_count;
-    if (draw->shadow_count == 0 || strength <= 0.0f) return;
+    if (strength <= 0.0f) return;
     if (blob_source == NULL || !blob_source(owner_ptr->as.model.mesh, &lo, &hi, &blob_mesh, &blob_material) ||
         !wgf_gfx_priv_mesh_get_primitive(blob_mesh, 0, &primitive)) {
         return;
@@ -975,28 +987,58 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, const 
     center = wgf_mat4_transform_point(world, wgf_vec3_make(0.5f * (lo.x + hi.x), 0.0f, 0.5f * (lo.z + hi.z)));
     center.y = world.m[13];
     radii = wgf_vec3_make(radius, 0.02f * height + 0.01f, radius);
-    if (!grow((void **)&frame.items, &frame.item_capacity, frame.item_count + 1, sizeof(item_t))) return;
-    item = &frame.items[frame.item_count];
-    memset(item, 0, sizeof(*item));
-    item->material = blob_material;
-    item->sided_known = true;
+    item = new_caster(blob_mesh, blob_material);
+    if (item == NULL) return;
     item->world = wgf_mat4_from_trs(center, wgf_quat_identity(), radii);
-    item->self_drawn = -1;
-    item->sprite = item->sprite_batch = item->text = -1;
-    item->mesh = blob_mesh;
     item->tint[3] = strength;
-    item->depth = wgf_vec3_dot(wgf_vec3_sub(center, w->eye), w->forward);
-    item->order = frame.item_count - draw->first;
-    item->casting = true;
-    item->shadow_only = true; /* drawn into the map, never on the screen */
     item->box_lo = wgf_vec3_sub(center, radii);
     item->box_hi = wgf_vec3_add(center, radii);
-    {
-        group_key_t key;
-        item_key(item, &key);
-        item->group = key_hash(&key);
-    }
     frame.item_count++;
+}
+
+/* The shadow meshes' part's (wgf_gfx_priv_layer3d_set_shadow_mesh_hooks). NULL until a model is given one. */
+static const wgf_gfx_priv_shadow_mesh_hooks_t *shadow_meshes;
+
+void wgf_gfx_priv_layer3d_set_shadow_mesh_hooks(const wgf_gfx_priv_shadow_mesh_hooks_t *hooks)
+{
+    shadow_meshes = hooks;
+}
+
+/* `owner_ptr`'s shadow mesh (a model casting one, or a file's root), its parts recorded once a draw, for the
+ * shadow pass alone, posed by the joints the model's own parts are. */
+static void shadow_mesh_items(wgf_actor_t owner, const wgf_gfx_priv_actor_t *owner_ptr)
+{
+    wgf_gfx_priv_shadow_part_t piece;
+    int at = 0, p;
+    while (shadow_meshes->next(owner, owner_ptr, &at, &piece)) {
+        wgf_vec3_t lo, hi, skin_lo = wgf_vec3_make(0, 0, 0), skin_hi = skin_lo;
+        wgf_mat4_t skin_world = wgf_mat4_identity();
+        wgf_resource_status_t status;
+        int joint_base = -1;
+        const int count = wgf_gfx_priv_mesh_get_drawable(piece.mesh, &status, &lo, &hi);
+        const bool posed =
+            piece.skin >= 0 && place_skin(owner, piece.skin, &skin_world, &joint_base, &skin_lo, &skin_hi);
+        for (p = 0; p < count; p++) {
+            wgf_gfx_priv_mesh_primitive_t primitive;
+            const wgf_gfx_priv_material_t *material;
+            item_t *item;
+            if (!wgf_gfx_priv_mesh_get_primitive(piece.mesh, p, &primitive)) continue;
+            if (piece.skin >= 0 && primitive.skin.id != SG_INVALID_ID && !posed) continue; /* no room for its joints */
+            item = new_caster(piece.mesh, wgf_mesh_get_material(piece.mesh, primitive.material));
+            if (item == NULL) return;
+            material = wgf_gfx_priv_material_get(item->material);
+            if (material == NULL) continue;
+            item->primitive = p;
+            item->skinned = posed && primitive.skin.id != SG_INVALID_ID;
+            item->joint_base = item->skinned ? joint_base : 0;
+            item->world = item->skinned ? skin_world : piece.world;
+            item->tint[3] = (float)wgf_color_get_alpha(owner_ptr->as.model.tint);
+            item->blended = material->alpha_mode == WGF_ALPHA_MODE_BLEND || item->tint[3] < 255.0f; /* casts nothing */
+            place_box(&item->world, item->skinned ? skin_lo : lo, item->skinned ? skin_hi : hi, &item->box_lo,
+                      &item->box_hi);
+            frame.item_count++;
+        }
+    }
 }
 
 /* An item's lights as selected, the strongest first: the first `max_shadows` of them that cast are those
@@ -1163,8 +1205,10 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
     int count = 0, p, joint_base = -1, max_lights, max_shadows, max_decals;
     bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored, casts, receives;
-    wgf_gfx_priv_actor_t *blob_owner = NULL; /* the model whose blob it casts in place of its parts */
-    wgf_actor_t blob_handle = 0;
+    /* the model whose blob, or shadow mesh, is cast in place of its parts */
+    wgf_gfx_priv_actor_t *cast_owner = NULL;
+    wgf_actor_t cast_handle = 0;
+    bool blob = false;
     wgf_resource_status_t status;
     /* its file's root hidden: nothing */
     if (mesh == 0 || !wgf_gfx_priv_model_file_shown(actor_ptr, &tint_color, &value)) return;
@@ -1200,13 +1244,15 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     max_lights = max_lights_of(actor_ptr);
     max_shadows = wgf_gfx_priv_model_max_shadows(actor_ptr);
     max_decals = w->decals ? wgf_gfx_priv_model_max_decals(actor_ptr) : 0;
-    if (casts && blob_source != NULL) { /* a blob in place of its parts: its own shape, or a file's node its root's */
+    if (casts && (blob_source != NULL || shadow_meshes != NULL)) { /* its own, or a file's node its root's */
         wgf_gfx_priv_actor_t *owner =
             actor_ptr->from_file ? wgf_gfx_priv_actor_raw(actor_ptr->file_root) : wgf_gfx_priv_actor_raw(actor);
-        if (owner != NULL && owner->type == WGF_ACTOR_KIND_MODEL &&
-            owner->as.model.shadow_shape == WGF_SHADOW_SHAPE_BLOB) {
-            blob_owner = owner;
-            blob_handle = actor_ptr->from_file ? actor_ptr->file_root : actor;
+        if (owner != NULL && owner->type == WGF_ACTOR_KIND_MODEL) {
+            blob = blob_source != NULL && owner->as.model.shadow_shape == WGF_SHADOW_SHAPE_BLOB;
+            if (blob || (shadow_meshes != NULL && shadow_meshes->ready(owner))) {
+                cast_owner = owner;
+                cast_handle = actor_ptr->from_file ? actor_ptr->file_root : actor;
+            }
         }
     }
     if (w->culling && outside(w->planes, box_lo, box_hi)) {
@@ -1254,7 +1300,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->depth =
             wgf_vec3_dot(wgf_vec3_sub(wgf_vec3_scale(wgf_vec3_add(box_lo, box_hi), 0.5f), w->eye), w->forward);
         item->order = frame.item_count - draw->first;
-        item->casting = casts && blob_owner == NULL;
+        item->casting = casts && cast_owner == NULL;
         item->receiving = receives;
         item->shadow_only = shadow_only;
         item->box_lo = box_lo;
@@ -1283,7 +1329,14 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
         frame.item_count++;
     }
-    if (blob_owner != NULL) blob_item(blob_handle, blob_owner, w);
+    if (cast_owner == NULL || draw->shadow_count == 0 ||
+        (cast_owner->as.model.blob_frame == frame.serial && cast_owner->as.model.blob_draw == frame.draw_count)) {
+        return; /* or cast already, by another of its parts */
+    }
+    cast_owner->as.model.blob_frame = frame.serial;
+    cast_owner->as.model.blob_draw = frame.draw_count;
+    if (blob) blob_item(cast_handle, cast_owner);
+    else shadow_mesh_items(cast_handle, cast_owner);
 }
 
 /* The light of the draw under way, its lights gathered: an environment's from every side is the first of its
@@ -3053,13 +3106,6 @@ bool wgf_gfx_priv_layer3d_caster(int index, wgf_gfx_priv_caster_t *out)
 int wgf_gfx_priv_layer3d_record(int item)
 {
     return item >= 0 && item < frame.item_count ? frame.items[item].record : -1;
-}
-
-bool wgf_gfx_priv_layer3d_same_caster(int a, int b)
-{
-    const item_t *x = &frame.items[a], *y = &frame.items[b];
-    return x->mesh == y->mesh && x->primitive == y->primitive && x->material == y->material &&
-           x->skinned == y->skinned;
 }
 
 bool wgf_gfx_priv_layer3d_joints(sg_view *view, sg_sampler *sampler)

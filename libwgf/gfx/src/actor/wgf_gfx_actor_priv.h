@@ -160,8 +160,10 @@ typedef struct wgf_gfx_priv_model_t {
     bool file_root; /* of a glTF file's mesh: its tree is actors under it, and it doesn't draw anything itself */
     bool shadow_off, receive_off; /* casting and receiving shadows, each on unless set off (wgf_gfx_shadow.c) */
     /* what it casts, a wgf_shadow_shape_t (wgf_gfx_shadow.c); a BLOB's draw `blob_draw` of frame
-       `blob_frame` recorded already (wgf_gfx_layer3d.c), so a file's tree casts one */
+       `blob_frame` recorded already (wgf_gfx_layer3d.c), so a file's tree casts one; and so its shadow mesh's */
     unsigned char shadow_shape;
+    unsigned char shadow_fit;  /* whether its shadow mesh can be posed as it is (wgf_gfx_shadow_mesh.c) */
+    wgf_handle_t shadow_mesh;  /* what it casts in place of its own meshes, referenced; 0 none */
     unsigned char max_shadows; /* how many of its lights may shadow it, plus 1; 0: not set */
     unsigned char max_lights;  /* how many lights light it, plus 1; 0: not set */
     bool light_layer_set;      /* its own light layers, or its file's root's, or 1 */

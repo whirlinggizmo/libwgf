@@ -268,8 +268,45 @@ static wgf_actor_t add_model(wgf_actor_t layer, wgf_mesh_t mesh, float x, float 
     return model;
 }
 
+/* Casters of one mesh are one draw in a view, whatever sets them apart in the layer's order: the lights
+ * that reach them, their materials, their colors, and others between them that the view doesn't have. */
+static void test_casters_apart(void)
+{
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t spot = wgf_light_create(WGF_LIGHT_TYPE_SPOT);
+    const wgf_mesh_t cube = wgf_mesh_create_cube(1, 1, 1), ball = wgf_mesh_create_sphere(0.5f, 6, 8);
+    const wgf_material_t other = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
+    int i;
+    wgf_actor_set_position(camera, 0, 20, 30);
+    wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_position(spot, 0, 8, 0);
+    wgf_actor_look_at(spot, 0, 0, 0, 0, 0, -1);
+    wgf_light_set_range(spot, 20.0f);
+    wgf_light_set_shadow_casting(spot, true);
+    wgf_actor_set_parent(spot, layer);
+    for (i = 0; i < 6; i++) { /* a lamp over each, that reaches it alone */
+        const float x = (float)(i % 3) * 2.0f - 2.0f, z = i < 3 ? -1.0f : 1.0f;
+        const wgf_actor_t lamp = wgf_light_create(WGF_LIGHT_TYPE_POINT);
+        const wgf_actor_t model = add_model(layer, i % 2 == 0 ? cube : ball, x, 0.5f, z);
+        wgf_actor_set_position(lamp, x, 1.5f, z);
+        wgf_light_set_range(lamp, 0.8f);
+        wgf_actor_set_parent(lamp, layer);
+        if (i == 2) CHECK(wgf_model_set_material(model, 0, other));
+        wgf_model_set_tint(model, wgf_color_make(255, (unsigned char)(40 * i), 0, 255));
+        add_model(layer, i % 2 == 0 ? cube : ball, x, 0.5f, z + 14.0f); /* in the camera's view, not in the light's */
+    }
+    CHECK(shadow_draws(layer, NULL, NULL) == 6);
+    CHECK(wgf_gfx_priv_shadow_get_draw_calls() == 2); /* the cubes, and the balls */
+    wgf_resource_release(cube);
+    wgf_resource_release(ball);
+    wgf_resource_release(other);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 /* What the depth pass draws: the casters the light's map reaches, a run of alike ones (the
- * same mesh, primitive, and material) a draw. */
+ * same mesh and primitive) a draw. */
 static void test_casters(void)
 {
     const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
@@ -695,6 +732,7 @@ int main(void)
     test_fit_spot();
     test_fit_point();
     test_casters();
+    test_casters_apart();
     test_point();
     test_still();
     test_many();

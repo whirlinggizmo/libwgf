@@ -2632,6 +2632,10 @@ export class Model extends Actor {
     setOutlinePriority(priority) { return raw.wgf_model_set_outline_priority(this.handle, priority); }
     // wgf: member getOutlinePriority call calls wgf_model_get_outline_priority
     getOutlinePriority() { return raw.wgf_model_get_outline_priority(this.handle); }
+    // wgf: member setShadowMesh call calls wgf_model_set_shadow_mesh
+    setShadowMesh(mesh) { return raw.wgf_model_set_shadow_mesh(this.handle, unwrap(mesh)); }
+    // wgf: member getShadowMesh call calls wgf_model_get_shadow_mesh uses Mesh
+    getShadowMesh() { return wrap(raw.wgf_model_get_shadow_mesh(this.handle), Mesh); }
     // wgf: member setShadowShape call calls wgf_model_set_shadow_shape
     setShadowShape(shape) { return raw.wgf_model_set_shadow_shape(this.handle, shape); }
     // wgf: member getShadowShape call calls wgf_model_get_shadow_shape

@@ -115,6 +115,10 @@ HOW = [
      'light it by `wgf_model_set_max_lights` (2 or 3 for a hall\'s small things), and small lights made cheaper by '
      '`wgf_light_set_specular` at 0; a light that is to leave some models out by '
      '`wgf_light_set_light_mask` and `wgf_model_set_light_layer`', None),
+    ('The shadows of a crowd, cheaply',
+     '`wgf_model_set_shadow_mesh` on each character: one lighter mesh of the same skeleton for all of them, so that '
+     'a light draws them at once, however each is dressed; or a soft blob under each, '
+     '`wgf_model_set_shadow_shape` with WGF_SHADOW_SHAPE_BLOB', None),
     ('A loading screen that lifts once everything is there, without a stop as something first appears',
      'create what the scene requires and wait until `wgf_resource_get_pending_count` is 0 '
      '(`wgf_resource_get_failed_count` for what is missing); then `wgf_layer3d_prepare_shaders` with what may change '

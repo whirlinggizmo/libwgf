@@ -146,11 +146,7 @@ typedef struct wgf_gfx_priv_caster_t {
     float alpha;
 } wgf_gfx_priv_caster_t;
 bool wgf_gfx_priv_layer3d_caster(int item, wgf_gfx_priv_caster_t *out);
-/* Whether casters `a` and `b` can go up as one draw: the same mesh, primitive, and material
- * (what the depth pass binds and alpha-tests with). */
-bool wgf_gfx_priv_layer3d_same_caster(int a, int b);
-/* Item `item`'s record in the frame's instance texture (model parts are numbered in drawing
- * order, so a run's are consecutive); -1 for an item with none. */
+/* Item `item`'s record in the frame's instance texture; -1 for an item with none. */
 int wgf_gfx_priv_layer3d_record(int item);
 /* The frame's instance records, written before the passes: false when there aren't any, or
  * they didn't fit (models aren't drawn then). */
@@ -167,11 +163,26 @@ typedef bool (*wgf_gfx_priv_blob_source_t)(wgf_mesh_t shown, wgf_vec3_t *lo, wgf
                                            wgf_material_t *material);
 void wgf_gfx_priv_layer3d_set_blob_source(wgf_gfx_priv_blob_source_t source);
 
+/* The shadow meshes' part (wgf_gfx_shadow_mesh.c), set as a model is first given one
+ * (wgf_model_set_shadow_mesh). `ready`: whether the model casts its shadow mesh now, in place of its own
+ * parts. `next`: the shadow mesh's part at `*at` (0 first) or after, `*at` moved past it; false past the
+ * last. */
+typedef struct wgf_gfx_priv_shadow_part_t {
+    wgf_mesh_t mesh;
+    int skin;         /* the model's skin that poses its skinned primitives; -1 none */
+    wgf_mat4_t world; /* where those that aren't skinned are */
+} wgf_gfx_priv_shadow_part_t;
+typedef struct wgf_gfx_priv_shadow_mesh_hooks_t {
+    bool (*ready)(wgf_gfx_priv_actor_t *model_ptr);
+    bool (*next)(wgf_actor_t model, const wgf_gfx_priv_actor_t *model_ptr, int *at, wgf_gfx_priv_shadow_part_t *out);
+} wgf_gfx_priv_shadow_mesh_hooks_t;
+void wgf_gfx_priv_layer3d_set_shadow_mesh_hooks(const wgf_gfx_priv_shadow_mesh_hooks_t *hooks);
+
 /* The part installed: the first light set to cast. */
 void wgf_gfx_priv_shadow_install(void);
 
 /* For tests and the shadow benchmark: the draws the last frame's depth pass made (every
- * layer's; a run of alike casters one), the casters in its maps, those of a view retained from a frame
+ * layer's; a view's casters of one mesh one), the casters in its maps, those of a view retained from a frame
  * before among them, and how many layers it has. */
 int wgf_gfx_priv_shadow_get_draw_calls(void);
 int wgf_gfx_priv_shadow_get_casters(void);
