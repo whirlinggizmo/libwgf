@@ -107,8 +107,9 @@ unsigned wgf_platform_priv_gpu_get_restores(void);
 /* A page is offered a frame whether or not the GPU has finished the ones before it, so a GPU
  * that is behind is left more and more of them, each shown later after its input (and in some
  * browsers the page stops for a third of a second when there are too many). `sent` is called as
- * a frame's drawing ends, and `is_ready` answers whether the next may be drawn: false while three
- * are unfinished, for a second at most. Elsewhere the swapchain does this, and they do nothing. */
+ * a frame's drawing ends, and `is_ready` answers whether the next may be drawn: always, until a
+ * frame is unfinished after 250 ms; then false while three are, for a second at most, until the
+ * GPU has kept up for a second. Elsewhere the swapchain does this, and they do nothing. */
 void wgf_platform_priv_gpu_frame_sent(void);
 bool wgf_platform_priv_gpu_is_ready(void);
 /* Emscripten's side of a context given back: its tables' objects let go of, and its

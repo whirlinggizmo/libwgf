@@ -220,19 +220,6 @@ EM_JS(int, web_take_keyboard, (char *out, int size), {
     return lengthBytesUTF8(text);
 })
 
-static bool keyboard_shown;
-
-void wgf_platform_priv_show_keyboard(bool shown, float x, float y, float height)
-{
-    keyboard_shown = shown;
-    web_show_keyboard(shown ? 1 : 0, x, y, height);
-}
-
-bool wgf_platform_priv_is_keyboard_shown(void)
-{
-    return keyboard_shown;
-}
-
 static void deliver_key(void (*deliver)(const sapp_event *event), sapp_keycode code)
 {
     sapp_event event;
@@ -244,14 +231,12 @@ static void deliver_key(void (*deliver)(const sapp_event *event), sapp_keycode c
     deliver(&event);
 }
 
-static void poll_orientation(void);
-
-void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event))
+/* What was typed since the last frame, delivered as a keyboard's own events. */
+static void deliver_typed(void (*deliver)(const sapp_event *event))
 {
     char text[256];
     const int n = web_take_keyboard(text, (int)sizeof(text));
     int i = 0;
-    poll_orientation();
     while (i < n) {
         const unsigned char c = (unsigned char)text[i];
         uint32_t code = c;
@@ -286,6 +271,31 @@ void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event))
             deliver(&event);
         }
     }
+}
+
+/* What each frame asks of the keyboard and of the orientation's lock, set by the first call that
+ * asks for one, so a page that doesn't use it doesn't download it. */
+static void (*poll_keyboard)(void (*deliver)(const sapp_event *event));
+static void (*poll_orientation)(void);
+
+void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event))
+{
+    if (poll_orientation != NULL) poll_orientation();
+    if (poll_keyboard != NULL) poll_keyboard(deliver);
+}
+
+static bool keyboard_shown;
+
+void wgf_platform_priv_show_keyboard(bool shown, float x, float y, float height)
+{
+    poll_keyboard = deliver_typed;
+    keyboard_shown = shown;
+    web_show_keyboard(shown ? 1 : 0, x, y, height);
+}
+
+bool wgf_platform_priv_is_keyboard_shown(void)
+{
+    return keyboard_shown;
 }
 
 bool wgf_platform_priv_has_fine_pointer(void)
@@ -442,7 +452,7 @@ EM_JS(int, web_can_lock_orientation, (void), {
 
 static int orientation_lock;
 
-static void poll_orientation(void)
+static void read_orientation(void)
 {
     char reason[256];
     const int answer = web_poll_orientation(reason, (int)sizeof(reason));
@@ -452,6 +462,7 @@ static void poll_orientation(void)
 
 bool wgf_platform_priv_request_orientation(int orientation)
 {
+    poll_orientation = read_orientation;
     return web_request_orientation(orientation) != 0;
 }
 
@@ -486,13 +497,8 @@ EM_JS(void, gpu_reset, (void), {
     /* each table by name in the code, not as a string, so a closure build's renaming reaches it */
     var tables = [ GL.buffers, GL.programs, GL.framebuffers, GL.renderbuffers, GL.textures, GL.shaders, GL.vaos,
                    GL.samplers, GL.queries, GL.syncs, GL.transformFeedbacks ];
-    for (var t = 0; t < tables.length; t++) {
-        var table = tables[t];
-        if (table) {
-            for (var i = 0; i < table.length; i++) table[i] = null;
-        }
-    }
-    Module["wgfGpuFences"] = null; /* the lost context's too: asking the new one of them is a GL error */
+    tables.forEach(function(table) { if (table) table.fill(null); });
+    Module["wgfGpuFrames"] = null; /* the lost context's too: asking the new one of them is a GL error */
     var context = GL.currentContext;
     if (context) {
         context.initExtensionsDone = false;
@@ -510,33 +516,50 @@ unsigned wgf_platform_priv_gpu_get_restores(void)
     return (unsigned)gpu_state();
 }
 
-/* The last three frames' fences, the oldest first: fences pass in order, so three frames are
- * unfinished while the oldest hasn't passed. With two, a phone's GPU, which works on more than
- * one frame at a time, waited for the page. With `sent`, a frame ends now, and its work is sent
- * off: a browser that isn't told to sends it when it chooses. A lost context's fences are null. */
+/* A frame's end (`sent`): its work is sent off, as a browser that isn't told to sends it when it
+ * chooses. Or whether the next may be drawn: always, until a frame is unfinished after 250 ms;
+ * then with fewer than three unfinished, until none is over 100 ms old for a second (`slow` is
+ * when one last was). A frame waits for a second at most, for a GPU that never answers.
+ *
+ * A frame is finished once a fence after it has passed, and fences pass in order. One a frame
+ * slows a phone that has just enough time for each, so there are none while frames average 25 ms
+ * or less, then one at a time, and one a frame only while the limit holds. One let go of is
+ * deleted by the browser. A lost context's are dropped (gpu_reset). */
 EM_JS(int, gpu_frames, (int sent), {
-    var fences = Module["wgfGpuFences"] || (Module["wgfGpuFences"] = []);
+    var state = Module["wgfGpuFrames"] ||
+        (Module["wgfGpuFrames"] = { fences: [], mean: 0, last: 0, slow: -1000 });
+    var fences = state.fences;
+    var now = performance.now();
+    var waited = now - state.last;
+    var limited = now - state.slow < 1000;
     if (sent) {
-        GLctx.deleteSync(fences[0]);
-        fences[0] = fences[1];
-        fences[1] = fences[2];
-        fences[2] = GLctx.fenceSync(GLctx.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        state.mean += (waited - state.mean) / 10;
+        state.last = now;
+        if (limited || (!fences.length && state.mean > 25)) {
+            fences.push({ sync: GLctx.fenceSync(GLctx.SYNC_GPU_COMMANDS_COMPLETE, 0), at: now });
+        }
         GLctx.flush();
+    } else {
+        if (waited > 1000) fences.shift();
+        if (limited || (fences.length && now - fences[0].at > 250)) {
+            while (fences.length &&
+                   GLctx.getSyncParameter(fences[0].sync, GLctx.SYNC_STATUS) !== GLctx.UNSIGNALED) {
+                fences.shift();
+            }
+            if (fences.length && now - fences[0].at > 100) state.slow = now;
+        }
     }
-    return !fences[0] || GLctx.getSyncParameter(fences[0], GLctx.SYNC_STATUS) !== GLctx.UNSIGNALED ? 1 : 0;
+    return fences.length < 3 || now - state.slow >= 1000 ? 1 : 0;
 })
-
-static double frame_sent_at;
 
 void wgf_platform_priv_gpu_frame_sent(void)
 {
     gpu_frames(1);
-    frame_sent_at = emscripten_get_now();
 }
 
 bool wgf_platform_priv_gpu_is_ready(void)
 {
-    return gpu_frames(0) || emscripten_get_now() - frame_sent_at > 1000.0;
+    return gpu_frames(0) != 0;
 }
 
 void wgf_platform_priv_gpu_reset(void)

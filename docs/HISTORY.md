@@ -4136,3 +4136,22 @@ The ARPG's M4 stopped for about 300 ms, up to 12 times in a run, on a UHD 630 in
 - **A blend space loops as it is played**, or one played after an attack would stop at its end. `wgf_model_set_animation_loop` changes what plays now, a clip or a blend space.
 - **The time scale is still both clips'**, as a layer's is: 0 holds the model whole, amid a crossfade too.
 - **Checked** by `wgf_gfx_skin_test`: a clip played once fading into one that loops, held at its end, and a looping one fading into one played once, wrapped (both failed before); and a blend space played after a clip played once.
+
+## The limit on unfinished frames begins when a GPU is behind (Rob's go, 2026-12-29)
+
+A page's limit of three unfinished frames held from its first frame ("Three unfinished frames in a page"). On a Pixel 9 Pro XL it held the ARPG's M5 at about 23 ms a frame where the phone draws one in 16.7: M5 hadn't been timed there when the limit was made. It begins now once a frame is unfinished after 250 ms, and ends once none has been over 100 ms old for a second, which is helix-gyre's rule (its f5c2fa1d); and a page whose frames average 25 ms or less isn't asked anything.
+
+| Means between frames, ms (libwgf-haxe's counts, "now" by a trial build of the same rule) | three from the first frame | no limit | now |
+|---|---|---|---|
+| M5 at the new high, Pixel 9 Pro XL | 22.7 to 24.4 | 16.7 | 16.7 |
+| M4 at medium, UHD 630 in Edge | 28.0 to 28.3 | 27.6 to 28.0 | 27.5 to 28.1 |
+| M4 at ultra, there | 131.6 to 132.6 | 129.2 to 131.7 | 131.4 to 132.7 |
+| M4 at ultra and a scale of 2, there | 196.7, 199.7 | 193.6, 195.1, four stops in each run | 199.0, 199.6, no stop |
+
+- **The fences are what a phone pays for**, not the waiting. One after each frame that nothing asks about made the same 23 to 25 ms, and no frame was skipped in a build that only counted them by age. About ten a second made 17.5 to 18.1, with a 95th percentile of 26 to 29 ms where it is 18.6 without any.
+- **A frame's age alone is not the rule.** Skipping whenever one is over 100 ms old made M4 at medium uneven on the laptop, a 95th percentile of 59 ms where it is 30: its frames are often that old, and it doesn't stop.
+- **What the limit is for** is seen in the page's own time: at ultra on the laptop 7 ms a frame with it, and 124 to 126 without, in GL's calls.
+- **The ten minutes**: M5 at the new high held 60 frames a second on the phone, without a limit, from its second minute to its tenth, from 35 to 41 degrees.
+- **Its size** is about 0.1 KB in each web application, and each is smaller by 0.2 to 0.4 KB for what was found beside it, but for a few with a text field, which are as they were: every page read the on-screen keyboard and the orientation's lock each frame, whether or not it asked for either. Each is reached through a hook now, set by the first call that asks for it.
+- **Not measured**: this build itself, on either machine; a frame's delay from its input to the screen; a phone that is overloaded, with this rule.
+- **Checked** by `wgf_app_behind_web_test`, on a clock and a GPU of the test's own: keeping up, a little behind, far behind, keeping up again, behind again, and never finished.
