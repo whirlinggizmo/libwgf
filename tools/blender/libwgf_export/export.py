@@ -39,7 +39,7 @@ class Made:
 
 
 def write(settings, path):
-    """Runs Blender's exporter: its clips' names with their events."""
+    """Runs Blender's exporter: its clips' names with their events, and the problems found."""
     options = {
         'filepath': path, 'export_yup': True, 'export_apply': True, 'check_existing': False,
         'export_format': 'GLTF_SEPARATE' if path.endswith('.gltf') else 'GLB',
@@ -66,7 +66,9 @@ def write(settings, path):
         events.current = None
     if 'FINISHED' not in result or not os.path.exists(path):
         raise Refused('Blender\'s exporter didn\'t write the file')
-    return made.written
+    return made.written, [
+        check.Found(f'Clip {name}: its markers aren\'t written as events, since Blender\'s exporter doesn\'t say where '
+                    'the clip starts') for name in made.lost]
 
 
 def run(settings, path=''):
@@ -97,7 +99,8 @@ def write_model(settings, path):
         raise Refused('No collection is chosen')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if settings.textures == 'INSIDE':
-        return Made(path, write(settings, path))
+        clips, problems = write(settings, path)
+        return Made(path, clips, problems=problems)
     folder = os.path.join(os.path.dirname(path), 'textures')
     if settings.folder:
         if settings.folder.startswith('//') and not bpy.data.filepath:
@@ -105,12 +108,12 @@ def write_model(settings, path):
         folder = os.path.abspath(bpy.path.abspath(settings.folder))
     with tempfile.TemporaryDirectory(prefix='wgf-export-') as work:
         gltf = os.path.join(work, 'export.gltf')
-        clips = write(settings, gltf)
+        clips, problems = write(settings, gltf)
         try:
             placed = textures.pack(gltf, path, folder)
         except (OSError, ValueError) as problem:  # ValueError: a folder on another drive has no relative path
             raise Refused(f'The textures couldn\'t be written to {folder}: {problem}') from problem
-    return Made(path, clips, placed, [
+    return Made(path, clips, placed, problems + [
         check.Found(f'Two different images are named {name}: the second is written with a number, which another '
                     'export may give to a third') for name in placed.clashes])
 

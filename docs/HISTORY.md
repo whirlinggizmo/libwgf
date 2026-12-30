@@ -4263,3 +4263,7 @@ What the add-on's scene file lacked, in the engine.
 ## MsQuic for pages of 16 KB (libwgf-haxe's find, 2026-12-30)
 
 Android's MsQuic was linked for pages of 4 KB alone: an application with it isn't loaded where a page is 16 KB, and a store requires both. libwgf's own libraries were linked for both. msquic-bin's recipe links it so now, and stops at a library that isn't. The same v2.6.5. **Checked**: the net tests on a Pixel 9 Pro XL, whose pages are 4 KB; no device of 16 KB was tried. The phone's test runner removes its application once it has run, since Android's dialog about it stayed over another session's games.
+
+## Every NLA track's events (the Lich session's find, 2026-12-30)
+
+With the add-on's Clips at NLA tracks, only an object's last track had its events: Blender's exporter forgets where a track starts and ends at the object's next one, and the add-on read them once all were written. They are kept as each track is exported now. The check's scene had one track, so it passed. A clip whose markers can't be placed is reported, and `--strict` exits with 1 for a problem found only in writing. **Checked** by `tools/check_blender.py` with a second track, which fails without this, in Blender 5.1.2 and 4.5.6; and by a model of 9 tracks, whose 23 events are those its actions have.

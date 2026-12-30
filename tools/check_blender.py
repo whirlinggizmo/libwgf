@@ -31,7 +31,7 @@ WALK = {'event.step': 0.5}
 BOTH = {'Attack': ATTACK, 'Walk': WALK}
 RUNS = [  # a scene, the options, and each clip's events
     ('one', [], BOTH),
-    ('one', ['--clips', 'nla'], {'Walk_Twice': {'event.step': [0.5, 1.5]}}),
+    ('one', ['--clips', 'nla'], {'Strike': ATTACK, 'Walk_Twice': {'event.step': [0.5, 1.5]}}),
     ('one', ['--clips', 'timeline'], {'Scene': {'event.cut': 1.0}}),
     ('one', ['--events', 'none'], {'Attack': {}, 'Walk': {}}),
     ('one', ['--clips', 'none'], {}),

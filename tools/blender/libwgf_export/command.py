@@ -14,7 +14,7 @@ def options(argv):
                     'replaces a setting for this run alone.')
     parser.add_argument('--out', default='', metavar='PATH', help='the .glb to write')
     parser.add_argument('--strict', action='store_true',
-                        help='write nothing, and exit with 1, where a problem is found')
+                        help='write nothing, and exit with 1, where a problem is found (one found only in writing: exit with 1)')
     parser.add_argument('--check', action='store_true', help='find problems alone, and write nothing')
     parser.add_argument('--clips', type=str.upper, choices=[c[0] for c in choices.CLIPS])
     parser.add_argument('--events', type=str.upper, choices=[c[0] for c in choices.EVENTS])
@@ -71,4 +71,4 @@ def main(argv):
     for name in dict.fromkeys(made.scene.hidden) if made.scene is not None else ():
         print(f'wgf_export: hidden {name}')
     print(f'wgf_export: wrote {made.path} ({export.summary(made)})')
-    return 0
+    return 1 if made.problems and args.strict else 0

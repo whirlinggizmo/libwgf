@@ -503,7 +503,7 @@ blender -b crypt.blend --command wgf_export [--out crypt.glb] [--strict] [--chec
         [--textures inside|outside] [--folder PATH] [--scene] [--assets PATH]
 ```
 
-`--strict` doesn't write a file where a problem is found, and exits with 1. `--check` finds problems alone.
+`--strict` doesn't write a file where a problem is found, and exits with 1; it exits with 1 too where one is found only as the file is written. `--check` finds problems alone.
 
 **Events.** A marker is placed on an action in the Action Editor (Marker, Show Pose Markers), and its name is the event's: a marker `hit` at frame 13 of an action that starts at frame 0, at 30 frames a second, is `hit` at 0.433 s. Each clip starts at 0, whatever its first frame is. In the file they are the clip's custom properties, `event.hit`, which wgf_mesh.h describes at `wgf_mesh_add_animation_event`, and a game pops them by `wgf_model_pop_animation_event`.
 

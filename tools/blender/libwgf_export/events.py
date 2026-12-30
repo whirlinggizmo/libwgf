@@ -11,10 +11,18 @@ current = None
 
 class Export:
     """One export: whose markers are events ('ACTION', 'SCENE', or 'NONE'), what clips are ('ACTIONS',
-    'EVERY', 'NLA', 'TIMELINE', or 'NONE'), and, once written, each clip's name with its events."""
+    'EVERY', 'NLA', 'TIMELINE', or 'NONE'), and, once written, each clip's name with its events, and the names
+    of the clips whose markers aren't written, since where the clip starts isn't known."""
 
     def __init__(self, clips, markers):
-        self.clips, self.markers, self.written = clips, markers, []
+        self.clips, self.markers, self.written, self.lost = clips, markers, [], []
+        self.spans = {}  # each clip's or object's key: where it starts and ends, by the object it is of
+
+    def keep(self, ranges):
+        """Keeps the spans Blender's exporter has now: it forgets an object's NLA track at its next one."""
+        for of, spans in ranges.items():
+            for key, span in spans.items():
+                self.spans.setdefault(key, {})[of] = dict(span)
 
 
 def source(settings):
@@ -83,16 +91,23 @@ def extras_of(markers, start, end, scene):
 class Extension:
     """Called by Blender's glTF exporter; it writes nothing but during an export of ours."""
 
+    def post_animation_track_switch_hook(self, *args):
+        if current is not None:
+            current.keep(args[-1]['ranges'])
+
     def gather_gltf_extensions_hook(self, gltf, export_settings):
         if current is None:
             return
         scene = bpy.context.scene
+        current.keep(export_settings['ranges'])
         for clip in gltf.animations or []:
             # where each clip starts and ends, as the exporter sampled it, a clip or an object a key
-            spans = [span for of in export_settings['ranges'].values() for key, span in of.items()
+            spans = [span for key, of in current.spans.items() for span in of.values()
                      if key == clip.name or current.clips == 'TIMELINE']
-            if spans:
-                markers = clip_markers(clip.name, current.clips, current.markers, scene)
+            markers = clip_markers(clip.name, current.clips, current.markers, scene)
+            if markers and not spans:
+                current.lost.append(clip.name)
+            elif markers:
                 extras = extras_of(markers, min(s['start'] for s in spans), max(s['end'] for s in spans), scene)
                 if extras:
                     clip.extras = {**(clip.extras or {}), **extras}

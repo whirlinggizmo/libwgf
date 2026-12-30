@@ -55,6 +55,9 @@ attack = action('Attack', 10, 40, [('hit', 23), ('step', 10), ('step', 40), ('la
                                    ('épée', 30)])
 walk = action('Walk', 0, 30, [('step', 15), ('', 3)])
 track = rig.animation_data.nla_tracks.new()
+track.name = 'Strike'
+track.strips.new('Attack', 60, attack)
+track = rig.animation_data.nla_tracks.new()
 track.name = 'Walk_Twice'
 track.strips.new('Walk', 5, walk).repeat = 2
 if two:
