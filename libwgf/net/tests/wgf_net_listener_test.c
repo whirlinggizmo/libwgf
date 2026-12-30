@@ -7,6 +7,7 @@
 #include "psa/crypto.h"
 #include "wgf_core_os_priv.h"
 #include "wgf_core_priv.h"
+#include "wgf_core_thread_priv.h"
 #include "wgf_net.h"
 #include "wgf_net_listener_priv.h"
 #include "wgf_time.h"
@@ -256,13 +257,41 @@ static void connecting(void)
 }
 
 /* Clients that go on sending as the server closes their sessions, `CROWD` at once: each session is closed at its
- * first message, and its client, OPEN until it reads its CLOSED, sends until then (libwgf-beef's find: it crashed
- * in MsQuic beside a load of 36 busy loops). */
+ * first message, and its client, OPEN until it reads its CLOSED, sends until then (libwgf-beef's find: a crash in
+ * MsQuic, which an idle machine doesn't reach, so that this keeps every processor busy, and an eighth more). */
 #define CROWD 16
+#define SPINNERS 72
+static wgf_core_priv_mutex_t spin_lock;
+static bool spinning;
+static bool set_spinning(int on) /* 1 and 0 set it; -1 reads it */
+{
+    bool now;
+    wgf_core_priv_mutex_lock(&spin_lock);
+    if (on >= 0) spinning = on != 0;
+    now = spinning;
+    wgf_core_priv_mutex_unlock(&spin_lock);
+    return now;
+}
+
+static void spin(void *arg)
+{
+    volatile int i;
+    (void)arg;
+    while (set_spinning(-1)) {
+        for (i = 0; i < 2000000; i++) {
+        }
+    }
+}
+
 static void sending_as_closed_part(const char *at, int rounds)
 {
     wgf_webtransport_t clients[CROWD];
-    int round, i, k;
+    wgf_core_priv_thread_t spinners[SPINNERS];
+    const int wanted = wgf_core_priv_thread_get_cpu_count() * 9 / 8 + 1;
+    int round, i, k, count = 0;
+    wgf_core_priv_mutex_init(&spin_lock);
+    set_spinning(1);
+    while (count < wanted && count < SPINNERS && wgf_core_priv_thread_create(&spinners[count], spin, NULL)) count++;
     for (round = 0; round < rounds; round++) {
         const double start = wgf_time_get_seconds();
         int closed = 0, ended = 0, sent = 0;
@@ -293,6 +322,9 @@ static void sending_as_closed_part(const char *at, int rounds)
             wgf_webtransport_destroy(clients[i]);
         }
     }
+    set_spinning(0);
+    while (count > 0) wgf_core_priv_thread_join(&spinners[--count]);
+    wgf_core_priv_mutex_destroy(&spin_lock);
 }
 
 static void webtransport_part(void)
@@ -405,7 +437,7 @@ static void webtransport_part(void)
     wgf_net_priv_listen_webtransport_connecting = NULL;
     CHECK(next_event(10.0) == WGF_NET_EVENT_CLOSED);
 
-    sending_as_closed_part(at, 4);
+    sending_as_closed_part(at, 16);
 
     CHECK(wgf_net_listener_destroy(listener));
 }
