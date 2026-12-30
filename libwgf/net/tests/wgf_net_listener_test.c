@@ -261,6 +261,15 @@ static void connecting(void)
  * MsQuic, which an idle machine doesn't reach, so that this keeps every processor busy, and an eighth more). */
 #define CROWD 16
 #define SPINNERS 72
+/* ThreadSanitizer makes each step several times slower, and doesn't see this crash: a short run there, without
+ * the load, which on CI's few processors starved the connections until they were lost. */
+#if defined(__SANITIZE_THREAD__)
+#define CLOSED_ROUNDS 2
+#define CLOSED_LOADED false
+#else
+#define CLOSED_ROUNDS 16
+#define CLOSED_LOADED true
+#endif
 static wgf_core_priv_mutex_t spin_lock;
 static bool spinning;
 static bool set_spinning(int on) /* 1 and 0 set it; -1 reads it */
@@ -283,16 +292,16 @@ static void spin(void *arg)
     }
 }
 
-static void sending_as_closed_part(const char *at, int rounds)
+static void sending_as_closed_part(const char *at)
 {
     wgf_webtransport_t clients[CROWD];
     wgf_core_priv_thread_t spinners[SPINNERS];
-    const int wanted = wgf_core_priv_thread_get_cpu_count() * 9 / 8 + 1;
+    const int wanted = CLOSED_LOADED ? wgf_core_priv_thread_get_cpu_count() * 9 / 8 + 1 : 0;
     int round, i, k, count = 0;
     wgf_core_priv_mutex_init(&spin_lock);
     set_spinning(1);
     while (count < wanted && count < SPINNERS && wgf_core_priv_thread_create(&spinners[count], spin, NULL)) count++;
-    for (round = 0; round < rounds; round++) {
+    for (round = 0; round < CLOSED_ROUNDS; round++) {
         const double start = wgf_time_get_seconds();
         int closed = 0, ended = 0, sent = 0;
         for (i = 0; i < CROWD; i++) clients[i] = wgf_webtransport_create(at, HASH);
@@ -318,7 +327,12 @@ static void sending_as_closed_part(const char *at, int rounds)
         }
         CHECK(closed == CROWD && ended == CROWD && sent >= CROWD);
         for (i = 0; i < CROWD; i++) {
-            CHECK(wgf_webtransport_get_close_code(clients[i]) == 7);
+            const int code = wgf_webtransport_get_close_code(clients[i]);
+            CHECK(code == 7);
+            if (code != 7) {
+                printf("round %d, client %d: closed with %d \"%s\" after %.1f s\n", round, i, code,
+                       wgf_webtransport_get_close_reason(clients[i]), wgf_time_get_seconds() - start);
+            }
             wgf_webtransport_destroy(clients[i]);
         }
     }
@@ -437,7 +451,7 @@ static void webtransport_part(void)
     wgf_net_priv_listen_webtransport_connecting = NULL;
     CHECK(next_event(10.0) == WGF_NET_EVENT_CLOSED);
 
-    sending_as_closed_part(at, 16);
+    sending_as_closed_part(at);
 
     CHECK(wgf_net_listener_destroy(listener));
 }
