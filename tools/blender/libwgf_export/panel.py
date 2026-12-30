@@ -33,12 +33,12 @@ class WGF_OT_export(bpy.types.Operator):
         settings = context.scene.wgf_export
         problems = check.run(settings, context.scene)
         try:
-            path, clips = export.run(settings)
+            made = export.run(settings)
         except export.Refused as why:
             show(context, '', problems)
             self.report({'ERROR'}, str(why))
             return {'CANCELLED'}
-        summary = export.summary(path, clips)
+        summary, problems = export.summary(made), problems + made.problems
         show(context, summary, problems)
         self.report({'WARNING'} if problems else {'INFO'}, f'Wrote {summary}' + (
             f'. Problems ({len(problems)})' if problems else ''))
@@ -101,6 +101,9 @@ class WGF_PT_export(bpy.types.Panel):
         column.prop(settings, 'clips')
         if settings.clips != 'NONE':
             column.prop(settings, 'events')
+        column.prop(settings, 'textures')
+        if settings.textures == 'OUTSIDE':
+            column.prop(settings, 'folder', placeholder='textures, beside the .glb')
         column.prop(settings, 'deform')
         row = layout.row()
         row.operator('wgf.check')

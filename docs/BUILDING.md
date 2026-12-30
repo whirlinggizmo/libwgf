@@ -482,6 +482,7 @@ blender --command extension install-file -r user_default -e libwgf_export.zip
 | Export | the whole scene, the selected objects, or a collection |
 | Clips | the actions in use (where there is one armature alone, each action that moves its bones); every action; the NLA tracks; the whole timeline as one clip; or none |
 | Events | whose markers are events: Auto is an action's in its clip, and the scene's where the timeline is one clip |
+| Textures | the images inside the `.glb`, or outside, in a folder: empty, `textures` beside the `.glb` |
 | Deform bones only | leaves out the bones that don't move a mesh |
 
 Check finds problems without writing anything, and Export writes the file after the same checks. Go to selects the object, or shows the action at the frame.
@@ -491,11 +492,14 @@ Check finds problems without writing anything, and Export writes the file after 
 ```sh
 blender -b crypt.blend --command wgf_export [--out crypt.glb] [--strict] [--check]
         [--clips actions|every|nla|timeline|none] [--events auto|action|scene|none] [--collection NAME]
+        [--textures inside|outside] [--folder PATH]
 ```
 
 `--strict` doesn't write a file where a problem is found, and exits with 1. `--check` finds problems alone.
 
 **Events.** A marker is placed on an action in the Action Editor (Marker, Show Pose Markers), and its name is the event's: a marker `hit` at frame 13 of an action that starts at frame 0, at 30 frames a second, is `hit` at 0.433 s. Each clip starts at 0, whatever its first frame is. In the file they are the clip's custom properties, `event.hit`, which wgf_mesh.h describes at `wgf_mesh_add_animation_event`, and a game pops them by `wgf_model_pop_animation_event`.
+
+**Textures outside.** The `.glb` names its images by paths relative to it, and libwgf loads one texture for the models that name one file, so a character's pieces exported to one folder share theirs. An image is written under its name in Blender: one file for images that are the same, and a number after the second of two that differ, which is reported. The summary states how many files there already were changed, since another model's image of the same name would be too. The folder must be under the game's assets, as the `.glb` is.
 
 **What Check finds:** a marker outside its clip, without a name, there twice, or with letters outside ASCII, which a game reads as codes; an action or a scene's markers left out; an NLA strip that has lost its action; an image that is missing, is at a path of this computer's, or is named with other capitals than its file; a vertex moved by more than four bones; shape keys, which libwgf doesn't read; an object hidden in renders, which is written; and a frame rate with a base other than 1.
 
@@ -600,7 +604,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `measure_physics2d.py` | (in `tools/bench/`) measures what a 2D mover and a crate cost a tick: 100 and 1,000 movers on the arcade body and as physics2d's characters on one level of tiles, and piles of 250 and 1,000 crates until they sleep (`tools/bench/physics2d/main.c`), on `linux-x64-release-headless`; `--references` also runs the piles on helix-box2d (`../helix`, natively through hxcpp); `--write` records them in `docs/benchmarks.md`. A measurement: it doesn't check anything |
 | `measure_calls.py` | (in `tools/bench/`) times a call into the host from JS, through the JS binding, in a browser on the release host (not a check: timing) |
 | `pack_blender.py` | packs the Blender add-on (`tools/blender/libwgf_export/`) as the zip Blender installs, the same bytes every time; staging runs it |
-| `check_blender.py` | checks the Blender add-on in Blender: installed in a profile of its own, run on a scene made for it in each way it makes clips, its events at their markers' times and each problem found; skipped, and reported so, without a Blender (`--blender PATH`) |
+| `check_blender.py` | checks the Blender add-on in Blender: installed in a profile of its own, run on a scene made for it in each way it makes clips, its events at their markers' times, each problem found, and images kept outside; skipped, and reported so, without a Blender (`--blender PATH`) |
 | `check_docs.py` | checks the docs against the code: every link resolves, ARCHITECTURE names every public header, this file every tool and preset, README every doc, deps/README every vendored directory (ctest runs it) |
 | `check_lines.py` | checks every line of libwgf's C and C++ isn't over 120 columns and doesn't have a tab (not `deps/`, nor the generated shader headers) |
 | `check_tools.py` | checks every tool is named for what it does, doesn't import a command, answers `--help` and doesn't do anything else, and refuses an argument it doesn't accept; and that the C tools libwgf ships (`wgf-pack-shader`, `wgf-echo`, from the debug-headless build) answer `--help` and `--version` and refuse an argument they don't accept |

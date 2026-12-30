@@ -17,6 +17,8 @@ EVENTS = [('AUTO', 'Auto', 'An action\'s markers in its clip; the scene\'s where
           ('ACTION', 'Actions\' markers', 'The markers of the actions alone'),
           ('SCENE', 'Scene\'s markers', 'The scene\'s markers alone, for the whole timeline as one clip'),
           ('NONE', 'None', 'No events')]
+TEXTURES = [('INSIDE', 'Inside', 'In the .glb'),
+            ('OUTSIDE', 'Outside', 'In a folder, named by the .glb: models that show the same image share one copy')]
 
 
 class Settings(bpy.types.PropertyGroup):
@@ -28,6 +30,10 @@ class Settings(bpy.types.PropertyGroup):
     collection: PointerProperty(name='Collection', type=bpy.types.Collection)
     clips: EnumProperty(name='Clips', items=CLIPS, default='ACTIONS')
     events: EnumProperty(name='Events', items=EVENTS, default='AUTO')
+    textures: EnumProperty(name='Textures', items=TEXTURES, default='INSIDE')
+    folder: StringProperty(name='Folder', subtype='DIR_PATH', options={'OUTPUT_PATH', 'PATH_SUPPORTS_BLEND_RELATIVE'},
+                           description='Where the images are written, // being this file\'s own folder. Empty: a '
+                                       'folder named textures, beside the .glb')
     deform: BoolProperty(name='Deform bones only', default=False,
                          description='Leaves out the bones that don\'t move a mesh: controls, and targets of IK')
 

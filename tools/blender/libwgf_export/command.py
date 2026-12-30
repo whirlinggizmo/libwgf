@@ -18,6 +18,8 @@ def options(argv):
     parser.add_argument('--check', action='store_true', help='find problems alone, and write nothing')
     parser.add_argument('--clips', type=str.upper, choices=[c[0] for c in choices.CLIPS])
     parser.add_argument('--events', type=str.upper, choices=[c[0] for c in choices.EVENTS])
+    parser.add_argument('--textures', type=str.upper, choices=[c[0] for c in choices.TEXTURES])
+    parser.add_argument('--folder', metavar='PATH', help='where images kept outside the .glb are written')
     parser.add_argument('--collection', metavar='NAME', help='export one collection')
     return parser.parse_args(argv)
 
@@ -32,6 +34,10 @@ def main(argv):
         settings.clips = args.clips
     if args.events:
         settings.events = args.events
+    if args.textures:
+        settings.textures = args.textures
+    if args.folder:
+        settings.folder = args.folder
     if args.collection:
         settings.collection = bpy.data.collections.get(args.collection)
         settings.what = 'COLLECTION'
@@ -45,12 +51,16 @@ def main(argv):
         print(f'wgf_export: problems ({len(problems)}); nothing written')
         return 1 if problems and args.strict else 0
     try:
-        path, clips = export.run(settings, args.out)
+        made = export.run(settings, args.out)
     except export.Refused as why:
         print(f'wgf_export: {why}', file=sys.stderr)
         return 1
-    for name, extras in clips:
+    for problem in made.problems:
+        print(f'wgf_export: warning: {problem.text}')
+    for name, extras in made.clips:
         listed = ', '.join(f'{key[len(events.PREFIX):]} {at}' for key, at in extras.items())
         print(f'wgf_export: clip {name}' + (f': {listed}' if listed else ''))
-    print(f'wgf_export: wrote {path} ({export.summary(path, clips)})')
+    for path in made.placed.new + made.placed.changed if made.placed is not None else ():
+        print(f'wgf_export: {"new" if path in made.placed.new else "changed"} texture {path}')
+    print(f'wgf_export: wrote {made.path} ({export.summary(made)})')
     return 0

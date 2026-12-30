@@ -4191,3 +4191,13 @@ A WebTransport listener crashed about once in 12 runs of the Haxe binding's feat
 - **Its events are held until its OPEN is queued**, so a program sees OPEN first, as wgf_net.h states. A client gone by then is a CLOSED without an OPEN.
 - **A session's context is of one kind now**, its listener and its record, so neither is read as the other.
 - **Checked** by `wgf_net_listener_test`, which waits as a session is connected while its client sends, and again while it closes: the same crash each time before, under the address sanitizer too. That run by hand skips WebTransport where MsQuic isn't found, which the quick tier provides.
+
+## Images outside the `.glb`, from Blender (2026-12-29)
+
+The Blender add-on's second step: its Textures setting keeps the images inside the `.glb`, or in a folder that several models share.
+
+- **Blender's exporter writes such images only beside a `.gltf`**, so that is what it writes, to a temporary folder, and the add-on makes the `.glb` of it. libwgf already read a `.glb` that names its images.
+- **The add-on places the images itself.** The exporter numbers images of one name afresh in each export (`-1`, `-2`), one image used for two things included, so that two models exported to one folder wrote over each other's. The same bytes are one file now, and two different images of one name are reported.
+- **A file there that differs is written again**, and counted: an image edited since, or another of its name. The add-on can't tell which.
+- **Measured in a game**: the ARPG's Knight, its body and its head exported apart, is one texture handle for the image both show.
+- **Checked** by `tools/check_blender.py` in Blender 5.1.2 and 4.5.6: two models of the same images, a second export that doesn't change anything, a file changed since, a name with a space; and three of the ARPG's pieces, loaded in a headless game without a failure.

@@ -7,7 +7,8 @@ it (tools/blender/fixture.py).
 
 It checks the clips and events of the .glb written, in each of the add-on's ways to make clips; that
 an event is at its marker's time where a clip doesn't start at frame 0, and in each repeat of an NLA
-strip; each problem Check finds; and that --strict doesn't write a file. Blender runs with a profile of its
+strip; each problem Check finds; images kept outside the .glb, shared by two models (tools/blender/fixture_textures.py);
+and that --strict doesn't write a file. Blender runs with a profile of its
 own in a temporary folder, so a person's preferences and add-ons aren't read or changed.
 
 --blender names a Blender, once for each to check; without it, `blender` on PATH, and where there
@@ -42,11 +43,56 @@ PROBLEMS = ['marker "late" (frame 90) is past the clip\'s end (frame 40)', 'mark
             'Body is hidden in renders']
 
 
+def document_of(glb):
+    """A .glb's JSON; ValueError where the file isn't one: its lengths, its chunks."""
+    data = glb.read_bytes()
+    magic, version, length, size, kind = struct.unpack('<4sIII4s', data[:20])
+    if (magic, version, length, kind) != (b'glTF', 2, len(data), b'JSON') or size % 4 != 0:
+        raise ValueError(f'{glb.name} isn\'t a .glb')
+    document, rest = json.loads(data[20:20 + size]), data[20 + size:]
+    if document.get('buffers'):
+        binary, kind = struct.unpack('<I4s', rest[:8])
+        if kind != b'BIN\0' or binary != len(rest) - 8 or binary < document['buffers'][0]['byteLength']:
+            raise ValueError(f'{glb.name}\'s bytes aren\'t its buffer\'s')
+    return document
+
+
 def clips_of(glb):
     """A .glb's clips, each one's name with its extras."""
-    data = glb.read_bytes()
-    length = struct.unpack('<I', data[12:16])[0]
-    return {clip['name']: clip.get('extras', {}) for clip in json.loads(data[20:20 + length]).get('animations', [])}
+    return {clip['name']: clip.get('extras', {}) for clip in document_of(glb).get('animations', [])}
+
+
+def check_textures(run, work):
+    """The problems with images kept outside: placed, shared by two models, and written again."""
+    problems, scene = [], work / 'textures.blend'
+    made = run('-b', '--factory-startup', '-P', ROOT / 'tools' / 'blender' / 'fixture_textures.py', '--', scene)
+    if not scene.exists():
+        return [f'the scene of images wasn\'t made: {made.stdout[-600:]}']
+    folder, uris = work / 'shared', ['../shared/Skin%20Tone.png', '../shared/Skin%20Tone-1.png']
+    for name in ('one', 'two'):
+        glb = work / 'models' / f'{name}.glb'
+        ran = run('-b', scene, '--command', 'wgf_export', '--out', glb, '--textures', 'outside', '--folder', folder)
+        if ran.returncode != 0 or not glb.exists():
+            problems.append(f'textures, {name}: exit {ran.returncode}: {ran.stdout[-600:]}')
+            continue
+        images = document_of(glb).get('images', [])
+        if sorted({i.get('uri') for i in images}) != sorted(uris) or any('bufferView' in i for i in images):
+            problems.append(f'textures, {name}: images {images}, not at {uris}')
+        if 'textures (2, changed 0)' not in ran.stdout or 'Two different images are named Skin Tone' not in ran.stdout:
+            problems.append(f'textures, {name}: not reported as they are: {ran.stdout[-600:]}')
+        if ('new texture' in ran.stdout) != (name == 'one'):
+            problems.append(f'textures, {name}: a new texture was{"" if name == "two" else "n\'t"} reported')
+    if sorted(p.name for p in folder.iterdir()) != ['Skin Tone-1.png', 'Skin Tone.png']:
+        problems.append(f'textures: the folder has {sorted(p.name for p in folder.iterdir())}')
+    (folder / 'Skin Tone.png').write_bytes(b'another')
+    again = run('-b', scene, '--command', 'wgf_export', '--out', work / 'models' / 'one.glb', '--textures', 'outside',
+                '--folder', folder)
+    if 'changed 1)' not in again.stdout or (folder / 'Skin Tone.png').read_bytes()[:4] != b'\x89PNG':
+        problems.append(f'textures: a changed file wasn\'t written again, or not reported: {again.stdout[-600:]}')
+    inside = run('-b', scene, '--command', 'wgf_export', '--out', work / 'inside.glb')
+    if any('uri' in i for i in document_of(work / 'inside.glb').get('images', [])):
+        problems.append(f'textures: kept inside, they have files: {inside.stdout[-600:]}')
+    return problems
 
 
 def check(blender, work):
@@ -84,6 +130,7 @@ def check(blender, work):
         spare = 'Actions no object uses (1) won\'t be written: Spare' in ran.stdout
         if spare != ((scene, options) == ('two', [])):
             problems.append(f'{label}: an action left out was{"" if spare else "n\'t"} reported')
+    problems += check_textures(run, work)
     glb.unlink(missing_ok=True)
     strict = run('-b', work / 'one.blend', '--command', 'wgf_export', '--strict', '--out', glb)
     if strict.returncode != 1 or glb.exists():
