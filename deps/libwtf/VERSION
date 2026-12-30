@@ -1,12 +1,14 @@
 # libwtf, vendored for libwgf's WebTransport (milestone 3, step 1).
-libwtf https://github.com/andrewmd5/libwtf a0787aa
-# The changes: branch patched of https://github.com/robknopf/libwtf at da39ca0, one commit each on a0787aa.
-# Taken: src/ (without src/quic, the Network.framework backend), include/wtf.h, wincompat/, and deps/ls-qpack,
-# tinycthreads, verstable, xxhash. Not taken: the MsQuic submodule (loaded at run time:
-# libwgf/net/src/wgf_net_quic.c), googletest, its build, samples, and tests.
+libwtf https://github.com/andrewmd5/libwtf db301e9
+# The changes: branch patched of https://github.com/robknopf/libwtf at 8713c01, one commit each on db301e9
+# (on a0787aa before, tagged patched-a0787aa).
+# Taken: src/ (without src/quic, the Network.framework backend, and ICE: src/ice, src/ice.h), include/wtf.h,
+# wincompat/, and deps/ls-qpack, tinycthreads, verstable, xxhash. Not taken: the MsQuic submodule (loaded at run
+# time: libwgf/net/src/wgf_net_quic.c) and its patches, libjuice (ICE's), googletest, its build, samples, and tests.
 # Changed, each marked [libwgf]: src/cert.c replaced (no OpenSSL: PEM read and SHA-256 here);
 # src/wtf_version.h added (fixed); include/wtf.h's WTF_STATIC and pinned_server_certificate_sha256;
-# src/client.c copies that pin, and turns reliable reset on for draft-15 alone (on the branch: not for draft-02); src/utils.h defines two
-# Windows codes mingw's headers don't; src/utils.c uses arc4random_buf on Android;
-# src/http3.c and include/wtf.h's wtf_connection_request_reject, a deferred request rejected with a status.
-# Its license is Apache-2.0 (LICENSE; the README's MIT line was removed upstream, 2fd350d, on libwtf #46).
+# src/client.c copies that pin, turns reliable reset on for draft-15 alone, and doesn't set its transport back to
+# STARTED once it is READY; src/utils.h defines two Windows codes mingw's headers don't; src/utils.c uses
+# arc4random_buf on Android; src/http3.c and include/wtf.h's wtf_connection_request_reject, a deferred request
+# rejected with a status.
+# Its license is Apache-2.0 (LICENSE).

@@ -88,6 +88,8 @@ dist/                       ($WGF_HOME)
 
 Only `lib/` is by variant: `<platform>` is `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `macos-arm64`, or `wasm32` (a library is its compiler's, so MSVC's and MinGW's apart), and `<variant>` the rest of the preset's name (`debug`, `release-headless`). `bin/` is by system alone, since a tool runs the same whatever compiled the library. Staging a variant writes the shared folders again and its own `lib/`, and retains the others'. libwgf's own tools copy the web host from there rather than link it again, and set `WGF_HOME` to `dist/` for what they build. An application builds against `dist/`, never `build/`. libwgf's own examples and benchmarks, built against it, are scratch, in `build/applications/<platform>/<variant>/`, and not part of it.
 
+The engine's archive has the network layer in it, `wgf_net.h`'s calls included, so a game links `libwgf.a` alone. Linking `libwgf-net.a` beside it is harmless, in either order, unless one is linked whole (`--whole-archive`), when their symbols are duplicates. The shared `libwgf-net` isn't linked beside `libwgf.a`: each has a core of its own, so a handle or a log of one isn't the other's.
+
 Every preset treats warnings as errors. A project that builds libwgf as part of its own doesn't, so a newer compiler's new warning can't break it; `-DWGF_WERROR=ON` or `OFF` decides either way.
 
 ## Linux

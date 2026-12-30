@@ -4212,3 +4212,13 @@ With the listener's crash gone, 19 of the Haxe binding's 120 loaded runs failed 
 - **Written first, and dropped**: a listener that held a session's datagrams until its client had registered. Holding alone lost 32 of 120, since libwtf sends the 200 before it has the session connected, and discards a capsule that arrives in between, the registration among them; it worked with that order changed in libwtf too. No client of draft-02 of libwgf's is in use to require either (Rob's). libwtf's newest commit, db301e90, still has that order.
 - **Measured** on 32 cores beside 36 busy loops, a datagram sent at each OPEN: draft-02, 22 of 60 refused; draft-07, none, and all 60 arrived.
 - **Checked** by `wgf_net_listener_test`: eight sessions, each sent a datagram as it opens; under that load too.
+
+## libwtf at db301e9 (Rob's go, 2026-12-29)
+
+deps/libwtf is on upstream's commit of 2026-12-21, from a0787aa: branch `patched` of robknopf/libwtf, rebased, one commit for each of libwgf's changes, 8713c01 at its end (the one before is tagged `patched-a0787aa`).
+
+- **What it brings** is upstream's 50968f3: a stream that opened after its session had ended corrupted the heap and crashed a server (its issue 44); a client could open streams until a server's memory ran out (45); a CONNECT stream's end didn't end its session (42); and the races between the program's thread and MsQuic's (43, libwgf's own report). ThreadSanitizer finds none in libwtf now, so its two suppressions are gone; MsQuic's stays.
+- **Without ICE**, upstream's experimental connection between two clients: it requires MsQuic patched and libjuice, and wgf_net.h has no call for it.
+- **An eighth change, a race of 50968f3's**: a client set its transport to STARTED after MsQuic's connection was started, so where MsQuic's thread had it READY by then, it was set back, and its session was never asked for: closed after 10 seconds, about one in four beside 36 busy loops on 32 cores, 120 of 120 opened with it mended. Nothing failed without that load.
+- **Two of the seven compiled no more** though they were rebased without a conflict: each named a field that upstream had replaced (the pin, the rejection with a status).
+- **Checked** by the net tests, that load, the address and the thread sanitizer, a Pixel 9 Pro XL, and MSVC's three variants.
