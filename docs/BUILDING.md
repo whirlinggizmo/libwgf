@@ -75,9 +75,11 @@ dist/                       ($WGF_HOME)
                            with the two modules it imports (hostlink.py, jsbinding.py)
   tools/pack_apk.py        the APK packer's front end, for a binding's Android build (it runs
                            cmake/wgf_apk.cmake beside it)
+  tools/libwgf_export.zip  the Blender add-on, as Blender installs it
   web/page.html            the page a web application is shown in
   docs/                    the guides to libwgf's file formats, the same in every language:
-                           scene-files.md and autopilot-files.md, cut from this file at staging
+                           scene-files.md and autopilot-files.md, and blender-addon.md, the
+                           add-on's, cut from this file at staging
   libwgf-api.json          the API as JSON, for a binding's generator
   COMMIT                   the commit it was staged from, "-modified" after it where the tree had
                            changes not committed: what a binding reports as the engine's version
@@ -464,6 +466,39 @@ Room is reserved for structured values (milestone 3's lists and nested data) wit
 
 **Version 1** (`wgf-scene 1`, before actors) is refused with a line stating so; `tools/update_scene.py FILE...` updates a file in place. The rule: `entity` becomes `actor`; a block's first kind line is its actor's own, and each further one becomes an actor under it named after its kind (`actor ship/emitter2d`), as a version 1 entity drew each of its kinds from its own place; an unnamed entity with such a part is named `_<n>`; everything else stays the actor's. A block `from` a prefab that adds a kind its prefab hasn't is left for a hand to write, the line named. A JSON form of a scene file, created and read outside the runtime, is ROADMAP's.
 
+### The Blender add-on
+
+`libwgf_export` exports a `.blend` file as a `.glb` that a libwgf game loads, with an action's markers as its clip's events. It requires Blender 4.2 or newer. It is installed from `tools/libwgf_export.zip` of an unpacked libwgf: in Blender, Preferences, Get Extensions, Install from Disk; or from a command:
+
+```sh
+blender --command extension install-file -r user_default -e libwgf_export.zip
+```
+
+**The panel** is the "libwgf" tab of the 3D view's sidebar (the N key). Its settings are saved in the `.blend`:
+
+| Setting | What it chooses |
+| --- | --- |
+| File | the `.glb` to write; empty, the `.blend`'s own name beside it |
+| Export | the whole scene, the selected objects, or a collection |
+| Clips | the actions in use (where there is one armature alone, each action that moves its bones); every action; the NLA tracks; the whole timeline as one clip; or none |
+| Events | whose markers are events: Auto is an action's in its clip, and the scene's where the timeline is one clip |
+| Deform bones only | leaves out the bones that don't move a mesh |
+
+Check finds problems without writing anything, and Export writes the file after the same checks. Go to selects the object, or shows the action at the frame.
+
+**From a script**, the same export with the same settings. An option replaces a setting for that run alone:
+
+```sh
+blender -b crypt.blend --command wgf_export [--out crypt.glb] [--strict] [--check]
+        [--clips actions|every|nla|timeline|none] [--events auto|action|scene|none] [--collection NAME]
+```
+
+`--strict` doesn't write a file where a problem is found, and exits with 1. `--check` finds problems alone.
+
+**Events.** A marker is placed on an action in the Action Editor (Marker, Show Pose Markers), and its name is the event's: a marker `hit` at frame 13 of an action that starts at frame 0, at 30 frames a second, is `hit` at 0.433 s. Each clip starts at 0, whatever its first frame is. In the file they are the clip's custom properties, `event.hit`, which wgf_mesh.h describes at `wgf_mesh_add_animation_event`, and a game pops them by `wgf_model_pop_animation_event`.
+
+**What Check finds:** a marker outside its clip, without a name, there twice, or with letters outside ASCII, which a game reads as codes; an action or a scene's markers left out; an NLA strip that has lost its action; an image that is missing, is at a path of this computer's, or is named with other capitals than its file; a vertex moved by more than four bones; shape keys, which libwgf doesn't read; an object hidden in renders, which is written; and a frame rate with a base other than 1.
+
 ## Windows
 
 From Linux, with MinGW-w64:
@@ -564,6 +599,8 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `measure_actors.py` | (in `tools/bench/`) measures what an actor costs, bytes and nanoseconds, at 10k and 50k, static and moving, flat and deep, with behaviors, with churn, and finding by name, path, and component (`tools/bench/actors/main.c`), on `linux-x64-release-headless`; `--write` records them in `docs/benchmarks.md`, `--check` fails a row past its baseline |
 | `measure_physics2d.py` | (in `tools/bench/`) measures what a 2D mover and a crate cost a tick: 100 and 1,000 movers on the arcade body and as physics2d's characters on one level of tiles, and piles of 250 and 1,000 crates until they sleep (`tools/bench/physics2d/main.c`), on `linux-x64-release-headless`; `--references` also runs the piles on helix-box2d (`../helix`, natively through hxcpp); `--write` records them in `docs/benchmarks.md`. A measurement: it doesn't check anything |
 | `measure_calls.py` | (in `tools/bench/`) times a call into the host from JS, through the JS binding, in a browser on the release host (not a check: timing) |
+| `pack_blender.py` | packs the Blender add-on (`tools/blender/libwgf_export/`) as the zip Blender installs, the same bytes every time; staging runs it |
+| `check_blender.py` | checks the Blender add-on in Blender: installed in a profile of its own, run on a scene made for it in each way it makes clips, its events at their markers' times and each problem found; skipped, and reported so, without a Blender (`--blender PATH`) |
 | `check_docs.py` | checks the docs against the code: every link resolves, ARCHITECTURE names every public header, this file every tool and preset, README every doc, deps/README every vendored directory (ctest runs it) |
 | `check_lines.py` | checks every line of libwgf's C and C++ isn't over 120 columns and doesn't have a tab (not `deps/`, nor the generated shader headers) |
 | `check_tools.py` | checks every tool is named for what it does, doesn't import a command, answers `--help` and doesn't do anything else, and refuses an argument it doesn't accept; and that the C tools libwgf ships (`wgf-pack-shader`, `wgf-echo`, from the debug-headless build) answer `--help` and `--version` and refuse an argument they don't accept |

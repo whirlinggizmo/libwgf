@@ -4170,3 +4170,15 @@ A clip's events were numbers, set in code. They are names now, and a glTF file s
 - **Its size** is about 0.5 KB in an application that loads a glTF file, from 1.1 KB as first written. The properties are found by a scan for `"event.`, in text cgltf has already read past, rather than read as JSON: its reader, linked for this alone, and the decoding of escaped letters were most of the rest. So a name's escaped letters are as the file writes them, as a clip's and a node's are. Events are stored in the order of their times, so none is sorted as it is passed.
 - **Sprite clips' events** (`wgf_sheet_set_clip_event`) are numbers still.
 - **Checked** by `wgf_gfx_skin_test`: the file's events beside other data, late, and not numbers; a merged mesh; a file saved with others while one added in code is retained; order, loops, layers, and blends as before.
+
+## The Blender add-on (Rob's go on the design, 2026-12-29)
+
+`libwgf_export` (`tools/blender/`) exports a `.blend` for a game: from a panel, or `blender -b FILE --command wgf_export` with the settings the panel saved in the file, so that an artist's button and a build make the same file. It writes an action's markers as its clip's events, and finds what a game wouldn't load as it looks in Blender.
+
+- **Blender's own glTF exporter writes the file**, given its options and one hook. The add-on's hook does nothing in any other export.
+- **A clip starts at 0**, and an event's time is reckoned from the first frame the exporter sampled, so it is on its key where an action starts at frame 10, and in each repeat of an NLA strip.
+- **A command has no window**, and the exporter asks its context for one: the file's own is given.
+- **With one armature alone, the exporter writes every action that moves a bone**, in use or not. The check of actions left out follows its rule: the ARPG's animations are 16 actions, one of them in use.
+- **It is staged as `tools/libwgf_export.zip`**, with a guide, `docs/blender-addon.md`.
+- **Next**, in this order: images outside the `.glb`; then a scene file, with what is hidden, physics, and links to other files.
+- **Checked** by `tools/check_blender.py` in Blender 5.1.2 and 4.5.6; the ARPG's animations and the lich exported whole; and a file it wrote played in a headless game, which popped `step`, `hit`, and `step` at their times. Blender 4.2 to 4.4 aren't checked. CI doesn't have a Blender.

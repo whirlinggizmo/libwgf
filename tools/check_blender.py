@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Check the Blender add-on (tools/blender/libwgf_export/) in Blender itself: packed
+(tools/pack_blender.py), installed as a person installs it, and run by its command on a scene made for
+it (tools/blender/fixture.py).
+
+    tools/check_blender.py [--blender PATH ...]
+
+It checks the clips and events of the .glb written, in each of the add-on's ways to make clips; that
+an event is at its marker's time where a clip doesn't start at frame 0, and in each repeat of an NLA
+strip; each problem Check finds; and that --strict doesn't write a file. Blender runs with a profile of its
+own in a temporary folder, so a person's preferences and add-ons aren't read or changed.
+
+--blender names a Blender, once for each to check; without it, `blender` on PATH, and where there
+isn't one the check is skipped (exit 77). Standard library only."""
+import argparse
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SECONDS = 180
+ATTACK = {'event.step': [0.0, 1.0], 'event.hit': 0.433333, 'event.épée': 0.666667}
+WALK = {'event.step': 0.5}
+BOTH = {'Attack': ATTACK, 'Walk': WALK}
+RUNS = [  # a scene, the options, and each clip's events
+    ('one', [], BOTH),
+    ('one', ['--clips', 'nla'], {'Walk_Twice': {'event.step': [0.5, 1.5]}}),
+    ('one', ['--clips', 'timeline'], {'Scene': {'event.cut': 1.0}}),
+    ('one', ['--events', 'none'], {'Attack': {}, 'Walk': {}}),
+    ('one', ['--clips', 'none'], {}),
+    ('two', [], BOTH),
+    ('two', ['--clips', 'every'], {**BOTH, 'Spare': {}})]
+PROBLEMS = ['marker "late" (frame 90) is past the clip\'s end (frame 40)', 'marker "hit" (frame 23) is there twice',
+            'marker "early" (frame 2) is before the clip\'s start (frame 10)', 'marker "épée" (frame 30) has letters',
+            'a marker (frame 3) has no name', 'Scene markers (1)', 'Image Skin is at /home/someone/skin.png',
+            'Image Skin is missing', 'Body has shape keys', 'vertices moved by more than 4 bones (1)',
+            'Body is hidden in renders']
+
+
+def clips_of(glb):
+    """A .glb's clips, each one's name with its extras."""
+    data = glb.read_bytes()
+    length = struct.unpack('<I', data[12:16])[0]
+    return {clip['name']: clip.get('extras', {}) for clip in json.loads(data[20:20 + length]).get('animations', [])}
+
+
+def check(blender, work):
+    """The problems with the add-on in one Blender."""
+    env = {**os.environ, 'BLENDER_USER_RESOURCES': str(work / 'profile'), 'PYTHONIOENCODING': 'utf-8'}
+    (work / 'profile').mkdir()
+
+    def run(*args):
+        return subprocess.run([blender, *map(str, args)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, encoding='utf-8', errors='replace', timeout=SECONDS)
+
+    packed = work / 'libwgf_export.zip'
+    subprocess.run([sys.executable, ROOT / 'tools' / 'pack_blender.py', packed], check=True)
+    installed = run('--command', 'extension', 'install-file', '-r', 'user_default', '-e', packed)
+    if installed.returncode != 0:
+        return [f'not installed: {installed.stdout[-600:]}']
+    for scene, more in (('one', []), ('two', ['two'])):
+        made = run('-b', '--factory-startup', '-P', ROOT / 'tools' / 'blender' / 'fixture.py', '--', *more,
+                   work / f'{scene}.blend')
+        if not (work / f'{scene}.blend').exists():
+            return [f'the scene wasn\'t made: {made.stdout[-600:]}']
+    problems, glb = [], work / 'out.glb'
+    for scene, options, expected in RUNS:
+        label = ' '.join([scene, *options])
+        glb.unlink(missing_ok=True)
+        ran = run('-b', work / f'{scene}.blend', '--command', 'wgf_export', '--out', glb, *options)
+        if ran.returncode != 0 or not glb.exists():
+            problems.append(f'{label}: exit {ran.returncode}, {"a" if glb.exists() else "no"} file: '
+                            f'{ran.stdout[-600:]}')
+            continue
+        if clips_of(glb) != expected:
+            problems.append(f'{label}: clips {clips_of(glb)}, not {expected}')
+        if (scene, options) == ('one', []):
+            problems += [f'{label}: Check didn\'t find: {p}' for p in PROBLEMS if p not in ran.stdout]
+        spare = 'Actions no object uses (1) won\'t be written: Spare' in ran.stdout
+        if spare != ((scene, options) == ('two', [])):
+            problems.append(f'{label}: an action left out was{"" if spare else "n\'t"} reported')
+    glb.unlink(missing_ok=True)
+    strict = run('-b', work / 'one.blend', '--command', 'wgf_export', '--strict', '--out', glb)
+    if strict.returncode != 1 or glb.exists():
+        problems.append(f'--strict: exit {strict.returncode}, {"a" if glb.exists() else "no"} file, with problems '
+                        'found')
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--blender', action='append', default=[], metavar='PATH', help='a Blender to check it in')
+    named = parser.parse_args().blender or [b for b in [shutil.which('blender')] if b]
+    if not named:
+        print('check_blender: SKIP: no blender on PATH (--blender PATH)')
+        return 77
+    failed = False
+    for blender in named:
+        version = subprocess.run([blender, '--version'], capture_output=True, text=True,
+                                 timeout=SECONDS).stdout.split('\n')[0]
+        with tempfile.TemporaryDirectory(prefix='wgf-blender-') as work:
+            problems = check(blender, Path(work))
+        for problem in problems:
+            print(f'check_blender: FAIL: {version}: {problem}')
+        failed = failed or bool(problems)
+        if not problems:
+            print(f'check_blender: PASS: {version}: exports ({len(RUNS)}), problems found ({len(PROBLEMS)})')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+id = "libwgf_export"
+version = "0.1.0"
+name = "libwgf export"
+tagline = "Exports a scene for a libwgf game, its markers as events"
+maintainer = "libwgf"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:Zlib"]
+tags = ["Import-Export", "Animation"]
+
+[permissions]
+files = "Reads the images of the scene, and writes the exported file"

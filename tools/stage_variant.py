@@ -22,9 +22,9 @@ stages, in its lib/android-arm64/<variant>/, the pinned MsQuic (libmsquic.so) an
 with, copied from the per-user cache (tools/setup_msquic.py places it there; never fetched here); a
 native variant, likewise, its system's (libmsquic.so, msquic.dll), which wgf_app copies beside an
 application that makes a WebTransport session (cmake/wgf_ship.cmake). docs/ is written here,
-not installed by CMake: the guides to libwgf's file formats (tools/llms.py's formats: scene files
-and autopilot files, each cut whole from docs/BUILDING.md), for a game in any language and a
-binding outside libwgf. Standard library only.
+not installed by CMake: the guides to libwgf's file formats and its Blender add-on (tools/llms.py's
+formats, each cut whole from docs/BUILDING.md), for a game in any language and a binding outside
+libwgf; and so is the add-on, tools/libwgf_export.zip (tools/pack_blender.py). Standard library only.
 """
 import argparse
 import os
@@ -104,6 +104,10 @@ def main():
     (home / 'docs').mkdir(exist_ok=True)
     for file, text in llms.formats((ROOT / 'VERSION').read_text(encoding='utf-8').strip()).items():
         (home / 'docs' / file).write_text(text, encoding='utf-8')
+    packed = subprocess.run([sys.executable, str(ROOT / 'tools' / 'pack_blender.py'),
+                             str(home / 'tools' / 'libwgf_export.zip')])
+    if packed.returncode != 0:
+        return packed.returncode
     if variants.is_web(name):
         try:
             webhost.build(name, out=lib, stage=False)

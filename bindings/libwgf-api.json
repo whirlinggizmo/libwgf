@@ -2968,7 +2968,7 @@
    },
    {
     "task": "A sound at each footstep, or damage as a swing lands: something at a moment of an animation",
-    "how": "an event in the clip: a custom property of its glTF animation (`event.step`, a time or an array of them), or `wgf_mesh_add_animation_event`; its name comes from `wgf_model_pop_animation_event`, called each frame until it returns \"\"",
+    "how": "an event in the clip: a marker on the action in Blender, exported by libwgf's add-on; a custom property of its glTF animation (`event.step`, a time or an array of them), which any tool may write; or `wgf_mesh_add_animation_event`; its name comes from `wgf_model_pop_animation_event`, called each frame until it returns \"\"",
     "calls": [
      "wgf_mesh_add_animation_event",
      "wgf_model_pop_animation_event"

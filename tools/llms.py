@@ -105,7 +105,8 @@ HOW = [
      '`wgf_model_find_node` returns the glTF node\'s actor by its name, moved and parented to as any actor; a '
      'scene file addresses it by path (`actor car/wheel_fl`)', 'gfx-model'),
     ('A sound at each footstep, or damage as a swing lands: something at a moment of an animation',
-     'an event in the clip: a custom property of its glTF animation (`event.step`, a time or an array of them), or '
+     'an event in the clip: a marker on the action in Blender, exported by libwgf\'s add-on; a custom property of '
+     'its glTF animation (`event.step`, a time or an array of them), which any tool may write; or '
      '`wgf_mesh_add_animation_event`; its name comes from `wgf_model_pop_animation_event`, called each frame until it '
      'returns ""', 'gfx-blend-space'),
     ('Show a character behind a wall, or outline what is selected',
@@ -432,7 +433,8 @@ def section(text, heading):
 
 FORMATS = [  # what staging writes to docs/: (its file, the file cut from, a `### ` section there, its title)
     ('scene-files.md', 'docs/BUILDING.md', 'Scene files', 'Scene files: the `wgf-scene` format'),
-    ('autopilot-files.md', 'docs/BUILDING.md', 'Autopilot files', 'Autopilot files: the `wgf-autopilot` format')]
+    ('autopilot-files.md', 'docs/BUILDING.md', 'Autopilot files', 'Autopilot files: the `wgf-autopilot` format'),
+    ('blender-addon.md', 'docs/BUILDING.md', 'The Blender add-on', 'The Blender add-on')]
 
 
 def subsection(text, heading):
