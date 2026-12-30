@@ -5,7 +5,9 @@
  *
  * A request is deferred (libwtf's WTF_CONNECTION_DEFER) and queued as its REQUEST; the program's
  * accept completes it, and libwtf raises its session's CONNECTED inside that call, on the
- * program's thread, so the session is matched to its request there. Its reject sends its status
+ * program's thread, so the session is matched to its request there. The client has libwtf's 200 before
+ * then, so its stream, its datagrams, and its end may arrive on MsQuic's threads first: they are
+ * matched to the request being accepted, and what they carry waits for the session's OPEN. Its reject sends its status
  * (wtf_connection_request_reject, libwgf's), and a request not answered in 5 seconds is rejected
  * (503) at the next update. Messages are framed on one unidirectional stream each way, as
  * wgf_webtransport.h states (wgf_net_priv_wt_frames_feed, the client's own). A session's record is
@@ -43,7 +45,24 @@
 
 typedef enum record_state_t { RECORD_REQUESTED = 1, RECORD_OPEN, RECORD_ENDED } record_state_t;
 
+typedef struct queued_t {
+    wgf_net_priv_listen_event_t event;
+    struct queued_t *next;
+} queued_t;
+
+typedef struct queue_t {
+    queued_t *first, *last;
+} queue_t;
+
+/* What a libwtf session's context points to: the listener's, as the session is made, until CONNECTED gives
+ * it its record's. */
+typedef struct owner_t {
+    struct transport_listen_t *listen;
+    struct record_t *record; /* NULL in the listener's */
+} owner_t;
+
 typedef struct record_t {
+    owner_t owner;
     uint32_t id;
     int refs;
     record_state_t state;
@@ -55,25 +74,23 @@ typedef struct record_t {
     bool closed_here; /* close_session's: its code and reason are the CLOSED's */
     int close_code;
     char close_reason[124];
-    struct transport_listen_t *owner;
+    queue_t early; /* while REQUESTED: what its session received already, queued after its OPEN */
     struct record_t *next;
 } record_t;
 
-typedef struct queued_t {
-    wgf_net_priv_listen_event_t event;
-    struct queued_t *next;
-} queued_t;
-
 typedef struct transport_listen_t {
     wgf_net_priv_listen_t base;
+    owner_t owner;
     wtf_context_t *context;
     wtf_server_t *server;
     wgf_core_priv_mutex_t lock; /* over the records, the events, and accepting */
     record_t *records;
-    queued_t *events, *events_tail;
+    queue_t events;
     uint32_t next_id;
     record_t *accepting; /* the record whose request accept is completing, which CONNECTED is */
 } transport_listen_t;
+
+void (*wgf_net_priv_listen_webtransport_connecting)(void);
 
 static double now_seconds(void)
 {
@@ -88,18 +105,50 @@ static double now_seconds(void)
 
 /* ---- events and records --------------------------------------------------------------- */
 
-static void queue(transport_listen_t *wt, wgf_net_priv_listen_event_t *event)
+static queued_t *queued(wgf_net_priv_listen_event_t *event)
 {
     queued_t *node = (queued_t *)calloc(1, sizeof(queued_t));
-    if (node == NULL) {
-        wgf_net_priv_listen_event_clear(event);
-        return;
+    if (node == NULL) wgf_net_priv_listen_event_clear(event);
+    else node->event = *event;
+    return node;
+}
+
+/* `node`, and those after it, at the end of `queue`: under the lock. */
+static void append(queue_t *queue, queued_t *node)
+{
+    if (node == NULL) return;
+    if (queue->last != NULL) queue->last->next = node;
+    else queue->first = node;
+    while (node->next != NULL) node = node->next;
+    queue->last = node;
+}
+
+static void queue_clear(queue_t *queue)
+{
+    while (queue->first != NULL) {
+        queued_t *node = queue->first;
+        queue->first = node->next;
+        wgf_net_priv_listen_event_clear(&node->event);
+        free(node);
     }
-    node->event = *event;
+    queue->last = NULL;
+}
+
+static void queue(transport_listen_t *wt, wgf_net_priv_listen_event_t *event)
+{
+    queued_t *node = queued(event);
     wgf_core_priv_mutex_lock(&wt->lock);
-    if (wt->events_tail != NULL) wt->events_tail->next = node;
-    else wt->events = node;
-    wt->events_tail = node;
+    append(&wt->events, node);
+    wgf_core_priv_mutex_unlock(&wt->lock);
+}
+
+/* What a record's session received: queued, or held until its OPEN is. */
+static void queue_received(record_t *record, wgf_net_priv_listen_event_t *event)
+{
+    transport_listen_t *wt = record->owner.listen;
+    queued_t *node = queued(event);
+    wgf_core_priv_mutex_lock(&wt->lock);
+    append(record->state == RECORD_REQUESTED ? &record->early : &wt->events, node);
     wgf_core_priv_mutex_unlock(&wt->lock);
 }
 
@@ -132,7 +181,7 @@ static record_t *record_take(transport_listen_t *wt, uint32_t id)
 
 static void record_unref(record_t *record)
 {
-    transport_listen_t *wt = record->owner;
+    transport_listen_t *wt = record->owner.listen;
     bool last;
     wgf_core_priv_mutex_lock(&wt->lock);
     last = --record->refs == 0;
@@ -146,6 +195,7 @@ static void record_unref(record_t *record)
     if (record->session != NULL) wtf_session_unref(record->session);
     if (record->request != NULL) wtf_connection_request_unref(record->request);
     wgf_net_priv_wt_frames_free(&record->frames);
+    queue_clear(&record->early);
     free(record);
 }
 
@@ -160,7 +210,7 @@ static void message_done(void *context, unsigned char *data, size_t size)
     event.id = record->id;
     event.data = data;
     event.size = (int)size;
-    queue(record->owner, &event);
+    queue_received(record, &event);
 }
 
 static void on_receive(const wtf_stream_event_t *event)
@@ -208,7 +258,7 @@ static void address_text(const void *address, char *out, size_t size)
 static wtf_connection_decision_t on_request(const wtf_connection_request_t *request,
                                             wtf_connection_response_t *response, void *user_context)
 {
-    transport_listen_t *wt = (transport_listen_t *)user_context;
+    transport_listen_t *wt = ((owner_t *)user_context)->listen;
     record_t *record = (record_t *)calloc(1, sizeof(record_t));
     wgf_net_priv_listen_event_t event;
     char address[96];
@@ -218,7 +268,8 @@ static wtf_connection_decision_t on_request(const wtf_connection_request_t *requ
     record->refs = 1; /* the request's, then its session's */
     record->state = RECORD_REQUESTED;
     record->requested_at = now_seconds();
-    record->owner = wt;
+    record->owner.listen = wt;
+    record->owner.record = record;
     address_text(request->peer_address, address, sizeof(address));
     wgf_core_priv_mutex_lock(&wt->lock);
     record->id = ++wt->next_id == 0 ? ++wt->next_id : wt->next_id;
@@ -235,39 +286,65 @@ static wtf_connection_decision_t on_request(const wtf_connection_request_t *requ
     return WTF_CONNECTION_DEFER;
 }
 
+/* A session's record: before its CONNECTED, that of the request accept is completing, one at a time. NULL once
+ * the session has ended. */
+static record_t *record_of(wtf_session_t *session)
+{
+    const owner_t *owner = (const owner_t *)wtf_session_get_context(session);
+    record_t *record;
+    if (owner == NULL || owner->record != NULL) return owner != NULL ? owner->record : NULL;
+    wgf_core_priv_mutex_lock(&owner->listen->lock);
+    record = owner->listen->accepting;
+    wgf_core_priv_mutex_unlock(&owner->listen->lock);
+    return record;
+}
+
 static void on_session(const wtf_session_event_t *event)
 {
     transport_listen_t *wt;
-    record_t *record = (record_t *)wtf_session_get_context(event->session);
+    record_t *record = record_of(event->session);
     switch (event->type) {
     case WTF_SESSION_EVENT_CONNECTED: { /* inside accept's completion, on the program's thread */
         wtf_stream_t *send = NULL;
-        wt = (transport_listen_t *)event->user_context;
+        bool ended;
+        if (wgf_net_priv_listen_webtransport_connecting != NULL) wgf_net_priv_listen_webtransport_connecting();
+        if (record == NULL) return; /* it has ended already */
+        wt = record->owner.listen;
         wgf_core_priv_mutex_lock(&wt->lock);
-        record = wt->accepting;
-        wgf_core_priv_mutex_unlock(&wt->lock);
-        if (record == NULL) {
-            wtf_session_close(event->session, 0, "a session without its request");
-            return;
+        ended = record->state != RECORD_REQUESTED;
+        if (!ended) {
+            wtf_session_ref(event->session); /* neither calls back */
+            wtf_session_set_context(event->session, &record->owner);
+            record->session = event->session;
         }
-        wtf_session_ref(event->session);
-        wtf_session_set_context(event->session, record);
-        record->session = event->session;
+        wgf_core_priv_mutex_unlock(&wt->lock);
+        if (ended) return; /* as its record was found: accept queues its CLOSED */
         if (wtf_session_create_stream(event->session, WTF_STREAM_UNIDIRECTIONAL, on_ignored, NULL, &send) !=
             WTF_SUCCESS) {
             wtf_session_close(event->session, 0, "its messages' stream couldn't be opened");
             return;
         }
-        wgf_core_priv_mutex_lock(&wt->lock);
-        record->send = send;
-        record->state = RECORD_OPEN;
-        wgf_core_priv_mutex_unlock(&wt->lock);
         {
             wgf_net_priv_listen_event_t opened;
+            queued_t *node;
             memset(&opened, 0, sizeof(opened));
             opened.type = WGF_NET_EVENT_OPEN;
             opened.id = record->id;
-            queue(wt, &opened);
+            node = queued(&opened);
+            wgf_core_priv_mutex_lock(&wt->lock);
+            ended = record->state != RECORD_REQUESTED; /* as its stream was made: its CLOSED is queued */
+            if (!ended) {
+                record->send = send;
+                record->state = RECORD_OPEN;
+                append(&wt->events, node);
+                append(&wt->events, record->early.first);
+                memset(&record->early, 0, sizeof(record->early));
+            }
+            wgf_core_priv_mutex_unlock(&wt->lock);
+            if (ended) {
+                free(node);
+                wtf_stream_unref(send);
+            }
         }
         break;
     }
@@ -282,7 +359,7 @@ static void on_session(const wtf_session_event_t *event)
         memcpy(datagram.data, event->datagram_received.data, event->datagram_received.length);
         datagram.data[event->datagram_received.length] = '\0';
         datagram.size = (int)event->datagram_received.length;
-        queue(record->owner, &datagram);
+        queue_received(record, &datagram);
         break;
     }
     case WTF_SESSION_EVENT_STREAM_OPENED: {
@@ -292,13 +369,13 @@ static void on_session(const wtf_session_event_t *event)
         bool adopt = false;
         if (record == NULL) return;
         if (wtf_stream_get_id(stream, &id) != WTF_SUCCESS || (id & 1u) != 0) return;
-        wgf_core_priv_mutex_lock(&record->owner->lock);
+        wgf_core_priv_mutex_lock(&record->owner.listen->lock);
         if (event->stream_opened.stream_type == WTF_STREAM_UNIDIRECTIONAL && record->receive == NULL) {
             record->receive = stream;
             record->refs++; /* the stream's */
             adopt = true;
         }
-        wgf_core_priv_mutex_unlock(&record->owner->lock);
+        wgf_core_priv_mutex_unlock(&record->owner.listen->lock);
         wtf_stream_set_context(stream, adopt ? record : NULL);
         wtf_stream_set_callback(stream, adopt ? on_receive : on_ignored);
         break;
@@ -307,14 +384,18 @@ static void on_session(const wtf_session_event_t *event)
         const char *reason = event->disconnected.reason != NULL ? event->disconnected.reason : "";
         wtf_stream_t *send;
         int code;
+        bool connected;
         if (record == NULL) return;
-        wt = record->owner;
+        wt = record->owner.listen;
         wgf_core_priv_mutex_lock(&wt->lock);
         record->state = RECORD_ENDED;
+        connected = record->session != NULL;
+        wtf_session_set_context(event->session, NULL);
         send = record->send; /* the stream this end made, which it holds: let go of with its session */
         record->send = NULL;
         wgf_core_priv_mutex_unlock(&wt->lock);
         if (send != NULL) wtf_stream_unref(send);
+        if (!connected) return; /* before its CONNECTED: accept, which has its record, queues its CLOSED */
         if (record->closed_here) {
             code = record->close_code;
             reason = record->close_reason;
@@ -323,7 +404,6 @@ static void on_session(const wtf_session_event_t *event)
                                                               : (int)event->disconnected.error_code;
         }
         queue_closed(wt, record->id, code, reason);
-        wtf_session_set_context(event->session, NULL);
         record_unref(record); /* its session's */
         break;
     }
@@ -363,10 +443,10 @@ static bool wt_poll(wgf_net_priv_listen_t *listen, wgf_net_priv_listen_event_t *
     queued_t *node;
     overdue(wt);
     wgf_core_priv_mutex_lock(&wt->lock);
-    node = wt->events;
+    node = wt->events.first;
     if (node != NULL) {
-        wt->events = node->next;
-        if (wt->events == NULL) wt->events_tail = NULL;
+        wt->events.first = node->next;
+        if (wt->events.first == NULL) wt->events.last = NULL;
     }
     wgf_core_priv_mutex_unlock(&wt->lock);
     if (node == NULL) return false;
@@ -539,7 +619,6 @@ static double wt_stat(wgf_net_priv_listen_t *listen, uint32_t id, wgf_net_stat_t
 static void wt_stop(wgf_net_priv_listen_t *listen)
 {
     transport_listen_t *wt = (transport_listen_t *)listen;
-    queued_t *node;
     record_t *record;
     for (;;) { /* requests not answered rejected while their server is there to send it */
         record_t *pending = NULL;
@@ -566,13 +645,10 @@ static void wt_stop(wgf_net_priv_listen_t *listen)
         if (record->session != NULL) wtf_session_unref(record->session);
         if (record->request != NULL) wtf_connection_request_unref(record->request);
         wgf_net_priv_wt_frames_free(&record->frames);
+        queue_clear(&record->early);
         free(record);
     }
-    while ((node = wt->events) != NULL) {
-        wt->events = node->next;
-        wgf_net_priv_listen_event_clear(&node->event);
-        free(node);
-    }
+    queue_clear(&wt->events);
     wgf_core_priv_mutex_destroy(&wt->lock);
     free(wt);
 }
@@ -645,6 +721,7 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_webtransport(int port, const char *ce
         return NULL;
     }
     wt->base.ops = &ops;
+    wt->owner.listen = wt;
     wgf_core_priv_mutex_init(&wt->lock);
     memset(&context_config, 0, sizeof(context_config));
     if (wtf_context_create(&context_config, &wt->context) != WTF_SUCCESS) {
@@ -667,7 +744,7 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_webtransport(int port, const char *ce
     config.handshake_timeout_ms = 10000;
     config.connection_validator = on_request;
     config.session_callback = on_session;
-    config.user_context = wt;
+    config.user_context = &wt->owner;
     if (wtf_server_create(wt->context, &config, &wt->server) != WTF_SUCCESS) {
         wgf_core_priv_format(why, why_size, "the certificate couldn't be read, or the server made");
         wtf_context_destroy(wt->context);

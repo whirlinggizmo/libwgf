@@ -8,6 +8,8 @@
 #include "wgf_core_os_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_net.h"
+#include "wgf_net_listener_priv.h"
+#include "wgf_time.h"
 #include "wgf_webtransport.h"
 #include "wgf_websocket.h"
 
@@ -59,6 +61,17 @@ static wgf_net_session_t wait_event(wgf_net_event_type_t type, double seconds)
         step();
     }
     return 0;
+}
+
+/* The next event's type, within `seconds`; NONE without one. */
+static wgf_net_event_type_t next_event(double seconds)
+{
+    int i;
+    for (i = 0; i < (int)(seconds / 0.005); i++) {
+        if (wgf_net_listener_pop_event(listener)) return wgf_net_listener_get_event_type(listener);
+        step();
+    }
+    return WGF_NET_EVENT_NONE;
 }
 
 static bool wait_client(wgf_websocket_t socket, wgf_websocket_status_t status, double seconds)
@@ -217,6 +230,31 @@ static void wss_part(void)
     CHECK(wgf_net_listener_destroy(listener));
 }
 
+/* What a client does while its session is being connected, the listener not having it yet (libwtf has sent its
+ * 200 by then): its stream and its messages arrive, or it closes. */
+static wgf_webtransport_t early_client;
+static bool early_close;
+static void connecting(void)
+{
+    const double until = wgf_time_get_seconds() + 0.3;
+    int sent = 0;
+    while (wgf_time_get_seconds() < until) {
+        wgf_net_update(); /* the client's alone: the listener's events are gathered later */
+        if (sent == 0 && wgf_webtransport_get_status(early_client) == WGF_WEBTRANSPORT_STATUS_OPEN) {
+            sent = 1;
+            if (early_close) {
+                wgf_webtransport_destroy(early_client);
+                early_client = 0;
+            } else {
+                CHECK(wgf_webtransport_send_message(early_client, (const unsigned char *)"early", 5));
+                CHECK(wgf_webtransport_send_datagram(early_client, (const unsigned char *)"early dg", 8));
+            }
+        }
+        wgf_core_priv_os_sleep(0.005);
+    }
+    CHECK(sent == 1);
+}
+
 static void webtransport_part(void)
 {
     char at[160];
@@ -281,6 +319,36 @@ static void webtransport_part(void)
     CHECK(wait_session(client, WGF_WEBTRANSPORT_STATUS_OPEN, 10.0));
     wgf_webtransport_destroy(client);
     CHECK(wait_event(WGF_NET_EVENT_CLOSED, 10.0) == session);
+
+    /* a client's message and datagram that arrive before the listener has its session: after its OPEN */
+    wgf_net_priv_listen_webtransport_connecting = connecting;
+    early_client = client = wgf_webtransport_create(at, HASH);
+    session = wait_event(WGF_NET_EVENT_REQUEST, 10.0);
+    CHECK(session != 0 && wgf_net_listener_accept_session(listener, session));
+    wgf_net_priv_listen_webtransport_connecting = NULL;
+    CHECK(next_event(5.0) == WGF_NET_EVENT_OPEN);
+    {
+        const wgf_net_event_type_t first = next_event(5.0), second = next_event(5.0);
+        CHECK((first == WGF_NET_EVENT_MESSAGE && second == WGF_NET_EVENT_DATAGRAM) ||
+              (first == WGF_NET_EVENT_DATAGRAM && second == WGF_NET_EVENT_MESSAGE));
+    }
+    CHECK(wgf_webtransport_send_message(client, (const unsigned char *)"later", 5));
+    CHECK(wait_event(WGF_NET_EVENT_MESSAGE, 5.0) == session &&
+          strcmp((const char *)wgf_net_listener_get_data(listener), "later") == 0);
+    CHECK(wgf_net_listener_send_message(listener, session, (const unsigned char *)"down", 4, false));
+    CHECK(wait_message(client, 5.0));
+    wgf_webtransport_destroy(client);
+    CHECK(wait_event(WGF_NET_EVENT_CLOSED, 10.0) == session);
+
+    /* and one that closes before then: CLOSED, and never OPEN */
+    early_close = true;
+    wgf_net_priv_listen_webtransport_connecting = connecting;
+    early_client = wgf_webtransport_create(at, HASH);
+    session = wait_event(WGF_NET_EVENT_REQUEST, 10.0);
+    CHECK(session != 0);
+    wgf_net_listener_accept_session(listener, session);
+    wgf_net_priv_listen_webtransport_connecting = NULL;
+    CHECK(next_event(10.0) == WGF_NET_EVENT_CLOSED);
 
     CHECK(wgf_net_listener_destroy(listener));
 }

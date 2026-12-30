@@ -62,6 +62,10 @@ wgf_net_priv_listen_t *wgf_net_priv_listen_websocket(int port, const char *certi
 wgf_net_priv_listen_t *wgf_net_priv_listen_webtransport(int port, const char *certificate_path, const char *key_path,
                                                         int *port_out, char *why, size_t why_size);
 
+/* For tests: called as an accepted WebTransport session is connected, before the listener has it, when
+ * its client may have opened its stream or closed already; NULL for none. */
+extern void (*wgf_net_priv_listen_webtransport_connecting)(void);
+
 /* A string copied, for an event: NULL as "". NULL only without memory. */
 char *wgf_net_priv_listen_strdup(const char *text);
 

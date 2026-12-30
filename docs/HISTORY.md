@@ -4182,3 +4182,12 @@ A clip's events were numbers, set in code. They are names now, and a glTF file s
 - **It is staged as `tools/libwgf_export.zip`**, with a guide, `docs/blender-addon.md`.
 - **Next**, in this order: images outside the `.glb`; then a scene file, with what is hidden, physics, and links to other files.
 - **Checked** by `tools/check_blender.py` in Blender 5.1.2 and 4.5.6; the ARPG's animations and the lich exported whole; and a file it wrote played in a headless game, which popped `step`, `hit`, and `step` at their times. Blender 4.2 to 4.4 aren't checked. CI doesn't have a Blender.
+
+## A session's first bytes before its CONNECTED (libwgf-haxe's find, 2026-12-29)
+
+A WebTransport listener crashed about once in 12 runs of the Haxe binding's feature test on a loaded machine, in a lock at an address of no lock. libwtf registers a session and sends the client its 200 before it raises CONNECTED, and until then the session's context is the one the server was made with, the listener. A client's stream read on MsQuic's thread in between had the listener taken for the session's record. It was so since the listener was made ("Network listeners").
+
+- **What arrives in between is the session's**, not only not a crash: its stream is the one its messages come on, and ignored, they would never arrive. It is matched to the request that accept is completing, of which there is one at a time, on the program's thread.
+- **Its events are held until its OPEN is queued**, so a program sees OPEN first, as wgf_net.h states. A client gone by then is a CLOSED without an OPEN.
+- **A session's context is of one kind now**, its listener and its record, so neither is read as the other.
+- **Checked** by `wgf_net_listener_test`, which waits as a session is connected while its client sends, and again while it closes: the same crash each time before, under the address sanitizer too. That run by hand skips WebTransport where MsQuic isn't found, which the quick tier provides.
