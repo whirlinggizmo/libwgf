@@ -1,7 +1,7 @@
 """The "libwgf" tab of the 3D view's sidebar: the settings, Check and Export, and the problems found."""
 import bpy
 
-from . import check, export
+from . import bodies, check, export, scene_file
 
 
 def show(context, summary, problems):
@@ -105,6 +105,9 @@ class WGF_PT_export(bpy.types.Panel):
         if settings.textures == 'OUTSIDE':
             column.prop(settings, 'folder', placeholder='textures, beside the .glb')
         column.prop(settings, 'deform')
+        column.prop(settings, 'scene')
+        if settings.scene:
+            column.prop(settings, 'assets', placeholder='The folder named assets')
         row = layout.row()
         row.operator('wgf.check')
         row.operator('wgf.export')
@@ -127,7 +130,48 @@ class WGF_PT_export(bpy.types.Panel):
                 box.operator('wgf.go_to').index = index
 
 
-CLASSES = (WGF_OT_check, WGF_OT_export, WGF_OT_go_to, WGF_PT_export)
+class WGF_OT_add_behavior(bpy.types.Operator):
+    bl_idname = 'wgf.add_behavior'
+    bl_label = 'Add a behavior'
+    bl_description = ('Adds the custom property behavior, whose text is the behavior\'s name. Its parameters are '
+                      'custom properties too, behavior.speed for its speed')
+    bl_options = {'UNDO'}
+
+    def execute(self, context):
+        context.object[scene_file.BEHAVIOR] = ''
+        return {'FINISHED'}
+
+
+class WGF_PT_object(bpy.types.Panel):
+    bl_label = 'libwgf'
+    bl_space_type = 'PROPERTIES'
+    bl_region_type = 'WINDOW'
+    bl_context = 'object'
+
+    def draw(self, context):
+        layout, obj = self.layout, context.object
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+        column = layout.column()
+        column.prop(obj, 'hide_render', text='Hidden', toggle=False)
+        column.prop(obj.wgf_object, 'collision')
+        if obj.wgf_object.collision != 'NONE':
+            column.prop(obj.wgf_object, 'shape')
+        if bodies.is_shape(obj):
+            of = bodies.owner(obj, context.scene.objects)
+            column.label(text=f'The collision shape of {of.name}' if of is not None else 'A collision shape')
+        if scene_file.BEHAVIOR in obj:
+            column.prop(obj, f'["{scene_file.BEHAVIOR}"]', text='Behavior')
+            for key in obj.keys():
+                if key.startswith(scene_file.BEHAVIOR + '.'):
+                    column.prop(obj, f'["{bpy.utils.escape_identifier(key)}"]', text=key[len(scene_file.BEHAVIOR) + 1:])
+        else:
+            column.operator('wgf.add_behavior')
+        if not context.scene.wgf_export.scene:
+            column.label(text='Written in a scene file alone', icon='INFO')
+
+
+CLASSES = (WGF_OT_check, WGF_OT_export, WGF_OT_go_to, WGF_OT_add_behavior, WGF_PT_export, WGF_PT_object)
 
 
 def register():

@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 import bpy
 
-from . import check, events, textures
+from . import check, events, scene_file, textures
 
 MODES = {'ACTIONS': 'ACTIONS', 'EVERY': 'BROADCAST', 'NLA': 'NLA_TRACKS', 'TIMELINE': 'SCENE'}
 
@@ -29,12 +29,13 @@ def target(settings, path=''):
 
 @dataclass
 class Made:
-    """What an export wrote: its path, its clips' names with their events, where images kept outside went, and
-    the problems found in writing it."""
+    """What an export wrote: its path, its clips' names with their events, where images kept outside went,
+    its scene file, and the problems found in writing it."""
     path: str
     clips: list
     placed: textures.Placed | None = None
     problems: list = field(default_factory=list)
+    scene: scene_file.Written | None = None
 
 
 def write(settings, path):
@@ -69,8 +70,25 @@ def write(settings, path):
 
 
 def run(settings, path=''):
-    """Writes the file, and its images where they are kept outside."""
+    """Writes the file, its images where they are kept outside, and its scene file where one is asked for."""
     path = target(settings, path)
+    if settings.scene:
+        beside = os.path.splitext(path)[0] + '.scene'
+        if not scene_file.assets(settings, path):
+            raise Refused('A scene file names the .glb from the game\'s assets folder, and the .glb isn\'t in it: '
+                          'choose the folder (Assets), or a file in it')
+        if not scene_file.replaceable(beside):
+            raise Refused(f'{beside} wasn\'t written by this export: move it, or write to another name')
+    made = write_model(settings, path)
+    if settings.scene:
+        made.scene = scene_file.write(settings, path, check.with_instanced(
+            check.exported_objects(settings, bpy.context.scene)))
+        made.problems += made.scene.problems
+    return made
+
+
+def write_model(settings, path):
+    """The .glb, and its images where they are kept outside."""
     if settings.what == 'COLLECTION' and settings.collection is None:
         raise Refused('No collection is chosen')
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -100,4 +118,7 @@ def summary(made):
             f'events ({count})')
     if made.placed is not None:
         line += f', textures ({len(made.placed.files)}, changed {len(made.placed.changed)})'
+    if made.scene is not None:
+        line += (f'; {os.path.basename(made.scene.path)}: hidden ({len(made.scene.hidden)}), bodies ({made.scene.bodies}), '
+                 f'behaviors ({made.scene.behaviors})')
     return line

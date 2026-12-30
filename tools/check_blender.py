@@ -7,13 +7,14 @@ it (tools/blender/fixture.py).
 
 It checks the clips and events of the .glb written, in each of the add-on's ways to make clips; that
 an event is at its marker's time where a clip doesn't start at frame 0, and in each repeat of an NLA
-strip; each problem Check finds; images kept outside the .glb, shared by two models (tools/blender/fixture_textures.py);
+strip; each problem Check finds; a level's scene file, line by line (tools/blender/fixture_scene.py, .scene); images kept outside the .glb, shared by two models (tools/blender/fixture_textures.py);
 and that --strict doesn't write a file. Blender runs with a profile of its
 own in a temporary folder, so a person's preferences and add-ons aren't read or changed.
 
 --blender names a Blender, once for each to check; without it, `blender` on PATH, and where there
 isn't one the check is skipped (exit 77). Standard library only."""
 import argparse
+import difflib
 import json
 import os
 import shutil
@@ -41,6 +42,9 @@ PROBLEMS = ['marker "late" (frame 90) is past the clip\'s end (frame 40)', 'mark
             'a marker (frame 3) has no name', 'Scene markers (1)', 'Image Skin is at /home/someone/skin.png',
             'Image Skin is missing', 'Body has shape keys', 'vertices moved by more than 4 bones (1)',
             'Body is hidden in renders']
+SCENE_PROBLEMS = ['Drum: its rigid body\'s shape is a cylinder', 'Lift: its libwgf setting (kinematic) is used',
+                  'Ghost: its libwgf setting (none) is used', 'behavior.odd key isn\'t a parameter\'s name',
+                  'Lamp is a light hidden in renders', 'Épée isn\'t in the scene file']
 
 
 def document_of(glb):
@@ -95,6 +99,37 @@ def check_textures(run, work):
     return problems
 
 
+def check_scene(run, work):
+    """The problems with a level's scene file: its lines, what Check finds, and when it isn't written."""
+    problems, scene, glb = [], work / 'level.blend', work / 'assets' / 'levels' / 'my crypt.glb'
+    made = run('-b', '-P', ROOT / 'tools' / 'blender' / 'fixture_scene.py', '--', scene)
+    if not scene.exists():
+        return [f'the level wasn\'t made: {made.stdout[-600:]}']
+    beside = glb.with_suffix('.scene')
+    for time in ('first', 'second'):  # written over its own
+        ran = run('-b', scene, '--command', 'wgf_export', '--scene', '--out', glb)
+        if ran.returncode != 0 or not beside.exists():
+            return [*problems, f'scene file, the {time} time: exit {ran.returncode}: {ran.stdout[-600:]}']
+    expected = (ROOT / 'tools' / 'blender' / 'fixture_scene.scene').read_text(encoding='utf-8')
+    if beside.read_text(encoding='utf-8') != expected:
+        problems += ['scene file: not as it was: ' + line for line in difflib.unified_diff(
+            expected.splitlines(), beside.read_text(encoding='utf-8').splitlines(), lineterm='', n=0)]
+    problems += [f'scene file: Check didn\'t find: {p}' for p in SCENE_PROBLEMS if p not in ran.stdout]
+    if ran.stdout.count('wgf_export: warning:') != len(SCENE_PROBLEMS):
+        problems.append(f'scene file: other problems found: {ran.stdout[-1500:]}')
+    beside.write_text('wgf-scene 2\n# by hand\n', encoding='utf-8')
+    kept = run('-b', scene, '--command', 'wgf_export', '--scene', '--out', glb)
+    if kept.returncode != 1 or 'by hand' not in beside.read_text(encoding='utf-8'):
+        problems.append(f'scene file: one written by hand was replaced: exit {kept.returncode}')
+    away = run('-b', scene, '--command', 'wgf_export', '--scene', '--out', work / 'away.glb')
+    if away.returncode != 1 or (work / 'away.glb').exists() or 'isn\'t in it' not in away.stdout:
+        problems.append(f'scene file: written away from an assets folder: exit {away.returncode}')
+    named = run('-b', scene, '--command', 'wgf_export', '--scene', '--out', work / 'away.glb', '--assets', work)
+    if named.returncode != 0 or 'model path="away.glb"' not in (work / 'away.scene').read_text(encoding='utf-8'):
+        problems.append(f'scene file: --assets: {named.stdout[-600:]}')
+    return problems
+
+
 def check(blender, work):
     """The problems with the add-on in one Blender."""
     env = {**os.environ, 'BLENDER_USER_RESOURCES': str(work / 'profile'), 'PYTHONIOENCODING': 'utf-8'}
@@ -131,6 +166,7 @@ def check(blender, work):
         if spare != ((scene, options) == ('two', [])):
             problems.append(f'{label}: an action left out was{"" if spare else "n\'t"} reported')
     problems += check_textures(run, work)
+    problems += check_scene(run, work)
     glb.unlink(missing_ok=True)
     strict = run('-b', work / 'one.blend', '--command', 'wgf_export', '--strict', '--out', glb)
     if strict.returncode != 1 or glb.exists():
@@ -156,7 +192,7 @@ def main():
             print(f'check_blender: FAIL: {version}: {problem}')
         failed = failed or bool(problems)
         if not problems:
-            print(f'check_blender: PASS: {version}: exports ({len(RUNS)}), problems found ({len(PROBLEMS)})')
+            print(f'check_blender: PASS: {version}: exports ({len(RUNS)}), problems found ({len(PROBLEMS) + len(SCENE_PROBLEMS)})')
     return 1 if failed else 0
 
 

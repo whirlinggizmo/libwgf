@@ -26,6 +26,19 @@ def exported_objects(settings, scene):
     return list(scene.objects)
 
 
+def with_instanced(objects):
+    """`objects`, and those of the collections they are instances of, which are written too."""
+    found, waiting = [], list(objects)
+    while waiting:
+        obj = waiting.pop(0)
+        if obj in found:
+            continue
+        found.append(obj)
+        if obj.instance_type == 'COLLECTION' and obj.instance_collection is not None:
+            waiting += obj.instance_collection.all_objects
+    return found
+
+
 def moves_bones(action):
     """Whether an action moves a bone: its curves are in slots from Blender 4.4 on."""
     curves = [c for layer in getattr(action, 'layers', ()) for strip in layer.strips for bag in strip.channelbags
@@ -106,7 +119,7 @@ def check_images(objects):
                         'be found where capitals count', obj.name)
 
 
-def check_models(objects):
+def check_models(objects, scene_file):
     for obj in objects:
         if obj.type != 'MESH':
             continue
@@ -121,8 +134,9 @@ def check_models(objects):
         if over:
             yield Found(f'{obj.name}: vertices moved by more than {MOST_BONES} bones ({over}) lose the lightest '
                         '(Weights, Limit Total)', obj.name)
-        if obj.hide_render:
-            yield Found(f'{obj.name} is hidden in renders, and is written: a game shows it', obj.name)
+        if obj.hide_render and not scene_file:
+            yield Found(f'{obj.name} is hidden in renders, and is written: a game shows it (Write a scene file hides it)',
+                        obj.name)
 
 
 def check_markers(label, markers, start, end, action=''):
@@ -183,9 +197,17 @@ def check_clips(settings, scene, objects):
                     'made in the Action Editor (Marker, Show Pose Markers)')
 
 
-def run(settings, scene):
-    """Every problem found, in the order they are shown."""
+def run(settings, scene, path=''):
+    """Every problem found, in the order they are shown; `path` replaces the settings' file."""
+    from . import export, scene_file  # which state their problems by Found
     objects = exported_objects(settings, scene)
     if not objects:
         return [Found('Nothing is exported: no object is ' + ('selected' if settings.what == 'SELECTED' else 'there'))]
-    return [*check_clips(settings, scene, objects), *check_images(objects), *check_models(objects)]
+    problems, written = [*check_clips(settings, scene, objects)], with_instanced(objects)
+    problems += [*check_images(written), *check_models(written, settings.scene)]
+    if settings.scene:
+        try:
+            problems += scene_file.problems(settings, written, export.target(settings, path))
+        except export.Refused as why:
+            problems.append(Found(str(why)))
+    return problems

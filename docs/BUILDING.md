@@ -470,7 +470,7 @@ Room is reserved for structured values (milestone 3's lists and nested data) wit
 
 ### The Blender add-on
 
-`libwgf_export` exports a `.blend` file as a `.glb` that a libwgf game loads, with an action's markers as its clip's events. It requires Blender 4.2 or newer. It is installed from `tools/libwgf_export.zip` of an unpacked libwgf: in Blender, Preferences, Get Extensions, Install from Disk; or from a command:
+`libwgf_export` exports a `.blend` file as a `.glb` that a libwgf game loads, with an action's markers as its clip's events, and, where it is asked for, a scene file with what is hidden, what collides, and what behaves. It requires Blender 4.2 or newer. It is installed from `tools/libwgf_export.zip` of an unpacked libwgf: in Blender, Preferences, Get Extensions, Install from Disk; or from a command:
 
 ```sh
 blender --command extension install-file -r user_default -e libwgf_export.zip
@@ -486,6 +486,8 @@ blender --command extension install-file -r user_default -e libwgf_export.zip
 | Events | whose markers are events: Auto is an action's in its clip, and the scene's where the timeline is one clip |
 | Textures | the images inside the `.glb`, or outside, in a folder: empty, `textures` beside the `.glb` |
 | Deform bones only | leaves out the bones that don't move a mesh |
+| Write a scene file | a `.scene` beside the `.glb` ("The scene file", below) |
+| Assets | the game's assets folder, which the scene file names the `.glb` from; empty, the folder named `assets` that the `.glb` is in |
 
 Check finds problems without writing anything, and Export writes the file after the same checks. Go to selects the object, or shows the action at the frame.
 
@@ -494,7 +496,7 @@ Check finds problems without writing anything, and Export writes the file after 
 ```sh
 blender -b crypt.blend --command wgf_export [--out crypt.glb] [--strict] [--check]
         [--clips actions|every|nla|timeline|none] [--events auto|action|scene|none] [--collection NAME]
-        [--textures inside|outside] [--folder PATH]
+        [--textures inside|outside] [--folder PATH] [--scene] [--assets PATH]
 ```
 
 `--strict` doesn't write a file where a problem is found, and exits with 1. `--check` finds problems alone.
@@ -503,7 +505,24 @@ blender -b crypt.blend --command wgf_export [--out crypt.glb] [--strict] [--chec
 
 **Textures outside.** The `.glb` names its images by paths relative to it, and libwgf loads one texture for the models that name one file, so a character's pieces exported to one folder share theirs. An image is written under its name in Blender: one file for images that are the same, and a number after the second of two that differ, which is reported. The summary states how many files there already were changed, since another model's image of the same name would be too. The folder must be under the game's assets, as the `.glb` is.
 
-**What Check finds:** a marker outside its clip, without a name, there twice, or with letters outside ASCII, which a game reads as codes; an action or a scene's markers left out; an NLA strip that has lost its action; an image that is missing, is at a path of this computer's, or is named with other capitals than its file; a vertex moved by more than four bones; shape keys, which libwgf doesn't read; an object hidden in renders, which is written; and a frame rate with a base other than 1.
+**The scene file** (`crypt.scene`, "Scene files") is a prefab named for the `.glb`, and an actor of it: `wgf_scene_file_spawn` places the level, and `wgf_scene_file_find_prefab` finds it as a piece of another. Its blocks name the `.glb`'s nodes, one for each object with something to state:
+
+| In Blender | In the scene file |
+| --- | --- |
+| hidden in renders (the camera icon) | `visible=false`: loaded, and not drawn |
+| a rigid body: passive, active, animated | a `body3d`: static, dynamic, kinematic, with its friction and bounciness, and an active one's mass and damping |
+| its shape: box, sphere, capsule, convex hull, mesh | the same, measured from the object's mesh with its scale; a cylinder, a cone, or a compound is its hull, and so is the mesh of a body that moves |
+| its collision collections, the first 15 | `collision_layer` and `collision_mask`, where a body isn't in the first alone |
+| an object named `Wall-col` | the collision shape of `Wall`, not drawn, with the friction and collections of `Wall`'s rigid body; without a `Wall`, a static body. The parent decides where two have the name |
+| a custom property `behavior` | a behavior of that name; `behavior.speed` is its parameter `speed`: a number, text, true or false, or a list of numbers |
+
+An object's own settings are in the "libwgf" panel of its Object Properties: hidden, collision (none, static, dynamic, kinematic, or a sensor), its shape, and its behavior. **Of what an object states of its collision, the most deliberate is used**: that setting, then its rigid body, then its name. Check lists where the first two differ. An empty drawn as a cube or a sphere is a sensor of that size. The objects of a collection placed several times have their lines in each place.
+
+An export replaces a scene file that an export wrote, and refuses one that it didn't. What is added by hand belongs in a file of its own. A body requires `wgf_app_enable_physics3d`, and the `.glb` `wgf_app_enable_gltf`.
+
+It doesn't yet: give a body that moves the shape of its `-col` object (it has its own, reported), place an object linked from another `.blend` by that file's own export (it is copied into this `.glb`), or hide a light (reported).
+
+**What Check finds:** a marker outside its clip, without a name, there twice, or with letters outside ASCII, which a game reads as codes; an action or a scene's markers left out; an NLA strip that has lost its action; an image that is missing, is at a path of this computer's, or is named with other capitals than its file; a vertex moved by more than four bones; shape keys, which libwgf doesn't read; an object hidden in renders, which is written; for a scene file, a name it can't state (over 63 letters, or with a quote, a slash, or a letter outside ASCII), a property that isn't a behavior's parameter, and a shape that isn't the one asked for; and a frame rate with a base other than 1.
 
 ## Windows
 
@@ -606,7 +625,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `measure_physics2d.py` | (in `tools/bench/`) measures what a 2D mover and a crate cost a tick: 100 and 1,000 movers on the arcade body and as physics2d's characters on one level of tiles, and piles of 250 and 1,000 crates until they sleep (`tools/bench/physics2d/main.c`), on `linux-x64-release-headless`; `--references` also runs the piles on helix-box2d (`../helix`, natively through hxcpp); `--write` records them in `docs/benchmarks.md`. A measurement: it doesn't check anything |
 | `measure_calls.py` | (in `tools/bench/`) times a call into the host from JS, through the JS binding, in a browser on the release host (not a check: timing) |
 | `pack_blender.py` | packs the Blender add-on (`tools/blender/libwgf_export/`) as the zip Blender installs, the same bytes every time; staging runs it |
-| `check_blender.py` | checks the Blender add-on in Blender: installed in a profile of its own, run on a scene made for it in each way it makes clips, its events at their markers' times, each problem found, and images kept outside; skipped, and reported so, without a Blender (`--blender PATH`) |
+| `check_blender.py` | checks the Blender add-on in Blender: installed in a profile of its own, run on a scene made for it in each way it makes clips, its events at their markers' times, each problem found, images kept outside, and a level's scene file; skipped, and reported so, without a Blender (`--blender PATH`) |
 | `check_docs.py` | checks the docs against the code: every link resolves, ARCHITECTURE names every public header, this file every tool and preset, README every doc, deps/README every vendored directory (ctest runs it) |
 | `check_lines.py` | checks every line of libwgf's C and C++ isn't over 120 columns and doesn't have a tab (not `deps/`, nor the generated shader headers) |
 | `check_tools.py` | checks every tool is named for what it does, doesn't import a command, answers `--help` and doesn't do anything else, and refuses an argument it doesn't accept; and that the C tools libwgf ships (`wgf-pack-shader`, `wgf-echo`, from the debug-headless build) answer `--help` and `--version` and refuse an argument they don't accept |

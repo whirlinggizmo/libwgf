@@ -1,0 +1,47 @@
+wgf-scene 2
+# Written by libwgf's Blender add-on from level.blend: an export replaces it.
+prefab "my crypt"
+  model path="levels/my crypt.glb"
+end
+prefab "my crypt/Floor"
+  body3d type=static shape=mesh friction=0.8 bounce=0 collision_layer=1 collision_mask=1
+end
+prefab "my crypt/Crate"
+  body3d type=dynamic shape=box size=2,3,2 offset=0,1.5,0 friction=0.5 bounce=0.25 mass=20 damping=0.04,0.1 collision_layer=1 collision_mask=1
+end
+prefab "my crypt/Drum"
+  body3d type=dynamic shape=convex friction=0.5 bounce=0 mass=5 damping=0.04,0.1 collision_layer=1 collision_mask=1
+end
+prefab "my crypt/Lift"
+  body3d type=kinematic shape=box size=1,1,1 friction=0.5 bounce=0 collision_layer=1 collision_mask=1
+end
+prefab "my crypt/Pill"
+  body3d type=dynamic shape=capsule radius=0.5 height=4 friction=0.5 bounce=0 mass=1 damping=0.04,0.1 collision_layer=5 collision_mask=5
+end
+prefab "my crypt/Wall_03/Wall_03-col"
+  model visible=false
+  body3d type=static shape=mesh friction=0.1 bounce=0 collision_layer=1 collision_mask=1
+end
+prefab "my crypt/Fence-col"
+  model visible=false
+  body3d type=static shape=mesh
+end
+prefab "my crypt/Rock"
+  model visible=false
+end
+prefab "my crypt/Two Paints"
+  model visible=false
+end
+prefab "my crypt/Gate A"
+  body3d type=sensor shape=box size=4,4,4
+  behavior name="Door" speed=2.5 text="say \"hi\" # now" open=true path=1,2,3
+end
+prefab "my crypt/Placed0/Pillar"
+  body3d type=static shape=box size=1,1,1
+end
+prefab "my crypt/Placed1/Pillar"
+  body3d type=static shape=box size=2,2,2
+end
+actor "my crypt"
+  from "my crypt"
+end

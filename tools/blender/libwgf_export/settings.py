@@ -20,6 +20,22 @@ EVENTS = [('AUTO', 'Auto', 'An action\'s markers in its clip; the scene\'s where
 TEXTURES = [('INSIDE', 'Inside', 'In the .glb'),
             ('OUTSIDE', 'Outside', 'In a folder, named by the .glb: models that show the same image share one copy')]
 
+COLLISION = [('AUTO', 'Auto', 'Its rigid body\'s, or none; an object named Wall-col is Wall\'s shape'),
+             ('NONE', 'None', 'No body, whatever its rigid body or its name states'),
+             ('STATIC', 'Static', 'Never moves: a wall, the ground'),
+             ('DYNAMIC', 'Dynamic', 'Moved by the physics: falling, pushed'),
+             ('KINEMATIC', 'Kinematic', 'Moved by the game, pushing others aside: a lift, a door'),
+             ('SENSOR', 'Sensor', 'Doesn\'t stop anything, and tells the game what is in it: a trigger')]
+SHAPE = [('AUTO', 'Auto', 'Its rigid body\'s; without one a static body\'s mesh, a sensor\'s box, a hull for others'),
+         ('BOX', 'Box', 'The box around it'), ('SPHERE', 'Sphere', 'The sphere of its widest side'),
+         ('CAPSULE', 'Capsule', 'Along its z axis'), ('CONVEX', 'Convex hull', 'What a sheet drawn over it would hold'),
+         ('MESH', 'Mesh', 'Its triangles, for a static body alone')]
+
+
+class ObjectSettings(bpy.types.PropertyGroup):
+    collision: EnumProperty(name='Collision', items=COLLISION, default='AUTO', options=set())
+    shape: EnumProperty(name='Shape', items=SHAPE, default='AUTO', options=set())
+
 
 class Settings(bpy.types.PropertyGroup):
     path: StringProperty(name='File', subtype='FILE_PATH',
@@ -36,6 +52,11 @@ class Settings(bpy.types.PropertyGroup):
                                        'folder named textures, beside the .glb')
     deform: BoolProperty(name='Deform bones only', default=False,
                          description='Leaves out the bones that don\'t move a mesh: controls, and targets of IK')
+    scene: BoolProperty(name='Write a scene file', default=False,
+                        description='Beside the .glb, with what glTF doesn\'t hold: what is hidden, bodies, behaviors')
+    assets: StringProperty(name='Assets', subtype='DIR_PATH', options={'OUTPUT_PATH', 'PATH_SUPPORTS_BLEND_RELATIVE'},
+                           description='The game\'s assets folder, which the scene file names the .glb from. Empty: the '
+                                       'folder named assets that the .glb is in')
 
 
 class Problem(bpy.types.PropertyGroup):
@@ -51,18 +72,20 @@ class Report(bpy.types.PropertyGroup):
     problems: CollectionProperty(type=Problem)
 
 
-CLASSES = (Settings, Problem, Report)
+CLASSES = (ObjectSettings, Settings, Problem, Report)
 
 
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
     bpy.types.Scene.wgf_export = PointerProperty(type=Settings)
+    bpy.types.Object.wgf_object = PointerProperty(type=ObjectSettings)
     bpy.types.WindowManager.wgf_report = PointerProperty(type=Report)
 
 
 def unregister():
     del bpy.types.WindowManager.wgf_report
+    del bpy.types.Object.wgf_object
     del bpy.types.Scene.wgf_export
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

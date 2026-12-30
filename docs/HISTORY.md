@@ -4233,3 +4233,15 @@ A sheet's clips had a number at a frame (`wgf_sheet_set_clip_event`), one a fram
 - **The queue is the models'**: 32 names, the newest dropped past it, where a sprite retained the last 16 numbers.
 - **Checked** by `wgf_gfx_sheet_test`: several events on a frame, in the order added; refusals; one removed, and all; retained when an atlas loads again.
 - **Found beside it, and mended**: a clip replaced by a shorter one (`wgf_sheet_add_clip`) as a sprite played it was read past its end. The sprite goes on in the new clip from the same place, or from its start, as it does when an atlas loads again.
+
+## The Blender add-on writes a scene file (Rob's go, 2026-12-30)
+
+glTF holds a level's meshes and places, and not what is hidden, what collides, or what behaves. The add-on writes those beside the `.glb`, as a scene file, when it is asked to.
+
+- **The file is a prefab and an actor of it**, so it is a level by itself, and a piece another file may place once a scene file can name a prefab of another's.
+- **The nodes are read from the `.glb`** once Blender has written it, not reckoned from Blender's objects: their paths, sizes, and scales are those a game has, and an object repeated by a collection's instances has its lines in each.
+- **A static shape by name** (`Wall-col`) is the body itself, on its own node, not drawn. A body that moves can't have one yet: a convex or mesh body reads every model at and under its actor, and nothing names one of them.
+- **Blender centers a box on the object's origin** as it simulates; here it is around the mesh, so a crate whose origin is at its foot stands on it.
+- **A name with a quote or an accent isn't addressed**, reported: libwgf retains a glTF file's names as the file writes them, codes and all.
+- **Found with it, and mended**: `wgf_world_dump` wrote an actor placed directly under a glTF file's root twice, under the root and as a top actor, so a dump loaded again had two.
+- **Checked** by `tools/check_blender.py` in Blender 5.1.2 and 4.5.6: a level's file line by line, each problem found, a file written by hand left alone. The level was loaded in a headless game and run for 400 frames: the crate, the drum, and the capsule landed where their shapes state.
