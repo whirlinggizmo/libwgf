@@ -4201,3 +4201,14 @@ The Blender add-on's second step: its Textures setting keeps the images inside t
 - **A file there that differs is written again**, and counted: an image edited since, or another of its name. The add-on can't tell which.
 - **Measured in a game**: the ARPG's Knight, its body and its head exported apart, is one texture handle for the image both show.
 - **Checked** by `tools/check_blender.py` in Blender 5.1.2 and 4.5.6: two models of the same images, a second export that doesn't change anything, a file changed since, a name with a space; and three of the ARPG's pieces, loaded in a headless game without a failure.
+
+## The native WebTransport client by draft-07 (Rob's go, 2026-12-29)
+
+With the listener's crash gone, 19 of the Haxe binding's 120 loaded runs failed at a session's OPEN: `wgf_net_listener_send_datagram` returned false, though the session was open and its maximum size known. libwgf's native client opened its sessions by draft-02, where a client registers for datagrams with a capsule once it has the server's 200: a note with no answer, a round trip after OPEN, before which libwtf refuses the server's datagrams.
+
+- **The client offers every draft that a stock MsQuic serves now**, and a server of libwgf's chooses draft-07: both ends state in HTTP/3's settings that they accept datagrams, before a session is asked for, as browsers do. There isn't a note to wait for.
+- **It was draft-02 for a reason that doesn't hold for draft-07**: libwtf's reliable reset, which a stock MsQuic refuses as libwtf uses it. Draft-15 alone requires it; it is off, so draft-15 isn't offered.
+- **A server of draft-02 alone** is still opened by draft-02, tried by a server made to be one.
+- **Written first, and dropped**: a listener that held a session's datagrams until its client had registered. Holding alone lost 32 of 120, since libwtf sends the 200 before it has the session connected, and discards a capsule that arrives in between, the registration among them; it worked with that order changed in libwtf too. No client of draft-02 of libwgf's is in use to require either (Rob's). libwtf's newest commit, db301e90, still has that order.
+- **Measured** on 32 cores beside 36 busy loops, a datagram sent at each OPEN: draft-02, 22 of 60 refused; draft-07, none, and all 60 arrived.
+- **Checked** by `wgf_net_listener_test`: eight sessions, each sent a datagram as it opens; under that load too.

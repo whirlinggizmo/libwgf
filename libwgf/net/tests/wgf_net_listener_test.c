@@ -260,6 +260,7 @@ static void webtransport_part(void)
     char at[160];
     wgf_webtransport_t client;
     wgf_net_session_t session;
+    int i;
     listener = wgf_net_listener_create_webtransport(WGF_NET_PORT_ANY, CERT, KEY);
     if (listener == 0) {
         printf("wgf_net_listener_test: WebTransport SKIPPED (no MsQuic here)\n");
@@ -339,6 +340,20 @@ static void webtransport_part(void)
     CHECK(wait_message(client, 5.0));
     wgf_webtransport_destroy(client);
     CHECK(wait_event(WGF_NET_EVENT_CLOSED, 10.0) == session);
+
+    /* a datagram sent as a session opens arrives, on a busy machine too: both ends agreed on them before it */
+    for (i = 0; i < 8; i++) {
+        client = wgf_webtransport_create(at, HASH);
+        session = wait_event(WGF_NET_EVENT_REQUEST, 10.0);
+        CHECK(session != 0 && wgf_net_listener_accept_session(listener, session));
+        CHECK(wait_event(WGF_NET_EVENT_OPEN, 10.0) == session);
+        CHECK(wgf_net_listener_get_max_datagram_size(listener, session) > 0);
+        CHECK(wgf_net_listener_send_datagram(listener, session, (const unsigned char *)"first", 5));
+        CHECK(wait_datagram(client, 10.0) && wgf_webtransport_pop_datagram(client) &&
+              strcmp((const char *)wgf_webtransport_get_data(client), "first") == 0);
+        wgf_webtransport_destroy(client);
+        CHECK(wait_event(WGF_NET_EVENT_CLOSED, 10.0) == session);
+    }
 
     /* and one that closes before then: CLOSED, and never OPEN */
     early_close = true;

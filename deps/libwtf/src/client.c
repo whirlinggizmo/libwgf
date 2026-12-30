@@ -583,9 +583,9 @@ wtf_result_t wtf_client_create(wtf_context_t* context, const wtf_client_config_t
     settings.ConnFlowControlWindow = (uint32_t)conn_flow_control_window;
     settings.IsSet.ConnFlowControlWindow = TRUE;
 #ifdef QUIC_API_ENABLE_PREVIEW_FEATURES
-    /* [libwgf] not for draft-02, which doesn't use it: a stock MsQuic refuses the header's reliable
-       offset set as libwtf sets it (libwtf's MsQuic patch 0002) */
-    if (cli->config.draft != WTF_WEBTRANSPORT_DRAFT_02) {
+    /* [libwgf] for draft-15 alone, which requires it, and which isn't offered without it: a stock MsQuic
+       refuses the header's reliable offset set as libwtf sets it (libwtf's MsQuic patch 0002) */
+    if (cli->config.draft == WTF_WEBTRANSPORT_DRAFT_15) {
         settings.ReliableResetEnabled = TRUE;
         settings.IsSet.ReliableResetEnabled = TRUE;
     }
