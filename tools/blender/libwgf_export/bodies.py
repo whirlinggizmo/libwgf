@@ -13,6 +13,7 @@ class Body:
     type: str
     shape: str
     settings: object = None  # the rigid body its friction, mass, and collections are, if any
+    model: str = ''  # the object under it whose mesh is its shape; '' its own
 
 
 def unnumbered(name):
@@ -83,24 +84,29 @@ def decide(objects):
             found[obj.name] = Body(kind, shape_of(obj, kind),
                                    of.rigid_body if of is not None and of.rigid_body is not None else rigid)
         elif kind not in ('', 'none'):
-            names = ', '.join(o.name for o in shaped.get(obj.name, ()))
-            if names and kind == 'static':
+            shapes = shaped.get(obj.name, [])
+            if shapes and kind == 'static':
                 continue  # its shapes are the bodies
-            if names:
-                notes.append((obj, f'it moves, so its shape is its own, not {names}\'s'))
-            found[obj.name] = Body(kind, shape_of(obj, kind), rigid)
+            under = [o for o in shapes if o in obj.children_recursive]
+            found[obj.name] = Body(kind, 'convex' if under else shape_of(obj, kind), rigid,
+                                   under[0].name if under else '')
+            for other in shapes:
+                if other not in under:
+                    notes.append((obj, f'{other.name} isn\'t under it, and so isn\'t its shape as it moves: make it its child'))
+                elif other is not under[0]:
+                    notes.append((obj, f'it moves, and has one shape: {under[0].name}, not {other.name}'))
         body = found.get(obj.name)
         if body is None:
             continue
         given = obj.rigid_body.collision_shape if rigid is not None and obj.wgf_object.shape == 'AUTO' else ''
-        if given and given not in SHAPES:
+        if given and given not in SHAPES and not body.model:
             notes.append((obj, f'its rigid body\'s shape is a {given.lower()}, which libwgf doesn\'t have: its hull '
                                'is used'))
         if body.shape == 'mesh' and body.type != 'static':
             notes.append((obj, f'a mesh is a static body\'s shape alone: this one is {body.type}, so its hull is used'))
             body.shape = 'convex'
         under = [c.name for c in obj.children_recursive if c.type == 'MESH' and c in objects]
-        if body.shape in ('mesh', 'convex') and under:
+        if body.shape in ('mesh', 'convex') and under and not body.model:
             notes.append((obj, f'its shape has the meshes under it too: {", ".join(under[:4])}'
                                + (f', and {len(under) - 4} more' if len(under) > 4 else '')))
         if body.settings is not None and any(body.settings.collision_collections[MOST_LAYERS:]):

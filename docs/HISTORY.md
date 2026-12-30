@@ -4245,3 +4245,16 @@ glTF holds a level's meshes and places, and not what is hidden, what collides, o
 - **A name with a quote or an accent isn't addressed**, reported: libwgf retains a glTF file's names as the file writes them, codes and all.
 - **Found with it, and mended**: `wgf_world_dump` wrote an actor placed directly under a glTF file's root twice, under the root and as a top actor, so a dump loaded again had two.
 - **Checked** by `tools/check_blender.py` in Blender 5.1.2 and 4.5.6: a level's file line by line, each problem found, a file written by hand left alone. The level was loaded in a headless game and run for 400 frames: the crate, the drum, and the capsule landed where their shapes state.
+
+## Prefabs of other files, and a body's model (Rob's go, 2026-12-30)
+
+What the add-on's scene file lacked, in the engine.
+
+- **`from "props/torch.scene" torch`** starts a block as a prefab of another scene file. The other file's blocks are brought into the parsed one as it is read, on the worker, under paths of their own (a hash of the file's path, then theirs), so everything after works as it did: overrides, blocks under it, a glTF file's nodes, and a reload matched by paths. A prefab placed a hundred times is read once.
+- **A missing one is the placeholder** (Rob's), the checker cube that a failed model draws, or a square on a 2D layer; the rest of the level loads. A failed file's mesh is one of its own, and the first form marked a generated cube as failed: those are shared by size, so every cube of 1 in the game went with it. The test, of the status alone, passed; a picture didn't.
+- **Files that name each other** in a circle are refused as they are read. The asset part followed them until it had no room for another task: a file already being made local for the one that names it isn't queued again.
+- **Reload** goes up through a file that isn't a resource itself, to what names it.
+- **`wgf_body3d_set_model`** (`model=@./Crate-col`): what a convex or mesh shape is read from, in place of every model at and under the actor. A scene file's is found as the body is created, by when its tree is made.
+- **In Blender**, an object that places a linked collection is an empty in the `.glb`, and the other file's prefab is a block under it, so its place, parent, and animation are Blender's own. The other file's settings are read in a database apart (`bpy.data.temp_data`): linking its scene and removing it crashed Blender 4.5.6.
+- **Checked** by `wgf_ecs_scene_file_test` and `wgf_physics3d_test`, under the address sanitizer too; `tools/check_blender.py` in Blender 5.1.2 and 4.5.6; and the level loaded, simulated, and drawn, with the linked file and without.
+- **Size**: 1.7 KB more in a page that loads scene files, and 1.1 KB in one with 3D physics. The scene file's reader was compiled for size until its file was renamed (2026-12-08), and the list still had the old name, which another file has now; it is again, and so is the code that builds a loaded model's tree. A page that loads scene files is 0.5 to 0.9 KB smaller than before.

@@ -1756,7 +1756,8 @@ export declare class Body3d {
      *
      * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
      * read from the models at and under the actor, as they are drawn. That includes the actor's
-     * own scale and each model's place under it.
+     * own scale and each model's place under it. Body3d.setModel names one of them to be read
+     * in place of them all.
      *
      * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
      * tree.
@@ -1805,6 +1806,24 @@ export declare class Body3d {
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
     getSize(into?: Vec3 | null): Vec3;
+    /**
+     * Sets or gets what a CONVEX or MESH shape is read from: the models at and under `model`, where
+     * it is from the actor when the body is created (default: 0, the actor itself). So a crate
+     * collides as a simpler model under it, hidden or not (Actor.setVisible).
+     *
+     * setModel returns false for an actor without a body, or a `model` that isn't an actor. A body
+     * whose `model` is destroyed goes on as it is, and is read from its actor again when it is next
+     * created. getModel returns null for the default.
+     */
+    setModel(model: Actor | null): boolean;
+    /**
+     * Sets or gets what a CONVEX or MESH shape is read from: the models at and under `model`, where
+     * it is from the actor when the body is created (default: 0, the actor itself). So a crate
+     * collides as a simpler model under it, hidden or not (Actor.setVisible).
+     *
+     * See setModel for the rest.
+     */
+    getModel(): Actor | null;
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
@@ -5559,6 +5578,8 @@ export declare class Scene {
  * The format, `wgf-scene 2`:
  * - Flat `actor` and `prefab` blocks, each naming its parent by path (`prefab ship/flame`).
  * - In each block, a kind line, component lines, and behavior lines.
+ * - A block may start as a prefab of the file (`from torch`), or of another one, loaded with it
+ *   (`from "props/torch.scene" torch`). One that isn't there is the placeholder checker, logged.
  * - A behavior's parameters may refer to other actors by name or path (`target=@start_gate`,
  *   see BehaviorComponent.getParamActor).
  *

@@ -1453,6 +1453,8 @@ function physics() {
         && near(body.body3d.getDamping().y, 0.2), "bounce, damping");
     expect(body.body3d.setCollisionLayer(4) && body.body3d.getCollisionLayer() === 4 && body.body3d.setCollisionMask(3) && body.body3d.getCollisionMask() === 3,
         "its layer and mask");
+    expect(body.body3d.getModel() === null && body.body3d.setModel(body) && body.body3d.getModel() === body
+        && body.body3d.setModel(null) && body.body3d.getModel() === null, "what a body's shape is read from");
     expect(body.body3d.setOffset(0, 0.5, 0) && near(body.body3d.getOffset().y, 0.5) && body.body3d.setMassOffset(0, -0.2, 0)
         && near(body.body3d.getMassOffset().y, -0.2), "its offsets");
     const racer = Actor.create(); // named apart from the glTF file's car

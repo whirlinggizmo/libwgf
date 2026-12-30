@@ -26,15 +26,16 @@ def exported_objects(settings, scene):
     return list(scene.objects)
 
 
-def with_instanced(objects):
-    """`objects`, and those of the collections they are instances of, which are written too."""
+def with_instanced(objects, links=()):
+    """`objects`, and those of the collections they are instances of, which are written too; but for the objects named
+    in `links`, which place another file's export."""
     found, waiting = [], list(objects)
     while waiting:
         obj = waiting.pop(0)
         if obj in found:
             continue
         found.append(obj)
-        if obj.instance_type == 'COLLECTION' and obj.instance_collection is not None:
+        if obj.instance_type == 'COLLECTION' and obj.instance_collection is not None and obj.name not in links:
             waiting += obj.instance_collection.all_objects
     return found
 
@@ -199,15 +200,19 @@ def check_clips(settings, scene, objects):
 
 def run(settings, scene, path=''):
     """Every problem found, in the order they are shown; `path` replaces the settings' file."""
-    from . import export, scene_file  # which state their problems by Found
+    from . import export, links, scene_file  # which state their problems by Found
     objects = exported_objects(settings, scene)
     if not objects:
         return [Found('Nothing is exported: no object is ' + ('selected' if settings.what == 'SELECTED' else 'there'))]
-    problems, written = [*check_clips(settings, scene, objects)], with_instanced(objects)
-    problems += [*check_images(written), *check_models(written, settings.scene)]
+    problems, linked, glb = [*check_clips(settings, scene, objects)], {}, ''
     if settings.scene:
         try:
-            problems += scene_file.problems(settings, written, export.target(settings, path))
+            glb = export.target(settings, path)
+            linked = links.find(with_instanced(objects), scene_file.assets(settings, glb))
         except export.Refused as why:
             problems.append(Found(str(why)))
+    written = with_instanced(objects, [name for name, link in linked.items() if link.file])
+    problems += [*check_images(written), *check_models(written, settings.scene)]
+    if glb:
+        problems += scene_file.problems(settings, written, linked, glb)
     return problems

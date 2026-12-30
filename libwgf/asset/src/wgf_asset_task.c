@@ -266,6 +266,11 @@ static void add_dependency(const char *uri, const char *fallback_uri, bool requi
         parent_ptr->dependency_failed = parent_ptr->dependency_failed || required;
         return;
     }
+    for (child = parent; child != 0; child = child_ptr->parent) { /* files that name each other: being made local */
+        child_ptr = wgf_asset_priv_task_at(child);
+        if (child_ptr == NULL || strcmp(child_ptr->path, path) == 0 || strcmp(child_ptr->origin, path) == 0) break;
+    }
+    if (child != 0) return;
     wgf_asset_priv_note_named(parent_ptr->path, path); /* saved, it loads its file again */
     for (uint16_t i = 1; i < pool.capacity; i++) { /* named twice: made local once */
         if (pool.occupied[i] && tasks[i].parent == parent && strcmp(tasks[i].origin, path) == 0) return;

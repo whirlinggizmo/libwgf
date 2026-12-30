@@ -193,7 +193,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 |---|---|---|---|---|
 | **Objects** | actors in trees under layers; enabled, visible, paused | game objects with components in collections | nodes in scenes | none: the game's own |
 | **Behaviors** | components and their systems; behaviors (a game's code on actors, by name) | scripts on game objects; messages by URL | scripts on nodes; signals | none |
-| **Scene files and prefabs** | text scene files, prefabs spawned; a file's lines are any actor kind (cameras and lights among them), components, and behaviors; a glTF file's nodes addressed by path; collider layers by name; a level's written from Blender (an add-on) | collections, factories, collection proxies | scenes instanced | none |
+| **Scene files and prefabs** | text scene files, prefabs spawned; a file's lines are any actor kind (cameras and lights among them), components, and behaviors; a glTF file's nodes addressed by path; collider layers by name; prefabs of other files; a level's written from Blender (an add-on), its linked files placed | collections, factories, collection proxies | scenes instanced | none |
 | **Picking** | the topmost 2D actor (texel-accurate), a ray against a 3D layer; hover and press | ray casts in physics | input events on objects, ray casts | raylib's ray tests |
 | **Navigation** | 3D navmeshes built from a level (Recast and Detour), paths, and agents steered in a crowd | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |

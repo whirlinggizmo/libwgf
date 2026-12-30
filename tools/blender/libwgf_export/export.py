@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 import bpy
 
-from . import check, events, scene_file, textures
+from . import check, events, links, scene_file, textures
 
 MODES = {'ACTIONS': 'ACTIONS', 'EVERY': 'BROADCAST', 'NLA': 'NLA_TRACKS', 'TIMELINE': 'SCENE'}
 
@@ -79,11 +79,15 @@ def run(settings, path=''):
                           'choose the folder (Assets), or a file in it')
         if not scene_file.replaceable(beside):
             raise Refused(f'{beside} wasn\'t written by this export: move it, or write to another name')
-    made = write_model(settings, path)
-    if settings.scene:
-        made.scene = scene_file.write(settings, path, check.with_instanced(
-            check.exported_objects(settings, bpy.context.scene)))
-        made.problems += made.scene.problems
+    if not settings.scene:
+        return write_model(settings, path)
+    objects = check.exported_objects(settings, bpy.context.scene)
+    linked = links.find(check.with_instanced(objects), scene_file.assets(settings, path))
+    with links.left_out(linked):
+        made = write_model(settings, path)
+    linked = {name: link for name, link in linked.items() if link.file}
+    made.scene = scene_file.write(settings, path, check.with_instanced(objects, linked), linked)
+    made.problems += made.scene.problems
     return made
 
 
@@ -120,5 +124,5 @@ def summary(made):
         line += f', textures ({len(made.placed.files)}, changed {len(made.placed.changed)})'
     if made.scene is not None:
         line += (f'; {os.path.basename(made.scene.path)}: hidden ({len(made.scene.hidden)}), bodies ({made.scene.bodies}), '
-                 f'behaviors ({made.scene.behaviors})')
+                 f'behaviors ({made.scene.behaviors}), linked ({made.scene.linked})')
     return line

@@ -50,6 +50,8 @@ typedef struct wgf_ecs_priv_scene_file_thing_t {
     char path[WGF_ECS_PRIV_SCENE_FILE_PATH_MAX];  /* "ship/flame": its parent's path, then its name */
     bool prefab;
     bool implied; /* not written: a glTF file's node between a block and one written above it */
+    bool outside; /* a prefab's of another file (`from "file" name`), its path that file's hash, `:`, and its own */
+    bool missing; /* its `from` names a file, or a prefab in it, that there isn't: a placeholder */
     int parent; /* its parent's block, into things; -1 at the top */
     int from;   /* the prefab it starts as, into things; -1 none */
     int kind;   /* its kind line's kind (or its scene line's); -1 none: a plain actor, or its prefab's kind */
@@ -64,6 +66,8 @@ struct wgf_ecs_priv_scene_file_data_t {
     int actors, prefabs; /* at the top */
     int layers;          /* its top actors that are layers */
     int scene;           /* the scene's own block, into things; -1 none */
+    char **files;        /* the scene files its `from` lines name, as they are written, each once */
+    int file_count;
 };
 /* Whether the file describes a whole scene: it has a layer, or the scene's block. */
 #define WGF_ECS_PRIV_SCENE_FILE_WHOLE(data) ((data)->layers > 0 || (data)->scene >= 0)

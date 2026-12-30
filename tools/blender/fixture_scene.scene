@@ -18,6 +18,12 @@ end
 prefab "my crypt/Pill"
   body3d type=dynamic shape=capsule radius=0.5 height=4 friction=0.5 bounce=0 mass=1 damping=0.04,0.1 collision_layer=5 collision_mask=5
 end
+prefab "my crypt/Cart"
+  body3d type=dynamic shape=convex model="@./Cart-col" friction=0.5 bounce=0 mass=50 damping=0.04,0.1 collision_layer=1 collision_mask=1
+end
+prefab "my crypt/Cart/Cart-col"
+  model visible=false
+end
 prefab "my crypt/Wall_03/Wall_03-col"
   model visible=false
   body3d type=static shape=mesh friction=0.1 bounce=0 collision_layer=1 collision_mask=1
@@ -41,6 +47,14 @@ prefab "my crypt/Placed0/Pillar"
 end
 prefab "my crypt/Placed1/Pillar"
   body3d type=static shape=box size=2,2,2
+end
+prefab "my crypt/Lit0/torch"
+  from "props/torch.scene" "torch"
+  transform position=0,-1,0
+end
+prefab "my crypt/Lit1/torch"
+  from "props/torch.scene" "torch"
+  transform position=0,-1,0
 end
 actor "my crypt"
   from "my crypt"

@@ -32,6 +32,7 @@
 #include "wgf_texture.h"
 #include "wgf_voice.h"
 #include "wgf_core_format_priv.h"
+#include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_audio_create_priv.h"
 #include "wgf_ecs_create_priv.h"
 #include "wgf_gfx_create_priv.h"
@@ -536,14 +537,17 @@ void wgf_ecs_priv_scene_file_data_free(wgf_ecs_priv_scene_file_data_t *data)
         }
         free(data->things[i].lines);
     }
+    for (i = 0; i < data->file_count; i++) free(data->files[i]);
+    free(data->files);
     free(data->things);
     free(data);
 }
 
 #define LAYER_NAMES_MAX 32
 
-/* `path` NULL: parsed for what the file names (the lister), without logging. */
+/* `path` NULL: parsed for what the file names (the lister), without logging, nor reading them. */
 typedef struct parser_t {
+    const struct parser_t *above; /* the file's that names this one in a `from` line; NULL for the first */
     const char *path;
     int line;
     bool failed;
@@ -668,7 +672,7 @@ static bool under_file(const wgf_ecs_priv_scene_file_data_t *data, int thing, in
     int i, j;
     if (thing < 0 || depth >= DEPTH_MAX) return false;
     block = &data->things[thing];
-    if (block->implied) return true;
+    if (block->implied || block->missing) return true; /* what a missing file has isn't known */
     for (i = 0; i < block->count; i++) {
         const line_t *line = &block->lines[i];
         if (kinds[line->kind].role != ROLE_KIND || kinds[line->kind].what != WGF_ACTOR_KIND_MODEL) continue;
@@ -839,7 +843,157 @@ static bool add_line(parser_t *parser, thing_t *thing, int kind, char **words)
     return true;
 }
 
+static wgf_ecs_priv_scene_file_data_t *parse(const char *text, size_t size, const char *path, const parser_t *namer);
+
+/* `file` retained as one that the data's `from` lines name; false out of memory. */
+static bool name_file(wgf_ecs_priv_scene_file_data_t *data, const char *file)
+{
+    char **grown;
+    int i;
+    for (i = 0; i < data->file_count; i++) {
+        if (strcmp(data->files[i], file) == 0) return true;
+    }
+    grown = (char **)realloc(data->files, sizeof(char *) * (size_t)(data->file_count + 1));
+    if (grown == NULL) return false;
+    data->files = grown;
+    grown[data->file_count] = (char *)malloc(strlen(file) + 1);
+    if (grown[data->file_count] == NULL) return false;
+    strcpy(grown[data->file_count++], file);
+    return true;
+}
+
+/* A path of the file `hash` is of, as the data it is brought into has it: it can't be one of its own blocks',
+ * and stays the same as either file loads again. False where it is too long. */
+static bool outside_path(uint32_t hash, const thing_t *from, char out[PATH_MAX_BYTES])
+{
+    if (from->outside) { /* another file's already */
+        strcpy(out, from->path);
+        return true;
+    }
+    wgf_core_priv_format(out, PATH_MAX_BYTES, "%08x:%s", (unsigned)hash, from->path);
+    return strlen(from->path) + 9 < PATH_MAX_BYTES;
+}
+
+/* Prefab `top` of `from`, another file's data, brought into `data` with everything it is made of: its blocks,
+ * and the prefabs they start as. Its lines are moved, not copied. Its block there, or -1 out of memory, or for a
+ * path too long. */
+static int bring(wgf_ecs_priv_scene_file_data_t *data, wgf_ecs_priv_scene_file_data_t *from, int top, uint32_t hash)
+{
+    int *place = (int *)malloc(sizeof(int) * (size_t)from->count); /* each block's in `data`; -1 not brought */
+    bool more = true, ok = place != NULL;
+    int i;
+    if (!ok) return -1;
+    for (i = 0; i < from->count; i++) place[i] = i == top ? 0 : -1;
+    while (more) { /* 0: to be brought, with what is under it and what it starts as */
+        more = false;
+        for (i = 0; i < from->count; i++) {
+            const thing_t *thing = &from->things[i];
+            if (place[i] < 0 && thing->parent >= 0 && place[thing->parent] >= 0) {
+                place[i] = 0;
+                more = true;
+            }
+            if (place[i] >= 0 && thing->from >= 0 && place[thing->from] < 0) {
+                place[thing->from] = 0;
+                more = true;
+            }
+        }
+    }
+    for (i = 0; ok && i < from->count; i++) { /* a parent before what is under it, as they are read */
+        thing_t *thing = &from->things[i], *made;
+        char path[PATH_MAX_BYTES];
+        int there;
+        if (place[i] < 0) continue;
+        ok = outside_path(hash, thing, path);
+        there = ok ? find_path(data, path, true) : -1;
+        if (there >= 0) { /* by way of another file */
+            place[i] = there;
+            thing->from = -1;
+            continue;
+        }
+        made = ok ? add_thing(data, true, thing->parent >= 0 ? place[thing->parent] : -1, path, thing->number) : NULL;
+        ok = made != NULL;
+        if (!ok) break;
+        place[i] = data->count - 1;
+        made->outside = true;
+        made->implied = thing->implied;
+        made->missing = thing->missing;
+        made->kind = thing->kind;
+        made->lines = thing->lines;
+        made->count = thing->count;
+        made->capacity = thing->capacity;
+        thing->lines = NULL;
+        thing->count = thing->capacity = 0;
+    }
+    for (i = 0; ok && i < from->count; i++) {
+        if (place[i] >= 0 && from->things[i].from >= 0) data->things[place[i]].from = place[from->things[i].from];
+    }
+    i = ok ? place[top] : -1;
+    free(place);
+    return i;
+}
+
+/* `from "file" name`: block `open` starts as prefab `name` of the scene file at `file`, a path from the root as
+ * each file a line names. Where there isn't one the block is a placeholder, logged. */
+static void start_from(parser_t *parser, wgf_ecs_priv_scene_file_data_t *data, int open, const char *file,
+                       const char *name)
+{
+    const parser_t *up;
+    wgf_ecs_priv_scene_file_data_t *from = NULL;
+    char path[WGF_CORE_PRIV_FS_PATH_MAX], at[PATH_MAX_BYTES];
+    unsigned char *bytes;
+    uint32_t hash = 2166136261u;
+    const char *c;
+    int size, prefab = -1;
+    if (!name_file(data, file)) {
+        fail(parser, "out of memory", NULL);
+        return;
+    }
+    if (parser->path == NULL) {
+        data->things[open].missing = true;
+        return;
+    }
+    if (!wgf_core_priv_fs_normalize_path(file, path, sizeof(path))) {
+        fail(parser, "`from` names a file by its path under the root", file);
+        return;
+    }
+    for (up = parser; up != NULL; up = up->above) {
+        if (strcmp(up->path, path) == 0) {
+            fail(parser, "a file that starts as a prefab of its own, by way of the files they name", file);
+            return;
+        }
+    }
+    for (c = path; *c != '\0'; c++) hash = (hash ^ (uint8_t)*c) * 16777619u;
+    wgf_core_priv_format(at, sizeof(at), "%08x:%s", (unsigned)hash, name);
+    prefab = find_path(data, at, true); /* brought by a block above */
+    if (prefab < 0) {
+        if (wgf_core_priv_fs_read(path, &bytes, &size)) {
+            from = parse((const char *)bytes, (size_t)size, path, parser);
+            wgf_core_priv_fs_read_free(bytes);
+        }
+        prefab = from != NULL ? find_prefab(from, name) : -1;
+        if (prefab < 0) {
+            wgf_log_error("wgf_scene_file: %s:%d: no prefab %s in %s%s: a placeholder is in its place", parser->path,
+                          parser->line, name, file, from != NULL ? "" : ", which isn't there or can't be read");
+            data->things[open].missing = true;
+            wgf_ecs_priv_scene_file_data_free(from);
+            return;
+        }
+        prefab = bring(data, from, prefab, hash);
+        wgf_ecs_priv_scene_file_data_free(from);
+        if (prefab < 0) {
+            fail(parser, "a prefab with a path too long, or out of memory", name);
+            return;
+        }
+    }
+    data->things[open].from = prefab;
+}
+
 wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, size_t size, const char *path)
+{
+    return parse(text, size, path, NULL);
+}
+
+static wgf_ecs_priv_scene_file_data_t *parse(const char *text, size_t size, const char *path, const parser_t *namer)
 {
     parser_t parser = {0};
     wgf_ecs_priv_scene_file_data_t *data = (wgf_ecs_priv_scene_file_data_t *)calloc(1, sizeof(*data));
@@ -847,6 +1001,7 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
     int open = -1; /* the block open, into things */
     bool header = false;
     parser.path = path;
+    parser.above = namer;
     parser.scratch = (value_t *)malloc(sizeof(value_t));
     if (data == NULL || parser.scratch == NULL) {
         free(data);
@@ -969,9 +1124,14 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
         } else if (strcmp(words[0], "from") == 0) {
             thing_t *thing = open >= 0 ? &data->things[open] : NULL;
             const int prefab = thing != NULL && words[1] != NULL ? find_prefab(data, words[1]) : -1;
-            if (thing == NULL || thing->count > 0 || thing->from >= 0 || words[1] == NULL || words[2] != NULL) {
-                fail(&parser, "`from <prefab>` comes first in an actor or prefab", NULL);
+            if (thing == NULL || thing->count > 0 || thing->from >= 0 || thing->missing || words[1] == NULL ||
+                (words[2] != NULL && words[3] != NULL)) {
+                fail(&parser, "`from <prefab>`, or `from <file> <prefab>`, comes first in an actor or prefab", NULL);
                 break;
+            }
+            if (words[2] != NULL) {
+                start_from(&parser, data, open, words[1], words[2]);
+                continue;
             }
             if (prefab < 0) {
                 fail(&parser, "no prefab of that name above it", words[1]);
@@ -1444,11 +1604,41 @@ static void settle(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_ac
     apply_setting(actor, kind, camera, &scratch, &after, 0);
 }
 
+/* Whether a block starts as a prefab there isn't, its own `from` or one it leads to. */
+static bool is_missing(const wgf_ecs_priv_scene_file_data_t *data, int thing)
+{
+    int depth;
+    for (depth = 0; thing >= 0 && depth < DEPTH_MAX; depth++) {
+        if (data->things[thing].missing) return true;
+        thing = data->things[thing].from;
+    }
+    return false;
+}
+
+/* What shows where a prefab's file is missing: the placeholder checker, as a failed model's cube on a 3D
+ * layer and as a sprite elsewhere, but for an actor made under none, which is plain. */
+static wgf_actor_t make_placeholder(wgf_actor_t parent)
+{
+    const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
+    const wgf_actor_kind_t root = parent != 0 ? wgf_gfx_priv_actor_get_root_type(parent) : WGF_ACTOR_KIND_NONE;
+    wgf_actor_t actor;
+    if (root == WGF_ACTOR_KIND_LAYER3D && hooks != NULL) {
+        actor = hooks->create();
+        hooks->set_placeholder(actor);
+        return actor;
+    }
+    if (root != WGF_ACTOR_KIND_LAYER2D) return wgf_actor_create();
+    actor = wgf_sprite_create(wgf_gfx_priv_texture_get_placeholder());
+    wgf_sprite_set_size(actor, 32, 32);
+    return actor;
+}
+
 /* An actor of a block's kind (its own kind line's, or its prefab's): a plain actor for none,
  * and for a model before any layer is made (logged by the hooks' absence). */
-static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thing)
+static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t parent)
 {
     const int kind = kind_of(data, thing);
+    if (is_missing(data, thing)) return make_placeholder(parent);
     switch (kind >= 0 ? kinds[kind].what : -1) {
         case WGF_ACTOR_KIND_SHAPE2D: return wgf_shape2d_create();
         case WGF_ACTOR_KIND_SPRITE: return wgf_sprite_create(0);
@@ -1623,7 +1813,7 @@ static wgf_actor_t make(const wgf_ecs_priv_scene_file_data_t *data, int thing, w
     after_t after = {0};
     int behavior = 0;
     const thing_t *block = &data->things[thing];
-    const wgf_actor_t actor = make_kind(data, thing);
+    const wgf_actor_t actor = make_kind(data, thing, parent);
     if (actor == 0) return 0;
     if (parent != 0) wgf_actor_set_parent(actor, parent);
     if (block->name[0] != '\0' && (!block->prefab || block->parent >= 0)) wgf_actor_set_name(actor, block->name);
@@ -1940,6 +2130,7 @@ void wgf_ecs_priv_scene_file_apply_sound(wgf_actor_t actor, const line_t *line)
 int wgf_ecs_priv_scene_file_made_as(const wgf_ecs_priv_scene_file_data_t *data, int thing)
 {
     const int kind = kind_of(data, thing);
+    if (is_missing(data, thing)) return -1;
     if (kind < 0 || what_of(kind) != KIND + WGF_ACTOR_KIND_LIGHT) return kind * 4;
     return kind * 4 + 1 + light_type(data, thing, 0);
 }
@@ -2213,7 +2404,8 @@ const char *wgf_scene_file_get_prefab_name(wgf_scene_file_t scene_file, int inde
     int i, n = 0;
     if (data == NULL || index < 0) return "";
     for (i = 0; i < data->count; i++) {
-        if (data->things[i].prefab && data->things[i].parent < 0 && n++ == index) return data->things[i].name;
+        const thing_t *thing = &data->things[i];
+        if (thing->prefab && !thing->outside && thing->parent < 0 && n++ == index) return thing->name;
     }
     return "";
 }
@@ -2253,15 +2445,17 @@ wgf_scene_file_t wgf_scene_file_create(const char *path)
 
 /* The files a scene file's lines name, for the asset part to make local with it (core's lister):
  * a sprite's and an emitter's texture, a text's font, a model's glTF file (with what that names,
- * by its own lister), a voice's sound unless it is streamed, and a 3D layer's environment and
- * background. Each by its path from the root, as the line writes it, and none required: the
- * scene file loads without it, and what is missing draws or sounds as a missing file does. */
+ * by its own lister), a scene file that a `from` line names (likewise), a voice's sound unless it
+ * is streamed, and a 3D layer's environment and background. Each by its path from the root, as the
+ * line writes it, and none required: the scene file loads without it, and what is missing draws or
+ * sounds as a missing file does. */
 static void list_scene_files(const unsigned char *bytes, int size, wgf_core_priv_load_add_fn add, void *context)
 {
     static const char *const named[] = {"texture", "font", "path", "sound", "environment", "background"};
     wgf_ecs_priv_scene_file_data_t *data = wgf_ecs_priv_scene_file_parse((const char *)bytes, (size_t)size, NULL);
     int i, j, k, n;
     if (data == NULL) return;
+    for (i = 0; i < data->file_count; i++) add(data->files[i], NULL, false, context);
     for (i = 0; i < data->count; i++) {
         for (j = 0; j < data->things[i].count; j++) {
             const line_t *line = &data->things[i].lines[j];

@@ -495,6 +495,10 @@ export class Body3d {
     getShape() { return raw.wgf_body3d_get_shape(this.handle); }
     // wgf: member getSize call calls wgf_body3d_get_size
     getSize(into) { return raw.wgf_body3d_get_size(this.handle, into); }
+    // wgf: member setModel call calls wgf_body3d_set_model
+    setModel(model) { return raw.wgf_body3d_set_model(this.handle, unwrap(model)); }
+    // wgf: member getModel call calls wgf_body3d_get_model wgf_actor_get_kind uses Actor
+    getModel() { return wrapActor(raw.wgf_body3d_get_model(this.handle)); }
     // wgf: member setOffset call calls wgf_body3d_set_offset
     setOffset(x, y, z) { return raw.wgf_body3d_set_offset(this.handle, x, y, z); }
     // wgf: member getOffset call calls wgf_body3d_get_offset

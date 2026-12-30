@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import bpy
 
-from . import bodies, check
+from . import bodies, check, links
 
 MARK = '# Written by libwgf\'s Blender add-on'
 NAME_MOST, PATH_MOST, DEPTH_MOST = 63, 255, 31  # what a scene file's block accepts
@@ -24,6 +24,7 @@ class Written:
     hidden: list = field(default_factory=list)
     bodies: int = 0
     behaviors: int = 0
+    linked: int = 0
     problems: list = field(default_factory=list)
 
 
@@ -96,14 +97,14 @@ def behavior_of(obj):
 
 def has_lines(obj, decided):
     """Whether the scene file has something to state of an object."""
-    return obj.name in decided or bool(behavior_of(obj)[0]) or hides(obj)
+    return links.is_link(obj) or obj.name in decided or bool(behavior_of(obj)[0]) or hides(obj)
 
 
 def hides(obj):
     return obj.type != 'LIGHT' and (obj.hide_render or bodies.is_shape(obj))
 
 
-def problems(settings, objects, glb):
+def problems(settings, objects, linked, glb):
     """What Check states of the scene file, before it is written."""
     if not assets(settings, glb):
         yield check.Found('The .glb isn\'t in the assets folder, which the scene file\'s paths are relative to'
@@ -115,6 +116,9 @@ def problems(settings, objects, glb):
         if obj.hide_render and obj.type == 'LIGHT':
             yield check.Found(f'{obj.name} is a light hidden in renders, which a scene file can\'t hide: a game shows '
                               'it', obj.name)
+    for name, link in linked.items():
+        if link.note:
+            yield check.Found(f'{name}: {link.note}', name)
     for obj, text in notes:
         yield check.Found(f'{obj.name}: {text}', obj.name)
     for obj in objects:
@@ -153,9 +157,11 @@ def bounds_of(gltf, node, obj):
     return None
 
 
-def body_line(body, bounds, scale, layered):
+def body_line(body, bounds, scale, layered, model):
     """A body3d line; None where the node hasn't what its shape is measured from."""
     words = [f'body3d type={body.type} shape={body.shape}']
+    if model:
+        words.append(f'model={quoted("@./" + model)}')
     if bounds is None:
         return None
     if body.shape in ('box', 'sphere', 'capsule'):  # which aren't scaled with their actor
@@ -179,14 +185,14 @@ def body_line(body, bounds, scale, layered):
     return ' '.join(words)
 
 
-def lines_of(gltf, node, scale, obj, body, layered, made):
+def lines_of(gltf, node, scale, obj, body, layered, model, made):
     """An object's lines, for one of its nodes."""
     lines = []
     if hides(obj) and 'mesh' in node:
         lines.append('model visible=false')
         made.hidden.append(obj.name)
     if body is not None:
-        line = body_line(body, bounds_of(gltf, node, obj), scale, layered)
+        line = body_line(body, bounds_of(gltf, node, obj), scale, layered, model)
         if line is None:
             made.problems.append(check.Found(f'{obj.name} has no mesh to collide as, nor is it an empty drawn as a cube '
                                              'or a sphere: it has no body', obj.name))
@@ -214,30 +220,38 @@ def refusal(names):
     return ''
 
 
-def write(settings, glb, objects):
-    """Writes the scene file beside `glb`, which is written already."""
+def write(settings, glb, objects, linked):
+    """Writes the scene file beside `glb`, which is written already, without what the objects in `linked` place."""
     made, gltf = Written(os.path.splitext(glb)[0] + '.scene'), document(glb)
     top = os.path.splitext(os.path.basename(glb))[0]
     decided, named = bodies.decide(objects)[0], {o.name: o for o in objects}
     layered = any(bodies.layers(b) != 1 for b in decided.values())
-    blocks, seen, placed = [], set(), set()
-    for names, node, scale in nodes_of(gltf):
+    blocks, seen, placed, nodes = [], set(), set(), list(nodes_of(gltf))
+    for names, node, scale in nodes:
         obj = named.get(names[-1])
         if obj is None:
             continue
         placed.add(obj.name)
         if unfit(obj.name):
             continue  # Check's
-        lines = lines_of(gltf, node, scale, obj, decided.get(obj.name), layered, made)
-        path = (top, *names)
-        if not lines:
+        body, link, path = decided.get(obj.name), linked.get(obj.name), (top, *names)
+        model = next(('/'.join(n[len(names):]) for n, _, _ in nodes if body is not None and body.model == n[-1]
+                      and n[:len(names)] == names), '')
+        lines = lines_of(gltf, node, scale, obj, body, layered, model, made)
+        if not lines and link is None:
             continue
         why = refusal(path) or ('another beside it has its name' if path in seen else '')
         if why:
             made.problems.append(check.Found(f'{obj.name} isn\'t in the scene file: {why}', obj.name))
             continue
         seen.add(path)
-        blocks.append(('/'.join(path), lines))
+        if lines:
+            blocks.append(('/'.join(path), lines))
+        if link is not None:  # under the object's own node, whose place, parent, and motion are its
+            x, y, z = link.offset
+            moved = [f'transform position={numbers((-x, -z, y))}'] if any(link.offset) else []
+            blocks.append(('/'.join((*path, link.prefab)), [f'from {quoted(link.file)} {quoted(link.prefab)}', *moved]))
+            made.linked += 1
     for obj in objects:
         if obj.name not in placed and (obj.name in decided or behavior_of(obj)[0]):
             made.problems.append(check.Found(f'{obj.name} has a body or a behavior, and isn\'t in the .glb (is it '

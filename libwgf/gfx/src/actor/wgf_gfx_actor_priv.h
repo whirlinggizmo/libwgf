@@ -430,6 +430,8 @@ typedef struct wgf_gfx_priv_model_hooks_t {
      * returns whether slot 0 is drawn with a material of the model's own, and its two numbers. */
     bool (*set_surface)(wgf_actor_t model, bool metallic, float value);
     bool (*get_surface)(wgf_actor_t model, float *roughness, float *metallic);
+    /* What a failed file's model draws, the placeholder's cube, as the model's own; false until glTF is enabled. */
+    bool (*set_placeholder)(wgf_actor_t model);
 } wgf_gfx_priv_model_hooks_t;
 void wgf_gfx_priv_set_model_hooks(const wgf_gfx_priv_model_hooks_t *hooks);
 const wgf_gfx_priv_model_hooks_t *wgf_gfx_priv_get_model_hooks(void);

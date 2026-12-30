@@ -27,6 +27,8 @@ set(WGF_SIZE_SOURCES
     wgf_gfx_fontstash_impl.c   # a font's glyphs made
     wgf_gfx_animation_events.c   # a clip's events: few, and most frames none
     wgf_gfx_shadow.c wgf_gfx_shadow_mesh.c   # shadow maps: as fast so, most of it calls to the GPU
+    wgf_gfx_model_file.c   # a file's tree built
+    wgf_ecs_scene_file.c   # read, and its actors made
     wgf_gfx_tilemap.c wgf_ecs_scene.c wgf_ecs_dump.c wgf_asset_manifest_reader.c wgf_core_load.c
     wgf_asset_task.c   # a load's steps
     wgf_app_autopilot.c wgf_app_autopilot_web.c wgf_app_record.c)   # an autopilot run, a recording

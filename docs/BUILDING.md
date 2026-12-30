@@ -273,6 +273,7 @@ prefab <path>                   a prefab's actor, until its end: created by wgf_
 actor [<path>]                  an actor created by wgf_scene_file_spawn, until its end
   from <prefab>                 (first) starting as that prefab's tree, the lines after it
                                 changing its top actor
+  from <file> <prefab>          the same, of another scene file
   <kind> key=value ...          what the actor is: one kind line at most, none a plain actor
   <component> key=value ...     a component, with its settings
   behavior name=<name> key=value ...   a behavior added, the other keys its parameters;
@@ -281,6 +282,8 @@ end
 ```
 
 A path is the actor's name, or its parent's path, `/`, and its name: `prefab ship` and then `prefab ship/flame` is the ship with an actor named `flame` under it. A parent comes before its children in the file, and the two are both prefabs or both actors; an `actor` without a name doesn't have children. An actor's name is the one `wgf_actor_find` and `wgf_layer2d_find_actor` look for. Settings not specified retain their defaults; a kind or component line given twice changes the first.
+
+**A prefab of another file** is named by the file's path, from the assets folder as every path in a scene file is, and its name there: `from "props/torch.scene" torch`. It is that prefab as if it were written in this file: the lines after `from` change this copy, blocks under its path add to it, and the file it is in may place prefabs of others. Its files load with this one, so nothing arrives later. The prefab stays the other file's: `wgf_scene_file_find_prefab` doesn't find it in this one, and two files may each have a prefab of one name. Where the file, or the prefab in it, is missing, the rest loads, the error names both, and the placeholder checker is in its place: a cube of 1 on a 3D layer, a square of 32 on a 2D one (`wgf_render_set_placeholder` replaces the checker). A file that comes to start as a prefab of its own is refused. Saved while a game that reloads its files runs, a file changes each copy that another placed.
 
 A value is a number, a list of numbers (`1,2,3`), a color (`#RRGGBB` or `#RRGGBBAA`), a word (`true`, `wrap`), or text in double quotes (`"a \"b\" \\ c"`, with `\"` and `\\` escapes). A behavior's parameter starting with `@` refers to another actor: `@start_gate` is the one actor so named on the layer, `@car/wheel_rl` a path from it, `@./flame` a path from the actor itself, `@../gun` from its parent. It is found once, when the scene file's actors are all created (or the prefab is spawned), and retained: the behavior reads it with `wgf_behavior_get_param_actor`; one that doesn't find it is warned. The kinds and their keys:
 
@@ -370,6 +373,7 @@ voice      sound="path"  streamed=true|false  volume=v  pitch=p  pan=p  loop=tru
            play=true|false (played as it is created)
 body3d     type=static|dynamic|kinematic|sensor|character  shape=box|sphere|capsule|convex|mesh
            size=x,y,z (a box's, m)  radius=r  height=h (a capsule's, end to end)
+           model=@./<path> (what a convex or mesh shape is read from; without it, the models at and under it)
            offset=x,y,z (its shape's center from the actor)  mass=kg (0: its shape's)
            mass_offset=x,y,z (its center of mass from its shape's)  friction=f  bounce=b
            damping=linear,angular  collision_layer=bits  collision_mask=bits (15 each)  velocity=x,y,z  spin=x,y,z
@@ -520,7 +524,11 @@ An object's own settings are in the "libwgf" panel of its Object Properties: hid
 
 An export replaces a scene file that an export wrote, and refuses one that it didn't. What is added by hand belongs in a file of its own. A body requires `wgf_app_enable_physics3d`, and the `.glb` `wgf_app_enable_gltf`.
 
-It doesn't yet: give a body that moves the shape of its `-col` object (it has its own, reported), place an object linked from another `.blend` by that file's own export (it is copied into this `.glb`), or hide a light (reported).
+**A `-col` object of a body that moves** is its child, so that it moves with it, and is its hull (`model=` of its `body3d` line); one that isn't its child is reported.
+
+**An object that places a collection of another `.blend`** (File, Link) places that file's own export: its scene file's prefab, at the object, with its bodies, behaviors, and what it places in turn. It isn't copied into this `.glb`. The other file is found by its own export's settings, and is exported once itself, with Write a scene file; until then Check reports it, and a game shows the placeholder. One whose `.glb` isn't in the assets folder is copied into this one, reported, as it is where a scene file isn't asked for; and so is one made local or overridden (Library Override).
+
+It doesn't hide a light (reported).
 
 **What Check finds:** a marker outside its clip, without a name, there twice, or with letters outside ASCII, which a game reads as codes; an action or a scene's markers left out; an NLA strip that has lost its action; an image that is missing, is at a path of this computer's, or is named with other capitals than its file; a vertex moved by more than four bones; shape keys, which libwgf doesn't read; an object hidden in renders, which is written; for a scene file, a name it can't state (over 63 letters, or with a quote, a slash, or a letter outside ASCII), a property that isn't a behavior's parameter, and a shape that isn't the one asked for; and a frame rate with a base other than 1.
 

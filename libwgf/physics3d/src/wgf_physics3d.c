@@ -40,6 +40,8 @@ typedef struct body_t {
     int type, shape;
     float size[3], offset[3], mass_offset[3], mass, friction, bounce, damping[2];
     int layer, mask;
+    wgf_actor_t model; /* what a convex or mesh shape is read from; 0 its actor */
+    char *model_named; /* a scene file's reference to it (malloc'd), found as the body is created; NULL none */
     bool dirty; /* created again at the next tick */
     float velocity[3], spin[3], impulse[3];
     bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created, or to run again */
@@ -201,6 +203,26 @@ static void unmake_body(wgf_actor_t actor, body_t *b)
     forget_edges(b);
 }
 
+/* The models `b`'s shape is read from gathered into `soup`, in its body's space: its `model`'s, else its actor's.
+ * A scene file's reference is found now, once what its file makes is made; where it isn't found while a file under
+ * the actor is still loading, that is waited for. */
+static void gather_shape(wgf_actor_t actor, body_t *b, wgf_mat4_t into, wgf_gfx_priv_soup_t *soup)
+{
+    if (b->model_named != NULL) {
+        b->model = wgf_ecs_priv_resolve_reference(actor, b->model_named);
+        if (b->model == 0) {
+            wgf_gfx_priv_soup_gather(actor, into, soup);
+            if (soup->pending) return;
+            wgf_log_warn("wgf_physics3d: a body3d line's model=@%s doesn't refer to an actor: its own models are its "
+                         "shape", b->model_named);
+        }
+        free(b->model_named);
+        b->model_named = NULL;
+        if (b->model == 0) return;
+    }
+    wgf_gfx_priv_soup_gather(b->model != 0 && wgf_handle_is_alive(b->model) ? b->model : actor, into, soup);
+}
+
 static void make_body(wgf_actor_t actor, body_t *b)
 {
     wgf_physics3d_priv_body_desc_t d;
@@ -232,7 +254,7 @@ static void make_body(wgf_actor_t actor, body_t *b)
             const wgf_mat4_t world = wgf_gfx_priv_actor_get_simulated_world(actor);
             const wgf_mat4_t inverse = wgf_mat4_invert(wgf_mat4_from_trs(
                 wgf_mat4_get_translation(world), wgf_mat4_get_rotation(world), wgf_vec3_make(1, 1, 1)));
-            wgf_gfx_priv_soup_gather(actor, inverse, &soup);
+            gather_shape(actor, b, inverse, &soup);
             if (soup.pending) { /* created at a tick after its models' files have loaded */
                 free(soup.points);
                 free(soup.indices);
@@ -327,7 +349,10 @@ static void body_add(wgf_actor_t actor)
 static void body_remove(wgf_actor_t actor)
 {
     body_t *b = body_of(actor);
-    if (b != NULL) unmake_body(actor, b);
+    if (b == NULL) return;
+    unmake_body(actor, b);
+    free(b->model_named);
+    b->model_named = NULL;
 }
 
 /* A scene file line's value as numbers, a comma-separated list of up to `most`: how many, -1
@@ -362,6 +387,7 @@ typedef wgf_physics3d_priv_line_key_t line_key_t; /* wgf_physics3d_priv.h's, the
 
 static const line_key_t body_keys[] = {{"type", 0},
                                        {"shape", 0},
+                                       {"model", 0},
                                        {"size", 3},
                                        {"radius", 1},
                                        {"height", 1},
@@ -417,6 +443,18 @@ static void body_set(wgf_actor_t actor, const char *key, const char *text)
         } else {
             wgf_log_warn("wgf_physics3d: a body's shape is box, sphere, capsule, convex, or mesh (\"%s\")", text);
         }
+    } else if (strcmp(key, "model") == 0) {
+        free(b->model_named);
+        b->model_named = NULL;
+        b->model = 0;
+        b->dirty = true;
+        if (text[0] == '@') {
+            b->model_named = (char *)malloc(strlen(text));
+            if (b->model_named != NULL) strcpy(b->model_named, text + 1);
+        } else if (text[0] != '\0') {
+            wgf_log_warn("wgf_physics3d: a body's model is a reference to an actor, @./name for one under it (\"%s\")",
+                         text);
+        }
     } else if (strcmp(key, "size") == 0 && count == 3) {
         b->size[0] = (float)n[0];
         b->size[1] = (float)n[1];
@@ -450,11 +488,27 @@ static void put(char *out, size_t size, const char *format, ...)
     va_end(args);
 }
 
+/* ` model="@./a/b"` for a body whose shape is read from an actor under it; nothing for any other. */
+static void put_model(wgf_actor_t actor, const body_t *b, char *out, size_t size)
+{
+    wgf_actor_t up[64];
+    int depth = 0;
+    if (b->model == 0 || b->model == actor || !wgf_handle_is_alive(b->model)) return;
+    for (up[0] = b->model; up[depth] != actor; depth++) {
+        if (up[depth] == 0 || depth == 63) return;
+        up[depth + 1] = wgf_actor_get_parent(up[depth]);
+    }
+    put(out, size, " model=\"@.");
+    while (depth-- > 0) put(out, size, "/%s", wgf_actor_get_name(up[depth]));
+    put(out, size, "\"");
+}
+
 static void body_describe(wgf_actor_t actor, char *out, size_t size)
 {
     const body_t *b = body_of(actor);
     if (b == NULL) return;
     put(out, size, " type=%s shape=%s", types[b->type], shapes[b->shape]);
+    put_model(actor, b, out, size);
     if (b->shape == WGF_BODY3D_SHAPE_BOX) put(out, size, " size=%.9g,%.9g,%.9g", b->size[0], b->size[1], b->size[2]);
     if (b->shape == WGF_BODY3D_SHAPE_SPHERE || b->shape == WGF_BODY3D_SHAPE_CAPSULE)
         put(out, size, " radius=%.9g", b->size[0]);
@@ -501,7 +555,8 @@ static void tree_built(wgf_actor_t root)
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
         body_t *b = (body_t *)fields[0];
-        const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
+        const wgf_actor_t own = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
+        const wgf_actor_t actor = b->model != 0 && wgf_handle_is_alive(b->model) ? b->model : own;
         if ((b->shape == WGF_BODY3D_SHAPE_CONVEX || b->shape == WGF_BODY3D_SHAPE_MESH) &&
             (at_or_above(actor, root) || at_or_above(root, actor))) {
             b->dirty = true;
@@ -800,6 +855,23 @@ wgf_body3d_shape_t wgf_body3d_get_shape(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     return b != NULL ? (wgf_body3d_shape_t)b->shape : WGF_BODY3D_SHAPE_BOX;
+}
+
+bool wgf_body3d_set_model(wgf_actor_t actor, wgf_actor_t model)
+{
+    body_t *b;
+    if (model != 0 && wgf_actor_get_kind(model) == WGF_ACTOR_KIND_NONE) return false;
+    if ((b = changing(actor)) == NULL) return false;
+    free(b->model_named);
+    b->model_named = NULL;
+    b->model = model;
+    return true;
+}
+
+wgf_actor_t wgf_body3d_get_model(wgf_actor_t actor)
+{
+    const body_t *b = body_of(actor);
+    return b != NULL && wgf_handle_is_alive(b->model) ? b->model : 0;
 }
 
 wgf_vec3_t wgf_body3d_get_size(wgf_actor_t actor)

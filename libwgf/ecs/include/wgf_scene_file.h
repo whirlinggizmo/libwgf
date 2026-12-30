@@ -34,6 +34,8 @@ extern "C" {
  * The format, `wgf-scene 2`:
  * - Flat `actor` and `prefab` blocks, each naming its parent by path (`prefab ship/flame`).
  * - In each block, a kind line, component lines, and behavior lines.
+ * - A block may start as a prefab of the file (`from torch`), or of another one, loaded with it
+ *   (`from "props/torch.scene" torch`). One that isn't there is the placeholder checker, logged.
  * - A behavior's parameters may refer to other actors by name or path (`target=@start_gate`,
  *   see wgf_behavior_get_param_actor).
  *

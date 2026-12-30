@@ -102,9 +102,17 @@ def check_textures(run, work):
 def check_scene(run, work):
     """The problems with a level's scene file: its lines, what Check finds, and when it isn't written."""
     problems, scene, glb = [], work / 'level.blend', work / 'assets' / 'levels' / 'my crypt.glb'
-    made = run('-b', '-P', ROOT / 'tools' / 'blender' / 'fixture_scene.py', '--', scene)
+    torch = work / 'torch.blend'
+    run('-b', '-P', ROOT / 'tools' / 'blender' / 'fixture_torch.py', '--', torch)
+    made = run('-b', '-P', ROOT / 'tools' / 'blender' / 'fixture_scene.py', '--', torch, scene)
     if not scene.exists():
         return [f'the level wasn\'t made: {made.stdout[-600:]}']
+    early = run('-b', scene, '--command', 'wgf_export', '--scene', '--check', '--out', glb)
+    if early.stdout.count('torch.blend, which it places, has no scene file yet') != 2:
+        problems.append(f'scene file: a linked file not exported yet wasn\'t reported: {early.stdout[-900:]}')
+    piece = run('-b', torch, '--command', 'wgf_export')
+    if not (work / 'assets' / 'props' / 'torch.scene').exists():
+        problems.append(f'scene file: the linked file\'s own wasn\'t written: {piece.stdout[-900:]}')
     beside = glb.with_suffix('.scene')
     for time in ('first', 'second'):  # written over its own
         ran = run('-b', scene, '--command', 'wgf_export', '--scene', '--out', glb)
@@ -114,6 +122,9 @@ def check_scene(run, work):
     if beside.read_text(encoding='utf-8') != expected:
         problems += ['scene file: not as it was: ' + line for line in difflib.unified_diff(
             expected.splitlines(), beside.read_text(encoding='utf-8').splitlines(), lineterm='', n=0)]
+    names = {node.get('name') for node in document_of(glb)['nodes']}
+    if 'Post' in names or not {'Lit0', 'Lit1', 'Pillar'} <= names:
+        problems.append(f'scene file: the .glb has a copy of what is linked, or not what places it: {sorted(names)}')
     problems += [f'scene file: Check didn\'t find: {p}' for p in SCENE_PROBLEMS if p not in ran.stdout]
     if ran.stdout.count('wgf_export: warning:') != len(SCENE_PROBLEMS):
         problems.append(f'scene file: other problems found: {ran.stdout[-1500:]}')

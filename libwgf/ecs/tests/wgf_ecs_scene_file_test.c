@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "layer/wgf_gfx_model_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_behavior.h"
 #include "wgf_bounds.h"
@@ -190,6 +191,105 @@ static void test_reload(void)
            "what it had is retained");
     wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(level);
+}
+
+/* Prefabs of another file (`from "file" name`): two copies of one, a prefab it starts as and a third file's under
+ * it, changed by the file that places them; what isn't there a placeholder; and either file saved. */
+static void test_other_files(void)
+{
+    static const char *const torch = "wgf-scene 2\n"
+                                     "prefab flame\n  shape2d circle=2\n  lifetime seconds=30\nend\n"
+                                     "prefab unused\nend\n"
+                                     "prefab torch\n  shape2d circle=10 color=#FF0000\nend\n"
+                                     "prefab torch/flame\n  from flame\n  transform position=0,5,0\nend\n"
+                                     "prefab torch/spark\n  from \"scenes/kit/spark.scene\" spark\nend\n";
+    static const char *const crypt = "wgf-scene 2\n"
+                                     "prefab flame\n  sprite size=3,3\nend\n"
+                                     "actor left\n  from \"scenes/kit/torch.scene\" torch\n"
+                                     "  transform position=1,2,0\nend\n"
+                                     "actor right\n  from \"scenes/kit/torch.scene\" torch\n"
+                                     "  shape2d color=#0000FF\nend\n"
+                                     "actor right/sign\nend\n"
+                                     "actor own\n  from flame\nend\n"
+                                     "actor lost\n  from \"scenes/kit/lost.scene\" lamp\n"
+                                     "  transform position=7,8,0\nend\n"
+                                     "actor odd\n  from \"scenes/kit/torch.scene\" lamp\nend\n";
+    const wgf_actor_t world = wgf_layer2d_create(), deep = wgf_layer3d_create();
+    wgf_actor_t left, right, lost;
+    wgf_scene_file_t level;
+    wgf_fs_task_destroy(wgf_fs_remove("scenes/kit/lost.scene")); /* a run's before this one */
+    write_file("scenes/kit/spark.scene", "wgf-scene 2\nprefab spark\n  lifetime seconds=40\nend\n");
+    write_file("scenes/kit/torch.scene", torch);
+    level = load("scenes/crypt.scene", crypt);
+    expect(wgf_resource_get_status(level) == WGF_RESOURCE_STATUS_READY && wgf_scene_file_spawn(level, world) == 5,
+           "a file placing another's prefabs, some of which aren't there");
+    expect(wgf_scene_file_get_prefab_count(level) == 1 &&
+               strcmp(wgf_scene_file_get_prefab_name(level, 0), "flame") == 0 &&
+               strcmp(wgf_scene_file_get_prefab_name(level, 1), "") == 0 &&
+               !wgf_scene_file_has_prefab(level, "torch"),
+           "the others' prefabs aren't its own");
+    left = wgf_actor_find(world, "left");
+    right = wgf_actor_find(world, "right");
+    lost = wgf_actor_find(world, "lost");
+    expect(wgf_shape2d_get_color(left) == 0xFF0000FFu && wgf_shape2d_get_color(right) == 0x0000FFFFu &&
+               near(wgf_actor_get_position(left).y, 2),
+           "two copies, each with what the file changed of it");
+    expect(near(wgf_lifetime_get_seconds(wgf_actor_find(left, "flame")), 30) &&
+               near(wgf_actor_get_position(wgf_actor_find(right, "flame")).y, 5) &&
+               near(wgf_lifetime_get_seconds(wgf_actor_find(right, "spark")), 40) &&
+               wgf_actor_find(right, "sign") != 0 && wgf_actor_find(left, "sign") == 0,
+           "what is under it: a prefab of its file, a third file's, and an actor added to one copy");
+    expect(wgf_actor_get_kind(wgf_actor_find(world, "own")) == WGF_ACTOR_KIND_SPRITE,
+           "a prefab of the same name in each file: each its own");
+    expect(wgf_actor_get_kind(lost) == WGF_ACTOR_KIND_SPRITE && wgf_sprite_get_texture(lost) != 0 &&
+               near(wgf_sprite_get_size(lost).x, 32) && near(wgf_actor_get_position(lost).x, 7) &&
+               wgf_actor_get_kind(wgf_actor_find(world, "odd")) == WGF_ACTOR_KIND_SPRITE,
+           "a file that isn't there, or without that prefab: a placeholder, where the prefab would be");
+    expect(wgf_scene_file_spawn(level, deep) == 5 &&
+               wgf_actor_get_kind(wgf_actor_find(deep, "lost")) == WGF_ACTOR_KIND_MODEL,
+           "on a 3D layer, a model");
+    {
+        wgf_mesh_t cube = 0;
+        wgf_material_t checker = 0;
+        const wgf_actor_t cube_model = wgf_actor_find(deep, "lost");
+        expect(wgf_gfx_priv_model_placeholder(&cube, &checker) && wgf_model_get_mesh(cube_model) == cube &&
+                   wgf_model_get_material(cube_model, 0) == checker &&
+                   wgf_resource_get_status(cube) == WGF_RESOURCE_STATUS_READY,
+               "which is a failed model's cube and checker, drawn as any cube is");
+    }
+
+    write_file("scenes/kit/torch.scene",
+               "wgf-scene 2\nprefab torch\n  shape2d circle=10 color=#00FF00\nend\n"
+               "prefab torch/spark\n  from \"scenes/kit/spark.scene\" spark\nend\n");
+    expect(wgf_asset_can_reload("scenes/kit/torch.scene") && wgf_asset_reload("scenes/kit/torch.scene") == 1,
+           "the prefab's file saved: what places it loads again");
+    settle_reload(level);
+    expect(wgf_shape2d_get_color(left) == 0x00FF00FFu && wgf_shape2d_get_color(right) == 0x0000FFFFu &&
+               wgf_actor_find(left, "flame") == 0 && wgf_actor_find(right, "sign") != 0,
+           "its copies changed in place, but for what a copy has its own of");
+    write_file("scenes/kit/spark.scene", "wgf-scene 2\nprefab spark\n  lifetime seconds=50\nend\n");
+    expect(wgf_asset_reload("scenes/kit/spark.scene") == 1, "and a file that one names");
+    settle_reload(level);
+    expect(near(wgf_lifetime_get_seconds(wgf_actor_find(left, "spark")), 50), "through both");
+    write_file("scenes/kit/lost.scene", "wgf-scene 2\nprefab lamp\n  shape2d circle=4\nend\n");
+    expect(wgf_asset_reload("scenes/crypt.scene") == 1, "the missing file written, and the level loaded again");
+    settle_reload(level);
+    lost = wgf_actor_find(world, "lost");
+    expect(wgf_actor_get_kind(lost) == WGF_ACTOR_KIND_SHAPE2D && near(wgf_actor_get_position(lost).x, 7),
+           "the placeholder is the prefab now");
+
+    write_file("scenes/kit/loop_b.scene", "wgf-scene 2\nprefab b\n  from \"scenes/kit/loop_a.scene\" a\nend\n");
+    expect(wgf_resource_get_status(load("scenes/kit/loop_c.scene",
+                                       "wgf-scene 2\nprefab c\n  from \"./scenes/kit/loop_c.scene\" c\nend\n")) ==
+               WGF_RESOURCE_STATUS_FAILED,
+           "a file that starts as its own prefab: refused");
+    level = load("scenes/kit/loop_a.scene",
+                 "wgf-scene 2\nprefab a\n  from \"scenes/kit/loop_b.scene\" b\nend\nactor top\n  from a\nend\n");
+    expect(wgf_scene_file_spawn(level, world) == 1 &&
+               wgf_actor_get_kind(wgf_actor_find(world, "top")) == WGF_ACTOR_KIND_SPRITE,
+           "two files that start as each other's: the one that comes back is refused, a placeholder in its place");
+    wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(deep, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 /* What a scene file's lister names, each followed by a line's end. */
@@ -1019,6 +1119,7 @@ int main(void)
     wgf_world_clear();
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     test_reload();
+    test_other_files();
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

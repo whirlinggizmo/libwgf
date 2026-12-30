@@ -246,9 +246,17 @@ static bool get_surface(wgf_actor_t model, float *roughness, float *metallic)
     return true;
 }
 
+static bool set_placeholder(wgf_actor_t model)
+{
+    wgf_mesh_t mesh = 0;
+    wgf_material_t material = 0;
+    return wgf_gfx_priv_model_placeholder(&mesh, &material) && wgf_model_set_mesh(model, mesh) &&
+           wgf_model_set_material(model, -1, material);
+}
+
 static const wgf_gfx_priv_model_hooks_t hooks = {create_empty, set_shape,          describe, wgf_model_set_tint,
                                                   wgf_model_get_tint, set_path, get_path, set_shadows,
-                                                  get_shadows,  set_surface, get_surface};
+                                                  get_shadows,  set_surface, get_surface, set_placeholder};
 
 void wgf_gfx_priv_model_install(void)
 {

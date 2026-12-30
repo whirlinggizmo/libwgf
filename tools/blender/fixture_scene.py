@@ -1,6 +1,6 @@
 """The level tools/check_blender.py exports with a scene file, made in Blender: `blender -b -P fixture_scene.py --
-OUT.blend`: what is hidden, bodies of each kind, a wall with a shape of its own, a behavior, and a collection placed
-twice. The add-on is on, for its object's settings."""
+TORCH.blend OUT.blend`: what is hidden, bodies of each kind, a wall and a cart with shapes of their own, a behavior, a
+collection placed twice, and one of TORCH.blend (fixture_torch.py) too. The add-on is on, for its object's settings."""
 import sys
 
 import bpy
@@ -45,6 +45,8 @@ rigid(box('Ghost', at=(-6, 0, 1)), 'PASSIVE', 'BOX').wgf_object.collision = 'NON
 pill = rigid(box('Pill', (1, 1, 4), (6, 0, 3)), 'ACTIVE', 'CAPSULE', mass=1)
 pill.rigid_body.collision_collections = [i in (0, 2) for i in range(20)]
 
+cart = rigid(box('Cart', at=(6, 6, 3)), 'ACTIVE', 'BOX', mass=50)
+box('Cart-col', (1, 1, 3), parent=cart)
 wall = rigid(box('Wall_03', at=(0, 6, 0)), 'PASSIVE', 'BOX', friction=0.1)
 box('Wall_03-col', (1, 1, 6), parent=wall)
 box('Fence-col', at=(0, 8, 0))
@@ -75,4 +77,11 @@ for i in range(2):
     placed.instance_type, placed.instance_collection = 'COLLECTION', kit
     placed.location, placed.scale = (10, 4 * i, 0), (1 + i,) * 3
     scene.collection.objects.link(placed)
+with bpy.data.libraries.load(sys.argv[-2], link=True) as (there, here):
+    here.collections = ['Torch']
+for i in range(2):
+    lit = bpy.data.objects.new(f'Lit{i}', None)
+    lit.instance_type, lit.instance_collection = 'COLLECTION', here.collections[0]
+    lit.location, lit.rotation_euler = (-8, 4 * i, 1), (0, 0, i)
+    scene.collection.objects.link(lit)
 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])

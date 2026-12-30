@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "0e1adeb7b57cae1c" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "791317469eeb2fa8" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1816,7 +1816,8 @@ export const WGF_JOINT2D_TYPE_WELD = 4;
  *
  * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
  * read from the models at and under the actor, as they are drawn. That includes the actor's
- * own scale and each model's place under it.
+ * own scale and each model's place under it. wgf_body3d_set_model names one of them to be read
+ * in place of them all.
  *
  * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
  * tree.
@@ -23731,7 +23732,8 @@ export function wgf_physics2d_overlap_box(x, y, width, height, mask, actors) {
  *
  * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
  * read from the models at and under the actor, as they are drawn. That includes the actor's
- * own scale and each model's place under it.
+ * own scale and each model's place under it. wgf_body3d_set_model names one of them to be read
+ * in place of them all.
  *
  * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
  * tree.
@@ -23778,7 +23780,8 @@ export function wgf_body3d_set_type(actor, type) {
  *
  * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
  * read from the models at and under the actor, as they are drawn. That includes the actor's
- * own scale and each model's place under it.
+ * own scale and each model's place under it. wgf_body3d_set_model names one of them to be read
+ * in place of them all.
  *
  * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
  * tree.
@@ -23837,6 +23840,34 @@ export function wgf_body3d_get_size(actor, into) {
     const ret = result(12);
     host["_wgf_body3d_get_size"](ret, actor);
     return vector(ret, 3, into);
+}
+
+// wgf: call wgf_body3d_set_model
+/**
+ * Sets or gets what a CONVEX or MESH shape is read from: the models at and under `model`, where
+ * it is from the actor when the body is created (default: 0, the actor itself). So a crate
+ * collides as a simpler model under it, hidden or not (wgf_actor_set_visible).
+ *
+ * set_model returns false for an actor without a body, or a `model` that isn't an actor. A body
+ * whose `model` is destroyed goes on as it is, and is read from its actor again when it is next
+ * created. get_model returns 0 for the default.
+ */
+export function wgf_body3d_set_model(actor, model) {
+    const value = host["_wgf_body3d_set_model"](actor, model);
+    return value !== 0;
+}
+
+// wgf: call wgf_body3d_get_model
+/**
+ * Sets or gets what a CONVEX or MESH shape is read from: the models at and under `model`, where
+ * it is from the actor when the body is created (default: 0, the actor itself). So a crate
+ * collides as a simpler model under it, hidden or not (wgf_actor_set_visible).
+ *
+ * See wgf_body3d_set_model for the rest.
+ */
+export function wgf_body3d_get_model(actor) {
+    const value = host["_wgf_body3d_get_model"](actor);
+    return value >>> 0;
 }
 
 // wgf: call wgf_body3d_set_offset

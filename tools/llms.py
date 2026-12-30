@@ -162,7 +162,8 @@ HOW = [
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),
     ('A level, a menu, or a whole scene as a file, not code',
      'a scene file: `wgf_scene_create_from_file` for a whole scene, `wgf_scene_file_spawn` for content, '
-     '`wgf_prefab_spawn` for what is created during play', 'ecs-scene-from-file'),
+     '`wgf_prefab_spawn` for what is created during play, and `from "props/torch.scene" torch` for a prefab of '
+     'another file; Blender\'s add-on writes a level\'s', 'ecs-scene-from-file'),
     ('A pause menu',
      'the game suspended and a modal over it: `wgf_loop_set_suspended`, then `wgf_ui_begin_modal`, its buttons, and '
      '`wgf_ui_end_modal`, closed where `wgf_ui_is_modal_cancelled`; or a scene of its own pushed over play '

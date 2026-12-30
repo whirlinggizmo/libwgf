@@ -278,11 +278,31 @@ bool wgf_asset_is_reload_enabled(void)
     return wgf_core_priv_resource_reloads;
 }
 
+#define NAMED_DEPTH_MAX 8 /* files that name files that name one */
+
+/* The files that name `logical`, each once, loaded again: how many resources. One that no resource is made from
+ * (a scene file only another names) is part of what names it, which loads again in its place. */
+static int reload_namers(const char *logical, int depth)
+{
+    int count = 0, i, j;
+    for (i = 0; i < name_count; i++) {
+        int loaded;
+        if (strcmp(names[i].named, logical) != 0) continue;
+        for (j = 0; j < i && !(strcmp(names[j].named, logical) == 0 && strcmp(names[j].file, names[i].file) == 0);
+             j++) {
+        }
+        if (j != i) continue;
+        loaded = wgf_core_priv_resource_reload(names[i].file);
+        if (loaded == 0 && depth < NAMED_DEPTH_MAX) loaded = reload_namers(names[i].file, depth + 1);
+        count += loaded;
+    }
+    return count;
+}
+
 int wgf_asset_reload(const char *path)
 {
     static bool told;
     char logical[WGF_ASSET_PRIV_PATH_MAX];
-    int count, i, j;
     if (!wgf_core_priv_resource_reloads) {
         if (!told) wgf_log_warn("wgf_asset_reload: reload isn't enabled (wgf_asset_enable_reload): nothing loaded");
         told = true;
@@ -293,32 +313,33 @@ int wgf_asset_reload(const char *path)
         wgf_log_warn("wgf_asset_reload: %s isn't a path under the host", path != NULL ? path : "(null)");
         return 0;
     }
-    count = wgf_core_priv_resource_reload(logical);
-    for (i = 0; i < name_count; i++) { /* the files that name it, each once */
+    return wgf_core_priv_resource_reload(logical) + reload_namers(logical, 0);
+}
+
+/* Whether each resource made from the files that name `logical` can load again, counted into `made`. */
+static bool namers_can_reload(const char *logical, int *made, int depth)
+{
+    int i;
+    for (i = 0; i < name_count; i++) {
+        const int before = *made;
         if (strcmp(names[i].named, logical) != 0) continue;
-        for (j = 0; j < i && !(strcmp(names[j].named, logical) == 0 && strcmp(names[j].file, names[i].file) == 0);
-             j++) {
+        if (!wgf_core_priv_resource_can_reload(names[i].file, made)) return false;
+        if (*made == before && depth < NAMED_DEPTH_MAX && !namers_can_reload(names[i].file, made, depth + 1)) {
+            return false;
         }
-        if (j == i) count += wgf_core_priv_resource_reload(names[i].file);
     }
-    return count;
+    return true;
 }
 
 bool wgf_asset_can_reload(const char *path)
 {
     char logical[WGF_ASSET_PRIV_PATH_MAX];
-    int made = 0, i;
+    int made = 0;
     if (!wgf_core_priv_resource_reloads || path == NULL ||
         !wgf_asset_priv_normalize_path(path, logical, sizeof(logical))) {
         return false;
     }
-    if (!wgf_core_priv_resource_can_reload(logical, &made)) return false;
-    for (i = 0; i < name_count; i++) { /* the files that name it */
-        if (strcmp(names[i].named, logical) == 0 && !wgf_core_priv_resource_can_reload(names[i].file, &made)) {
-            return false;
-        }
-    }
-    return made > 0;
+    return wgf_core_priv_resource_can_reload(logical, &made) && namers_can_reload(logical, &made, 0) && made > 0;
 }
 
 static void stop(void)

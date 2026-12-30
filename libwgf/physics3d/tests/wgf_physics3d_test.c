@@ -85,6 +85,17 @@ static void write_file(const char *path, const char *text)
     wgf_fs_task_destroy(task);
 }
 
+static wgf_scene_file_t load_scene(const char *path, const char *text)
+{
+    const double start = wgf_time_get_seconds();
+    wgf_scene_file_t file;
+    write_file(path, text);
+    file = wgf_scene_file_create(path);
+    while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0)
+        wgf_core_priv_update();
+    return file;
+}
+
 static const char *garage =
     "wgf-scene 2\n"
     "actor car\n"
@@ -915,6 +926,49 @@ int main(void)
     }
     asleep(layer);
     stopped(layer);
+    { /* a hull read from a model under its actor, by a scene file's line and by the call: a crate of 1 with a hidden
+         one of 3 a side under it, resting on the floor as the hidden one would */
+        const wgf_scene_file_t file = load_scene("scenes/crate.scene",
+                                                 "wgf-scene 2\n"
+                                                 "actor crate\n  model cube=1,1,1\n  transform position=70,4,-60\n"
+                                                 "  body3d type=dynamic shape=convex model=\"@./a shape\"\nend\n"
+                                                 "actor \"crate/a shape\"\n  model cube=3,3,3 visible=false\nend\n"
+                                                 "actor bare\n  model cube=1,1,1\n  transform position=78,4,-60\n"
+                                                 "  body3d type=dynamic shape=convex model=@./none\nend\n"
+                                                 "actor small\n  model cube=5,1,5\n  transform position=88,4,-60\n"
+                                                 "  body3d type=dynamic shape=convex\nend\n"
+                                                 "actor small/post\n  model cube=1,2,1\nend\n");
+        wgf_actor_t crate, shape, bare, small, post;
+        expect(wgf_scene_file_spawn(file, layer) == 3, "crates from a scene file");
+        crate = wgf_actor_find(layer, "crate");
+        shape = wgf_actor_find(crate, "a shape");
+        bare = wgf_actor_find(layer, "bare");
+        small = wgf_actor_find(layer, "small");
+        post = wgf_actor_find(small, "post");
+        expect(wgf_body3d_get_model(small) == 0 && wgf_body3d_set_model(small, post) &&
+                   wgf_body3d_get_model(small) == post && !wgf_body3d_set_model(small, 12345) &&
+                   !wgf_body3d_set_model(post, small) && wgf_body3d_get_model(small) == post,
+               "a body's model set; what isn't an actor, and an actor without a body: refused");
+        step(240);
+        if (getenv("WGF_TEST_SHOW"))
+            printf("crate %g bare %g small %g\n", wgf_actor_get_position(crate).y, wgf_actor_get_position(bare).y,
+                   wgf_actor_get_position(small).y);
+        expect(wgf_body3d_get_model(crate) == shape && fabsf(wgf_actor_get_position(crate).y - 1.5f) < 0.06f,
+               "a crate rests on the hidden model's hull");
+        expect(fabsf(wgf_actor_get_position(bare).y - 0.5f) < 0.06f, "a model that isn't there: its own hull");
+        expect(fabsf(wgf_actor_get_position(small).y - 1.0f) < 0.06f, "and one set by the call");
+        expect(strstr(wgf_world_dump(), "body3d type=dynamic shape=convex model=\"@./a shape\" ") != NULL,
+               "dumped as it is written");
+        wgf_actor_destroy(shape, WGF_ACTOR_DESTROY_CHILDREN);
+        expect(wgf_body3d_get_model(crate) == 0 && wgf_body3d_set_shape(crate, WGF_BODY3D_SHAPE_CONVEX, 0, 0, 0),
+               "its model destroyed");
+        step(240);
+        expect(fabsf(wgf_actor_get_position(crate).y - 0.5f) < 0.06f, "created again from its own");
+        wgf_actor_destroy(crate, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(bare, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(small, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_resource_release(file);
+    }
     wgf_gfx_priv_stop();
     expect(!wgf_actor_has_component(ball, WGF_COMPONENT_BODY3D), "stopped with gfx");
     wgf_core_priv_shutdown();
