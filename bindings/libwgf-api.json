@@ -45209,7 +45209,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/physics3d/include/wgf_body3d.h",
-   "doc": "Sets or gets what a CONVEX or MESH shape is read from: the models at and under `model`, where\nit is from the actor when the body is created (default: 0, the actor itself). So a crate\ncollides as a simpler model under it, hidden or not (wgf_actor_set_visible).\n\nset_model returns false for an actor without a body, or a `model` that isn't an actor. A body\nwhose `model` is destroyed goes on as it is, and is read from its actor again when it is next\ncreated. get_model returns 0 for the default."
+   "doc": "Sets or gets what a CONVEX or MESH shape is read from: the models at and under `model`, where\nit is from the actor when the body is created (default: 0, the actor itself). So a crate\ncollides as a simpler model under it, hidden or not (wgf_actor_set_visible).\n\nset_model returns false for an actor without a body, or a `model` that isn't an actor. A body\nwhose `model` is destroyed goes on as it is, and is read from its actor again when it is next\ncreated. get_model returns 0 for the default, and for one that a scene file names (model=)\nwhile the glTF file it is a node of loads."
   },
   {
    "name": "wgf_body3d_get_model",

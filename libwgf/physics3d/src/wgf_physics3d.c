@@ -871,6 +871,7 @@ bool wgf_body3d_set_model(wgf_actor_t actor, wgf_actor_t model)
 wgf_actor_t wgf_body3d_get_model(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
+    if (b != NULL && b->model_named != NULL) return wgf_ecs_priv_resolve_reference(actor, b->model_named);
     return b != NULL && wgf_handle_is_alive(b->model) ? b->model : 0;
 }
 

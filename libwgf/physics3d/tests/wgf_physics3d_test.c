@@ -945,6 +945,7 @@ int main(void)
         bare = wgf_actor_find(layer, "bare");
         small = wgf_actor_find(layer, "small");
         post = wgf_actor_find(small, "post");
+        expect(wgf_body3d_get_model(crate) == shape, "a line's model, before its body is created");
         expect(wgf_body3d_get_model(small) == 0 && wgf_body3d_set_model(small, post) &&
                    wgf_body3d_get_model(small) == post && !wgf_body3d_set_model(small, 12345) &&
                    !wgf_body3d_set_model(post, small) && wgf_body3d_get_model(small) == post,

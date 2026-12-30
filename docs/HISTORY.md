@@ -4258,6 +4258,7 @@ What the add-on's scene file lacked, in the engine.
 - **In Blender**, an object that places a linked collection is an empty in the `.glb`, and the other file's prefab is a block under it, so its place, parent, and animation are Blender's own. The other file's settings are read in a database apart (`bpy.data.temp_data`): linking its scene and removing it crashed Blender 4.5.6.
 - **Checked** by `wgf_ecs_scene_file_test` and `wgf_physics3d_test`, under the address sanitizer too; `tools/check_blender.py` in Blender 5.1.2 and 4.5.6; and the level loaded, simulated, and drawn, with the linked file and without.
 - **Size**: 1.7 KB more in a page that loads scene files, and 1.1 KB in one with 3D physics. The scene file's reader was compiled for size until its file was renamed (2026-12-08), and the list still had the old name, which another file has now; it is again, and so is the code that builds a loaded model's tree. A page that loads scene files is 0.5 to 0.9 KB smaller than before.
+- **Mended after** (libwgf-beef's finds, the same day): on a 3D layer without glTF enabled, a missing prefab's placeholder had no mesh, though the log stated one; the checker is linked with glTF, so it is a magenta cube there. And `wgf_body3d_get_model` finds a scene file line's model at once, where it returned 0 until the first tick.
 
 ## MsQuic for pages of 16 KB (libwgf-haxe's find, 2026-12-30)
 

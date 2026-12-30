@@ -248,10 +248,13 @@ static bool get_surface(wgf_actor_t model, float *roughness, float *metallic)
 
 static bool set_placeholder(wgf_actor_t model)
 {
+    const float size[3] = {1, 1, 1};
     wgf_mesh_t mesh = 0;
     wgf_material_t material = 0;
-    return wgf_gfx_priv_model_placeholder(&mesh, &material) && wgf_model_set_mesh(model, mesh) &&
-           wgf_model_set_material(model, -1, material);
+    if (wgf_gfx_priv_model_placeholder(&mesh, &material)) {
+        return wgf_model_set_mesh(model, mesh) && wgf_model_set_material(model, -1, material);
+    }
+    return set_shape(model, "cube", size, 3) && wgf_model_set_tint(model, WGF_COLOR_MAGENTA);
 }
 
 static const wgf_gfx_priv_model_hooks_t hooks = {create_empty, set_shape,          describe, wgf_model_set_tint,

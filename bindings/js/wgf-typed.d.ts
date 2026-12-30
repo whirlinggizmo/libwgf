@@ -1813,7 +1813,8 @@ export declare class Body3d {
      *
      * setModel returns false for an actor without a body, or a `model` that isn't an actor. A body
      * whose `model` is destroyed goes on as it is, and is read from its actor again when it is next
-     * created. getModel returns null for the default.
+     * created. getModel returns null for the default, and for one that a scene file names (model=)
+     * while the glTF file it is a node of loads.
      */
     setModel(model: Actor | null): boolean;
     /**

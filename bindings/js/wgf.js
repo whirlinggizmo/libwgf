@@ -23850,7 +23850,8 @@ export function wgf_body3d_get_size(actor, into) {
  *
  * set_model returns false for an actor without a body, or a `model` that isn't an actor. A body
  * whose `model` is destroyed goes on as it is, and is read from its actor again when it is next
- * created. get_model returns 0 for the default.
+ * created. get_model returns 0 for the default, and for one that a scene file names (model=)
+ * while the glTF file it is a node of loads.
  */
 export function wgf_body3d_set_model(actor, model) {
     const value = host["_wgf_body3d_set_model"](actor, model);

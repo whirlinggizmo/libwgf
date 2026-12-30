@@ -91,7 +91,8 @@ WGF_API wgf_vec3_t wgf_body3d_get_size(wgf_actor_t actor);
  *
  * set_model returns false for an actor without a body, or a `model` that isn't an actor. A body
  * whose `model` is destroyed goes on as it is, and is read from its actor again when it is next
- * created. get_model returns 0 for the default. */
+ * created. get_model returns 0 for the default, and for one that a scene file names (model=)
+ * while the glTF file it is a node of loads. */
 WGF_API bool wgf_body3d_set_model(wgf_actor_t actor, wgf_actor_t model);
 WGF_API wgf_actor_t wgf_body3d_get_model(wgf_actor_t actor);
 

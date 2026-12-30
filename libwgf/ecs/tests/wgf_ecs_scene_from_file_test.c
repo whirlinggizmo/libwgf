@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "layer/wgf_gfx_model_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_actor.h"
 #include "wgf_asset.h"
@@ -19,6 +20,7 @@
 #include "wgf_layer3d.h"
 #include "wgf_light.h"
 #include "wgf_log.h"
+#include "wgf_model.h"
 #include "wgf_resource.h"
 #include "wgf_scene.h"
 #include "wgf_scene_file.h"
@@ -180,6 +182,21 @@ int main(void)
     write_file("from_file/pause.scene", pause_text);
     write_file("from_file/content.scene", content_text);
 
+    { /* a prefab whose file isn't there, on a 3D layer without glTF: a cube that is drawn */
+        const wgf_actor_t deep = wgf_layer3d_create();
+        wgf_scene_file_t lost;
+        wgf_actor_t cube;
+        write_file("from_file/lost.scene", "wgf-scene 2\nactor lamp\n  from \"from_file/none.scene\" lamp\nend\n");
+        lost = wgf_scene_file_create("from_file/lost.scene");
+        wait_for(lost);
+        expect(!wgf_gfx_priv_model_has_file() && wgf_scene_file_spawn(lost, deep) == 1, "without glTF, spawned");
+        cube = wgf_actor_find(deep, "lamp");
+        expect(wgf_resource_get_status(wgf_model_get_mesh(cube)) == WGF_RESOURCE_STATUS_READY &&
+                   wgf_model_get_tint(cube) == WGF_COLOR_MAGENTA,
+               "a missing prefab's placeholder: a magenta cube");
+        wgf_actor_destroy(deep, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_resource_release(lost);
+    }
     { /* before shadows are enabled: a light's shadows=true skipped, the light made with its other keys */
         const wgf_scene_file_t early = wgf_scene_file_create("from_file/content.scene");
         const wgf_actor_t early_layer = wgf_layer3d_create();
