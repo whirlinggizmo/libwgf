@@ -16,7 +16,7 @@ if set, else the only one adb lists. Which adb: $ADB, else adb on PATH, else the
 adb or a device. --apk runs an APK instead, a test that is an APK's library (cmake/wgf_library.cmake's
 wgf_test ACTIVITY), as it requires the Java VM an activity has: installed, logcat cleared, started
 by its activity, what it prints (logcat's stdout) and libwgf logs (libwgf) shown, and its exit code
-the one the activity logs as main returns ("main returned N"); stopped after, or after 150 seconds,
+the one the activity logs as main returns ("main returned N"); removed after, or after 150 seconds,
 a failure. Standard library only.
 """
 import argparse
@@ -60,7 +60,8 @@ def run_apk(adb, apk, package):
         for line in lines:
             if RETURNED in line:
                 code = int(line.split(RETURNED, 1)[1].split()[0])
-    subprocess.run([adb, 'shell', 'am', 'force-stop', package], capture_output=True)
+    # not left on the device: Android may show a dialog about it, over whatever runs there next
+    subprocess.run([adb, 'uninstall', package], capture_output=True)
     print('\n'.join(lines))
     if code is None:
         print(f'run_adb: {package} didn\'t return from main in 150 seconds', file=sys.stderr)

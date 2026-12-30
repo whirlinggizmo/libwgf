@@ -28,11 +28,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (
 from usercache import cache_dir  # noqa: E402
 
 REPOSITORY = 'whirlinggizmo/msquic-bin'
-COMMIT = 'e130d0285629021faafbd015e9ecf17e2c86f68e'  # MsQuic v2.6.5
+COMMIT = 'b552e425750c0d561fca4fc2bdc559bd11349e78'  # MsQuic v2.6.5
 BINARIES = {  # a system, as bin/<os>-<cpu>/ names it: (path in the repository, SHA-256)
     'android-arm64': ('bin/android-arm64/libmsquic.so',
-                      'e99b23ebe0dfd5cb216bf36549469f70828f1d11980287433036ce46b6060ce9'),
-    'linux-x64': ('bin/linux-x64/libmsquic.so', '401cd89e991ba58aced754f55aefd3cabb18b5be67b2a4a381d5ab9a6c4dc429'),
+                      '2c12be4008a9cc9bc50c94dcd5b720404a230c0a9b451f62f792021154301809'),
+    'linux-x64': ('bin/linux-x64/libmsquic.so', 'cc0b246a95b7888a7d116b9065db8eb1c3bf66d85ec539a6a4a30cfc1cbf5057'),
     'windows-x64': ('bin/windows-x64/msquic.dll', '62ec00e47a20b6140eafcf5eac0baf2ad87e5e6d65e5b08e48f47b96f9dc0deb'),
     # OpenSSL's, which reads a PEM certificate, for wgf-echo, a server; an application ships Schannel's
     'windows-x64-openssl': ('bin/windows-x64-openssl/msquic.dll',

@@ -4258,3 +4258,7 @@ What the add-on's scene file lacked, in the engine.
 - **In Blender**, an object that places a linked collection is an empty in the `.glb`, and the other file's prefab is a block under it, so its place, parent, and animation are Blender's own. The other file's settings are read in a database apart (`bpy.data.temp_data`): linking its scene and removing it crashed Blender 4.5.6.
 - **Checked** by `wgf_ecs_scene_file_test` and `wgf_physics3d_test`, under the address sanitizer too; `tools/check_blender.py` in Blender 5.1.2 and 4.5.6; and the level loaded, simulated, and drawn, with the linked file and without.
 - **Size**: 1.7 KB more in a page that loads scene files, and 1.1 KB in one with 3D physics. The scene file's reader was compiled for size until its file was renamed (2026-12-08), and the list still had the old name, which another file has now; it is again, and so is the code that builds a loaded model's tree. A page that loads scene files is 0.5 to 0.9 KB smaller than before.
+
+## MsQuic for pages of 16 KB (libwgf-haxe's find, 2026-12-30)
+
+Android's MsQuic was linked for pages of 4 KB alone: an application with it isn't loaded where a page is 16 KB, and a store requires both. libwgf's own libraries were linked for both. msquic-bin's recipe links it so now, and stops at a library that isn't. The same v2.6.5. **Checked**: the net tests on a Pixel 9 Pro XL, whose pages are 4 KB; no device of 16 KB was tried. The phone's test runner removes its application once it has run, since Android's dialog about it stayed over another session's games.
