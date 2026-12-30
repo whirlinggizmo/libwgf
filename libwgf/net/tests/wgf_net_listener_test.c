@@ -255,6 +255,46 @@ static void connecting(void)
     CHECK(sent == 1);
 }
 
+/* Clients that go on sending as the server closes their sessions, `CROWD` at once: each session is closed at its
+ * first message, and its client, OPEN until it reads its CLOSED, sends until then (libwgf-beef's find: it crashed
+ * in MsQuic beside a load of 36 busy loops). */
+#define CROWD 16
+static void sending_as_closed_part(const char *at, int rounds)
+{
+    wgf_webtransport_t clients[CROWD];
+    int round, i, k;
+    for (round = 0; round < rounds; round++) {
+        const double start = wgf_time_get_seconds();
+        int closed = 0, ended = 0, sent = 0;
+        for (i = 0; i < CROWD; i++) clients[i] = wgf_webtransport_create(at, HASH);
+        while ((closed < CROWD || ended < CROWD) && wgf_time_get_seconds() - start < 30.0) {
+            for (k = 0; k < 5; k++) { /* oftener than the server is advanced, so that they send meanwhile */
+                wgf_net_update();
+                for (i = closed = 0; i < CROWD; i++) {
+                    const wgf_webtransport_status_t status = wgf_webtransport_get_status(clients[i]);
+                    closed += status == WGF_WEBTRANSPORT_STATUS_CLOSED;
+                    if (status != WGF_WEBTRANSPORT_STATUS_OPEN) continue;
+                    sent += wgf_webtransport_send_message(clients[i], (const unsigned char *)"more", 4);
+                    sent += wgf_webtransport_send_message(clients[i], (const unsigned char *)"more", 4);
+                }
+            }
+            wgf_net_listener_update(listener);
+            while (wgf_net_listener_pop_event(listener)) {
+                const wgf_net_session_t session = wgf_net_listener_get_event_session(listener);
+                const wgf_net_event_type_t type = wgf_net_listener_get_event_type(listener);
+                if (type == WGF_NET_EVENT_REQUEST) wgf_net_listener_accept_session(listener, session);
+                if (type == WGF_NET_EVENT_MESSAGE) wgf_net_listener_close_session(listener, session, 7, "bye");
+                ended += type == WGF_NET_EVENT_CLOSED;
+            }
+        }
+        CHECK(closed == CROWD && ended == CROWD && sent >= CROWD);
+        for (i = 0; i < CROWD; i++) {
+            CHECK(wgf_webtransport_get_close_code(clients[i]) == 7);
+            wgf_webtransport_destroy(clients[i]);
+        }
+    }
+}
+
 static void webtransport_part(void)
 {
     char at[160];
@@ -364,6 +404,8 @@ static void webtransport_part(void)
     wgf_net_listener_accept_session(listener, session);
     wgf_net_priv_listen_webtransport_connecting = NULL;
     CHECK(next_event(10.0) == WGF_NET_EVENT_CLOSED);
+
+    sending_as_closed_part(at, 4);
 
     CHECK(wgf_net_listener_destroy(listener));
 }
