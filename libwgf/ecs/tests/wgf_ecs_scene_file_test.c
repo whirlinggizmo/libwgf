@@ -809,6 +809,7 @@ int main(void)
                                                "end\n"
                                                "actor track/sign\n"
                                                "  transform position=1,2,3\n"
+                                               "  motion damping=0.25\n"
                                                "end\n"
                                                "actor track/nowhere/lamp\n"
                                                "end\n"
@@ -883,6 +884,8 @@ int main(void)
                    strstr(dump, "actor \"track/gates/gate_0/gate\"\n") != NULL &&
                    strstr(dump, "actor \"road\"") == NULL,
                "dumped as the file's root, its nodes as what was added to them, no kind of their own");
+        expect(dump != NULL && strstr(dump, "actor \"track/sign\"") != NULL && strstr(dump, "actor \"sign\"") == NULL,
+               "a new actor under the root dumped once, under it");
         wgf_actor_destroy(track, WGF_ACTOR_DESTROY_CHILDREN); /* a plain root: the world's clear leaves it */
         wgf_world_clear();
         again = load("scenes/circuit_again.scene", dump);

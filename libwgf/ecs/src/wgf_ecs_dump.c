@@ -471,17 +471,18 @@ static void dump_actor(out_t *out, wgf_actor_t e, const char *path)
     }
 }
 
-/* What `actor` is written with: the glTF file's root above it when it is, or is under, one
- * of the file's nodes (the root's block creates them); itself otherwise. */
+/* What `actor` is written with: the glTF file's root above it, whose block creates the file's nodes
+ * and names what was put under them; itself where there isn't one. */
 static wgf_actor_t anchor_of(wgf_actor_t actor)
 {
     wgf_actor_t up = actor, anchor = actor;
     int depth;
     for (depth = 0; up != 0 && depth < 64; depth++) {
-        if (from_file(up)) anchor = wgf_actor_get_parent(up);
+        const wgf_gfx_priv_actor_t *up_ptr = wgf_gfx_priv_actor_of(up);
+        if (up_ptr != NULL && up_ptr->type == WGF_ACTOR_KIND_MODEL && up_ptr->as.model.file_root) anchor = up;
         up = wgf_actor_get_parent(up);
     }
-    return anchor != 0 ? anchor : actor;
+    return anchor;
 }
 
 /* Whether an actor above `actor` has components or behaviors: it is written with that one. */
