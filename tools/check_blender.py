@@ -66,6 +66,25 @@ def clips_of(glb):
     return {clip['name']: clip.get('extras', {}) for clip in document_of(glb).get('animations', [])}
 
 
+def check_still(run, work):
+    """The problems with a model without clips, which isn't one, and with one whose animation isn't written."""
+    problems, glb = [], work / 'still.glb'
+    for scene in ('still', 'moved'):
+        run('-b', '--factory-startup', '-P', ROOT / 'tools' / 'blender' / 'fixture_still.py', '--', scene,
+            work / f'{scene}.blend')
+    for scene, clips in (*(('still', c) for c in ('none', 'actions', 'every', 'nla', 'timeline')), ('moved', 'none'),
+                         ('moved', 'nla')):
+        glb.unlink(missing_ok=True)
+        ran = run('-b', work / f'{scene}.blend', '--command', 'wgf_export', '--strict', '--clips', clips, '--out', glb)
+        lost = (scene, clips) == ('moved', 'nla')
+        if ran.returncode != int(lost) or not glb.exists() or ('no clip was made' in ran.stdout) != lost:
+            problems.append(f'{scene} --clips {clips}: exit {ran.returncode}, {"a" if glb.exists() else "no"} file: '
+                            f'{ran.stdout[-600:]}')
+        elif clips_of(glb) or ('no clips found, events skipped' in ran.stdout) != (clips != 'none' and not lost):
+            problems.append(f'{scene} --clips {clips}: clips {clips_of(glb)}, or not noted: {ran.stdout[-600:]}')
+    return problems
+
+
 def check_textures(run, work):
     """The problems with images kept outside: placed, shared by two models, and written again."""
     problems, scene = [], work / 'textures.blend'
@@ -145,10 +164,15 @@ def check(blender, work):
     """The problems with the add-on in one Blender."""
     env = {**os.environ, 'BLENDER_USER_RESOURCES': str(work / 'profile'), 'PYTHONIOENCODING': 'utf-8'}
     (work / 'profile').mkdir()
+    faults = []
 
     def run(*args):
-        return subprocess.run([blender, *map(str, args)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, encoding='utf-8', errors='replace', timeout=SECONDS)
+        ran = subprocess.run([blender, *map(str, args)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, encoding='utf-8', errors='replace', timeout=SECONDS)
+        # Blender's exporter only logs what goes wrong in an add-on's part of it
+        faults.extend(f'{" ".join(map(str, args[-4:]))}: {line}' for line in ran.stdout.splitlines()
+                      if 'Extension hook' in line)
+        return ran
 
     packed = work / 'libwgf_export.zip'
     subprocess.run([sys.executable, ROOT / 'tools' / 'pack_blender.py', packed], check=True)
@@ -176,6 +200,7 @@ def check(blender, work):
         spare = 'Actions no object uses (1) won\'t be written: Spare' in ran.stdout
         if spare != ((scene, options) == ('two', [])):
             problems.append(f'{label}: an action left out was{"" if spare else "n\'t"} reported')
+    problems += check_still(run, work)
     problems += check_textures(run, work)
     problems += check_scene(run, work)
     glb.unlink(missing_ok=True)
@@ -183,7 +208,7 @@ def check(blender, work):
     if strict.returncode != 1 or glb.exists():
         problems.append(f'--strict: exit {strict.returncode}, {"a" if glb.exists() else "no"} file, with problems '
                         'found')
-    return problems
+    return problems + faults
 
 
 def main():

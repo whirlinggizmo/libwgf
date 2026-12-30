@@ -63,6 +63,8 @@ def main(argv):
         return 1
     for problem in made.problems:
         print(f'wgf_export: warning: {problem.text}')
+    if settings.clips != 'NONE' and not made.clips and not made.problems:
+        print('wgf_export: no clips found, events skipped')
     for name, extras in made.clips:
         listed = ', '.join(f'{key[len(events.PREFIX):]} {at}' for key, at in extras.items())
         print(f'wgf_export: clip {name}' + (f': {listed}' if listed else ''))

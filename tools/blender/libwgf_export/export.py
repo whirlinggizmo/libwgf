@@ -66,7 +66,8 @@ def write(settings, path):
         events.current = None
     if 'FINISHED' not in result or not os.path.exists(path):
         raise Refused('Blender\'s exporter didn\'t write the file')
-    return made.written, [
+    unmade = check.unmade(settings, bpy.context.scene) if settings.clips != 'NONE' and not made.written else []
+    return made.written, unmade + [
         check.Found(f'Clip {name}: its markers aren\'t written as events, since Blender\'s exporter doesn\'t say where '
                     'the clip starts') for name in made.lost]
 

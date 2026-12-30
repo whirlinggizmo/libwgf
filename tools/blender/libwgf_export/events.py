@@ -96,7 +96,7 @@ class Extension:
             current.keep(args[-1]['ranges'])
 
     def gather_gltf_extensions_hook(self, gltf, export_settings):
-        if current is None:
+        if current is None or current.clips == 'NONE':  # without clips, the exporter hasn't any ranges either
             return
         scene = bpy.context.scene
         current.keep(export_settings['ranges'])

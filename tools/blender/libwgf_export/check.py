@@ -198,6 +198,18 @@ def check_clips(settings, scene, objects):
                     'made in the Action Editor (Marker, Show Pose Markers)')
 
 
+def unmade(settings, scene):
+    """The problem with an export that wrote no clip, where there was animation to make one of."""
+    actions = sorted(a.name for a in actions_in_use(with_instanced(exported_objects(settings, scene))))
+    markers = len(scene.timeline_markers) if events.source(settings) == 'SCENE' else 0
+    if not actions and not markers:
+        return []
+    there = f'actions ({len(actions)}: {", ".join(actions[:4])})' if actions else f'scene markers ({markers})'
+    return [Found(f'There are {there}, but no clip was made of them'
+                  + (': none is on an NLA track (Clips)' if settings.clips == 'NLA' else ''),
+                  action=actions[0] if actions else '')]
+
+
 def run(settings, scene, path=''):
     """Every problem found, in the order they are shown; `path` replaces the settings' file."""
     from . import export, links, scene_file  # which state their problems by Found
