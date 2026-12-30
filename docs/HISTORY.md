@@ -4223,3 +4223,13 @@ deps/libwtf is on upstream's commit of 2026-12-21, from a0787aa: branch `patched
 - **Two of the seven compiled no more** though they were rebased without a conflict: each named a field that upstream had replaced (the pin, the rejection with a status).
 - **Checked** by the net tests, that load, the address and the thread sanitizer, a Pixel 9 Pro XL, and MSVC's three variants.
 - **It mends a crash of the client's too** (libwgf-beef's find, the same night): messages sent as the server closed the session went to a stream that MsQuic's thread had closed, and MsQuic aborted, its status OPEN until the next update. Beside 36 busy loops, 4 of 6 runs of 320 sessions crashed on a0787aa, and none of 17 on db301e9. `wgf_net_listener_test` has 256 such sessions, 16 at once, and keeps every processor busy meanwhile: with that load it crashed in 5 of 8 runs on a0787aa, and in none on db301e9. Its first form, committed as cdca0e35, made no load and passed on both, so it caught nothing, whatever that commit's message says. The heap corruption of issue 44 wasn't in reach of libwgf's own listener, which opens one stream a session and has let go of a session by its end: 2,400 of 2,400 streams were reported after their session's end before, by a server of the test's own, and none now.
+
+## A sprite clip's events by name (Rob's go, 2026-12-30)
+
+A sheet's clips had a number at a frame (`wgf_sheet_set_clip_event`), one a frame, read from the sprite into an array. They have names now, as a model's clips do.
+
+- **The calls**: `wgf_sheet_add_clip_event`, `wgf_sheet_remove_clip_event` (one, from one frame), `wgf_sheet_remove_clip_events` (all of a clip's), and `wgf_sprite_pop_clip_event`, which returns the oldest name passed and "" once none is left. They replace `wgf_sheet_set_clip_event`, its getter, and `wgf_sprite_pop_clip_events`.
+- **`clip_frame`, not `place`** (Rob's question): it is what `wgf_sprite_get_clip_frame` returns, where a frame alone is one of the sheet's. An event stays at a frame, not at a time in seconds, since a clip is a list of frames.
+- **The queue is the models'**: 32 names, the newest dropped past it, where a sprite retained the last 16 numbers.
+- **Checked** by `wgf_gfx_sheet_test`: several events on a frame, in the order added; refusals; one removed, and all; retained when an atlas loads again.
+- **Found beside it, and mended**: a clip replaced by a shorter one (`wgf_sheet_add_clip`) as a sprite played it was read past its end. The sprite goes on in the new clip from the same place, or from its start, as it does when an atlas loads again.

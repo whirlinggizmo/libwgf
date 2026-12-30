@@ -5775,7 +5775,8 @@ export declare class Shader extends Handle {
  * An atlas loads again in place (Asset.reload) when its file is saved:
  * - The sheet has the new file's frames and clips, and its image.
  * - A clip added in code (Sheet.addClip) is retained, also over the file's clip of that
- *   name. An event set on a file's clip is retained on the clip of that name, by place.
+ *   name. An event added to a file's clip is retained on the clip of that name, at
+ *   the same clip frame, unless the clip no longer has that many frames.
  * - A sprite playing a clip goes on in the clip of that name, from the same place. It stops
  *   if the sheet no longer has the clip.
  * - A sprite showing a frame without playing retains the region it had.
@@ -5839,7 +5840,8 @@ export declare class Sheet extends Handle {
      */
     findFrame(name: string | null): number;
     /**
-     * Adds a clip named `name`, replacing any clip of that name.
+     * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+     * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
      *
      * - `frames` lists the sheet's frames by index, `count` of them.
      * - Each frame shows for `seconds`. With 0, each frame shows for its own duration, as an
@@ -5858,40 +5860,64 @@ export declare class Sheet extends Handle {
      */
     addClip(name: string | null, frames: readonly number[] | Int32Array | null, seconds: number, direction: SheetDirection): boolean;
     /**
-     * Adds a clip named `name`, replacing any clip of that name.
+     * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+     * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
      *
      * See addClip for the rest.
      */
     getClipCount(): number;
     /**
-     * Adds a clip named `name`, replacing any clip of that name.
+     * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+     * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
      *
      * See addClip for the rest.
      */
     getClipName(index: number): string;
     /**
-     * Adds a clip named `name`, replacing any clip of that name.
+     * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+     * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
      *
      * See addClip for the rest.
      */
     findClip(name: string | null): number;
     /**
-     * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
+     * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+     * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+     * (Sprite.popClipEvent).
      *
-     * `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
-     * from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
-     * event. The sprite playing the clip reads the events (Sprite.popClipEvents).
+     * - `clip_frame` is a frame's place in the clip, from 0 (Sprite.getClipFrame), not its
+     *   index in the sheet. So another clip showing the same picture doesn't have the event.
+     * - `event_name` is 63 bytes at most. A frame may have several events, passed in the order they
+     *   were added, and a clip the same event on several frames. One added again to the same frame is
+     *   the one already there.
+     * - The events are the sheet's, so each sprite playing the clip passes them. A facing's clip
+     *   ("run_left") is a clip of its own, with its own events.
+     * - An atlas doesn't have its clips until it is READY.
      *
-     * The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
-     * an `event` below 0.
+     * removeClipEvent removes the one named `event_name` from the frame, and returns true if there
+     * wasn't one. removeClipEvents removes each of the clip's events.
+     *
+     * All three return false for a clip the sheet doesn't have. addClipEvent and removeClipEvent
+     * return false too for a `clip_frame` outside the clip, or an `event_name` that is NULL, empty, or
+     * longer than 63 bytes.
      */
-    setClipEvent(clip: string | null, place: number, event: number): boolean;
+    addClipEvent(clip_name: string | null, clip_frame: number, event_name: string | null): boolean;
     /**
-     * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
+     * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+     * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+     * (Sprite.popClipEvent).
      *
-     * See setClipEvent for the rest.
+     * See addClipEvent for the rest.
      */
-    getClipEvent(clip: string | null, place: number): number;
+    removeClipEvent(clip_name: string | null, clip_frame: number, event_name: string | null): boolean;
+    /**
+     * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+     * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+     * (Sprite.popClipEvent).
+     *
+     * See addClipEvent for the rest.
+     */
+    removeClipEvents(clip_name: string | null): boolean;
 }
 
 // type Sound
@@ -11910,16 +11936,16 @@ export declare class Sprite extends ActorKindBase {
      */
     getClipTimeScale(): number;
     /**
-     * Pops the events the sprite's clip raised as its frames came (Sheet.setClipEvent).
+     * Pops an event the sprite's clips passed as their frames came, by its name
+     * (Sheet.addClipEvent).
      *
-     * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
-     * are gone, so a second call doesn't return them again. At most the last 16 are retained.
+     * Each call returns the oldest not popped yet, and removes it. Call it until it returns "", each
+     * frame. A sprite keeps 32 at most: past it, the newest are dropped.
      *
-     * Returns how many events it wrote, or 0 for a sprite without a sheet.
-     *
-     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+     * Returns "" when none is left, or for a sprite without a sheet. The name is valid as long as the
+     * application runs.
      */
-    popClipEvents(out: number[] | Int32Array | null): number;
+    popClipEvent(): string;
     /**
      * Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
      * or "left".

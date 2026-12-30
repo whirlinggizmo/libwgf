@@ -2250,11 +2250,11 @@ function finish() {
             "an atlas read: its frames by name");
         expect(gems.getClipCount() === 1 && gems.getClipName(0) === "gem" && gems.findClip("gem") === 0,
             "its numbered run, a clip");
-        expect(gems.setClipEvent("gem", 0, 5) && gems.getClipEvent("gem", 0) === 5, "an event on its first frame");
+        expect(gems.addClipEvent("gem", 0, "shine") && gems.addClipEvent("gem", 0, "gone")
+            && gems.removeClipEvent("gem", 0, "gone"), "events on its first frame, one removed");
         const gem = Sprite.create(0);
-        const taken = [0, 0];
-        expect(gem.setSheet(gems) && gem.playClip("gem", true) && gem.popClipEvents(taken) === 1 && taken[0] === 5,
-            "played: its first frame's event");
+        expect(gem.setSheet(gems) && gem.playClip("gem", true) && gem.popClipEvent() === "shine"
+            && gem.popClipEvent() === "" && gems.removeClipEvents("gem"), "played: its first frame's event, popped once");
         expect(gem.setClipFacing("left") && gem.getClipFacing() === "left" && gem.getClip() === "gem",
             "a facing it doesn't have a clip for");
         gem.destroy(ActorDestroy.DESTROY_CHILDREN);

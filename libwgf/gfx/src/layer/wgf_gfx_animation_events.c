@@ -7,9 +7,10 @@
 #include "wgf_mesh.h"
 #include "wgf_resource.h"
 
-/* The events of a file's clips: passed as a model's clips play (wgf_gfx_animation.c), and added or removed
- * in code. The file's own are read as it loads (wgf_gfx_mesh_gltf.c). Apart from the player, since it is
- * compiled for size: a frame with no event to pass ends at its first test. */
+/* The events of a file's clips: passed as a model's clips play (wgf_gfx_animation.c), and added or removed in
+ * code; and the queue a sprite's clips pass theirs into too (wgf_gfx_sheet.c). The file's own are read as it loads
+ * (wgf_gfx_mesh_gltf.c). Apart from the player, since it is compiled for size: a frame with no event to pass ends
+ * at its first test. */
 
 static const wgf_gfx_priv_mesh_animation_t *clip_of(const wgf_gfx_priv_mesh_record_t *record, int animation)
 {
@@ -24,8 +25,7 @@ typedef struct passed_name_t {
 } passed_name_t;
 static passed_name_t *passed_names;
 
-/* An event passed, queued for wgf_model_pop_animation_event; past the most, or out of memory, dropped. */
-static void queue_event(wgf_gfx_priv_events_t *events, const char *name)
+void wgf_gfx_priv_events_queue(wgf_gfx_priv_events_t *events, const char *name)
 {
     passed_name_t *known = passed_names;
     if (events->count == WGF_GFX_PRIV_EVENTS) return;
@@ -51,7 +51,7 @@ static void events_between(wgf_gfx_priv_events_t *events, const wgf_gfx_priv_mes
         const wgf_gfx_priv_mesh_event_t *e = &clips->events[forward ? i : clips->event_count - 1 - i];
         if (!(forward ? e->time <= end : e->time >= end) || (e->time == start && !with_start)) continue;
         if ((forward ? e->time >= start : e->time <= start) && strcmp(e->clip, clip->name) == 0) {
-            queue_event(events, e->name);
+            wgf_gfx_priv_events_queue(events, e->name);
         }
     }
 }
@@ -82,8 +82,7 @@ const char *wgf_gfx_priv_events_pop(wgf_gfx_priv_events_t *events)
     return name;
 }
 
-/* Whether an event or its clip may be named `name`: what a record has room for, and not "". */
-static bool nameable(const char *name)
+bool wgf_gfx_priv_events_nameable(const char *name)
 {
     return name != NULL && name[0] != '\0' && strlen(name) < WGF_GFX_PRIV_MESH_EVENT_NAME_MAX;
 }
@@ -93,7 +92,7 @@ bool wgf_gfx_priv_mesh_add_event(wgf_gfx_priv_mesh_record_t *record, const char 
 {
     wgf_gfx_priv_mesh_event_t *e;
     int i;
-    if (!nameable(clip) || !nameable(name)) return false;
+    if (!wgf_gfx_priv_events_nameable(clip) || !wgf_gfx_priv_events_nameable(name)) return false;
     e = (wgf_gfx_priv_mesh_event_t *)realloc(record->events, sizeof(*e) * ((size_t)record->event_count + 1));
     if (e == NULL) return false; /* few are added, and as a file loads: grown one at a time */
     record->events = e;
@@ -115,7 +114,7 @@ static const wgf_gfx_priv_mesh_animation_t *event_clip(wgf_mesh_t mesh, int anim
     const wgf_gfx_priv_mesh_animation_t *clip;
     if (record == NULL || wgf_resource_get_status(mesh) != WGF_RESOURCE_STATUS_READY) return NULL;
     clip = clip_of(record, animation);
-    if (clip == NULL || !nameable(clip->name)) {
+    if (clip == NULL || !wgf_gfx_priv_events_nameable(clip->name)) {
         wgf_log_warn("%s: animation %d isn't a named clip of the file", caller, animation);
         return NULL;
     }
@@ -128,7 +127,7 @@ bool wgf_mesh_add_animation_event(wgf_mesh_t mesh, int animation, float time, co
     wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
     int i;
     if (clip == NULL) return false;
-    if (!(time >= 0.0f && time <= clip->duration) || !nameable(name)) {
+    if (!(time >= 0.0f && time <= clip->duration) || !wgf_gfx_priv_events_nameable(name)) {
         wgf_log_warn("wgf_mesh_add_animation_event: %s: an event has a name of 1 to 63 bytes, and a time in [0, %g]",
                      clip->name, (double)clip->duration);
         return false;

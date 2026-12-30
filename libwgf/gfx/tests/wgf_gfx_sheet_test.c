@@ -174,6 +174,22 @@ int main(void)
     expect(!wgf_sprite_play_clip(sprite, "missing", true) && !wgf_sprite_set_sheet(sheet, sheet) &&
                !wgf_sprite_set_sheet(sprite, 12345),
            "a clip it hasn't, a sprite or a sheet that isn't one: refused");
+    { /* a clip replaced by a shorter one as a sprite plays it */
+        const int four[4] = {0, 1, 2, 3}, one[1] = {2};
+        expect(wgf_sheet_add_clip(sheet, "swap", four, 4, 0.1f, WGF_SHEET_DIRECTION_FORWARD) &&
+                   wgf_sheet_add_clip_event(sheet, "swap", 3, "old") && wgf_sprite_play_clip(sprite, "swap", true),
+               "a clip of four frames");
+        wgf_sprite_set_clip_time_scale(sprite, 1.0f);
+        frames(5, 0.05f);
+        expect(wgf_sprite_get_clip_frame(sprite) == 2, "at its third");
+        expect(wgf_sheet_add_clip(sheet, "swap", one, 1, 0.1f, WGF_SHEET_DIRECTION_FORWARD) &&
+                   wgf_sprite_get_clip_frame(sprite) == 0 &&
+                   wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_PLAYING,
+               "replaced by one of one frame: the sprite goes on from its first");
+        frames(20, 0.05f);
+        expect(wgf_sprite_get_clip_frame(sprite) == 0 && wgf_sprite_pop_clip_event(sprite)[0] == '\0',
+               "its frame alone, without the events the old one had");
+    }
     wgf_sprite_play_clip(sprite, "walk", true);
     wgf_resource_release(sheet);
     frames(1, 0.05f);
@@ -184,7 +200,6 @@ int main(void)
     wgf_actor_destroy(sprite, WGF_ACTOR_DESTROY_CHILDREN);
     { /* atlases: read from their files */
         wgf_sheet_t hash, array;
-        int events[4];
         write = wgf_fs_write("sheet_test/packer.json", (const unsigned char *)packer, (int)sizeof(packer) - 1);
         for (i = 0; i < 1000 && wgf_fs_task_get_status(write) == WGF_FS_TASK_STATUS_PENDING; i++)
             wgf_core_priv_update();
@@ -224,17 +239,41 @@ int main(void)
         expect(wgf_sheet_get_clip_count(array) == 4 && strcmp(wgf_sheet_get_clip_name(array, 1), "walk") == 0 &&
                    wgf_sheet_find_clip(array, "a") == 3,
                "Aseprite's tags, its clips; then its numbered run (\"a 0\" to \"a 2\")");
-        expect(wgf_sheet_set_clip_event(array, "walk", 1, 7) && wgf_sheet_get_clip_event(array, "walk", 1) == 7 &&
-                   !wgf_sheet_set_clip_event(array, "walk", 5, 7) && !wgf_sheet_set_clip_event(array, "nope", 0, 7),
-               "an event on a clip's second frame; outside it, or a clip it hasn't: refused");
+        {
+            char longest[65];
+            memset(longest, 'n', 64);
+            longest[64] = '\0';
+            expect(!wgf_sheet_add_clip_event(array, "walk", 1, longest) &&
+                       wgf_sheet_add_clip_event(array, "walk", 1, longest + 1) &&
+                       wgf_sheet_remove_clip_event(array, "walk", 1, longest + 1),
+                   "an event's name of 64 bytes refused, one of 63 accepted, and removed");
+        }
+        expect(wgf_sheet_add_clip_event(array, "walk", 1, "step") &&
+                   wgf_sheet_add_clip_event(array, "walk", 1, "gone") &&
+                   wgf_sheet_add_clip_event(array, "walk", 1, "dust") &&
+                   wgf_sheet_add_clip_event(array, "walk", 1, "step"),
+               "events on a clip's second frame, one of them twice");
+        expect(!wgf_sheet_add_clip_event(array, "walk", 5, "step") &&
+                   !wgf_sheet_add_clip_event(array, "walk", -1, "step") &&
+                   !wgf_sheet_add_clip_event(array, "nope", 0, "step") &&
+                   !wgf_sheet_add_clip_event(array, "walk", 0, "") &&
+                   !wgf_sheet_add_clip_event(array, "walk", 0, NULL) &&
+                   !wgf_sheet_add_clip_event(array, NULL, 0, "step"),
+               "outside the clip, a clip it hasn't, or no name: refused");
+        expect(wgf_sheet_remove_clip_event(array, "walk", 1, "gone") &&
+                   wgf_sheet_remove_clip_event(array, "walk", 0, "step") &&
+                   !wgf_sheet_remove_clip_event(array, "walk", 5, "step") &&
+                   !wgf_sheet_remove_clip_events(array, "nope"),
+               "one removed from its frame; one its frame doesn't have: nothing to do");
         expect(wgf_sprite_play_clip(sprite, "walk", true) && wgf_sprite_get_source_rect(sprite).x == 1.0f,
                "walk: frame a 1");
         frames(2, 0.1f);
         expect(wgf_sprite_get_source_rect(sprite).x == 1.0f, "a 1 shows for its 0.3 s");
         frames(1, 0.1f);
-        expect(wgf_sprite_get_source_rect(sprite).y == 1.0f && wgf_sprite_pop_clip_events(sprite, events, 4) == 1 &&
-                   events[0] == 7 && wgf_sprite_pop_clip_events(sprite, events, 4) == 0,
-               "a 2 after it: its event raised, taken once");
+        expect(wgf_sprite_get_source_rect(sprite).y == 1.0f && strcmp(wgf_sprite_pop_clip_event(sprite), "step") == 0 &&
+                   strcmp(wgf_sprite_pop_clip_event(sprite), "dust") == 0 &&
+                   wgf_sprite_pop_clip_event(sprite)[0] == '\0',
+               "a 2 after it: its events in the order added, each popped once");
         expect(wgf_sprite_set_clip_facing(sprite, "left") && strcmp(wgf_sprite_get_clip(sprite), "walk_left") == 0 &&
                    strcmp(wgf_sprite_get_clip_facing(sprite), "left") == 0 && wgf_sprite_get_clip_frame(sprite) == 1,
                "facing left: walk_left, on from the same place");
@@ -247,7 +286,8 @@ int main(void)
             wgf_sprite_set_sheet(sprite, hash);
             wgf_sprite_play_clip(sprite, "run", true);
             expect(wgf_sheet_add_clip(hash, "wait", third, 1, 0.5f, WGF_SHEET_DIRECTION_FORWARD) &&
-                       wgf_sheet_set_clip_event(hash, "run", 1, 9),
+                       wgf_sheet_add_clip_event(hash, "wait", 0, "waited") &&
+                       wgf_sheet_add_clip_event(hash, "run", 1, "kept"),
                    "a clip added in code, and an event on the file's");
             save_and_reload(hash, "sheet_test/packer.json", packer_changed);
             expect(wgf_resource_get_status(hash) == WGF_RESOURCE_STATUS_READY && wgf_sheet_get_frame_count(hash) == 4 &&
@@ -258,8 +298,18 @@ int main(void)
                            wgf_sprite_get_source_rect(sprite).x == 1.0f &&
                        wgf_sprite_get_source_rect(sprite).y == 1.0f,
                    "a sprite playing goes on in the clip of that name, at the frame's new region");
-            expect(wgf_sheet_find_clip(hash, "wait") >= 0 && wgf_sheet_get_clip_event(hash, "run", 1) == 9,
-                   "the added clip and the event retained");
+            while (wgf_sprite_pop_clip_event(sprite)[0] != '\0') {}
+            wgf_sprite_stop_clip(sprite);
+            expect(wgf_sprite_play_clip(sprite, "wait", true) &&
+                       strcmp(wgf_sprite_pop_clip_event(sprite), "waited") == 0,
+                   "the added clip retained, and its event");
+            wgf_sprite_play_clip(sprite, "run", true);
+            frames(3, 0.05f);
+            expect(strcmp(wgf_sprite_pop_clip_event(sprite), "kept") == 0, "the event on the file's clip retained");
+            expect(wgf_sheet_remove_clip_events(hash, "wait") && wgf_sprite_play_clip(sprite, "wait", true) &&
+                       wgf_sprite_pop_clip_event(sprite)[0] == '\0',
+                   "a clip's events removed: none passed");
+            wgf_sprite_play_clip(sprite, "run", true);
             save_and_reload(hash, "sheet_test/packer.json", packer_idle);
             expect(wgf_sheet_get_frame_count(hash) == 1 && wgf_sheet_find_clip(hash, "run") < 0 &&
                        wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_STOPPED &&

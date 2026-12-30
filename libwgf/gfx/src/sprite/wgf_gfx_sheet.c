@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "actor/wgf_gfx_actor_priv.h"
+#include "layer/wgf_gfx_animation_events_priv.h"
 #include "wgf_asset_priv.h" /* a resource created from a path: the asset part locates it */
 #include "wgf_core_fs_priv.h"
 #include "wgf_core_handle_priv.h"
@@ -32,7 +33,6 @@
 #define CLIPS_MAX 64
 #define SHEET_NAME_MAX 64
 #define FACING_MAX 16
-#define EVENTS_KEPT 16
 #define DEFAULT_SECONDS 0.1f /* an atlas frame's with no duration: helix-legacy's */
 
 typedef struct frame_t {
@@ -42,12 +42,18 @@ typedef struct frame_t {
     char name[SHEET_NAME_MAX];  /* "" for a grid's */
 } frame_t;
 
+typedef struct clip_event_t {
+    int clip_frame; /* its place in the clip */
+    char name[WGF_GFX_PRIV_MESH_EVENT_NAME_MAX];
+} clip_event_t;
+
 typedef struct clip_t {
     char name[SHEET_NAME_MAX];
     int *frames, count;
     float seconds; /* each frame's; 0: the frames' own */
     int direction;
-    int *events; /* by place: raised as it shows, 0 none; NULL for none at all */
+    clip_event_t *events; /* passed as their frames show, in the order added; NULL for none */
+    int event_count;
     bool added;  /* the application's (wgf_sheet_add_clip), not its file's: retained when the file loads again */
 } clip_t;
 
@@ -74,7 +80,7 @@ typedef struct player_t {
     wgf_play_state_t state;
     char asked[SHEET_NAME_MAX];     /* the name played, before its facing */
     char facing[FACING_MAX]; /* "" none */
-    int events[EVENTS_KEPT], event_count;
+    wgf_gfx_priv_events_t events; /* passed, not popped yet */
 } player_t;
 
 static struct {
@@ -97,7 +103,9 @@ static void free_clip(clip_t *c)
 {
     free(c->frames);
     free(c->events);
-    c->frames = c->events = NULL;
+    c->frames = NULL;
+    c->events = NULL;
+    c->event_count = 0;
 }
 
 /* A grid's frames cut from its texture's size, once it is READY; and again when its texture
@@ -146,24 +154,20 @@ static void drop_player(int i)
     sh.players[i] = sh.players[--sh.player_count];
 }
 
-/* The sprite's region set to the frame showing, trimmed as it was packed; its event raised. */
+/* The sprite's region set to the frame showing, trimmed as it was packed; its events passed. */
 static void show(player_t *p, bool entered)
 {
     sheet_t *s = sheet_of(p->sheet);
     const clip_t *c;
     const frame_t *f;
-    int place, frame;
+    int place, frame, i;
     if (s == NULL || p->clip < 0 || p->steps == 0) return;
     cut(s);
     c = &s->clips[p->clip];
     place = p->order[p->step];
     frame = c->frames[place];
-    if (entered && c->events != NULL && c->events[place] != 0) {
-        if (p->event_count == EVENTS_KEPT) { /* the oldest dropped */
-            memmove(p->events, p->events + 1, sizeof(int) * (EVENTS_KEPT - 1));
-            p->event_count--;
-        }
-        p->events[p->event_count++] = c->events[place];
+    for (i = 0; entered && i < c->event_count; i++) {
+        if (c->events[i].clip_frame == place) wgf_gfx_priv_events_queue(&p->events, c->events[i].name);
     }
     if (frame < 0 || frame >= s->frame_count) return;
     f = &s->frames[frame];
@@ -442,8 +446,8 @@ static int resolve(sheet_t *s, const player_t *p, const char *name);
 static bool start(player_t *p, sheet_t *s, int i, int step, float elapsed);
 
 /* What the application set on the sheet carried into the atlas read again: a clip it added (in
- * place of the file's of that name, while there is room), and the events it placed on the
- * file's clips, by place. */
+ * place of the file's of that name, while there is room), and the events it added to the
+ * file's clips, but those past the end of a clip that has fewer frames now. */
 static void keep(sheet_t *s, atlas_t *a)
 {
     int i, j;
@@ -461,14 +465,36 @@ static void keep(sheet_t *s, atlas_t *a)
                 continue;
             }
             *now = *old; /* the atlas's now */
-            old->frames = old->events = NULL;
-        } else if (now != NULL && old->events != NULL && now->events == NULL) {
-            now->events = (int *)calloc((size_t)now->count, sizeof(int));
-            if (now->events != NULL) {
-                const int count = old->count < now->count ? old->count : now->count;
-                memcpy(now->events, old->events, sizeof(int) * (size_t)count);
+            old->frames = NULL;
+            old->events = NULL;
+            old->event_count = 0;
+        } else if (now != NULL) { /* a file's clip has none of its own */
+            now->events = old->events;
+            for (j = 0; j < old->event_count; j++) {
+                if (old->events[j].clip_frame < now->count) now->events[now->event_count++] = old->events[j];
             }
+            old->events = NULL;
+            old->event_count = 0;
         }
+    }
+}
+
+static void halt(player_t *p)
+{
+    p->state = WGF_PLAY_STATE_STOPPED;
+    p->clip = -1;
+    p->steps = 0;
+    p->asked[0] = '\0';
+}
+
+/* A sprite whose clip's frames have changed goes on in clip `i`, from the same place; stopped when that
+ * is -1. */
+static void go_on(player_t *p, sheet_t *s, int i)
+{
+    if (i >= 0 && start(p, s, i, p->step, p->elapsed)) {
+        show(p, false);
+    } else {
+        halt(p);
     }
 }
 
@@ -480,19 +506,9 @@ static void replay(wgf_sheet_t sheet, sheet_t *s)
     int k;
     for (k = 0; k < sh.player_count; k++) {
         player_t *p = &sh.players[k];
-        int i;
         if (p->sheet != sheet) continue;
         wgf_sprite_set_texture(p->sprite, s->texture);
-        if (p->clip < 0) continue;
-        i = resolve(s, p, p->asked);
-        if (i >= 0 && start(p, s, i, p->step, p->elapsed)) {
-            show(p, false);
-        } else {
-            p->state = WGF_PLAY_STATE_STOPPED;
-            p->clip = -1;
-            p->steps = 0;
-            p->asked[0] = '\0';
-        }
+        if (p->clip >= 0) go_on(p, s, resolve(s, p, p->asked));
     }
 }
 
@@ -663,7 +679,7 @@ bool wgf_sheet_add_clip(wgf_sheet_t sheet, const char *name, const int *frames, 
 {
     sheet_t *s = sheet_of(sheet);
     clip_t *c;
-    int *copy;
+    int *copy, k;
     if (s == NULL || name == NULL || name[0] == '\0' || strlen(name) >= SHEET_NAME_MAX || frames == NULL ||
         count <= 0 || !(seconds >= 0.0f) || !isfinite(seconds) || (int)direction < WGF_SHEET_DIRECTION_FORWARD ||
         direction > WGF_SHEET_DIRECTION_PING_PONG_BACKWARD) {
@@ -685,6 +701,10 @@ bool wgf_sheet_add_clip(wgf_sheet_t sheet, const char *name, const int *frames, 
     c->seconds = seconds;
     c->direction = (int)direction;
     c->added = true;
+    for (k = 0; k < sh.player_count; k++) { /* those playing the one it replaces */
+        player_t *p = &sh.players[k];
+        if (p->sheet == sheet && p->clip == (int)(c - s->clips)) go_on(p, s, p->clip);
+    }
     return true;
 }
 
@@ -707,23 +727,56 @@ int wgf_sheet_find_clip(wgf_sheet_t sheet, const char *name)
     return c != NULL ? (int)(c - s->clips) : -1;
 }
 
-bool wgf_sheet_set_clip_event(wgf_sheet_t sheet, const char *clip, int place, int event)
+/* The clip an event call names, if `clip_frame` is one of its frames; else NULL. */
+static clip_t *event_clip(wgf_sheet_t sheet, const char *clip_name, int clip_frame)
 {
-    clip_t *c = clip_named(sheet_of(sheet), clip);
-    if (c == NULL || place < 0 || place >= c->count || event < 0) return false;
-    if (c->events == NULL) {
-        if (event == 0) return true;
-        c->events = (int *)calloc((size_t)c->count, sizeof(int));
-        if (c->events == NULL) return false;
+    clip_t *c = clip_named(sheet_of(sheet), clip_name);
+    return c != NULL && clip_frame >= 0 && clip_frame < c->count ? c : NULL;
+}
+
+/* The index of a clip's event, or -1. */
+static int find_event(const clip_t *c, int clip_frame, const char *event_name)
+{
+    int i;
+    for (i = 0; i < c->event_count; i++) {
+        if (c->events[i].clip_frame == clip_frame && strcmp(c->events[i].name, event_name) == 0) return i;
     }
-    c->events[place] = event;
+    return -1;
+}
+
+bool wgf_sheet_add_clip_event(wgf_sheet_t sheet, const char *clip_name, int clip_frame, const char *event_name)
+{
+    clip_t *c = event_clip(sheet, clip_name, clip_frame);
+    clip_event_t *events;
+    if (c == NULL || !wgf_gfx_priv_events_nameable(event_name)) return false;
+    if (find_event(c, clip_frame, event_name) >= 0) return true;
+    events = (clip_event_t *)realloc(c->events, sizeof(*events) * ((size_t)c->event_count + 1));
+    if (events == NULL) return false; /* few are added, once: grown one at a time */
+    c->events = events;
+    events[c->event_count].clip_frame = clip_frame;
+    strcpy(events[c->event_count++].name, event_name);
     return true;
 }
 
-int wgf_sheet_get_clip_event(wgf_sheet_t sheet, const char *clip, int place)
+bool wgf_sheet_remove_clip_event(wgf_sheet_t sheet, const char *clip_name, int clip_frame, const char *event_name)
 {
-    const clip_t *c = clip_named(sheet_of(sheet), clip);
-    return c != NULL && c->events != NULL && place >= 0 && place < c->count ? c->events[place] : 0;
+    clip_t *c = event_clip(sheet, clip_name, clip_frame);
+    int i;
+    if (c == NULL || !wgf_gfx_priv_events_nameable(event_name)) return false;
+    i = find_event(c, clip_frame, event_name);
+    if (i >= 0) { /* those left stay in their order */
+        c->event_count--;
+        memmove(&c->events[i], &c->events[i + 1], sizeof(c->events[0]) * (size_t)(c->event_count - i));
+    }
+    return true;
+}
+
+bool wgf_sheet_remove_clip_events(wgf_sheet_t sheet, const char *clip_name)
+{
+    clip_t *c = clip_named(sheet_of(sheet), clip_name);
+    if (c == NULL) return false;
+    c->event_count = 0;
+    return true;
 }
 
 /* ---- a sprite playing --------------------------------------------------------------- */
@@ -848,10 +901,7 @@ bool wgf_sprite_stop_clip(wgf_actor_t sprite)
 {
     player_t *p = player_of(sprite);
     if (p == NULL) return is_sprite(sprite);
-    p->state = WGF_PLAY_STATE_STOPPED;
-    p->clip = -1;
-    p->steps = 0;
-    p->asked[0] = '\0';
+    halt(p);
     return true;
 }
 
@@ -888,16 +938,10 @@ float wgf_sprite_get_clip_time_scale(wgf_actor_t sprite)
     return p != NULL ? p->speed : 0.0f;
 }
 
-int wgf_sprite_pop_clip_events(wgf_actor_t sprite, int *out, int count)
+const char *wgf_sprite_pop_clip_event(wgf_actor_t sprite)
 {
     player_t *p = player_of(sprite);
-    int n;
-    if (p == NULL || out == NULL || count <= 0) return 0;
-    n = p->event_count < count ? p->event_count : count;
-    memcpy(out, p->events, sizeof(int) * (size_t)n);
-    memmove(p->events, p->events + n, sizeof(int) * (size_t)(p->event_count - n));
-    p->event_count -= n;
-    return n;
+    return p != NULL ? wgf_gfx_priv_events_pop(&p->events) : "";
 }
 
 bool wgf_sprite_set_clip_facing(wgf_actor_t sprite, const char *facing)

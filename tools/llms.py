@@ -108,7 +108,8 @@ HOW = [
      'an event in the clip: a marker on the action in Blender, exported by libwgf\'s add-on; a custom property of '
      'its glTF animation (`event.step`, a time or an array of them), which any tool may write; or '
      '`wgf_mesh_add_animation_event`; its name comes from `wgf_model_pop_animation_event`, called each frame until it '
-     'returns ""', 'gfx-blend-space'),
+     'returns ""; a sprite\'s clip has them by its frames, `wgf_sheet_add_clip_event`, from `wgf_sprite_pop_clip_event`',
+     'gfx-blend-space'),
     ('Show a character behind a wall, or outline what is selected',
      '`wgf_model_set_outline` on the model (a file\'s root for all of it), where it is hidden, in plain '
      'view, or both; its line by `wgf_model_set_outline_color` and `wgf_model_set_outline_width`, a '

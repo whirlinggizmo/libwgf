@@ -1434,10 +1434,12 @@ export class Sheet extends Handle {
     getClipName(index) { return raw.wgf_sheet_get_clip_name(this.handle, index); }
     // wgf: member findClip call calls wgf_sheet_find_clip
     findClip(name) { return raw.wgf_sheet_find_clip(this.handle, name); }
-    // wgf: member setClipEvent call calls wgf_sheet_set_clip_event
-    setClipEvent(clip, place, event) { return raw.wgf_sheet_set_clip_event(this.handle, clip, place, event); }
-    // wgf: member getClipEvent call calls wgf_sheet_get_clip_event
-    getClipEvent(clip, place) { return raw.wgf_sheet_get_clip_event(this.handle, clip, place); }
+    // wgf: member addClipEvent call calls wgf_sheet_add_clip_event
+    addClipEvent(clip_name, clip_frame, event_name) { return raw.wgf_sheet_add_clip_event(this.handle, clip_name, clip_frame, event_name); }
+    // wgf: member removeClipEvent call calls wgf_sheet_remove_clip_event
+    removeClipEvent(clip_name, clip_frame, event_name) { return raw.wgf_sheet_remove_clip_event(this.handle, clip_name, clip_frame, event_name); }
+    // wgf: member removeClipEvents call calls wgf_sheet_remove_clip_events
+    removeClipEvents(clip_name) { return raw.wgf_sheet_remove_clip_events(this.handle, clip_name); }
 }
 handleKinds.set("gfx.sheet", Sheet);
 // wgf: class Sound extends Handle
@@ -2884,8 +2886,8 @@ export class Sprite extends Actor {
     setClipTimeScale(time_scale) { return raw.wgf_sprite_set_clip_time_scale(this.handle, time_scale); }
     // wgf: member getClipTimeScale call calls wgf_sprite_get_clip_time_scale
     getClipTimeScale() { return raw.wgf_sprite_get_clip_time_scale(this.handle); }
-    // wgf: member popClipEvents call calls wgf_sprite_pop_clip_events
-    popClipEvents(out) { return raw.wgf_sprite_pop_clip_events(this.handle, out); }
+    // wgf: member popClipEvent call calls wgf_sprite_pop_clip_event
+    popClipEvent() { return raw.wgf_sprite_pop_clip_event(this.handle); }
     // wgf: member setClipFacing call calls wgf_sprite_set_clip_facing
     setClipFacing(facing) { return raw.wgf_sprite_set_clip_facing(this.handle, facing); }
     // wgf: member getClipFacing call calls wgf_sprite_get_clip_facing

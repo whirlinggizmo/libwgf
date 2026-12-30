@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "f991fe8c62ecdd7e" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "0e1adeb7b57cae1c" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -8978,7 +8978,8 @@ export function wgf_sheet_find_frame(sheet, name) {
 
 // wgf: call wgf_sheet_add_clip
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * - `frames` lists the sheet's frames by index, `count` of them.
  * - Each frame shows for `seconds`. With 0, each frame shows for its own duration, as an
@@ -9005,7 +9006,8 @@ export function wgf_sheet_add_clip(sheet, name, frames, seconds, direction) {
 
 // wgf: call wgf_sheet_get_clip_count
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * See wgf_sheet_add_clip for the rest.
  */
@@ -9016,7 +9018,8 @@ export function wgf_sheet_get_clip_count(sheet) {
 
 // wgf: call wgf_sheet_get_clip_name
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * See wgf_sheet_add_clip for the rest.
  */
@@ -9027,7 +9030,8 @@ export function wgf_sheet_get_clip_name(sheet, index) {
 
 // wgf: call wgf_sheet_find_clip
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * See wgf_sheet_add_clip for the rest.
  */
@@ -9038,35 +9042,63 @@ export function wgf_sheet_find_clip(sheet, name) {
     return value;
 }
 
-// wgf: call wgf_sheet_set_clip_event
+// wgf: call wgf_sheet_add_clip_event
 /**
- * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
+ * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+ * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+ * (wgf_sprite_pop_clip_event).
  *
- * `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
- * from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
- * event. The sprite playing the clip reads the events (wgf_sprite_pop_clip_events).
+ * - `clip_frame` is a frame's place in the clip, from 0 (wgf_sprite_get_clip_frame), not its
+ *   index in the sheet. So another clip showing the same picture doesn't have the event.
+ * - `event_name` is 63 bytes at most. A frame may have several events, passed in the order they
+ *   were added, and a clip the same event on several frames. One added again to the same frame is
+ *   the one already there.
+ * - The events are the sheet's, so each sprite playing the clip passes them. A facing's clip
+ *   ("run_left") is a clip of its own, with its own events.
+ * - An atlas doesn't have its clips until it is READY.
  *
- * The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
- * an `event` below 0.
+ * remove_clip_event removes the one named `event_name` from the frame, and returns true if there
+ * wasn't one. remove_clip_events removes each of the clip's events.
+ *
+ * All three return false for a clip the sheet doesn't have. add_clip_event and remove_clip_event
+ * return false too for a `clip_frame` outside the clip, or an `event_name` that is NULL, empty, or
+ * longer than 63 bytes.
  */
-export function wgf_sheet_set_clip_event(sheet, clip, place, event) {
+export function wgf_sheet_add_clip_event(sheet, clip_name, clip_frame, event_name) {
     const mark = host["stackSave"]();
-    const value = host["_wgf_sheet_set_clip_event"](sheet, cstr(clip), place, event);
+    const value = host["_wgf_sheet_add_clip_event"](sheet, cstr(clip_name), clip_frame, cstr(event_name));
     host["stackRestore"](mark);
     return value !== 0;
 }
 
-// wgf: call wgf_sheet_get_clip_event
+// wgf: call wgf_sheet_remove_clip_event
 /**
- * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
+ * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+ * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+ * (wgf_sprite_pop_clip_event).
  *
- * See wgf_sheet_set_clip_event for the rest.
+ * See wgf_sheet_add_clip_event for the rest.
  */
-export function wgf_sheet_get_clip_event(sheet, clip, place) {
+export function wgf_sheet_remove_clip_event(sheet, clip_name, clip_frame, event_name) {
     const mark = host["stackSave"]();
-    const value = host["_wgf_sheet_get_clip_event"](sheet, cstr(clip), place);
+    const value = host["_wgf_sheet_remove_clip_event"](sheet, cstr(clip_name), clip_frame, cstr(event_name));
     host["stackRestore"](mark);
-    return value;
+    return value !== 0;
+}
+
+// wgf: call wgf_sheet_remove_clip_events
+/**
+ * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+ * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+ * (wgf_sprite_pop_clip_event).
+ *
+ * See wgf_sheet_add_clip_event for the rest.
+ */
+export function wgf_sheet_remove_clip_events(sheet, clip_name) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_sheet_remove_clip_events"](sheet, cstr(clip_name));
+    host["stackRestore"](mark);
+    return value !== 0;
 }
 
 // wgf: call wgf_sprite_create
@@ -9547,22 +9579,20 @@ export function wgf_sprite_get_clip_time_scale(sprite) {
     return value;
 }
 
-// wgf: call wgf_sprite_pop_clip_events
+// wgf: call wgf_sprite_pop_clip_event
 /**
- * Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+ * Pops an event the sprite's clips passed as their frames came, by its name
+ * (wgf_sheet_add_clip_event).
  *
- * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
- * are gone, so a second call doesn't return them again. At most the last 16 are retained.
+ * Each call returns the oldest not popped yet, and removes it. Call it until it returns "", each
+ * frame. A sprite keeps 32 at most: past it, the newest are dropped.
  *
- * Returns how many events it wrote, or 0 for a sprite without a sheet.
- *
- * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ * Returns "" when none is left, or for a sprite without a sheet. The name is valid as long as the
+ * application runs.
  */
-export function wgf_sprite_pop_clip_events(sprite, out) {
-    const outPointer = arrayOut(out, 0);
-    const value = host["_wgf_sprite_pop_clip_events"](sprite, outPointer, lengthOf(out));
-    arrayBack(outPointer, out, "HEAP32");
-    return value;
+export function wgf_sprite_pop_clip_event(sprite) {
+    const value = host["_wgf_sprite_pop_clip_event"](sprite);
+    return str(value);
 }
 
 // wgf: call wgf_sprite_set_clip_facing

@@ -106,7 +106,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Morph targets** | none | weights set; drawn by a custom vertex shader | blend shapes | not documented |
 | **Inverse kinematics** | none | none | SkeletonModifier3D: look-at, IK solvers | none |
 | **Events in a clip** | names at times, from markers in Blender (an add-on), the glTF file, or code | none: a callback as one ends | AnimationPlayer: a method called by a key | none |
-| **Sprite animation** | sheet clips, their tags and frame times | flipbooks | AnimatedSprite2D, SpriteFrames | none |
+| **Sprite animation** | sheet clips, their tags and frame times, named events on their frames | flipbooks | AnimatedSprite2D, SpriteFrames | none |
 | **Tweens** | numbers and an actor's place, turn, scale; Penner's eases | `go.animate`: any property, eases, custom curves | Tween: any property | the tweens extra |
 | **Spine, Rive** | none | extensions | extension (Spine) | none |
 | **Keyed tracks on any property** | none: tweens only | none: `go.animate` tweens | AnimationPlayer: properties, method calls, audio | none |

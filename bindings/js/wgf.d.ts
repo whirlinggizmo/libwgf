@@ -6418,7 +6418,8 @@ export declare function wgf_sheet_get_frame_name(sheet: wgf_sheet_t | 0, index: 
 export declare function wgf_sheet_find_frame(sheet: wgf_sheet_t | 0, name: string | null): number;
 
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * - `frames` lists the sheet's frames by index, `count` of them.
  * - Each frame shows for `seconds`. With 0, each frame shows for its own duration, as an
@@ -6438,44 +6439,69 @@ export declare function wgf_sheet_find_frame(sheet: wgf_sheet_t | 0, name: strin
 export declare function wgf_sheet_add_clip(sheet: wgf_sheet_t | 0, name: string | null, frames: readonly number[] | Int32Array | null, seconds: number, direction: wgf_sheet_direction_t): boolean;
 
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * See wgf_sheet_add_clip for the rest.
  */
 export declare function wgf_sheet_get_clip_count(sheet: wgf_sheet_t | 0): number;
 
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * See wgf_sheet_add_clip for the rest.
  */
 export declare function wgf_sheet_get_clip_name(sheet: wgf_sheet_t | 0, index: number): string;
 
 /**
- * Adds a clip named `name`, replacing any clip of that name.
+ * Adds a clip named `name`, replacing any clip of that name and its events. A sprite
+ * playing that clip goes on in the new one, from the same place, or its start if it is shorter.
  *
  * See wgf_sheet_add_clip for the rest.
  */
 export declare function wgf_sheet_find_clip(sheet: wgf_sheet_t | 0, name: string | null): number;
 
 /**
- * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
+ * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+ * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+ * (wgf_sprite_pop_clip_event).
  *
- * `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
- * from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
- * event. The sprite playing the clip reads the events (wgf_sprite_pop_clip_events).
+ * - `clip_frame` is a frame's place in the clip, from 0 (wgf_sprite_get_clip_frame), not its
+ *   index in the sheet. So another clip showing the same picture doesn't have the event.
+ * - `event_name` is 63 bytes at most. A frame may have several events, passed in the order they
+ *   were added, and a clip the same event on several frames. One added again to the same frame is
+ *   the one already there.
+ * - The events are the sheet's, so each sprite playing the clip passes them. A facing's clip
+ *   ("run_left") is a clip of its own, with its own events.
+ * - An atlas doesn't have its clips until it is READY.
  *
- * The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
- * an `event` below 0.
+ * remove_clip_event removes the one named `event_name` from the frame, and returns true if there
+ * wasn't one. remove_clip_events removes each of the clip's events.
+ *
+ * All three return false for a clip the sheet doesn't have. add_clip_event and remove_clip_event
+ * return false too for a `clip_frame` outside the clip, or an `event_name` that is NULL, empty, or
+ * longer than 63 bytes.
  */
-export declare function wgf_sheet_set_clip_event(sheet: wgf_sheet_t | 0, clip: string | null, place: number, event: number): boolean;
+export declare function wgf_sheet_add_clip_event(sheet: wgf_sheet_t | 0, clip_name: string | null, clip_frame: number, event_name: string | null): boolean;
 
 /**
- * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
+ * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+ * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+ * (wgf_sprite_pop_clip_event).
  *
- * See wgf_sheet_set_clip_event for the rest.
+ * See wgf_sheet_add_clip_event for the rest.
  */
-export declare function wgf_sheet_get_clip_event(sheet: wgf_sheet_t | 0, clip: string | null, place: number): number;
+export declare function wgf_sheet_remove_clip_event(sheet: wgf_sheet_t | 0, clip_name: string | null, clip_frame: number, event_name: string | null): boolean;
+
+/**
+ * Adds an event to one frame of a clip, or removes its events: a footstep, the moment an attack
+ * hits. Each time a sprite playing the clip comes to that frame, it passes the event's name
+ * (wgf_sprite_pop_clip_event).
+ *
+ * See wgf_sheet_add_clip_event for the rest.
+ */
+export declare function wgf_sheet_remove_clip_events(sheet: wgf_sheet_t | 0, clip_name: string | null): boolean;
 
 /**
  * Creates a sprite showing `texture`. With 0 for no texture, it doesn't draw anything.
@@ -6814,16 +6840,16 @@ export declare function wgf_sprite_set_clip_time_scale(sprite: wgf_actor_t | 0, 
 export declare function wgf_sprite_get_clip_time_scale(sprite: wgf_actor_t | 0): number;
 
 /**
- * Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+ * Pops an event the sprite's clips passed as their frames came, by its name
+ * (wgf_sheet_add_clip_event).
  *
- * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
- * are gone, so a second call doesn't return them again. At most the last 16 are retained.
+ * Each call returns the oldest not popped yet, and removes it. Call it until it returns "", each
+ * frame. A sprite keeps 32 at most: past it, the newest are dropped.
  *
- * Returns how many events it wrote, or 0 for a sprite without a sheet.
- *
- * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ * Returns "" when none is left, or for a sprite without a sheet. The name is valid as long as the
+ * application runs.
  */
-export declare function wgf_sprite_pop_clip_events(sprite: wgf_actor_t | 0, out: number[] | Int32Array | null): number;
+export declare function wgf_sprite_pop_clip_event(sprite: wgf_actor_t | 0): string;
 
 /**
  * Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
