@@ -2193,7 +2193,7 @@ function skinning() {
         && robot.getAnimationCount() === 14 && robot.setAnimations(0), "clips from a file by its nodes' names, and its own again");
     {   // a blend space of two of its clips, and an event on one
         const dance = robot.findAnimation("Robot_Dance"), wave = robot.findAnimation("Robot_Wave");
-        const space = BlendSpace.create(), passed = [0, 0, 0, 0];
+        const space = BlendSpace.create();
         expect(space !== null && space.add("Robot_Dance", 0, 0) && space.add("Robot_Wave", 1, 0) && space.getCount() === 2
             && space.getAnimation(1) === "Robot_Wave" && space.getPoint(1).x === 1, "a blend space's two points");
         expect(space.setOffset(1, 1.5) && space.getOffset(1) === 0.5 && space.getOffset(0) === 0 && space.setOffset(1, 0),
@@ -2202,7 +2202,7 @@ function skinning() {
             && robot.getBlendPosition().x === 0.75 && robot.getAnimation() === wave, "played, wave weighed most");
         Resource.release(space); // the model retains it
         const file = robot.getMesh();
-        expect(file.setAnimationEvent(dance, 0, 4) && file.getAnimationEvent(dance, 0) === 4
+        expect(file.addAnimationEvent(dance, 0, "step") && !file.addAnimationEvent(dance, -1, "step")
             && robot.playAnimation(dance, 0, true) && robot.getBlendSpace() === null, "an event at dance's start; dance alone");
         expect(file.findAnimation("Robot_Dance") === dance && file.getAnimationDuration(dance) === robot.getAnimationDuration(dance)
             && file.getRootNode() !== "" && file.setRootNode("") && !file.setRootNode("no such node"),
@@ -2210,7 +2210,7 @@ function skinning() {
         expect(near(file.getRootMotion(dance, 0).x, 0) && near(file.getRootTurn(dance, 0), 0)
             && robot.setRootMotionHeld(true) && robot.isRootMotionHeld() && robot.setRootMotionHeld(false),
             "no root motion at a clip's start; the root held, and let go");
-        expect(robot.popAnimationEvents(passed) === 0 && file.setAnimationEvent(dance, 0, 0),
+        expect(robot.popAnimationEvent() === "" && file.removeAnimationEvents(dance, null),
             "none passed before the frame moves it on (the C test checks the passing); removed");
     }
 }

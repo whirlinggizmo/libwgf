@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "107af7c27584c599" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "f991fe8c62ecdd7e" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -15008,7 +15008,8 @@ export function wgf_mesh_get_colors(mesh, colors) {
  *
  * The file's skins and animations are read too: a model of the mesh poses and plays them (see
  * wgf_model.h). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
- * read. A game's data beside its geometry is a file of its own.
+ * read, but for a clip's events (wgf_mesh_add_animation_event). A game's data beside its geometry is
+ * a file of its own.
  *
  * glTF files are an optional part, enabled with wgf_app_enable_gltf (wgf_app.h).
  *
@@ -15126,40 +15127,51 @@ export function wgf_mesh_get_bounds_max(mesh, into) {
     return vector(ret, 3, into);
 }
 
-// wgf: call wgf_mesh_set_animation_event
+// wgf: call wgf_mesh_add_animation_event
 /**
- * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
- * hits. The game numbers its events.
+ * Adds an event to one of a file's animations, or removes its events: a footstep, the moment an
+ * attack hits. Each time a model playing the clip passes `time`, it passes the event's name
+ * (wgf_model_pop_animation_event).
  *
- * - `animation` is the clip's number in the file (wgf_model_find_animation), and `time` is in
- *   seconds from its start.
- * - `event` (above 0) is passed each time a model playing the clip passes `time`
- *   (wgf_model_pop_animation_events). An `event` of 0 removes the event at `time`.
+ * - A file has events of its own: a clip's custom properties (its `extras`) named "event." and the
+ *   event's name, each a time in seconds from the clip's start, or an array of them:
+ *   `"extras": {"event.hit": 0.433, "event.step": [0.133, 0.667]}`. One outside the
+ *   clip is left out (logged). A name is as the file writes it: its escaped letters aren't decoded.
+ * - `animation` is the clip's number in the file (wgf_mesh_find_animation), and `time` is in seconds
+ *   from its start. `name` is 63 bytes at most. A clip may have several events at one time, and
+ *   the same event at several; one added again at the same time is the one already there.
  * - The events are the file's, so each model playing its clips, or obtaining them from it
- *   (wgf_model_set_animations), passes them.
- * - They are stored by the clip's name, so a file loaded again (wgf_asset_reload) keeps them on the
- *   clip of that name.
+ *   (wgf_model_set_animations), passes them. A merged mesh has those its skeleton's clips had.
+ * - A file loaded again (wgf_asset_reload) has the events it is saved with, and keeps those added
+ *   here, on the clip of the same name.
  *
- * get returns the event at exactly `time`, or 0.
+ * remove removes the clip's events named `name`, the file's own too; NULL or "" removes each of its
+ * events. It returns true if none had the name.
  *
- * set returns false if `mesh` isn't READY, if `animation` isn't one of its clips or is a clip without
- * a name, if `time` is outside the clip's length, or if `event` is below 0.
+ * Both return false if `mesh` isn't READY, or if `animation` isn't one of its clips or is a clip
+ * without a name. add returns false too if `time` is outside the clip's length, or `name` is NULL,
+ * empty, or longer than 63 bytes.
  */
-export function wgf_mesh_set_animation_event(mesh, animation, time, event) {
-    const value = host["_wgf_mesh_set_animation_event"](mesh, animation, time, event);
+export function wgf_mesh_add_animation_event(mesh, animation, time, name) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_mesh_add_animation_event"](mesh, animation, time, cstr(name));
+    host["stackRestore"](mark);
     return value !== 0;
 }
 
-// wgf: call wgf_mesh_get_animation_event
+// wgf: call wgf_mesh_remove_animation_events
 /**
- * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
- * hits. The game numbers its events.
+ * Adds an event to one of a file's animations, or removes its events: a footstep, the moment an
+ * attack hits. Each time a model playing the clip passes `time`, it passes the event's name
+ * (wgf_model_pop_animation_event).
  *
- * See wgf_mesh_set_animation_event for the rest.
+ * See wgf_mesh_add_animation_event for the rest.
  */
-export function wgf_mesh_get_animation_event(mesh, animation, time) {
-    const value = host["_wgf_mesh_get_animation_event"](mesh, animation, time);
-    return value;
+export function wgf_mesh_remove_animation_events(mesh, animation, name) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_mesh_remove_animation_events"](mesh, animation, cstr(name));
+    host["stackRestore"](mark);
+    return value !== 0;
 }
 
 // wgf: call wgf_mesh_find_animation
@@ -16386,13 +16398,13 @@ export function wgf_model_get_blend_position(model, into) {
     return vector(ret, 2, into);
 }
 
-// wgf: call wgf_model_pop_animation_events
+// wgf: call wgf_model_pop_animation_event
 /**
- * Pops the events the model's clips passed as they played (wgf_mesh_set_animation_event).
+ * Pops an event the model's clips passed as they played, by its name: one its file has, or one
+ * added in code (wgf_mesh_add_animation_event).
  *
- * - The events are written into `out`, oldest first, as many as fit in `count`. Popped events
- *   are removed; the rest wait for the next call. A model keeps 32 at most: past it, the newest
- *   are dropped.
+ * - Each call returns the oldest not popped yet, and removes it. Call it until it returns "",
+ *   each frame. A model keeps 32 at most: past it, the newest are dropped.
  * - The base clip's events and each layer's are passed, in the order they were reached. A layer
  *   fading out doesn't pass its events.
  * - In a blend space, the events of the clip weighed most alone are passed, so two runs blended
@@ -16400,15 +16412,12 @@ export function wgf_model_get_blend_position(model, into) {
  * - An event at a clip's start is passed as it starts to play, and each loop's events again.
  *   Setting the time (set_animation_time) doesn't pass the events it skips.
  *
- * Returns how many events it wrote, or 0 for a model that isn't a file's root.
- *
- * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ * Returns "" when none is left, or for a model that isn't a file's root. The name is valid as long as
+ * the application runs.
  */
-export function wgf_model_pop_animation_events(model, out) {
-    const outPointer = arrayOut(out, 0);
-    const value = host["_wgf_model_pop_animation_events"](model, outPointer, lengthOf(out));
-    arrayBack(outPointer, out, "HEAP32");
-    return value;
+export function wgf_model_pop_animation_event(model) {
+    const value = host["_wgf_model_pop_animation_event"](model);
+    return str(value);
 }
 
 // wgf: call wgf_model_get_bounds_min

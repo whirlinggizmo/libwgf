@@ -120,12 +120,14 @@ typedef struct wgf_gfx_priv_mesh_animation_t {
     int channel_count;
 } wgf_gfx_priv_mesh_animation_t;
 
-/* An event at a time of a file's clip (wgf_mesh_set_animation_event), stored by the clip's name, so
- * a file loaded again keeps it on the clip of that name. */
+/* An event at a time of a file's clip, the file's own or added in code
+ * (wgf_mesh_add_animation_event), stored by the clip's name, so a file loaded again keeps one
+ * added in code on the clip of that name. */
+#define WGF_GFX_PRIV_MESH_EVENT_NAME_MAX 64 /* a clip's name and an event's, with their ends */
 typedef struct wgf_gfx_priv_mesh_event_t {
-    char clip[64];
+    char clip[WGF_GFX_PRIV_MESH_EVENT_NAME_MAX], name[WGF_GFX_PRIV_MESH_EVENT_NAME_MAX];
     float time;
-    int event;
+    bool from_file; /* read from the file, so replaced as it loads again */
 } wgf_gfx_priv_mesh_event_t;
 
 typedef struct wgf_gfx_priv_mesh_record_t {
@@ -153,10 +155,10 @@ typedef struct wgf_gfx_priv_mesh_record_t {
     wgf_gfx_priv_mesh_animation_t *animations;
     int animation_count;
     unsigned char *animated; /* a node at a time, whether any animation moves it; NULL with none */
-    /* its clips' events, set in code: retained when the file loads again (not freed with what the
-       file made), freed with the mesh */
+    /* its clips' events by their times, then in the order they were added: not freed with what the file made,
+       since those added in code are retained when the file loads again; freed with the mesh */
     wgf_gfx_priv_mesh_event_t *events;
-    int event_count, event_capacity;
+    int event_count;
     /* the node carrying its clips' travel (wgf_mesh_set_root_node): its name as set in code, retained
        when the file loads again, "" for the file's own; and the node, looked for once: its number
        and 1, -1 for none, 0 not looked for */
@@ -192,6 +194,10 @@ wgf_mesh_t wgf_gfx_priv_mesh_create_from(wgf_gfx_priv_mesh_record_primitive_t *p
 /* What two meshes draw, traded: their primitives, materials, and bounds (a file's mesh
  * loaded again retains each of its meshes' handles, given the new one's triangles). */
 void wgf_gfx_priv_mesh_swap(wgf_mesh_t a, wgf_mesh_t b);
+/* An event added to `record`, at `time` of its clip named `clip`, whether or not it has it already.
+ * False out of memory, or where either name is "" or too long for one. */
+bool wgf_gfx_priv_mesh_add_event(wgf_gfx_priv_mesh_record_t *record, const char *clip, float time, const char *name,
+                                 bool from_file);
 /* Everything a record (or a load's record, not yet the mesh's) contains, released. */
 void wgf_gfx_priv_mesh_free_data(wgf_gfx_priv_mesh_record_t *record);
 

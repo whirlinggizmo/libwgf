@@ -4155,3 +4155,18 @@ A page's limit of three unfinished frames held from its first frame ("Three unfi
 - **Its size** is about 0.1 KB in each web application, and each is smaller by 0.2 to 0.4 KB for what was found beside it, but for a few with a text field, which are as they were: every page read the on-screen keyboard and the orientation's lock each frame, whether or not it asked for either. Each is reached through a hook now, set by the first call that asks for it.
 - **Not measured**: this build itself, on either machine; a frame's delay from its input to the screen; a phone that is overloaded, with this rule.
 - **Checked** by `wgf_app_behind_web_test`, on a clock and a GPU of the test's own: keeping up, a little behind, far behind, keeping up again, behind again, and never finished.
+
+## Animation events have names, and a file has its own (Rob's go on the calls, 2026-12-29)
+
+A clip's events were numbers, set in code. They are names now, and a glTF file states its own, so that whoever animates an attack marks where it hits (the first step of an exporter for Blender).
+
+- **In the file** each is a custom property of the clip, its `extras`: `"event.hit": 0.433`, or an array of times, in seconds from the clip's start. `extras` are glTF's own place for such data, which any exporter can write; Blender's own writes an action's custom properties there, but not its markers.
+- **The calls**: `wgf_mesh_add_animation_event`, `wgf_mesh_remove_animation_events`, and `wgf_model_pop_animation_event`, which returns the oldest name passed and "" once none is left. They replace `wgf_mesh_set_animation_event`, its getter, and `wgf_model_pop_animation_events`. A clip has any number of events at one time.
+- **A name only.** What it means is the game's, so an event doesn't carry data.
+- **Loaded again**, a file has the events it is saved with, and those added in code are retained. One of the file's removed in code is there again. One added in code at the very time the file now has it is passed twice, until the application starts again.
+- **A merged mesh** has its skeleton's clips' events. It hadn't those set before the merge.
+- **A time past the clip's end** by less than a thousandth of a second is the end, since an exporter rounds; one further is left out, warned. A value that isn't a number isn't read.
+- **A popped name is valid as long as the application runs**: the names passed are stored once each, apart from the meshes. A model's queue is 32 pointers.
+- **Its size** is about 0.5 KB in an application that loads a glTF file, from 1.1 KB as first written. The properties are found by a scan for `"event.`, in text cgltf has already read past, rather than read as JSON: its reader, linked for this alone, and the decoding of escaped letters were most of the rest. So a name's escaped letters are as the file writes them, as a clip's and a node's are. Events are stored in the order of their times, so none is sorted as it is passed.
+- **Sprite clips' events** (`wgf_sheet_set_clip_event`) are numbers still.
+- **Checked** by `wgf_gfx_skin_test`: the file's events beside other data, late, and not numbers; a merged mesh; a file saved with others while one added in code is retained; order, loops, layers, and blends as before.

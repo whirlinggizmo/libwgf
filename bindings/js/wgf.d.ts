@@ -10592,7 +10592,8 @@ export declare function wgf_mesh_get_colors(mesh: wgf_mesh_t | 0, colors: number
  *
  * The file's skins and animations are read too: a model of the mesh poses and plays them (see
  * wgf_model.h). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
- * read. A game's data beside its geometry is a file of its own.
+ * read, but for a clip's events (wgf_mesh_add_animation_event). A game's data beside its geometry is
+ * a file of its own.
  *
  * glTF files are an optional part, enabled with wgf_app_enable_gltf (wgf_app.h).
  *
@@ -10685,32 +10686,39 @@ export declare function wgf_mesh_get_bounds_max<T extends number[] | Float32Arra
 export declare function wgf_mesh_get_bounds_max(mesh: wgf_mesh_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
 
 /**
- * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
- * hits. The game numbers its events.
+ * Adds an event to one of a file's animations, or removes its events: a footstep, the moment an
+ * attack hits. Each time a model playing the clip passes `time`, it passes the event's name
+ * (wgf_model_pop_animation_event).
  *
- * - `animation` is the clip's number in the file (wgf_model_find_animation), and `time` is in
- *   seconds from its start.
- * - `event` (above 0) is passed each time a model playing the clip passes `time`
- *   (wgf_model_pop_animation_events). An `event` of 0 removes the event at `time`.
+ * - A file has events of its own: a clip's custom properties (its `extras`) named "event." and the
+ *   event's name, each a time in seconds from the clip's start, or an array of them:
+ *   `"extras": {"event.hit": 0.433, "event.step": [0.133, 0.667]}`. One outside the
+ *   clip is left out (logged). A name is as the file writes it: its escaped letters aren't decoded.
+ * - `animation` is the clip's number in the file (wgf_mesh_find_animation), and `time` is in seconds
+ *   from its start. `name` is 63 bytes at most. A clip may have several events at one time, and
+ *   the same event at several; one added again at the same time is the one already there.
  * - The events are the file's, so each model playing its clips, or obtaining them from it
- *   (wgf_model_set_animations), passes them.
- * - They are stored by the clip's name, so a file loaded again (wgf_asset_reload) keeps them on the
- *   clip of that name.
+ *   (wgf_model_set_animations), passes them. A merged mesh has those its skeleton's clips had.
+ * - A file loaded again (wgf_asset_reload) has the events it is saved with, and keeps those added
+ *   here, on the clip of the same name.
  *
- * get returns the event at exactly `time`, or 0.
+ * remove removes the clip's events named `name`, the file's own too; NULL or "" removes each of its
+ * events. It returns true if none had the name.
  *
- * set returns false if `mesh` isn't READY, if `animation` isn't one of its clips or is a clip without
- * a name, if `time` is outside the clip's length, or if `event` is below 0.
+ * Both return false if `mesh` isn't READY, or if `animation` isn't one of its clips or is a clip
+ * without a name. add returns false too if `time` is outside the clip's length, or `name` is NULL,
+ * empty, or longer than 63 bytes.
  */
-export declare function wgf_mesh_set_animation_event(mesh: wgf_mesh_t | 0, animation: number, time: number, event: number): boolean;
+export declare function wgf_mesh_add_animation_event(mesh: wgf_mesh_t | 0, animation: number, time: number, name: string | null): boolean;
 
 /**
- * Sets or gets an event at a time in one of a file's animations: a footstep, the moment an attack
- * hits. The game numbers its events.
+ * Adds an event to one of a file's animations, or removes its events: a footstep, the moment an
+ * attack hits. Each time a model playing the clip passes `time`, it passes the event's name
+ * (wgf_model_pop_animation_event).
  *
- * See wgf_mesh_set_animation_event for the rest.
+ * See wgf_mesh_add_animation_event for the rest.
  */
-export declare function wgf_mesh_get_animation_event(mesh: wgf_mesh_t | 0, animation: number, time: number): number;
+export declare function wgf_mesh_remove_animation_events(mesh: wgf_mesh_t | 0, animation: number, name: string | null): boolean;
 
 /**
  * Finds a file's animation by name (-1 for none), and returns its length in seconds (0 for none):
@@ -11587,11 +11595,11 @@ export declare function wgf_model_get_blend_position<T extends number[] | Float3
 export declare function wgf_model_get_blend_position(model: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
- * Pops the events the model's clips passed as they played (wgf_mesh_set_animation_event).
+ * Pops an event the model's clips passed as they played, by its name: one its file has, or one
+ * added in code (wgf_mesh_add_animation_event).
  *
- * - The events are written into `out`, oldest first, as many as fit in `count`. Popped events
- *   are removed; the rest wait for the next call. A model keeps 32 at most: past it, the newest
- *   are dropped.
+ * - Each call returns the oldest not popped yet, and removes it. Call it until it returns "",
+ *   each frame. A model keeps 32 at most: past it, the newest are dropped.
  * - The base clip's events and each layer's are passed, in the order they were reached. A layer
  *   fading out doesn't pass its events.
  * - In a blend space, the events of the clip weighed most alone are passed, so two runs blended
@@ -11599,11 +11607,10 @@ export declare function wgf_model_get_blend_position(model: wgf_actor_t | 0, int
  * - An event at a clip's start is passed as it starts to play, and each loop's events again.
  *   Setting the time (set_animation_time) doesn't pass the events it skips.
  *
- * Returns how many events it wrote, or 0 for a model that isn't a file's root.
- *
- * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ * Returns "" when none is left, or for a model that isn't a file's root. The name is valid as long as
+ * the application runs.
  */
-export declare function wgf_model_pop_animation_events(model: wgf_actor_t | 0, out: number[] | Int32Array | null): number;
+export declare function wgf_model_pop_animation_event(model: wgf_actor_t | 0): string;
 
 /**
  * Returns the box around every model at and under `actor`: its least and greatest corner.

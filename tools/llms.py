@@ -104,6 +104,10 @@ HOW = [
     ('A part of a loaded model: a wheel, a hand, a turret',
      '`wgf_model_find_node` returns the glTF node\'s actor by its name, moved and parented to as any actor; a '
      'scene file addresses it by path (`actor car/wheel_fl`)', 'gfx-model'),
+    ('A sound at each footstep, or damage as a swing lands: something at a moment of an animation',
+     'an event in the clip: a custom property of its glTF animation (`event.step`, a time or an array of them), or '
+     '`wgf_mesh_add_animation_event`; its name comes from `wgf_model_pop_animation_event`, called each frame until it '
+     'returns ""', 'gfx-blend-space'),
     ('Show a character behind a wall, or outline what is selected',
      '`wgf_model_set_outline` on the model (a file\'s root for all of it), where it is hidden, in plain '
      'view, or both; its line by `wgf_model_set_outline_color` and `wgf_model_set_outline_width`, a '

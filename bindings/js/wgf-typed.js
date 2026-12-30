@@ -1138,10 +1138,10 @@ export class Mesh extends Handle {
     getBoundsMin(into) { return raw.wgf_mesh_get_bounds_min(this.handle, into); }
     // wgf: member getBoundsMax call calls wgf_mesh_get_bounds_max
     getBoundsMax(into) { return raw.wgf_mesh_get_bounds_max(this.handle, into); }
-    // wgf: member setAnimationEvent call calls wgf_mesh_set_animation_event
-    setAnimationEvent(animation, time, event) { return raw.wgf_mesh_set_animation_event(this.handle, animation, time, event); }
-    // wgf: member getAnimationEvent call calls wgf_mesh_get_animation_event
-    getAnimationEvent(animation, time) { return raw.wgf_mesh_get_animation_event(this.handle, animation, time); }
+    // wgf: member addAnimationEvent call calls wgf_mesh_add_animation_event
+    addAnimationEvent(animation, time, name) { return raw.wgf_mesh_add_animation_event(this.handle, animation, time, name); }
+    // wgf: member removeAnimationEvents call calls wgf_mesh_remove_animation_events
+    removeAnimationEvents(animation, name) { return raw.wgf_mesh_remove_animation_events(this.handle, animation, name); }
     // wgf: member findAnimation call calls wgf_mesh_find_animation
     findAnimation(name) { return raw.wgf_mesh_find_animation(this.handle, name); }
     // wgf: member getAnimationDuration call calls wgf_mesh_get_animation_duration
@@ -2720,8 +2720,8 @@ export class Model extends Actor {
     setBlendPosition(x, y) { return raw.wgf_model_set_blend_position(this.handle, x, y); }
     // wgf: member getBlendPosition call calls wgf_model_get_blend_position
     getBlendPosition(into) { return raw.wgf_model_get_blend_position(this.handle, into); }
-    // wgf: member popAnimationEvents call calls wgf_model_pop_animation_events
-    popAnimationEvents(out) { return raw.wgf_model_pop_animation_events(this.handle, out); }
+    // wgf: member popAnimationEvent call calls wgf_model_pop_animation_event
+    popAnimationEvent() { return raw.wgf_model_pop_animation_event(this.handle); }
     // wgf: member getBoundsMin call calls wgf_model_get_bounds_min
     getBoundsMin(into) { return raw.wgf_model_get_bounds_min(this.handle, into); }
     // wgf: member getBoundsMax call calls wgf_model_get_bounds_max

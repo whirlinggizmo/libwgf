@@ -240,7 +240,34 @@ static const char clips_json[] =
     "\"samplers\":[{\"input\":4,\"output\":5},{\"input\":6,\"output\":7,\"interpolation\":\"STEP\"}]}],"
     ACCESSORS;
 
-/* Update until `mesh` has loaded again (wgf_asset_reload). */
+/* "raise" (2 s) with events of its own, among other data; some of them aren't ones. */
+static const char json_events[] =
+    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,2]}],"
+    "\"nodes\":[{\"name\":\"hip\",\"children\":[1]},{\"name\":\"arm\",\"translation\":[0,1,0]},"
+    "{\"name\":\"body\",\"mesh\":0,\"skin\":0}],"
+    "\"skins\":[{\"joints\":[0,1],\"inverseBindMatrices\":3}],"
+    "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"JOINTS_0\":1,\"WEIGHTS_0\":2}}]}],"
+    "\"animations\":["
+    "{\"name\":\"raise\",\"channels\":[{\"sampler\":0,\"target\":{\"node\":1,\"path\":\"translation\"}}],"
+    "\"samplers\":[{\"input\":4,\"output\":5}],"
+    "\"extras\":{\"note\":{\"inside\":[\"event.none\",0.1],\"b\":[{\"c\":1}]},\"event.step\":[1.5,0.5],\"event.hit\":1,"
+    "\"count\":3,\"event.end\":2.0004,\"event.late\":2.5,\"event.word\":\"1\",\"event.yes\":true,\"event.\":1,"
+    "\"event.half\":[0.25,\"x\",0.75],\"event.none\":[]}}],"
+    ACCESSORS;
+
+/* Saved again: "step" once, "hit" gone. */
+static const char json_events_again[] =
+    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,2]}],"
+    "\"nodes\":[{\"name\":\"hip\",\"children\":[1]},{\"name\":\"arm\",\"translation\":[0,1,0]},"
+    "{\"name\":\"body\",\"mesh\":0,\"skin\":0}],"
+    "\"skins\":[{\"joints\":[0,1],\"inverseBindMatrices\":3}],"
+    "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"JOINTS_0\":1,\"WEIGHTS_0\":2}}]}],"
+    "\"animations\":["
+    "{\"name\":\"raise\",\"channels\":[{\"sampler\":0,\"target\":{\"node\":1,\"path\":\"translation\"}}],"
+    "\"samplers\":[{\"input\":4,\"output\":5}],"
+    "\"extras\":{\"event.step\":1.25}}],"
+    ACCESSORS;
+
 /* "stray": the skin's two joints, its mesh the two triangles of accessors 10 to 12, no clips. */
 static const char json_stray[] =
     "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,2]}],"
@@ -262,6 +289,7 @@ static const char json_keys[] =
     "\"samplers\":[{\"input\":6,\"output\":13},{\"input\":6,\"output\":14},{\"input\":6,\"output\":15}]}],"
     ACCESSORS;
 
+/* Update until `mesh` has loaded again (wgf_asset_reload). */
 static void settle_reload(wgf_mesh_t mesh)
 {
     const double start = wgf_time_get_seconds();
@@ -288,6 +316,18 @@ static void write_glb(const char *path, const char *text)
     memcpy(glb + 24 + json_size, "BIN\0", 4);
     memcpy(glb + 28 + json_size, bin, (size_t)bin_size);
     write_file(path, glb, (int)total);
+}
+
+/* The events `model` passed, popped until none is left: each name with a space after it. */
+static const char *passed(wgf_actor_t model)
+{
+    static char names[1024];
+    const char *name;
+    names[0] = '\0';
+    while ((name = wgf_model_pop_animation_event(model))[0] != '\0') {
+        snprintf(names + strlen(names), sizeof(names) - strlen(names), "%s ", name);
+    }
+    return names;
 }
 
 /* Where the player is, briefly. */
@@ -686,6 +726,45 @@ int main(void)
         wgf_resource_release(file);
     }
 
+    { /* events the file has: read from its clips' extras */
+        wgf_mesh_t file, merged;
+        wgf_actor_t fighter, other;
+        write_glb("models/events.glb", json_events);
+        file = wgf_mesh_create("models/events.glb");
+        settle(file);
+        fighter = wgf_model_create(file);
+        wgf_actor_set_parent(fighter, layer);
+        expect(wgf_model_play_animation(fighter, 0, 0.0f, false), "its clip played, once");
+        wgf_core_priv_part_update(3.0f);
+        expect(strcmp(passed(fighter), "half step hit step end ") == 0,
+               "each at its time, one a hair past the end at the end; those that aren't a time, or are outside "
+               "the clip, left out");
+        merged = wgf_mesh_create_merged(&file, 1, file);
+        wgf_core_priv_part_update(0.0f); /* merged as a frame is: its piece is READY */
+        settle(merged);
+        other = wgf_model_create(merged);
+        wgf_actor_set_parent(other, layer);
+        expect(wgf_model_play_animation(other, 0, 0.0f, false), "a merged mesh's clip played");
+        wgf_core_priv_part_update(1.1f);
+        expect(strcmp(passed(other), "half step hit ") == 0, "it has its skeleton's clips' events");
+        wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_resource_release(merged);
+        expect(wgf_mesh_add_animation_event(file, 0, 0.1f, "mine") && wgf_mesh_remove_animation_events(file, 0, "half"),
+               "one added in code, and one of the file's removed");
+        wgf_model_play_animation(fighter, 0, 0.0f, false);
+        wgf_core_priv_part_update(1.1f);
+        expect(strcmp(passed(fighter), "mine step hit ") == 0, "with the file's others");
+        write_glb("models/events.glb", json_events_again);
+        expect(wgf_asset_reload("models/events.glb") == 1, "saved with other events");
+        settle_reload(file);
+        wgf_model_play_animation(fighter, 0, 0.0f, false);
+        wgf_core_priv_part_update(2.0f);
+        expect(strcmp(passed(fighter), "mine step ") == 0,
+               "the file's are the new ones; the one added in code retained");
+        wgf_actor_destroy(fighter, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_resource_release(file);
+    }
+
     { /* clips from another file: its channels on this file's nodes of the same names */
         const wgf_mesh_t clips = wgf_mesh_create("models/clips.glb");
         const wgf_actor_t other = wgf_model_create(mesh);
@@ -979,6 +1058,7 @@ int main(void)
         const wgf_blend_space_t space = wgf_blend_space_create();
         const wgf_actor_t blended = wgf_model_create(mesh), part = wgf_model_create(mesh);
         const int raise = wgf_model_find_animation(root, "raise"), spline = wgf_model_find_animation(root, "spline");
+        int i;
         wgf_actor_set_parent(blended, layer);
         wgf_actor_set_parent(part, layer);
         wgf_blend_space_add(space, "raise", 0, 0);
@@ -1023,65 +1103,77 @@ int main(void)
                "a part synced to it: the same space, position, and place");
 
         /* events: raise's at 0 and 1 s, the blend passing its heaviest clip's alone */
-        {
-            int events[8], n;
-            expect(wgf_mesh_set_animation_event(mesh, raise, 0.0f, 3) &&
-                       wgf_mesh_set_animation_event(mesh, raise, 1.0f, 7) &&
-                       wgf_mesh_set_animation_event(mesh, spline, 0.5f, 9) &&
-                       wgf_mesh_get_animation_event(mesh, raise, 1.0f) == 7 &&
-                       wgf_mesh_get_animation_event(mesh, raise, 0.5f) == 0,
-                   "events set on the clips");
-            expect(!wgf_mesh_set_animation_event(mesh, raise, 2.5f, 1) &&
-                       !wgf_mesh_set_animation_event(mesh, raise, 0.5f, -1) &&
-                       !wgf_mesh_set_animation_event(mesh, 99, 0.0f, 1) &&
-                       !wgf_mesh_set_animation_event(mesh, raise, NAN, 1),
-                   "a time past the clip, an event below 0, a clip it hasn't, a number that isn't refused");
-            wgf_model_pop_animation_events(blended, events, 8);
-            wgf_model_set_blend_position(blended, 0.25f, 0.0f); /* raise weighs most; a length of 1.75 s */
-            wgf_model_play_blend_space(blended, wgf_model_get_blend_space(blended), 0.0f);
-            wgf_core_priv_part_update(0.875f); /* half through: raise from 0 to 1 s */
-            n = wgf_model_pop_animation_events(blended, events, 8);
-            expect(n == 2 && events[0] == 3 && events[1] == 7,
-                   "the blend passed raise's start and its 1 s, not spline's");
-            wgf_core_priv_resource_retain(space); /* or the clip would let go of the last of it */
-            wgf_model_play_animation(blended, raise, 0.0f, false);
-            expect(wgf_model_play_blend_space(blended, space, 0.0f) && wgf_model_is_animation_loop(blended),
-                   "a blend space loops, whatever was played before it");
-            wgf_core_priv_resource_release(space);
-            wgf_model_pop_animation_events(blended, events, 8);
-            expect(wgf_model_play_animation(blended, raise, 0.0f, true), "raise played alone");
-            wgf_core_priv_part_update(0.5f);
-            wgf_core_priv_part_update(0.6f);
-            wgf_core_priv_part_update(1.0f); /* 2.1 s: through its end, and its start again */
-            n = wgf_model_pop_animation_events(blended, events, 2);
-            expect(n == 2 && events[0] == 3 && events[1] == 7 &&
-                       wgf_model_pop_animation_events(blended, events, 8) == 1 &&
-                       events[0] == 3,
-                   "a clip's events in order, each loop's again, as many as fit and the rest after");
-            wgf_model_set_animation_time(blended, 0.0f);
-            expect(wgf_model_pop_animation_events(blended, events, 8) == 0, "setting the time passes none");
-            expect(wgf_model_play_layer_animation(blended, 0, raise, "arm", 0.0f, false), "raise on a layer");
-            wgf_core_priv_part_update(0.1f);
-            n = wgf_model_pop_animation_events(blended, events, 8);
-            expect(n == 1 && events[0] == 3, "the layer passed its clip's start too");
-            wgf_model_stop_layer_animation(blended, 0, 0.0f);
-            expect(wgf_model_play_layer_animation(blended, 0, spline, "arm", 0.0f, false) &&
-                       wgf_model_set_layer_time_scale(blended, 0, 2.0f),
-                   "spline on a layer at 2: its event at 0.5 s of the clip");
-            wgf_core_priv_part_update(0.2f);
-            n = wgf_model_pop_animation_events(blended, events, 8);
-            wgf_core_priv_part_update(0.1f);
-            expect(n == 0 && wgf_model_pop_animation_events(blended, events, 8) == 1 && events[0] == 9,
-                   "passed at 0.25 s of play, not before: the clip's own time");
-            expect(wgf_model_set_layer_time(blended, 0, 0.2f) &&
-                       wgf_model_pop_animation_events(blended, events, 8) == 0,
-                   "a layer's time set back passes none");
-            wgf_model_stop_layer_animation(blended, 0, 0.0f);
-            wgf_model_set_layer_time_scale(blended, 0, 1.0f);
-            expect(wgf_mesh_set_animation_event(mesh, raise, 1.0f, 0) &&
-                       wgf_mesh_get_animation_event(mesh, raise, 1.0f) == 0,
-                   "an event removed");
+        expect(wgf_mesh_add_animation_event(mesh, raise, 1.0f, "hit") &&
+                   wgf_mesh_add_animation_event(mesh, raise, 0.0f, "start") &&
+                   wgf_mesh_add_animation_event(mesh, raise, 1.0f, "hit") &&
+                   wgf_mesh_add_animation_event(mesh, spline, 0.5f, "peak"),
+               "events added to the clips, one of them twice");
+        expect(!wgf_mesh_add_animation_event(mesh, raise, 2.5f, "late") &&
+                   !wgf_mesh_add_animation_event(mesh, raise, -0.5f, "early") &&
+                   !wgf_mesh_add_animation_event(mesh, raise, NAN, "never") &&
+                   !wgf_mesh_add_animation_event(mesh, 99, 0.0f, "none") &&
+                   !wgf_mesh_add_animation_event(mesh, raise, 0.5f, "") &&
+                   !wgf_mesh_add_animation_event(mesh, raise, 0.5f, NULL) &&
+                   !wgf_mesh_add_animation_event(
+                       mesh, raise, 0.5f, "a name of sixty-four bytes, one more than an event's name may be") &&
+                   !wgf_mesh_add_animation_event(0, raise, 0.5f, "none") &&
+                   !wgf_mesh_remove_animation_events(mesh, 99, NULL),
+               "a time outside the clip, a number that isn't, a clip it hasn't, no name, and one too long refused");
+        passed(blended);
+        wgf_model_set_blend_position(blended, 0.25f, 0.0f); /* raise weighs most; a length of 1.75 s */
+        wgf_model_play_blend_space(blended, wgf_model_get_blend_space(blended), 0.0f);
+        wgf_core_priv_part_update(0.875f); /* half through: raise from 0 to 1 s */
+        expect(strcmp(passed(blended), "start hit ") == 0, "the blend passed raise's start and its 1 s, not spline's");
+        wgf_core_priv_resource_retain(space); /* or the clip would let go of the last of it */
+        wgf_model_play_animation(blended, raise, 0.0f, false);
+        expect(wgf_model_play_blend_space(blended, space, 0.0f) && wgf_model_is_animation_loop(blended),
+               "a blend space loops, whatever was played before it");
+        wgf_core_priv_resource_release(space);
+        passed(blended);
+        expect(wgf_model_play_animation(blended, raise, 0.0f, true), "raise played alone");
+        wgf_core_priv_part_update(0.5f);
+        wgf_core_priv_part_update(0.6f);
+        wgf_core_priv_part_update(1.0f); /* 2.1 s: through its end, and its start again */
+        expect(strcmp(wgf_model_pop_animation_event(blended), "start") == 0 &&
+                   strcmp(passed(blended), "hit start ") == 0,
+               "a clip's events in order, each loop's again: the first popped, and the rest after");
+        wgf_model_set_animation_time(blended, 0.0f);
+        expect(strcmp(passed(blended), "") == 0, "setting the time passes none");
+        expect(wgf_model_play_layer_animation(blended, 0, raise, "arm", 0.0f, false), "raise on a layer");
+        wgf_core_priv_part_update(0.1f);
+        expect(strcmp(passed(blended), "start ") == 0, "the layer passed its clip's start too");
+        wgf_model_stop_layer_animation(blended, 0, 0.0f);
+        expect(wgf_model_play_layer_animation(blended, 0, spline, "arm", 0.0f, false) &&
+                   wgf_model_set_layer_time_scale(blended, 0, 2.0f),
+               "spline on a layer at 2: its event at 0.5 s of the clip");
+        wgf_core_priv_part_update(0.2f);
+        expect(strcmp(passed(blended), "") == 0, "not passed before 0.25 s of play");
+        wgf_core_priv_part_update(0.1f);
+        expect(strcmp(passed(blended), "peak ") == 0, "and passed there: the clip's own time");
+        expect(wgf_model_set_layer_time(blended, 0, 0.2f) && strcmp(passed(blended), "") == 0,
+               "a layer's time set back passes none");
+        wgf_model_stop_layer_animation(blended, 0, 0.0f);
+        wgf_model_set_layer_time_scale(blended, 0, 1.0f);
+        for (i = 0; i < 20; i++) wgf_model_play_animation(blended, raise, 0.0f, true), wgf_core_priv_part_update(1.1f);
+        for (i = 0; wgf_model_pop_animation_event(blended)[0] != '\0'; i++) {
         }
+        expect(i == 32, "32 kept at most");
+        expect(wgf_mesh_remove_animation_events(mesh, raise, "start") &&
+                   wgf_mesh_remove_animation_events(mesh, raise, "nope") &&
+                   wgf_model_play_animation(blended, raise, 0.0f, true),
+               "an event removed, and one it hasn't");
+        wgf_core_priv_part_update(1.1f);
+        expect(strcmp(passed(blended), "hit ") == 0, "the other still passed");
+        expect(wgf_mesh_remove_animation_events(mesh, raise, NULL) &&
+                   wgf_mesh_remove_animation_events(mesh, spline, "") &&
+                   wgf_model_play_animation(blended, raise, 0.0f, true),
+               "each removed");
+        wgf_core_priv_part_update(1.1f);
+        wgf_model_play_animation(blended, spline, 0.0f, true);
+        wgf_core_priv_part_update(0.6f);
+        expect(strcmp(passed(blended), "") == 0 && strcmp(wgf_model_pop_animation_event(plain), "") == 0,
+               "none passed; nor by a model that isn't a file's");
+        wgf_model_play_blend_space(blended, space, 0.0f);
         expect(!wgf_model_play_blend_space(blended, 12345, 0.0f) && !wgf_model_play_blend_space(plain, space, 0.0f) &&
                    !wgf_model_set_blend_position(blended, NAN, 0.0f),
                "a space that isn't one, a model that isn't a file's root, a position that isn't refused");

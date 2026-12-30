@@ -679,6 +679,40 @@ static bool parse_skins(prepared_t *prepared, const cgltf_data *g, const int *bu
     return true;
 }
 
+/* The events in a clip's `extras` (its JSON, valid: cgltf read past it), added to the mesh being loaded: each
+ * property "event.NAME", wherever in it, its value a time or a list of them. A time past the clip's end by less
+ * than a thousandth of a second is the exporter's rounding, and the end; one further is warned and left out. A
+ * name is as the file writes it, as a clip's and a node's are. */
+static void read_events(prepared_t *prepared, const wgf_gfx_priv_mesh_animation_t *clip, const char *p)
+{
+    while (p != NULL && *p != '\0') {
+        char name[256];
+        int n;
+        if (strncmp(p, "\"event.", 7) != 0) {
+            p++;
+            continue;
+        }
+        p += 7;
+        n = (int)strcspn(p, "\"");
+        wgf_core_priv_format(name, sizeof(name), "%.*s", n, p);
+        p += n;
+        if (*p != '\0') p++;
+        for (n = 0;; n++) { /* its times: up to what isn't a number, the list's end or the next property */
+            char *end;
+            float time;
+            p += strspn(p, n == 0 ? " \t\r\n:[" : " \t\r\n,");
+            time = (float)wgf_core_priv_parse_double(p, &end);
+            if (end == p) break;
+            p = end;
+            if (!(time >= 0.0f && time <= clip->duration + 0.001f) ||
+                !wgf_gfx_priv_mesh_add_event(&prepared->mesh, clip->name, fminf(time, clip->duration), name, true)) {
+                wgf_log_warn("wgf_gfx_mesh: %s: %s: event \"%s\" at %g left out", prepared->path, clip->name, name,
+                             (double)time);
+            }
+        }
+    }
+}
+
 /* The file's animations (libwgt's parse_animations): each channel moving a node of the tree's
  * translation, rotation, or scale (morph weights aren't read), its keys' times and values,
  * a cubic spline's with their tangents. A channel whose keys are missing or out of order is
@@ -827,6 +861,7 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
             mesh->animated[channel->node] = 1;
             animation->channel_count++;
         }
+        read_events(prepared, animation, src->extras.data); /* once its length is known */
     }
     return true;
 }
@@ -963,6 +998,7 @@ static void discard(void *data)
     free(prepared->mesh_first);
     free(prepared->mesh_count);
     wgf_gfx_priv_mesh_free_data(&prepared->mesh); /* empty once moved into the mesh */
+    free(prepared->mesh.events);
     cgltf_free(prepared->gltf);
     if (prepared->file != NULL) wgf_core_priv_fs_read_free(prepared->file);
     free(prepared);
@@ -1080,6 +1116,19 @@ static void reload_into(mesh_t *mesh_ptr, wgf_mesh_t *parts, int part_count)
     wgf_gfx_priv_mesh_free_data(&old); /* releases a mesh the models no longer retain */
 }
 
+/* The file's events, taken from the mesh loaded; and those added in code to the one it replaces, after them. */
+static void take_events(mesh_t *mesh_ptr, mesh_t *loaded)
+{
+    int i;
+    for (i = 0; i < mesh_ptr->event_count; i++) {
+        const wgf_gfx_priv_mesh_event_t *e = &mesh_ptr->events[i];
+        if (!e->from_file) wgf_gfx_priv_mesh_add_event(loaded, e->clip, e->time, e->name, false);
+    }
+    free(mesh_ptr->events);
+    mesh_ptr->events = loaded->events;
+    mesh_ptr->event_count = loaded->event_count;
+}
+
 /* The textures of the images in files: created all at once, so that they load together, then waited for.
  * False while one is loading. */
 static bool finish_shared(prepared_t *prepared)
@@ -1183,6 +1232,7 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
     mesh_ptr->animations = prepared->mesh.animations;
     mesh_ptr->animation_count = prepared->mesh.animation_count;
     mesh_ptr->animated = prepared->mesh.animated;
+    take_events(mesh_ptr, &prepared->mesh);
     mesh_ptr->rest_known = false;
     mesh_ptr->bounds_min = prepared->mesh.bounds_min;
     mesh_ptr->bounds_max = prepared->mesh.bounds_max;

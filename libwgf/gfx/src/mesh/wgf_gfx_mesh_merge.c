@@ -731,6 +731,13 @@ static bool make(const pending_t *job)
     materials = NULL;
     record = wgf_gfx_priv_mesh_record(job->merged); /* resolved again: the parts' adds may have moved the pool */
     if (record == NULL) goto done;
+    if (built.animation_count > 0) { /* the skeleton's clips, and their events */
+        const mesh_t *from = wgf_gfx_priv_mesh_record(job->skeleton);
+        for (i = 0; from != NULL && i < from->event_count; i++) {
+            const wgf_gfx_priv_mesh_event_t *e = &from->events[i];
+            wgf_gfx_priv_mesh_add_event(record, e->clip, e->time, e->name, false);
+        }
+    }
     record->primitives = built.primitives;
     record->primitive_count = built.primitive_count;
     record->materials = built.materials;

@@ -8,6 +8,7 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
+#include "layer/wgf_gfx_animation_events_priv.h"
 #include "layer/wgf_gfx_animation_priv.h"
 #include "layer/wgf_gfx_blend_space_priv.h"
 #include "layer/wgf_gfx_model_priv.h"
@@ -31,8 +32,6 @@
  * installs the part. A clip is chosen by its number in the file, and stored by its name too: a
  * file loaded again in place (wgf_asset_reload) may have its clips in another order, and a
  * player goes on in the clip of the name it played. */
-
-#define EVENTS 32 /* a model's events not popped yet: past it, the newest are dropped */
 
 typedef wgf_gfx_priv_trs_t trs_t;
 
@@ -101,9 +100,7 @@ struct wgf_gfx_priv_animation_t {
     float blend_x, blend_y, phase;
     trs_t *blended; /* a node at a time: a clip of the blend, evaluated before it is added in */
     int blended_count;
-    /* the clips' events passed and not popped yet (wgf_model_pop_animation_events), oldest first */
-    int events[EVENTS];
-    int event_count;
+    wgf_gfx_priv_events_t events; /* the clips', passed and not popped yet (wgf_gfx_animation_events.c) */
     bool begun; /* played, not moved on since: an event at its start is passed as it moves */
     layer_t layers[WGF_MODEL_LAYERS]; /* over it, in order: each blended over what is under it */
     /* clips from another file (wgf_model_set_animations): its channels applied to this file's
@@ -463,62 +460,6 @@ static float blend_length(const wgf_gfx_priv_mesh_record_t *clips, const int cli
     int i;
     for (i = 0; i < n; i++) length += duration_of(clips, clip[i]) * weight[i];
     return length;
-}
-
-/* ------------------------------------------------------------- events ---- */
-
-/* An event passed, queued for wgf_model_pop_animation_events; past the most, dropped. */
-static void queue_event(animation_t *anim, int event)
-{
-    if (anim->event_count < EVENTS) anim->events[anim->event_count++] = event;
-}
-
-/* The events of clip `animation` of `clips` from `lo` to `hi` seconds, `lo` included only when
- * `with_lo` and `hi` only when `with_hi`, queued in the order they were passed: `forward`, or
- * from `hi` down. */
-static void events_between(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, int animation, float lo,
-                           float hi, bool with_lo, bool with_hi, bool forward)
-{
-    const wgf_gfx_priv_mesh_animation_t *clip = clip_of(clips, animation);
-    int found[EVENTS], i, j, n = 0;
-    if (clip == NULL || clip->name == NULL || clips->event_count == 0) return;
-    for (i = 0; i < clips->event_count && n < EVENTS; i++) {
-        const wgf_gfx_priv_mesh_event_t *e = &clips->events[i];
-        if (strcmp(e->clip, clip->name) != 0) continue;
-        if ((e->time > lo || (with_lo && e->time == lo)) && (e->time < hi || (with_hi && e->time == hi))) {
-            found[n++] = i;
-        }
-    }
-    for (i = 1; i < n; i++) { /* by time: a clip's events are few */
-        const int held = found[i];
-        for (j = i - 1; j >= 0 && clips->events[found[j]].time > clips->events[held].time; j--) found[j + 1] = found[j];
-        found[j + 1] = held;
-    }
-    for (i = 0; i < n; i++) queue_event(anim, clips->events[found[forward ? i : n - 1 - i]].event);
-}
-
-/* The events a clip passed moving from `from` to `to` seconds (not wrapped: past its length when it
- * looped), its length `duration`: each loop's again. `first`: play just started, so an event at its
- * start is passed too. */
-static void events_passed(animation_t *anim, const wgf_gfx_priv_mesh_record_t *clips, int animation, float from,
-                          float to, float duration, bool loop, bool first)
-{
-    if (duration <= 0.0f || clips == NULL || clips->event_count == 0) return;
-    if (to >= from) {
-        if (!loop || to <= duration) {
-            events_between(anim, clips, animation, from, to, first, true, true);
-        } else { /* through its end, and from its start again */
-            events_between(anim, clips, animation, from, duration, first, true, true);
-            events_between(anim, clips, animation, 0.0f, fminf(to - duration, duration), true, true, true);
-        }
-    } else {
-        if (!loop || to >= 0.0f) {
-            events_between(anim, clips, animation, to, from, true, first, false);
-        } else { /* back through its start, and from its end again */
-            events_between(anim, clips, animation, 0.0f, from, true, first, false);
-            events_between(anim, clips, animation, fmaxf(duration + to, 0.0f), duration, true, true, false);
-        }
-    }
 }
 
 /* The player's buffers for `count` nodes: false out of memory. A crossfade from a pose held
@@ -901,8 +842,8 @@ static void blend_advance(animation_t *anim, const wgf_gfx_priv_mesh_record_t *c
     before = anim->phase;
     phase = before + dt * anim->speed / length;
     from = ahead(before, offset[0]); /* the heaviest clip's own place, its offset ahead, wrapping where offset */
-    events_passed(anim, clips, clip[0], from * heaviest, (from + phase - before) * heaviest, heaviest,
-                  anim->loop || offset[0] > 0.0f, first);
+    wgf_gfx_priv_events_pass(&anim->events, clips, clip[0], from * heaviest, (from + phase - before) * heaviest,
+                             heaviest, anim->loop || offset[0] > 0.0f, first);
     if (!anim->loop && anim->speed > 0.0f && phase >= 1.0f) {
         phase = 1.0f;
         anim->state = WGF_PLAY_STATE_COMPLETE;
@@ -946,7 +887,8 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
         anim->fresh = false;
         before = anim->time;
         anim->time += dt * anim->speed;
-        events_passed(anim, record, anim->animation, before, anim->time, duration, anim->loop, first);
+        wgf_gfx_priv_events_pass(&anim->events, record, anim->animation, before, anim->time, duration,
+                                 anim->loop, first);
         if (!anim->loop && anim->speed > 0.0f && anim->time >= duration) {
             anim->time = duration;
             anim->state = WGF_PLAY_STATE_COMPLETE;
@@ -973,8 +915,8 @@ static void advance(wgf_actor_t model, wgf_gfx_priv_actor_t *root_ptr, float dt)
         before = layer->time;
         layer->time += dt * layer->time_scale;
         if (layer->target > 0.0f) { /* one fading out doesn't report what it passes */
-            events_passed(anim, record, layer->animation, before, layer->time, layer_duration, layer->loop,
-                          layer->fresh);
+            wgf_gfx_priv_events_pass(&anim->events, record, layer->animation, before, layer->time,
+                                     layer_duration, layer->loop, layer->fresh);
         }
         layer->fresh = false;
         if (layer->crossing) { /* by the frame's time, whatever its clips' time scale is */
@@ -1332,16 +1274,10 @@ wgf_vec2_t wgf_model_get_blend_position(wgf_actor_t model)
     return out;
 }
 
-int wgf_model_pop_animation_events(wgf_actor_t model, int *out, int count)
+const char *wgf_model_pop_animation_event(wgf_actor_t model)
 {
     animation_t *anim = existing(model);
-    int n;
-    if (anim == NULL || out == NULL || count <= 0) return 0;
-    n = anim->event_count < count ? anim->event_count : count;
-    memcpy(out, anim->events, sizeof(int) * (size_t)n);
-    memmove(anim->events, anim->events + n, sizeof(int) * (size_t)(anim->event_count - n));
-    anim->event_count -= n;
-    return n;
+    return anim != NULL ? wgf_gfx_priv_events_pop(&anim->events) : "";
 }
 
 int wgf_model_get_animation(wgf_actor_t model)
@@ -1798,65 +1734,4 @@ int wgf_mesh_find_animation(wgf_mesh_t mesh, const char *name)
 float wgf_mesh_get_animation_duration(wgf_mesh_t mesh, int animation)
 {
     return duration_of(file_ready(mesh), animation);
-}
-
-/* ------------------------------------------------------- a clip's events ---- */
-
-bool wgf_mesh_set_animation_event(wgf_mesh_t mesh, int animation, float time, int event)
-{
-    wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
-    const wgf_gfx_priv_mesh_animation_t *clip;
-    int i;
-    if (record == NULL || wgf_resource_get_status(mesh) != WGF_RESOURCE_STATUS_READY) return false;
-    clip = clip_of(record, animation);
-    if (clip == NULL || clip->name == NULL || clip->name[0] == '\0' || strlen(clip->name) >= 64) {
-        wgf_log_warn("wgf_mesh_set_animation_event: animation %d isn't a named clip of the file", animation);
-        return false;
-    }
-    if (!isfinite(time) || time < 0.0f || time > clip->duration || event < 0) {
-        wgf_log_warn("wgf_mesh_set_animation_event: %s: an event above 0, at a time in [0, %g]", clip->name,
-                     (double)clip->duration);
-        return false;
-    }
-    for (i = 0; i < record->event_count; i++) {
-        wgf_gfx_priv_mesh_event_t *e = &record->events[i];
-        if (e->time != time || strcmp(e->clip, clip->name) != 0) continue;
-        if (event == 0) { /* removed */
-            record->events[i] = record->events[--record->event_count];
-        } else {
-            e->event = event;
-        }
-        return true;
-    }
-    if (event == 0) return true;
-    if (record->event_count == record->event_capacity) {
-        const int capacity = record->event_capacity > 0 ? record->event_capacity * 2 : 8;
-        wgf_gfx_priv_mesh_event_t *events =
-            (wgf_gfx_priv_mesh_event_t *)realloc(record->events, sizeof(*events) * (size_t)capacity);
-        if (events == NULL) {
-            wgf_log_error("wgf_mesh_set_animation_event: out of memory");
-            return false;
-        }
-        record->events = events;
-        record->event_capacity = capacity;
-    }
-    wgf_core_priv_format(record->events[record->event_count].clip, sizeof(record->events[0].clip), "%s", clip->name);
-    record->events[record->event_count].time = time;
-    record->events[record->event_count].event = event;
-    record->event_count++;
-    return true;
-}
-
-int wgf_mesh_get_animation_event(wgf_mesh_t mesh, int animation, float time)
-{
-    const wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
-    const wgf_gfx_priv_mesh_animation_t *clip = record != NULL ? clip_of(record, animation) : NULL;
-    int i;
-    if (clip == NULL || clip->name == NULL) return 0;
-    for (i = 0; i < record->event_count; i++) {
-        if (record->events[i].time == time && strcmp(record->events[i].clip, clip->name) == 0) {
-            return record->events[i].event;
-        }
-    }
-    return 0;
 }

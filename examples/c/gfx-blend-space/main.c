@@ -1,6 +1,7 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "wgf_actor.h"
 #include "wgf_app.h"
@@ -36,8 +37,6 @@
 #define PARTS 4
 #define RADIUS 4.0f
 #define RUN_SPEED 6.0f /* metres a second at the runs' pace, the character scaled 2 */
-#define STEP 1        /* the events' numbers */
-#define STRIKE 2
 
 static const char *const part_paths[PARTS] = {"models/characters/Adventurer_Body.glb",
                                               "models/characters/Adventurer_Legs.glb",
@@ -109,11 +108,11 @@ static void start(void)
     for (i = 0; i < 4; i++) {
         const int run = wgf_model_find_animation(g.hero, runs[i]);
         const float length = wgf_model_get_animation_duration(g.hero, run);
-        wgf_mesh_set_animation_event(g.clips, run, 0.0f, STEP);
-        wgf_mesh_set_animation_event(g.clips, run, length * 0.5f, STEP);
+        wgf_mesh_add_animation_event(g.clips, run, 0.0f, "step");
+        wgf_mesh_add_animation_event(g.clips, run, length * 0.5f, "step");
     }
     g.slash = wgf_model_find_animation(g.hero, "CharacterArmature|Sword_Slash");
-    wgf_mesh_set_animation_event(g.clips, g.slash, 0.45f, STRIKE);
+    wgf_mesh_add_animation_event(g.clips, g.slash, 0.45f, "strike");
     wgf_model_play_blend_space(g.hero, g.space, 0.0f);
     g.started = true;
 }
@@ -122,7 +121,7 @@ static void frame(void *user)
 {
     const float dt = wgf_loop_get_frame_delta_time();
     char line[160];
-    int events[16], n, i;
+    const char *event;
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (!g.started && wgf_resource_get_status(g.clips) == WGF_RESOURCE_STATUS_READY &&
@@ -147,10 +146,9 @@ static void frame(void *user)
             wgf_model_play_layer_animation(g.hero, 0, g.slash, "Torso", 0.15f, false); /* the legs run on */
             g.since = 0.0f;
         }
-        n = wgf_model_pop_animation_events(g.hero, events, 16);
-        for (i = 0; i < n; i++) {
-            if (events[i] == STEP) g.steps++;
-            if (events[i] == STRIKE) {
+        while ((event = wgf_model_pop_animation_event(g.hero))[0] != '\0') {
+            if (strcmp(event, "step") == 0) g.steps++;
+            if (strcmp(event, "strike") == 0) {
                 g.strikes++;
                 g.flash = 1.0f;
             }
