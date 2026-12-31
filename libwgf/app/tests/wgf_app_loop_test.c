@@ -207,16 +207,22 @@ int main(void)
     expect(strcmp(wgf_window_get_title(), "loop test") == 0, "the title reads back");
     wgf_window_set_title(NULL);
     expect(strcmp(wgf_window_get_title(), "") == 0, "a NULL title is empty");
-    expect(wgf_window_get_flags() == WGF_WINDOW_FLAG_NONE && wgf_window_is_vsync() && wgf_window_is_high_dpi(),
-           "no flags, so vsync and high DPI, by default");
-    expect(wgf_window_set_flags(WGF_WINDOW_FLAG_TRANSPARENT | WGF_WINDOW_FLAG_VSYNC_OFF | WGF_WINDOW_FLAG_LOW_DPI) &&
-               wgf_window_is_transparent() && !wgf_window_is_vsync() && !wgf_window_is_high_dpi() &&
-               wgf_window_get_flags() ==
-                   (WGF_WINDOW_FLAG_TRANSPARENT | WGF_WINDOW_FLAG_VSYNC_OFF | WGF_WINDOW_FLAG_LOW_DPI),
+    expect(wgf_window_get_flags() == WGF_WINDOW_FLAG_NONE && wgf_window_is_vsync() &&
+               wgf_window_get_max_dpi_scale() == 0,
+           "no flags, so vsync, and the display's density, by default");
+    expect(wgf_window_set_flags(WGF_WINDOW_FLAG_TRANSPARENT | WGF_WINDOW_FLAG_VSYNC_OFF) &&
+               wgf_window_is_transparent() && !wgf_window_is_vsync() &&
+               wgf_window_get_flags() == (WGF_WINDOW_FLAG_TRANSPARENT | WGF_WINDOW_FLAG_VSYNC_OFF),
            "flags, before it opens");
     expect(!wgf_window_set_flags(64) && wgf_window_is_transparent(), "a bit that isn't a flag is refused");
     expect(wgf_window_set_flags(WGF_WINDOW_FLAG_NONE) && !wgf_window_is_transparent() && wgf_window_is_vsync(),
            "set again, the flags replace the last");
+    expect(wgf_window_set_max_dpi_scale(2) && wgf_window_get_max_dpi_scale() == 2, "a most density");
+    expect(!wgf_window_set_max_dpi_scale(0.5f) && !wgf_window_set_max_dpi_scale(-1) &&
+               !wgf_window_set_max_dpi_scale(INFINITY) && !wgf_window_set_max_dpi_scale(NAN) &&
+               wgf_window_get_max_dpi_scale() == 2,
+           "one below 1, or not finite, is refused");
+    expect(wgf_window_set_max_dpi_scale(0) && wgf_window_get_max_dpi_scale() == 0, "and none again");
     wgf_window_set_resizable(false);
     expect(!wgf_window_is_resizable() && wgf_window_is_decorated(), "resizable and decorated read back");
     expect(wgf_loop_get_tick_rate() == 60 && fabsf(wgf_loop_get_tick_delta_time() - 1.0f / 60.0f) < 1e-6f,

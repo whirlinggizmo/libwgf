@@ -287,7 +287,7 @@ int main(void)
     wgf_app_enable_shadows();
     wgf_app_enable_decals();
     wgf_window_set_size(WIDTH, HEIGHT);
-    wgf_window_set_flags(WGF_WINDOW_FLAG_LOW_DPI);
+    wgf_window_set_max_dpi_scale(1);
     wgf_render_set_clear_color(WGF_COLOR_BLACK);
     wgf_app_run(on_init, NULL, on_frame, NULL, NULL);
     return 0;

@@ -1,5 +1,6 @@
 #include "wgf_window.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -24,12 +25,12 @@ static struct {
     bool resizable;
     bool decorated;
     bool transparent;
-    bool high_dpi;
+    float max_dpi_scale; /* 0: the display's */
     bool vsync;
     bool mouse_locked; /* requested before the window opened */
     bool size_set;     /* by the application, not the default */
     bool msaa;
-} window = {false, "libwgf", 1024, 768, FULLSCREEN_DEFAULT, true, true, true, false, true, true, false, false, false};
+} window = {false, "libwgf", 1024, 768, FULLSCREEN_DEFAULT, true, true, true, false, 0.0f, true, false, false, false};
 
 static wgf_platform_priv_fitting_t fitting; /* wgf_presentation_set's; NULL for NONE */
 
@@ -74,7 +75,7 @@ void wgf_platform_priv_window_describe(wgf_platform_priv_desc_t *desc)
     desc->height = window.height;
     desc->title = window.title;
     desc->fullscreen = window.fullscreen;
-    desc->high_dpi = window.high_dpi;
+    desc->high_dpi = window.max_dpi_scale != 1.0f;
     desc->vsync = window.vsync;
     desc->transparent = window.transparent;
     desc->resizable = window.resizable;
@@ -325,7 +326,7 @@ bool wgf_window_is_focused(void)
 bool wgf_window_set_flags(unsigned int flags)
 {
     const unsigned int all = (unsigned int)(WGF_WINDOW_FLAG_TRANSPARENT | WGF_WINDOW_FLAG_MSAA |
-                                            WGF_WINDOW_FLAG_VSYNC_OFF | WGF_WINDOW_FLAG_LOW_DPI);
+                                            WGF_WINDOW_FLAG_VSYNC_OFF);
     if (window.open) {
         wgf_log_warn("wgf_window_set_flags: the window is open; set them before wgf_app_run");
         return false;
@@ -334,15 +335,13 @@ bool wgf_window_set_flags(unsigned int flags)
     window.transparent = (flags & WGF_WINDOW_FLAG_TRANSPARENT) != 0;
     window.msaa = (flags & WGF_WINDOW_FLAG_MSAA) != 0;
     window.vsync = (flags & WGF_WINDOW_FLAG_VSYNC_OFF) == 0;
-    window.high_dpi = (flags & WGF_WINDOW_FLAG_LOW_DPI) == 0;
     return true;
 }
 
 unsigned int wgf_window_get_flags(void)
 {
     return (unsigned int)((window.transparent ? WGF_WINDOW_FLAG_TRANSPARENT : 0) |
-                          (window.msaa ? WGF_WINDOW_FLAG_MSAA : 0) | (window.vsync ? 0 : WGF_WINDOW_FLAG_VSYNC_OFF) |
-                          (window.high_dpi ? 0 : WGF_WINDOW_FLAG_LOW_DPI));
+                          (window.msaa ? WGF_WINDOW_FLAG_MSAA : 0) | (window.vsync ? 0 : WGF_WINDOW_FLAG_VSYNC_OFF));
 }
 
 bool wgf_window_is_transparent(void)
@@ -350,9 +349,20 @@ bool wgf_window_is_transparent(void)
     return window.transparent;
 }
 
-bool wgf_window_is_high_dpi(void)
+bool wgf_window_set_max_dpi_scale(float scale)
 {
-    return window.high_dpi;
+    if (window.open) {
+        wgf_log_warn("wgf_window_set_max_dpi_scale: the window is open; set it before wgf_app_run");
+        return false;
+    }
+    if (scale != 0.0f && !(scale >= 1.0f && isfinite(scale))) return false;
+    window.max_dpi_scale = scale;
+    return true;
+}
+
+float wgf_window_get_max_dpi_scale(void)
+{
+    return window.max_dpi_scale;
 }
 
 bool wgf_window_is_vsync(void)

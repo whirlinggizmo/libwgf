@@ -4294,3 +4294,12 @@ The window's MSAA is fixed as it opens, so a game's "smooth edges" setting requi
 - **sokol_gfx requires a pipeline of as many samples as its pass has.** The first plan was a change to it. The look had the answer already: a pipeline exchanged for its twin as it is applied, for the picture's format. Its code is a file of its own now, and a twin is of a format and a number of samples.
 - **Checked** by `wgf_gfx_samples_window_test`, in a window without MSAA and in one with it, with a model, one see-through and outlined, a shape, a sprite, text, and particles: set back and forth, the pictures are the same byte for byte, and with 1 through a target the same as on a screen of 1; and in a browser by `wgf_gfx_layer3d_web_test`.
 - **Size**: a page with bloom, which has the twins too, grew by 0.2 KB, and is 0.3 KB smaller than before with the look compiled for size: it is a few passes a frame, which the GPU draws.
+
+## A limit of the display's density (libwgf-haxe's request, Rob's go, 2026-12-30)
+
+A window was drawn at the display's full density or, by a flag, at 1: on a phone of 2.625 pixels to a logical one, 6.9 times the pixels or a blur. **`wgf_window_set_max_dpi_scale`** is any limit between them, and replaces `WGF_WINDOW_FLAG_LOW_DPI`, a limit of 1, and `wgf_window_is_high_dpi`.
+
+- **On the web** sokol_app reads one ratio for the canvas, the DPI scale, the pointer, and touches, and reads it again as the page is zoomed, so the limit is held where it is read.
+- **On Android** the window's buffers are given the screen's size at the limit. sokol_app does so for 1 alone, by the size it reads from the window, which is the buffers' own once they have been given one; here it is from the screen's, so a turn is followed, and touches are placed by the screen's too.
+- **On a desktop** 1 alone does anything.
+- **Checked** in a browser by `wgf_platform_density_web_test`, with a page's ratio of 2.625 limited to 2, and zoomed to 1.5 and to 3; and on a Pixel 9 Pro XL, whose display has 2.25, with no limit, 2, and 1: the frame's size, taps, the phone turned and turned back, and the application left and returned to.

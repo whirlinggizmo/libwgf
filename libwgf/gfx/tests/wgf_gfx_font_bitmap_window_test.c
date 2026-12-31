@@ -135,7 +135,7 @@ int main(void)
 {
     wgf_app_enable_bitmap_fonts();
     wgf_window_set_size(W, H);
-    wgf_window_set_flags(WGF_WINDOW_FLAG_LOW_DPI); /* one pixel a logical pixel, whatever the display */
+    wgf_window_set_max_dpi_scale(1); /* one pixel a logical pixel, whatever the display */
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
     return 0;
 }

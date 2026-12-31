@@ -132,6 +132,9 @@ HOW = [
     ('A settings menu\'s graphics: smooth edges on or off, sharp or fast, without a restart',
      'the window opened without WGF_WINDOW_FLAG_MSAA, then `wgf_render_set_3d_msaa_samples` at 4 or 1 and '
      '`wgf_render_set_3d_scale` below 1, whenever the player changes them; the 2D and the UI stay sharp', None),
+    ('A phone whose display is so dense that the game draws slowly',
+     '`wgf_window_set_max_dpi_scale` at 2 before the run, for the whole window; or `wgf_render_set_3d_scale` for the '
+     '3D alone, as the game runs, with the text and the UI at the full density', None),
     ('A glow around flames and lamps (bloom), or a mood for the whole scene',
      '`wgf_layer3d_set_bloom` on the 3D layer, over what is lit brighter than white: an "emissive" color '
      'past 1, '

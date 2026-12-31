@@ -579,8 +579,7 @@ export declare const WGF_WINDOW_FLAG_NONE: 0;
 export declare const WGF_WINDOW_FLAG_TRANSPARENT: 1;
 export declare const WGF_WINDOW_FLAG_MSAA: 2;
 export declare const WGF_WINDOW_FLAG_VSYNC_OFF: 4;
-export declare const WGF_WINDOW_FLAG_LOW_DPI: 8;
-export type wgf_window_flag_t = typeof WGF_WINDOW_FLAG_NONE | typeof WGF_WINDOW_FLAG_TRANSPARENT | typeof WGF_WINDOW_FLAG_MSAA | typeof WGF_WINDOW_FLAG_VSYNC_OFF | typeof WGF_WINDOW_FLAG_LOW_DPI;
+export type wgf_window_flag_t = typeof WGF_WINDOW_FLAG_NONE | typeof WGF_WINDOW_FLAG_TRANSPARENT | typeof WGF_WINDOW_FLAG_MSAA | typeof WGF_WINDOW_FLAG_VSYNC_OFF;
 
 /**
  * Which way up the screen is held.
@@ -3832,8 +3831,6 @@ export declare function wgf_window_set_icon(rgba: Uint8Array | ArrayBuffer | nul
  *                changed as the application runs (wgf_render_set_3d_msaa_samples).
  *   VSYNC_OFF    Frames run as fast as they can, or at the target fps. The web is always in
  *                step with the display.
- *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full
- *                density.
  *
  * Returns false, without changing anything, once the window has opened (logged), or for a bit that
  * isn't a flag.
@@ -3848,28 +3845,45 @@ export declare function wgf_window_set_flags(flags: number): boolean;
 export declare function wgf_window_get_flags(): number;
 
 /**
- * Returns each open flag's answer: transparent, drawing at full density, in step with the
- * display, and MSAA requested.
+ * Returns each open flag's answer: transparent, in step with the display, and MSAA requested.
  */
 export declare function wgf_window_is_transparent(): boolean;
 
 /**
- * Returns each open flag's answer: transparent, drawing at full density, in step with the
- * display, and MSAA requested.
- */
-export declare function wgf_window_is_high_dpi(): boolean;
-
-/**
- * Returns each open flag's answer: transparent, drawing at full density, in step with the
- * display, and MSAA requested.
+ * Returns each open flag's answer: transparent, in step with the display, and MSAA requested.
  */
 export declare function wgf_window_is_vsync(): boolean;
 
 /**
- * Returns each open flag's answer: transparent, drawing at full density, in step with the
- * display, and MSAA requested.
+ * Returns each open flag's answer: transparent, in step with the display, and MSAA requested.
  */
 export declare function wgf_window_is_msaa(): boolean;
+
+/**
+ * Sets or gets the most pixels a logical pixel is drawn with along each axis (default: 0, no limit: the display's
+ * full density). Call it before wgf_app_run.
+ *
+ * A phone's display may have 2.6 pixels to a logical one, so 7 times as many to draw as at 1. A limit of 2 is a
+ * little softer, with 60% of the pixels 2.6 has. The whole window is drawn so, 2D, text, and the UI too
+ * (wgf_render_set_3d_scale is the 3D's alone), and the system enlarges it to the display.
+ *
+ * - wgf_render_get_dpi_scale returns what is in use: the display's, or the limit where that is less. The window's
+ *   size, the pointer, and touches are in logical pixels, as they are without a limit.
+ * - On the web and Android, any limit of 1 or more. On the web it holds as the page is zoomed too.
+ * - On a desktop, 1 alone does anything, where the window system enlarges a window: Windows, not Linux.
+ *
+ * Returns false, without changing anything, once the window has opened (logged), or for a limit below 1 that isn't
+ * 0, or not finite.
+ */
+export declare function wgf_window_set_max_dpi_scale(scale: number): boolean;
+
+/**
+ * Sets or gets the most pixels a logical pixel is drawn with along each axis (default: 0, no limit: the display's
+ * full density). Call it before wgf_app_run.
+ *
+ * See wgf_window_set_max_dpi_scale for the rest.
+ */
+export declare function wgf_window_get_max_dpi_scale(): number;
 
 /**
  * Returns how many samples a pixel the window draws with: 1 without MSAA.

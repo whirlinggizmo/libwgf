@@ -52,6 +52,9 @@ static void on_shutdown(void)
  * button events carry theirs. */
 static void on_event(const sapp_event *event)
 {
+#if defined(__ANDROID__)
+    sapp_event placed;
+#endif
     static float x, y;
     static bool known;
     const bool button = event->type == SAPP_EVENTTYPE_MOUSE_DOWN || event->type == SAPP_EVENTTYPE_MOUSE_UP;
@@ -67,6 +70,11 @@ static void on_event(const sapp_event *event)
         y = event->mouse_y;
         known = true;
     }
+#if defined(__ANDROID__)
+    placed = *event;
+    wgf_platform_priv_android_place_touches(&placed);
+    event = &placed;
+#endif
     run_desc.event(event);
 }
 
@@ -89,7 +97,11 @@ void wgf_platform_priv_run(const wgf_platform_priv_desc_t *desc)
     app.height = desc->height;
     app.window_title = desc->title;
     app.fullscreen = desc->fullscreen;
+#if defined(__ANDROID__)
+    app.high_dpi = true; /* a limit is held here (wgf_platform_priv_android_limit_density) */
+#else
     app.high_dpi = desc->high_dpi;
+#endif
     app.sample_count = desc->msaa ? 4 : 1; /* a hint: the platform may provide fewer */
     app.swap_interval = 1;
     app.disable_vsync = !desc->vsync;
@@ -135,7 +147,11 @@ int wgf_platform_priv_get_framebuffer_height(void)
 
 float wgf_platform_priv_get_dpi_scale(void)
 {
+#if defined(__ANDROID__)
+    const float scale = wgf_platform_priv_android_get_density();
+#else
     const float scale = sapp_dpi_scale();
+#endif
     return scale >= 1.0f ? scale : 1.0f;
 }
 

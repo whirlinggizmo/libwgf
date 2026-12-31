@@ -446,7 +446,7 @@ function platform() {
     Window.setFlags(WindowFlag.NONE);
     Window.getFlags();
     Window.isTransparent();
-    Window.isHighDpi();
+    expect(Window.getMaxDpiScale() === 0 && !Window.setMaxDpiScale(2), "no limit of the density, nor one once open");
     Window.isVsync();
     Window.isMsaa();
     Window.getMsaaSamples();

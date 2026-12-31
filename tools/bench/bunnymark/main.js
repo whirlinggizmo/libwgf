@@ -123,5 +123,6 @@ const start = App.getOptionInt("startCount", 0);
 if (increment !== 0) asked = start > 0 ? start : increment;
 Window.setTitle("libwgf bunnymark (JS)");
 Window.setSize(SCREEN_W, SCREEN_H);
-Window.setFlags(WindowFlag.VSYNC_OFF | WindowFlag.LOW_DPI);
+Window.setFlags(WindowFlag.VSYNC_OFF);
+Window.setMaxDpiScale(1);
 App.run(init, null, frame, null);

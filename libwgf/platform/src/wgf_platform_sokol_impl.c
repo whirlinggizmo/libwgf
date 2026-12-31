@@ -228,6 +228,18 @@ void wgf_platform_priv_keep_uniforms(void)
 
 #include "util/sokol_gl.h"
 #if !defined(SOKOL_DUMMY_BACKEND)
+#if defined(__EMSCRIPTEN__)
+/* The page's pixel ratio as sokol_app reads it, as the window opens and as it is resized, by a zoom too: the canvas's
+ * pixels, the DPI scale, the pointer, and touches are all by this one, so the application's limit is held here. */
+#include <emscripten/html5.h>
+#include "wgf_window.h"
+static double limited_pixel_ratio(void)
+{
+    const double ratio = emscripten_get_device_pixel_ratio(), most = (double)wgf_window_get_max_dpi_scale();
+    return most > 0.0 && ratio > most ? most : ratio;
+}
+#define emscripten_get_device_pixel_ratio limited_pixel_ratio
+#endif
 #include "sokol_app.h"
 #include "sokol_app_utils.h"
 #include "sokol_glue.h"

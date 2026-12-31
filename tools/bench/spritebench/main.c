@@ -294,7 +294,8 @@ int main(void)
 {
     wgf_window_set_title("libwgf spritebench");
     wgf_window_set_size(SCREEN_W, SCREEN_H);
-    wgf_window_set_flags(WGF_WINDOW_FLAG_VSYNC_OFF | WGF_WINDOW_FLAG_LOW_DPI);
+    wgf_window_set_flags(WGF_WINDOW_FLAG_VSYNC_OFF);
+    wgf_window_set_max_dpi_scale(1);
     wgf_app_enable_emitters();
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;

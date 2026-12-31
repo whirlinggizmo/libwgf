@@ -19,6 +19,7 @@
 #include "wgf_core_os_priv.h"
 #include "wgf_log.h"
 #include "wgf_time.h"
+#include "wgf_window.h"
 
 /* The window on Android, where it is the activity's whole screen: what differs from the
  * desktop and the web. sokol_app owns the entry on Android (NativeActivity): it calls
@@ -43,6 +44,7 @@ static sapp_desc started;
 static bool has_started;
 
 static void read_window_state(void);
+static int screen_size[2]; /* the decor view's, in the screen's pixels */
 static atomic_bool immersive_wanted, immersive_shown; /* immersive mode's, below */
 static bool thrown(JNIEnv *env);
 static jobject activity_object(JNIEnv *env, jobject object, const char *method, const char *signature);
@@ -646,22 +648,65 @@ bool wgf_platform_priv_is_keyboard_shown(void)
     return keyboard_shown;
 }
 
+/* The size of the window's buffers, where it isn't the screen's: the intent's, or the screen's at the application's
+ * most density (wgf_window_set_max_dpi_scale), for the screen as it is held now. False for the screen's. */
+static bool buffers_size(int *width, int *height)
+{
+    const float most = wgf_window_get_max_dpi_scale(), density = sapp_dpi_scale();
+    *width = surface_width;
+    *height = surface_height;
+    if (surface_width != 0) return true;
+    if (!(most > 0.0f) || density <= most || screen_size[0] <= 0 || screen_size[1] <= 0) return false;
+    *width = (int)((float)screen_size[0] * most / density + 0.5f);
+    *height = (int)((float)screen_size[1] * most / density + 0.5f);
+    return true;
+}
+
+static bool density_limited; /* the surface has had the limit's size: from then on it is drawn at it */
+
+float wgf_platform_priv_android_get_density(void)
+{
+    int width, height;
+    if (!density_limited && surface_width == 0 && buffers_size(&width, &height)) {
+        density_limited = sapp_width() == width && sapp_height() == height;
+    }
+    return density_limited ? wgf_window_get_max_dpi_scale() : sapp_dpi_scale();
+}
+
+/* Touches are in the screen's pixels, and sokol_app places them in the surface's by the window's size, which is the
+ * buffers' own once they have been given one: placed again by the screen's. */
+void wgf_platform_priv_android_place_touches(sapp_event *event)
+{
+    ANativeWindow *window = wgf_platform_priv_android_window();
+    int width, height, i;
+    if (event->num_touches == 0 || window == NULL || !buffers_size(&width, &height)) return;
+    if (screen_size[0] <= 0 || screen_size[1] <= 0 || ANativeWindow_getWidth(window) == screen_size[0]) return;
+    for (i = 0; i < event->num_touches; i++) {
+        event->touches[i].pos_x *= (float)ANativeWindow_getWidth(window) / (float)screen_size[0];
+        event->touches[i].pos_y *= (float)ANativeWindow_getHeight(window) / (float)screen_size[1];
+    }
+}
+
 /* Before each frame: the application's vsync on the surface (sokol doesn't set it on Android),
- * and the intent's size, set on the window's buffers each time Android gives the activity a
- * window (once, and again after it was paused). sokol_app reads its framebuffer's size from the
- * surface each frame. */
+ * and the size of the window's buffers, set each time Android gives the activity a window (once,
+ * and again after it was paused), and as the screen turns. sokol_app reads its framebuffer's size
+ * from the surface each frame. */
 void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event))
 {
     static ANativeWindow *sized;
+    static int sized_width, sized_height;
     ANativeWindow *window;
+    int width, height;
     (void)deliver; /* sokol_app delivers every event itself */
     wgf_platform_priv_android_apply_vsync();
     read_window_state();
-    if (surface_width == 0) return;
+    if (!buffers_size(&width, &height)) return;
     window = wgf_platform_priv_android_window();
-    if (window != NULL && window != sized) {
-        ANativeWindow_setBuffersGeometry(window, surface_width, surface_height, 0);
+    if (window != NULL && (window != sized || width != sized_width || height != sized_height)) {
+        ANativeWindow_setBuffersGeometry(window, width, height, 0);
         sized = window;
+        sized_width = width;
+        sized_height = height;
     }
 }
 
@@ -685,7 +730,6 @@ int wgf_platform_priv_get_os(void)
  * screen's pixels to the surface's where the intent fixed its size. Read twice a second
  * (wgf_platform_priv_sokol_poll). */
 static int safe_insets[4];
-static int screen_size[2]; /* the decor view's, in the screen's pixels */
 static double next_insets;
 
 static void read_safe_insets(JNIEnv *env, const ANativeActivity *activity)
@@ -734,7 +778,7 @@ static void read_safe_insets(JNIEnv *env, const ANativeActivity *activity)
 
 void wgf_platform_priv_get_safe_insets(int insets[4])
 {
-    const float dpi = sapp_dpi_scale() > 0.0f ? sapp_dpi_scale() : 1.0f;
+    const float dpi = wgf_platform_priv_get_dpi_scale();
     const int framebuffer[2] = {sapp_width(), sapp_height()};
     int i;
     for (i = 0; i < 4; i++) {

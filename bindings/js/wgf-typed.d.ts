@@ -18575,8 +18575,6 @@ export declare const Window: {
      *                changed as the application runs (Render.set3dMsaaSamples).
      *   VSYNC_OFF    Frames run as fast as they can, or at the target fps. The web is always in
      *                step with the display.
-     *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full
-     *                density.
      *
      * Returns false, without changing anything, once the window has opened (logged), or for a bit that
      * isn't a flag.
@@ -18589,25 +18587,41 @@ export declare const Window: {
      */
     readonly getFlags: () => number;
     /**
-     * Returns each open flag's answer: transparent, drawing at full density, in step with the
-     * display, and MSAA requested.
+     * Returns each open flag's answer: transparent, in step with the display, and MSAA requested.
      */
     readonly isTransparent: () => boolean;
     /**
-     * Returns each open flag's answer: transparent, drawing at full density, in step with the
-     * display, and MSAA requested.
-     */
-    readonly isHighDpi: () => boolean;
-    /**
-     * Returns each open flag's answer: transparent, drawing at full density, in step with the
-     * display, and MSAA requested.
+     * Returns each open flag's answer: transparent, in step with the display, and MSAA requested.
      */
     readonly isVsync: () => boolean;
     /**
-     * Returns each open flag's answer: transparent, drawing at full density, in step with the
-     * display, and MSAA requested.
+     * Returns each open flag's answer: transparent, in step with the display, and MSAA requested.
      */
     readonly isMsaa: () => boolean;
+    /**
+     * Sets or gets the most pixels a logical pixel is drawn with along each axis (default: 0, no limit: the display's
+     * full density). Call it before App.run.
+     *
+     * A phone's display may have 2.6 pixels to a logical one, so 7 times as many to draw as at 1. A limit of 2 is a
+     * little softer, with 60% of the pixels 2.6 has. The whole window is drawn so, 2D, text, and the UI too
+     * (Render.set3dScale is the 3D's alone), and the system enlarges it to the display.
+     *
+     * - Render.getDpiScale returns what is in use: the display's, or the limit where that is less. The window's
+     *   size, the pointer, and touches are in logical pixels, as they are without a limit.
+     * - On the web and Android, any limit of 1 or more. On the web it holds as the page is zoomed too.
+     * - On a desktop, 1 alone does anything, where the window system enlarges a window: Windows, not Linux.
+     *
+     * Returns false, without changing anything, once the window has opened (logged), or for a limit below 1 that isn't
+     * 0, or not finite.
+     */
+    readonly setMaxDpiScale: (scale: number) => boolean;
+    /**
+     * Sets or gets the most pixels a logical pixel is drawn with along each axis (default: 0, no limit: the display's
+     * full density). Call it before App.run.
+     *
+     * See setMaxDpiScale for the rest.
+     */
+    readonly getMaxDpiScale: () => number;
     /**
      * Returns how many samples a pixel the window draws with: 1 without MSAA.
      *
@@ -19201,8 +19215,8 @@ export type WebtransportStatus = 0 | 1 | 2 | 3;
 export declare const WebtransportStatus: { readonly NONE: WebtransportStatus; readonly CONNECTING: WebtransportStatus; readonly OPEN: WebtransportStatus; readonly CLOSED: WebtransportStatus; };
 
 // type WindowFlag
-export type WindowFlag = 0 | 1 | 2 | 4 | 8;
-export declare const WindowFlag: { readonly NONE: WindowFlag; readonly TRANSPARENT: WindowFlag; readonly MSAA: WindowFlag; readonly VSYNC_OFF: WindowFlag; readonly LOW_DPI: WindowFlag; };
+export type WindowFlag = 0 | 1 | 2 | 4;
+export declare const WindowFlag: { readonly NONE: WindowFlag; readonly TRANSPARENT: WindowFlag; readonly MSAA: WindowFlag; readonly VSYNC_OFF: WindowFlag; };
 
 // type WindowOrientation
 export type WindowOrientation = 0 | 1 | 2;

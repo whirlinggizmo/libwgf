@@ -43,7 +43,7 @@ void wgf_platform_priv_request_quit(void);
 
 int wgf_platform_priv_get_framebuffer_width(void);
 int wgf_platform_priv_get_framebuffer_height(void);
-float wgf_platform_priv_get_dpi_scale(void); /* 1 or more */
+float wgf_platform_priv_get_dpi_scale(void); /* 1 or more, within the application's limit where it is limited */
 
 /* The presentation (wgf_presentation.h) as a transform: a framebuffer pixel is
  * offset + logical * scale, on each axis; the visible area is in logical coordinates;
@@ -163,6 +163,10 @@ void wgf_platform_priv_sokol_start(const sapp_desc *app);
 /* sokol_app's window on Android, the activity's (an ANativeWindow), or NULL while it hasn't
  * one: what sokol keeps, read in wgf_platform_sokol_impl.c. */
 struct ANativeWindow *wgf_platform_priv_android_window(void);
+/* The density the surface is drawn at: the display's, or the application's limit (wgf_window_set_max_dpi_scale), once
+ * the window's buffers have its size; and an event's touches placed in the surface's pixels. */
+float wgf_platform_priv_android_get_density(void);
+void wgf_platform_priv_android_place_touches(sapp_event *event);
 /* The application's vsync on sokol_app's surface, which sokol doesn't set on Android: once a
  * surface, called each frame. */
 void wgf_platform_priv_android_apply_vsync(void);

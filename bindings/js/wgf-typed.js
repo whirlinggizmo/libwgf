@@ -4437,12 +4437,14 @@ export const Window = Object.freeze({
     getFlags: raw.wgf_window_get_flags,
     // wgf: member isTransparent call calls wgf_window_is_transparent
     isTransparent: raw.wgf_window_is_transparent,
-    // wgf: member isHighDpi call calls wgf_window_is_high_dpi
-    isHighDpi: raw.wgf_window_is_high_dpi,
     // wgf: member isVsync call calls wgf_window_is_vsync
     isVsync: raw.wgf_window_is_vsync,
     // wgf: member isMsaa call calls wgf_window_is_msaa
     isMsaa: raw.wgf_window_is_msaa,
+    // wgf: member setMaxDpiScale call calls wgf_window_set_max_dpi_scale
+    setMaxDpiScale: raw.wgf_window_set_max_dpi_scale,
+    // wgf: member getMaxDpiScale call calls wgf_window_get_max_dpi_scale
+    getMaxDpiScale: raw.wgf_window_get_max_dpi_scale,
     // wgf: member getMsaaSamples call calls wgf_window_get_msaa_samples
     getMsaaSamples: raw.wgf_window_get_msaa_samples,
     // wgf: member openUrl call calls wgf_window_open_url
@@ -4657,7 +4659,7 @@ export const WebsocketStatus = Object.freeze({ NONE: 0, CONNECTING: 1, OPEN: 2, 
 // wgf: enum WebtransportStatus
 export const WebtransportStatus = Object.freeze({ NONE: 0, CONNECTING: 1, OPEN: 2, CLOSED: 3 });
 // wgf: enum WindowFlag
-export const WindowFlag = Object.freeze({ NONE: 0, TRANSPARENT: 1, MSAA: 2, VSYNC_OFF: 4, LOW_DPI: 8 });
+export const WindowFlag = Object.freeze({ NONE: 0, TRANSPARENT: 1, MSAA: 2, VSYNC_OFF: 4 });
 // wgf: enum WindowOrientation
 export const WindowOrientation = Object.freeze({ ANY: 0, LANDSCAPE: 1, PORTRAIT: 2 });
 // wgf: enum WindowOs
