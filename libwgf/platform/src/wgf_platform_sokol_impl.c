@@ -280,16 +280,52 @@ bool wgf_platform_priv_android_key(int type, int code, unsigned modifiers, bool 
 }
 #endif
 
+#if (defined(SOKOL_GLCORE) || defined(SOKOL_GLES3)) && !defined(SOKOL_DUMMY_BACKEND) && !defined(__EMSCRIPTEN__)
+/* The window's framebuffer, bound to be read, resolved into one without samples, which is bound in its place: what a
+ * read of samples returns is the driver's choice, and Mesa's returns one of each pixel's, its edges hard. Where the
+ * driver refuses, the window's stays bound. */
+static void resolve_screen(int width, int height, GLuint *framebuffer, GLuint *buffer)
+{
+    const GLuint window = (GLuint)sglue_swapchain().gl.framebuffer;
+    int i;
+    for (i = 0; i < 16 && glGetError() != GL_NO_ERROR; i++) {
+    }
+    glGenRenderbuffers(1, buffer);
+    glBindRenderbuffer(GL_RENDERBUFFER, *buffer);
+    glRenderbufferStorageMultisample(GL_RENDERBUFFER, 0, GL_RGBA8, width, height);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    glGenFramebuffers(1, framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, *framebuffer);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, *buffer);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, window);
+    glDisable(GL_SCISSOR_TEST); /* set again by sg_reset_state_cache */
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, glGetError() == GL_NO_ERROR ? *framebuffer : window);
+}
+#endif
+
 /* wgf_platform_priv_read_screen, as read_image: the window's own framebuffer bound for the
- * read, then the one bound before. */
+ * read, its samples resolved, then the one bound before. A browser resolves a canvas's itself. */
 bool wgf_platform_priv_read_screen(int width, int height, unsigned char *rgba)
 {
 #if (defined(SOKOL_GLCORE) || defined(SOKOL_GLES3)) && !defined(SOKOL_DUMMY_BACKEND)
     GLint bound = 0;
+#if !defined(__EMSCRIPTEN__)
+    GLuint framebuffer = 0, buffer = 0;
+#endif
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound);
     glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)sglue_swapchain().gl.framebuffer);
+#if !defined(__EMSCRIPTEN__)
+    if (sapp_sample_count() > 1) resolve_screen(width, height, &framebuffer, &buffer);
+#endif
     glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)bound);
+#if !defined(__EMSCRIPTEN__)
+    if (framebuffer != 0) {
+        glDeleteFramebuffers(1, &framebuffer);
+        glDeleteRenderbuffers(1, &buffer);
+    }
+#endif
     sg_reset_state_cache();
     return true;
 #else

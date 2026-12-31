@@ -20,17 +20,16 @@
 #include "wgf_window.h"
 
 /* Render targets read back (wgf_texture_read) over the runtime's own frames, in a window
- * (tools/run_in_xvfb.py, OpenGL on a virtual display) with MSAA, so what is read is the
- * image the samples resolve into; wgf_gfx_texture_read_web_test is this file on WebGL2,
- * without MSAA, so a target drawn into directly. A 32 by 24 target, dark gray, with a
- * yellow square at its top-left and a green
- * one at its bottom-right: a read is PENDING in its frame and DONE in the next, its rows
- * the top first; a read of another target released in its frame still reads it, the read
+ * (tools/run_in_xvfb.py, OpenGL on a virtual display) with MSAA, so what is read is the image the
+ * samples resolve into; wgf_gfx_texture_read_web_test is this file on WebGL2, without MSAA, so a
+ * target drawn into directly. A 32 by 24 target, dark gray, with a yellow square at its top-left
+ * and a green one at its bottom-right: a read is PENDING in its frame and DONE in the next, its
+ * rows the top first; a read of another target released in its frame still reads it, the read
  * retaining it; and one destroyed while PENDING is gone. The screen read (wgf_render_read_screen)
- * as its frame ends, a red square at its top-left, and saved (wgf_texture_read_save), the
- * file written. Images (wgf_image.h): a texture created from one reads back as its pixels, an
- * image created from that read is them again, and the image saved as a PNG and loaded as a
- * texture from the file reads back as them too. */
+ * as its frame ends, a red square at its top-left and a triangle whose edges its samples smooth,
+ * and saved (wgf_texture_read_save), the file written. Images (wgf_image.h): a texture created from
+ * one reads back as its pixels, an image created from that read is them again, and the image saved
+ * as a PNG and loaded as a texture from the file reads back as them too. */
 
 #define WIDTH 32
 #define HEIGHT 24
@@ -91,6 +90,21 @@ static void expect_pixel(wgf_texture_read_t r, int x, int y, wgf_color_t color, 
     }
 }
 
+/* The screen's triangle has edges between its white and the clear color, where the window has samples. */
+static void expect_smooth(wgf_texture_read_t r)
+{
+    const unsigned char *rgba = wgf_texture_read_get_data(r);
+    const int clear = wgf_color_get_red(wgf_render_get_clear_color());
+    int x, y, between = 0;
+    for (y = 2; y < 30; y++) {
+        for (x = 16; x < 48; x++) {
+            const int red = rgba[(y * 64 + x) * 4];
+            between += red > clear + 8 && red < 247;
+        }
+    }
+    if (wgf_window_get_msaa_samples() > 1) expect(between > 10, "the screen's edges read as smooth as they are shown");
+}
+
 static void on_frame(void *user)
 {
     wgf_texture_read_t dropped;
@@ -105,6 +119,7 @@ static void on_frame(void *user)
         wgf_render_begin_target(blue);
         wgf_render_end_target(); /* cleared to its color */
         wgf_draw_rectangle(0, 0, 8, 8, WGF_COLOR_RED);
+        wgf_draw_triangle(20, 4, 24, 28, 44, 10, WGF_COLOR_WHITE);
         screen = wgf_render_read_screen();
         read = wgf_texture_read(target);
         expect(wgf_texture_read_get_status(read) == WGF_TEXTURE_READ_STATUS_PENDING, "PENDING in its frame");
@@ -139,6 +154,7 @@ static void on_frame(void *user)
         if (wgf_texture_read_get_data(screen) != NULL) {
             expect_pixel(screen, 2, 2, WGF_COLOR_RED, "the square at the screen's top-left, in the first rows");
             expect_pixel(screen, 60, 28, wgf_render_get_clear_color(), "the clear color at its bottom-right");
+            expect_smooth(screen);
         }
         expect(read_is_image(image_read), "a texture created from an image reads back as its pixels");
         {

@@ -4307,3 +4307,7 @@ A window was drawn at the display's full density or, by a flag, at 1: on a phone
 ## A frame without a UI closes what it had open (libwgf-haxe's find, 2026-12-31)
 
 A game that begins a UI only while its menu is open, as the ARPG's M5 does, had its modal cancelled in the frame it opened, from the second time on: whether a modal was given "the frame before" was set by the frames that had a UI alone, so one opened again after frames without any wasn't new, and the Escape that opened it closed it. A frame that doesn't begin the screen's UI now closes a modal, giving its focus back, an open dropdown, whose list came back open, and a tooltip, as a UI that doesn't give them does. A render target's UI isn't affected: a game may draw it less often than each frame. Checked by `wgf_ui_popup_test`, which fails without this.
+
+## The screen's read has its samples resolved (libwgf-beef's find, 2026-12-31)
+
+`wgf_render_read_screen` returned hard edges from a window with `WGF_WINDOW_FLAG_MSAA`, where the window showed smooth ones: the window's framebuffer was read as it is, and what a read of samples returns is the driver's choice. Mesa's returns one sample of each pixel. The samples are resolved into a framebuffer without any first, and that one is read; where a driver refuses the copy, the window's is read as before. A browser resolves a canvas's samples itself. `wgf_gfx_texture_read_window_test` draws a triangle for it, and fails without this.
