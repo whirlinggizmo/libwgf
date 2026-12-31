@@ -138,7 +138,8 @@ void wgf_platform_priv_gpu_keep(bool keep);
 void wgf_platform_priv_set_pipeline_exchange(sg_pipeline (*hook)(sg_pipeline pipeline));
 
 /* From here on, a uniform block its shader has already isn't sent again, and one that differs is sent as
- * far as it does (wgf_platform_sokol_impl.c): a 3D layer's draws share most of theirs. */
+ * far as it does (wgf_platform_sokol_impl.c): a 3D layer's draws share most of theirs. On the web, a draw's
+ * vertices are set from vertex arrays, and the large blocks of a shader made after this are in uniform buffers. */
 void wgf_platform_priv_keep_uniforms(void);
 
 /* sokol_app only: maintain the application while the loop runs (true), and allow it to

@@ -283,6 +283,7 @@ if(WGF_TESTS)
     wgf_web_test(gfx wgf_gfx_environment_web_test 1)
     wgf_web_test(gfx wgf_gfx_gltf_web_test 1)
     wgf_web_test(gfx wgf_gfx_prepare_web_test 1)
+    wgf_web_test(gfx wgf_gfx_draw_state_web_test 1)
 endif()
 
 # Custom shaders' tool and interface (wgf_shader.h), staged as libwgt's are: a program outside

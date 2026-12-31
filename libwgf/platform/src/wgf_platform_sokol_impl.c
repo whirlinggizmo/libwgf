@@ -40,12 +40,61 @@ __attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActi
 #define sg_apply_uniforms sokol_apply_uniforms
 #define sg_shutdown sokol_shutdown
 #if defined(SOKOL_GLES3) && defined(__EMSCRIPTEN__)
-/* On the web, an attribute's divisor too, which sokol_gfx sets with each of its pointers (below). */
+/* On the web, what sokol_gfx calls for a draw's vertices, its samplers, and its shaders' uniforms (below). */
+#define WGF_WEB_GL
 #include <GLES3/gl3.h>
-static void set_divisor(GLuint index, GLuint divisor);
-#define glVertexAttribDivisor set_divisor
+static void web_divisor(GLuint index, GLuint divisor);
+static void web_sampler(GLuint unit, GLuint sampler);
+static void web_pointer(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *at);
+static void web_integer_pointer(GLuint index, GLint size, GLenum type, GLsizei stride, const void *at);
+static void web_enable_attribute(GLuint index);
+static void web_disable_attribute(GLuint index);
+static void web_bind_vertex_array(GLuint array);
+static void web_bind_buffer(GLenum target, GLuint buffer);
+static void web_buffer_data(GLenum target, GLsizeiptr size, const void *data, GLenum usage);
+static void web_buffer_sub_data(GLenum target, GLintptr at, GLsizeiptr size, const void *data);
+static void web_delete_buffers(GLsizei count, const GLuint *buffers);
+static void web_draw_arrays(GLenum mode, GLint first, GLsizei count);
+static void web_draw_arrays_instanced(GLenum mode, GLint first, GLsizei count, GLsizei instances);
+static void web_draw_elements(GLenum mode, GLsizei count, GLenum type, const void *at);
+static void web_draw_elements_instanced(GLenum mode, GLsizei count, GLenum type, const void *at, GLsizei instances);
+static void web_shader_source(GLuint shader, GLsizei count, const GLchar *const *source, const GLint *length);
+static GLint web_uniform_location(GLuint program, const GLchar *name);
+#define glVertexAttribDivisor web_divisor
+#define glBindSampler web_sampler
+#define glVertexAttribPointer web_pointer
+#define glVertexAttribIPointer web_integer_pointer
+#define glEnableVertexAttribArray web_enable_attribute
+#define glDisableVertexAttribArray web_disable_attribute
+#define glBindVertexArray web_bind_vertex_array
+#define glBindBuffer web_bind_buffer
+#define glBufferData web_buffer_data
+#define glBufferSubData web_buffer_sub_data
+#define glDeleteBuffers web_delete_buffers
+#define glDrawArrays web_draw_arrays
+#define glDrawArraysInstanced web_draw_arrays_instanced
+#define glDrawElements web_draw_elements
+#define glDrawElementsInstanced web_draw_elements_instanced
+#define glShaderSource web_shader_source
+#define glGetUniformLocation web_uniform_location
 #include "sokol_gfx.h"
 #undef glVertexAttribDivisor
+#undef glBindSampler
+#undef glVertexAttribPointer
+#undef glVertexAttribIPointer
+#undef glEnableVertexAttribArray
+#undef glDisableVertexAttribArray
+#undef glBindVertexArray
+#undef glBindBuffer
+#undef glBufferData
+#undef glBufferSubData
+#undef glDeleteBuffers
+#undef glDrawArrays
+#undef glDrawArraysInstanced
+#undef glDrawElements
+#undef glDrawElementsInstanced
+#undef glShaderSource
+#undef glGetUniformLocation
 #else
 #include "sokol_gfx.h"
 #endif
@@ -67,27 +116,25 @@ void sg_apply_pipeline(sg_pipeline pip)
     sokol_apply_pipeline(exchange != NULL ? exchange(pip) : pip);
 }
 
-#if defined(SOKOL_GLES3) && defined(__EMSCRIPTEN__)
-#define ATTRIBUTES SG_MAX_VERTEX_ATTRIBUTES
+#if defined(WGF_WEB_GL)
+/* What each attribute's divisor and each unit's sampler are: plus 1, 0 where it isn't known. */
+static GLuint divisors[SG_MAX_VERTEX_ATTRIBUTES], samplers[_SG_GL_MAX_TEX_SMP_BINDINGS];
 
-/* What each attribute's divisor is, in sokol_gfx's one vertex array: plus 1, 0 where it isn't known. */
-static GLuint divisors[ATTRIBUTES];
-
-/* A draw of another mesh sets every attribute's pointer again, and with it a divisor that is what it was: in the
- * ARPG's hall, a fifth of a frame's calls. */
-static void set_divisor(GLuint index, GLuint divisor)
+/* Most textures are drawn with one sampler: in the ARPG, half of these calls changed nothing. */
+static void web_sampler(GLuint unit, GLuint sampler)
 {
-    if (index < ATTRIBUTES && divisors[index] == divisor + 1) return;
-    glVertexAttribDivisor(index, divisor);
-    if (index < ATTRIBUTES) divisors[index] = divisor + 1;
+    if (unit < _SG_GL_MAX_TEX_SMP_BINDINGS && samplers[unit] == sampler + 1) return;
+    glBindSampler(unit, sampler);
+    if (unit < _SG_GL_MAX_TEX_SMP_BINDINGS) samplers[unit] = sampler + 1;
 }
 
-static void forget_divisors(void)
+static void forget_bindings(void)
 {
     memset(divisors, 0, sizeof(divisors));
+    memset(samplers, 0, sizeof(samplers));
 }
 #else
-static void forget_divisors(void)
+static void forget_bindings(void)
 {
 }
 #endif
@@ -104,11 +151,21 @@ static void forget_divisors(void)
  *
  * It is done from the first 3D layer on (wgf_platform_priv_keep_uniforms): a frame without one sends
  * little, so its application doesn't link this. What it is reached through isn't static, as the
- * compiler would see its one value in this file, and link it all the same. */
+ * compiler would see its one value in this file, and link it all the same. On the web it has two parts
+ * more: a draw's vertices, and a shader's large blocks. */
 typedef struct wgf_platform_priv_sent_t {
     void (*apply)(int ub_slot, const sg_range *data);
     void (*forget)(void);
     void (*free)(void);
+#if defined(WGF_WEB_GL)
+    void (*vertices_changed)(void);
+    void (*vertices_ready)(bool indexed);
+    void (*vertices_reset)(void);
+    void (*buffer_ready)(GLenum target);
+    void (*buffer_deleted)(GLuint buffer);
+    void (*shader_source)(GLuint shader, const GLchar *source);
+    GLint (*block_location)(GLuint program, const GLchar *name);
+#endif
 } wgf_platform_priv_sent_t;
 extern const wgf_platform_priv_sent_t *wgf_platform_priv_sent;
 const wgf_platform_priv_sent_t *wgf_platform_priv_sent;
@@ -122,9 +179,115 @@ void sg_apply_uniforms(int ub_slot, const sg_range *data)
 void sg_shutdown(void)
 {
     sokol_shutdown();
-    forget_divisors();
+    forget_bindings();
     if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->free(); /* a shader's id may be another's after */
 }
+
+#if defined(WGF_WEB_GL)
+/* sokol_gfx's calls, as they are until the first 3D layer; from then on, a draw's vertices are read from its cache of
+ * them as it draws, and set here. */
+static void web_divisor(GLuint index, GLuint divisor)
+{
+    if (wgf_platform_priv_sent != NULL) return;
+    if (index < SG_MAX_VERTEX_ATTRIBUTES && divisors[index] == divisor + 1) return;
+    glVertexAttribDivisor(index, divisor);
+    if (index < SG_MAX_VERTEX_ATTRIBUTES) divisors[index] = divisor + 1;
+}
+
+static void web_pointer(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *at)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_changed();
+    else glVertexAttribPointer(index, size, type, normalized, stride, at);
+}
+
+static void web_integer_pointer(GLuint index, GLint size, GLenum type, GLsizei stride, const void *at)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_changed();
+    else glVertexAttribIPointer(index, size, type, stride, at);
+}
+
+static void web_enable_attribute(GLuint index)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_changed();
+    else glEnableVertexAttribArray(index);
+}
+
+static void web_disable_attribute(GLuint index)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_changed();
+    else glDisableVertexAttribArray(index);
+}
+
+static void web_bind_vertex_array(GLuint array)
+{
+    glBindVertexArray(array);
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_reset(); /* sokol_gfx's only one */
+}
+
+static void web_bind_buffer(GLenum target, GLuint buffer)
+{
+    if (wgf_platform_priv_sent == NULL || (target != GL_ARRAY_BUFFER && target != GL_ELEMENT_ARRAY_BUFFER)) {
+        glBindBuffer(target, buffer);
+    } else if (target == GL_ELEMENT_ARRAY_BUFFER) {
+        wgf_platform_priv_sent->vertices_changed();
+    }
+}
+
+static void web_buffer_data(GLenum target, GLsizeiptr size, const void *data, GLenum usage)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->buffer_ready(target);
+    glBufferData(target, size, data, usage);
+}
+
+static void web_buffer_sub_data(GLenum target, GLintptr at, GLsizeiptr size, const void *data)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->buffer_ready(target);
+    glBufferSubData(target, at, size, data);
+}
+
+static void web_delete_buffers(GLsizei count, const GLuint *buffers)
+{
+    GLsizei i;
+    for (i = 0; wgf_platform_priv_sent != NULL && i < count; i++) wgf_platform_priv_sent->buffer_deleted(buffers[i]);
+    glDeleteBuffers(count, buffers);
+}
+
+static void web_draw_arrays(GLenum mode, GLint first, GLsizei count)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_ready(false);
+    glDrawArrays(mode, first, count);
+}
+
+static void web_draw_arrays_instanced(GLenum mode, GLint first, GLsizei count, GLsizei instances)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_ready(false);
+    glDrawArraysInstanced(mode, first, count, instances);
+}
+
+static void web_draw_elements(GLenum mode, GLsizei count, GLenum type, const void *at)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_ready(true);
+    glDrawElements(mode, count, type, at);
+}
+
+static void web_draw_elements_instanced(GLenum mode, GLsizei count, GLenum type, const void *at, GLsizei instances)
+{
+    if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->vertices_ready(true);
+    glDrawElementsInstanced(mode, count, type, at, instances);
+}
+
+static void web_shader_source(GLuint shader, GLsizei count, const GLchar *const *source, const GLint *length)
+{
+    if (wgf_platform_priv_sent != NULL && count == 1) wgf_platform_priv_sent->shader_source(shader, source[0]);
+    else glShaderSource(shader, count, source, length);
+}
+
+static GLint web_uniform_location(GLuint program, const GLchar *name)
+{
+    const GLint at = glGetUniformLocation(program, name);
+    return at == -1 && wgf_platform_priv_sent != NULL ? wgf_platform_priv_sent->block_location(program, name) : at;
+}
+#endif
 
 #if defined(_SOKOL_ANY_GL)
 #include <stdlib.h>
@@ -178,6 +341,479 @@ static sent_t *sent_of(const _sg_shader_t *shader)
     return of->bytes != NULL ? of : NULL;
 }
 
+#if defined(WGF_WEB_GL)
+/* ---- a draw's vertices, on the web ----
+ *
+ * A draw of another mesh than the last sets every attribute's pointer again: in the ARPG's M5, two of every five
+ * of a frame's 18,000 calls, each in the browser's command queue. A vertex array retains them, and one call binds it.
+ * What is read for each instance is at another place in its buffer at each draw, as a shadow's record numbers are, so
+ * setups that differ by that alone share an array, and it is set again there. A setup is given an array the second time
+ * it is drawn, as one from a changing place may never be again; until then it is set in sokol_gfx's own. The one drawn
+ * longest ago of a row gives its array up to a new setup, of which only what differs is set. */
+#define SETUP_ROWS 512 /* a power of 2 */
+#define SETUP_COLUMNS 4
+#define SETUPS_SEEN 4096 /* a power of 2 */
+#define HASH_START 2166136261u
+#define UNKNOWN 0xFFFFFFFFu /* a buffer's name, where what is bound isn't known, or was deleted */
+
+typedef struct attribute_t { /* all 0 where it isn't enabled */
+    GLuint buffer;
+    int offset;
+    GLenum type;
+    uint32_t format; /* 1 (enabled), 1 more where it is of integers, its normalized, size, stride, and divisor */
+} attribute_t;
+
+typedef struct setup_t {
+    GLuint indices;
+    attribute_t attributes[SG_MAX_VERTEX_ATTRIBUTES];
+} setup_t;
+
+typedef struct setup_array_t {
+    GLuint array;
+    uint32_t hash, drawn;
+    setup_t has;
+} setup_array_t;
+
+typedef struct vertices_t {
+    setup_array_t own; /* sokol_gfx's, of whatever isn't in the table */
+    setup_array_t *table[SETUP_ROWS][SETUP_COLUMNS]; /* each made as it is first required */
+    uint32_t seen[SETUPS_SEEN]; /* hashes */
+} vertices_t;
+
+static vertices_t *vertices;
+static setup_array_t *bound_array;
+static GLuint array_buffer = UNKNOWN; /* bound to GL_ARRAY_BUFFER */
+static uint32_t setups_drawn;
+static bool vertices_dirty = true, was_indexed;
+
+static void vertices_changed(void)
+{
+    vertices_dirty = true;
+}
+
+static void bind_array(setup_array_t *of)
+{
+    if (bound_array == of) return;
+    glBindVertexArray(of == &vertices->own ? _sg.gl.vao : of->array);
+    bound_array = of;
+}
+
+static void bind_array_buffer(GLuint buffer)
+{
+    if (array_buffer == buffer) return;
+    glBindBuffer(GL_ARRAY_BUFFER, buffer);
+    array_buffer = buffer;
+}
+
+/* What sokol_gfx would have set, by its cache. */
+static void read_setup(setup_t *setup, bool indexed)
+{
+    int i;
+    memset(setup, 0, sizeof(*setup));
+    if (indexed) setup->indices = _sg.gl.cache.index_buffer;
+    for (i = 0; i < _sg.limits.max_vertex_attrs; i++) {
+        const _sg_gl_cache_attr_t *from = &_sg.gl.cache.attrs[i];
+        if (from->gl_attr.vb_index < 0 || from->gl_vbuf == 0) continue; /* 0: its buffer was deleted */
+        setup->attributes[i].buffer = from->gl_vbuf;
+        setup->attributes[i].offset = from->gl_attr.offset;
+        setup->attributes[i].type = from->gl_attr.type;
+        setup->attributes[i].format = 1u | (from->gl_attr.base_type != SG_SHADERATTRBASETYPE_FLOAT ? 2u : 0u) |
+                                      (from->gl_attr.normalized ? 4u : 0u) | ((uint32_t)from->gl_attr.size << 4) |
+                                      ((uint32_t)from->gl_attr.stride << 8) |
+                                      ((uint32_t)(uint8_t)from->gl_attr.divisor << 16);
+    }
+}
+
+/* The array, bound, made to have the setup: what it has already isn't set again. */
+static void write_setup(setup_array_t *to, const setup_t *setup)
+{
+    GLuint i;
+    for (i = 0; i < SG_MAX_VERTEX_ATTRIBUTES; i++) {
+        const attribute_t *want = &setup->attributes[i], *had = &to->has.attributes[i];
+        const void *at = (const void *)(intptr_t)want->offset;
+        const GLint size = (GLint)((want->format >> 4) & 15u);
+        const GLsizei stride = (GLsizei)((want->format >> 8) & 255u);
+        if (memcmp(want, had, sizeof(*want)) == 0) continue;
+        if (want->format == 0) {
+            glDisableVertexAttribArray(i);
+            continue;
+        }
+        bind_array_buffer(want->buffer);
+        if ((want->format & 2u) != 0) glVertexAttribIPointer(i, size, want->type, stride, at);
+        else glVertexAttribPointer(i, size, want->type, (want->format & 4u) != 0, stride, at);
+        if (had->format == 0 || (had->format >> 16) != (want->format >> 16)) {
+            glVertexAttribDivisor(i, want->format >> 16);
+        }
+        if (had->format == 0) glEnableVertexAttribArray(i);
+    }
+    if (setup->indices != to->has.indices) glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, setup->indices);
+    to->has = *setup;
+}
+
+static setup_array_t *make_array(void)
+{
+    setup_array_t *made = (setup_array_t *)calloc(1, sizeof(setup_array_t));
+    if (made != NULL) glGenVertexArrays(1, &made->array);
+    return made;
+}
+
+/* Whether they differ by the places of their instances' data at most. */
+static bool is_alike(const setup_t *a, const setup_t *b)
+{
+    int i;
+    if (a->indices != b->indices) return false;
+    for (i = 0; i < SG_MAX_VERTEX_ATTRIBUTES; i++) {
+        const attribute_t *x = &a->attributes[i], *y = &b->attributes[i];
+        if (x->buffer != y->buffer || x->type != y->type || x->format != y->format) return false;
+        if (x->offset != y->offset && (x->format >> 16) == 0) return false;
+    }
+    return true;
+}
+
+static uint32_t hash_words(uint32_t hash, const void *data, size_t size)
+{
+    const uint32_t *words = (const uint32_t *)data;
+    size_t i;
+    for (i = 0; i < size / 4; i++) {
+        hash = (hash ^ words[i]) * 16777619u;
+        hash ^= hash >> 15;
+    }
+    return hash;
+}
+
+static uint32_t hash_setup(const setup_t *setup)
+{
+    uint32_t hash = HASH_START ^ setup->indices;
+    int i;
+    for (i = 0; i < SG_MAX_VERTEX_ATTRIBUTES; i++) {
+        attribute_t at = setup->attributes[i];
+        if (at.format == 0) continue;
+        if ((at.format >> 16) != 0) at.offset = 0;
+        hash = hash_words(hash ^ (uint32_t)i, &at, sizeof(at));
+    }
+    return hash;
+}
+
+static void vertices_ready(bool indexed)
+{
+    setup_t setup;
+    setup_array_t **row, *to = &vertices->own;
+    uint32_t hash;
+    int i;
+    if (!vertices_dirty && indexed == was_indexed) return;
+    vertices_dirty = false;
+    was_indexed = indexed;
+    read_setup(&setup, indexed);
+    hash = hash_setup(&setup);
+    setups_drawn++;
+    row = vertices->table[hash & (SETUP_ROWS - 1)];
+    for (i = 0; i < SETUP_COLUMNS && row[i] != NULL; i++) { /* filled in turn */
+        if (row[i]->hash == hash && is_alike(&row[i]->has, &setup)) {
+            row[i]->drawn = setups_drawn;
+            bind_array(row[i]);
+            write_setup(row[i], &setup);
+            return;
+        }
+    }
+    if (vertices->seen[hash & (SETUPS_SEEN - 1)] == hash) {
+        if (i < SETUP_COLUMNS) row[i] = make_array();
+        if (i == SETUP_COLUMNS || row[i] == NULL) {
+            const int count = i;
+            for (i = 0; i < count; i++) {
+                if (to == &vertices->own || setups_drawn - row[i]->drawn > setups_drawn - to->drawn) to = row[i];
+            }
+        } else {
+            to = row[i];
+        }
+        to->hash = hash;
+        to->drawn = setups_drawn;
+    }
+    vertices->seen[hash & (SETUPS_SEEN - 1)] = hash;
+    bind_array(to);
+    write_setup(to, &setup);
+}
+
+/* sokol_gfx's array was bound, and all its attributes are to be disabled. */
+static void vertices_reset(void)
+{
+    GLuint i;
+    bound_array = &vertices->own;
+    memset(&vertices->own, 0, sizeof(vertices->own));
+    for (i = 0; i < SG_MAX_VERTEX_ATTRIBUTES; i++) glDisableVertexAttribArray(i);
+    vertices->own.has.indices = UNKNOWN;
+    array_buffer = UNKNOWN;
+    vertices_dirty = true;
+}
+
+/* A buffer's bytes are written through what it is bound to, and an array retains its buffer of indices. */
+static void buffer_ready(GLenum target)
+{
+    if (target == GL_ARRAY_BUFFER) {
+        bind_array_buffer(_sg.gl.cache.vertex_buffer);
+    } else if (target == GL_ELEMENT_ARRAY_BUFFER) {
+        bind_array(&vertices->own);
+        glBindBuffer(target, _sg.gl.cache.index_buffer);
+        vertices->own.has.indices = _sg.gl.cache.index_buffer;
+        vertices_dirty = true;
+    }
+}
+
+static bool has_buffer(const setup_t *setup, GLuint buffer)
+{
+    int i;
+    for (i = 0; i < SG_MAX_VERTEX_ATTRIBUTES; i++) {
+        if (setup->attributes[i].format != 0 && setup->attributes[i].buffer == buffer) return true;
+    }
+    return setup->indices == buffer;
+}
+
+/* An array would retain the memory of a buffer deleted, so those that have it are deleted first. */
+static void buffer_deleted(GLuint buffer)
+{
+    int i, k;
+    if (buffer == 0) return;
+    vertices_dirty = true;
+    if (array_buffer == buffer) array_buffer = UNKNOWN;
+    for (i = 0; i < SETUP_ROWS; i++) {
+        setup_array_t **row = vertices->table[i];
+        int kept = 0;
+        for (k = 0; k < SETUP_COLUMNS && row[k] != NULL; k++) {
+            setup_array_t *of = row[k];
+            row[k] = NULL;
+            if (!has_buffer(&of->has, buffer)) {
+                row[kept++] = of;
+                continue;
+            }
+            if (bound_array == of) bind_array(&vertices->own);
+            glDeleteVertexArrays(1, &of->array);
+            free(of);
+        }
+    }
+    if (!has_buffer(&vertices->own.has, buffer)) return;
+    bind_array(&vertices->own);
+    for (i = 0; i < SG_MAX_VERTEX_ATTRIBUTES; i++) {
+        attribute_t *at = &vertices->own.has.attributes[i];
+        if (at->format == 0 || at->buffer != buffer) continue;
+        glDisableVertexAttribArray((GLuint)i);
+        memset(at, 0, sizeof(*at));
+    }
+    if (vertices->own.has.indices == buffer) vertices->own.has.indices = UNKNOWN;
+}
+
+/* From what sokol_gfx has set so far, where it is set up. */
+static void start_vertices(void)
+{
+    bound_array = &vertices->own;
+    vertices_dirty = true;
+    if (!_sg.valid) return;
+    read_setup(&vertices->own.has, true);
+    array_buffer = _sg.gl.cache.vertex_buffer;
+}
+
+/* ---- a shader's large blocks, on the web ----
+ *
+ * What glUniform4fv is given is copied into the browser's command queue, and a buffer's bytes aren't. sokol-shdc writes
+ * a block as one array of vectors, whose layout in a uniform buffer is the same, so its declaration alone is exchanged
+ * as the shader is compiled, and its values stay at fixed places, where a weak GPU reads them fastest. Each different
+ * block of a frame is written once, to a buffer of its own, and bound for the draws that share it: a phone's driver
+ * copies a buffer that draws are waiting on as it is written again (a Pixel 9 fell from 60 frames a second to 10 with
+ * a frame's blocks side by side in one). A shader made before the first 3D layer has its blocks sent, as a small one
+ * is. */
+#define BUFFERED_VECTORS 32 /* a block of as many vectors or more is in a buffer */
+#define BUFFERED (-2)       /* a buffered block's location: this less its binding */
+#define FRAMES 3            /* the frames a buffer isn't written again for, as the GPU may still read it */
+#define PLACES 4096         /* a power of 2 */
+#define PROBES 16
+
+typedef struct block_t {
+    GLuint buffer;
+    int room, size;
+    unsigned char *bytes; /* what it has */
+} block_t;
+
+typedef struct blocks_t {
+    block_t *of[FRAMES]; /* a frame's, in the order they were written */
+    int counts[FRAMES], used, turn;
+    uint32_t frame;
+    int bound[SG_MAX_UNIFORMBLOCK_BINDSLOTS]; /* which of the frame's, plus 1 */
+    struct { uint32_t frame, hash; int block; } places[PLACES];
+} blocks_t;
+
+static blocks_t *blocks;
+
+/* The vectors of the array a source declares at `from`, or 0, with its name's place and its declaration's end. */
+static int read_block(const char *from, const char **type, const char **name, int *name_length, const char **end)
+{
+    int vectors = 0;
+    if (strncmp(from, "uniform ", 8) != 0) return 0;
+    *type = from += 8;
+    if (strncmp(from, "highp ", 6) == 0) from += 6;
+    if (strncmp(from, "vec4 ", 5) != 0) return 0;
+    *name = from += 5;
+    while (*from != 0 && *from != '[' && *from != ';') from++;
+    *name_length = (int)(from - *name);
+    if (*from != '[') return 0;
+    for (from++; *from >= '0' && *from <= '9'; from++) vectors = vectors * 10 + (*from - '0');
+    if (from[0] != ']' || from[1] != ';') return 0;
+    *end = from + 2;
+    return vectors;
+}
+
+static char *append(char *to, const char *text, size_t length)
+{
+    memcpy(to, text, length);
+    return to + length;
+}
+
+/* `uniform vec4 NAME[n];` becomes `layout(std140) uniform NAME_block{vec4 NAME[n];};` */
+static void shader_source(GLuint shader, const GLchar *source)
+{
+    static const char before[] = "layout(std140) uniform ", between[] = "_block{", after[] = "};";
+    const char *from, *type, *name, *end;
+    char *made, *to;
+    size_t room = strlen(source) + 1;
+    int length;
+    for (from = source; (from = strstr(from, "uniform ")) != NULL; from++) {
+        if (read_block(from, &type, &name, &length, &end) >= BUFFERED_VECTORS) {
+            room += sizeof(before) + sizeof(between) + sizeof(after) + (size_t)length;
+        }
+    }
+    to = made = (char *)malloc(room);
+    if (made == NULL) {
+        glShaderSource(shader, 1, &source, NULL);
+        return;
+    }
+    while ((from = strstr(source, "uniform ")) != NULL) {
+        to = append(to, source, (size_t)(from - source));
+        if (read_block(from, &type, &name, &length, &end) >= BUFFERED_VECTORS) {
+            to = append(to, before, sizeof(before) - 1);
+            to = append(to, name, (size_t)length);
+            to = append(to, between, sizeof(between) - 1);
+            to = append(to, type, (size_t)(end - type));
+            to = append(to, after, sizeof(after) - 1);
+            source = end;
+        } else {
+            to = append(to, from, 8);
+            source = from + 8;
+        }
+    }
+    append(to, source, strlen(source) + 1);
+    glShaderSource(shader, 1, (const GLchar *const *)&made, NULL);
+    free(made);
+}
+
+/* A block's binding is its index in its program, which has eight at most. */
+static GLint block_location(GLuint program, const GLchar *name)
+{
+    char block[80];
+    const size_t length = strlen(name);
+    GLuint index;
+    if (length + sizeof("_block") > sizeof(block)) return -1;
+    append(append(block, name, length), "_block", sizeof("_block"));
+    index = glGetUniformBlockIndex(program, block);
+    if (index >= SG_MAX_UNIFORMBLOCK_BINDSLOTS) return -1;
+    glUniformBlockBinding(program, index, index);
+    return BUFFERED - (GLint)index;
+}
+
+/* The frame's next buffer, bound, with the block written to it; -1 without memory. */
+static int write_block(int binding, const sg_range *data)
+{
+    const int turn = blocks->turn, size = (int)data->size;
+    block_t *to;
+    if (blocks->used == blocks->counts[turn]) {
+        const int more = 64;
+        to = (block_t *)realloc(blocks->of[turn], (size_t)(blocks->used + more) * sizeof(block_t));
+        if (to == NULL) return -1;
+        memset(to + blocks->used, 0, (size_t)more * sizeof(block_t));
+        blocks->of[turn] = to;
+        blocks->counts[turn] += more;
+    }
+    to = &blocks->of[turn][blocks->used];
+    if (to->room < size) {
+        unsigned char *bytes = (unsigned char *)realloc(to->bytes, (size_t)size);
+        if (bytes == NULL) return -1;
+        to->bytes = bytes;
+    }
+    if (to->buffer == 0) glGenBuffers(1, &to->buffer);
+    glBindBufferBase(GL_UNIFORM_BUFFER, (GLuint)binding, to->buffer); /* which binds it to be written too */
+    if (to->room < size) {
+        glBufferData(GL_UNIFORM_BUFFER, size, data->ptr, GL_DYNAMIC_DRAW);
+        to->room = size;
+    } else {
+        glBufferSubData(GL_UNIFORM_BUFFER, 0, size, data->ptr);
+    }
+    memcpy(to->bytes, data->ptr, data->size);
+    to->size = size;
+    return blocks->used++;
+}
+
+static bool is_block(int block, const sg_range *data)
+{
+    const block_t *of = &blocks->of[blocks->turn][block];
+    return of->size == (int)data->size && memcmp(of->bytes, data->ptr, data->size) == 0;
+}
+
+static void apply_block(int binding, const sg_range *data)
+{
+    uint32_t hash;
+    int i, slot = 0, block = -1;
+    if (blocks == NULL) blocks = (blocks_t *)calloc(1, sizeof(blocks_t));
+    if (blocks == NULL) return;
+    if (blocks->frame != _sg.frame_index + 1) { /* plus 1, so that a new table's 0 isn't one */
+        blocks->frame = _sg.frame_index + 1;
+        blocks->turn = (blocks->turn + 1) % FRAMES;
+        blocks->used = 0;
+        memset(blocks->bound, 0, sizeof(blocks->bound));
+    }
+    if (blocks->bound[binding] != 0 && is_block(blocks->bound[binding] - 1, data)) return;
+    hash = hash_words(HASH_START, data->ptr, data->size);
+    for (i = 0; i < PROBES; i++) {
+        slot = (int)((hash + (uint32_t)i) & (PLACES - 1));
+        if (blocks->places[slot].frame != blocks->frame) break;
+        if (blocks->places[slot].hash == hash && is_block(blocks->places[slot].block, data)) {
+            block = blocks->places[slot].block;
+            break;
+        }
+    }
+    if (block < 0) {
+        block = write_block(binding, data);
+        if (block < 0) return;
+        if (i < PROBES) { /* written again where there isn't a place to note it */
+            blocks->places[slot].frame = blocks->frame;
+            blocks->places[slot].hash = hash;
+            blocks->places[slot].block = block;
+        }
+    } else {
+        glBindBufferBase(GL_UNIFORM_BUFFER, (GLuint)binding, blocks->of[blocks->turn][block].buffer);
+    }
+    blocks->bound[binding] = block + 1;
+}
+
+/* Both parts' memory, and their GL objects where the context still has them. */
+static void free_web(bool context)
+{
+    int i, k;
+    for (i = 0; i < SETUP_ROWS; i++) {
+        for (k = 0; k < SETUP_COLUMNS && vertices->table[i][k] != NULL; k++) {
+            if (context) glDeleteVertexArrays(1, &vertices->table[i][k]->array);
+            free(vertices->table[i][k]);
+        }
+    }
+    memset(vertices, 0, sizeof(*vertices));
+    array_buffer = UNKNOWN;
+    for (i = 0; blocks != NULL && i < FRAMES; i++) {
+        for (k = 0; k < blocks->counts[i]; k++) {
+            if (context && blocks->of[i][k].buffer != 0) glDeleteBuffers(1, &blocks->of[i][k].buffer);
+            free(blocks->of[i][k].bytes);
+        }
+        free(blocks->of[i]);
+    }
+    free(blocks);
+    blocks = NULL;
+}
+#endif
+
 static void apply_differing(int ub_slot, const sg_range *data)
 {
     const unsigned bit = 1u << ub_slot;
@@ -188,6 +824,15 @@ static void apply_differing(int ub_slot, const sg_range *data)
         return;
     }
     shader = _sg_shader_ref_ptr(&_sg_pipeline_ref_ptr(&_sg.cur_pip)->cmn.shader);
+#if defined(WGF_WEB_GL)
+    if (shader->gl.uniform_blocks[ub_slot].uniforms[0].gl_loc <= BUFFERED) {
+#if defined(SOKOL_DEBUG)
+        _sg.validate.applied_bindings_and_uniforms |= bit;
+#endif
+        apply_block(BUFFERED - shader->gl.uniform_blocks[ub_slot].uniforms[0].gl_loc, data);
+        return;
+    }
+#endif
     of = data->size == shader->cmn.uniform_blocks[ub_slot].size ? sent_of(shader) : NULL;
     if (of != NULL && (of->blocks & bit) != 0) {
         const _sg_gl_uniform_block_t *block = &shader->gl.uniform_blocks[ub_slot];
@@ -215,9 +860,36 @@ static void apply_differing(int ub_slot, const sg_range *data)
     of->blocks |= bit;
 }
 
+#if defined(WGF_WEB_GL)
+static void forget_all(void)
+{
+    forget_sent();
+    free_web(false);
+    start_vertices();
+}
+
+static void free_all(void)
+{
+    free_sent();
+    free_web(true);
+    start_vertices();
+}
+#endif
+
 void wgf_platform_priv_keep_uniforms(void)
 {
+#if defined(WGF_WEB_GL)
+    static const wgf_platform_priv_sent_t hooks = {apply_differing,  forget_all,     free_all,
+                                                   vertices_changed, vertices_ready, vertices_reset,
+                                                   buffer_ready,     buffer_deleted, shader_source,
+                                                   block_location};
+    if (wgf_platform_priv_sent != NULL) return;
+    vertices = (vertices_t *)calloc(1, sizeof(vertices_t));
+    if (vertices == NULL) return;
+    start_vertices();
+#else
     static const wgf_platform_priv_sent_t hooks = {apply_differing, forget_sent, free_sent};
+#endif
     wgf_platform_priv_sent = &hooks;
 }
 #else
@@ -581,7 +1253,7 @@ bool wgf_platform_priv_gpu_restore(void)
     int i;
     /* its programs are made again, under their shaders' ids, and its vertex array, all as new */
     if (wgf_platform_priv_sent != NULL) wgf_platform_priv_sent->forget();
-    forget_divisors();
+    forget_bindings();
     wgf_platform_priv_gpu_reset();
     for (i = 0; i < 16 && glGetError() != GL_NO_ERROR; i++) {
     }
