@@ -429,7 +429,7 @@ def main():
     args = parser.parse_args()
     queue = shutil.which('quiet-turn')
     if (queue and not args.command and not os.environ.get('WGF_ENTRANT_QUEUED')
-            and 'machine' not in os.environ.get('QUIET_TURN_HELD', '').split(',')):
+            and 'local' not in os.environ.get('QUIET_TURN_HELD', '').split(',')):
         os.environ['WGF_ENTRANT_QUEUED'] = '1'  # the run within it doesn't queue again
         os.execv(queue, [queue, 'build', '--who', args.who, '--trial', '--expect', '45', '--note',
                          f'Wardens entrant {args.entrant.name}', '--',
