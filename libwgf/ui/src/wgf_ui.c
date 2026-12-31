@@ -677,6 +677,7 @@ static void end_frame(void)
     }
     if (!ui.ended) {
         let_go();
+        if (popup_hooks != NULL) popup_hooks->close(&ui.here.popups, ui.here.focus_fresh ? NULL : ui.here.focus);
         if (text_hooks != NULL) text_hooks->end(false, 0.0f, 0.0f, 0.0f);
     }
     ui.ended = false;

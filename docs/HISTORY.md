@@ -4303,3 +4303,7 @@ A window was drawn at the display's full density or, by a flag, at 1: on a phone
 - **On Android** the window's buffers are given the screen's size at the limit. sokol_app does so for 1 alone, by the size it reads from the window, which is the buffers' own once they have been given one; here it is from the screen's, so a turn is followed, and touches are placed by the screen's too.
 - **On a desktop** 1 alone does anything.
 - **Checked** in a browser by `wgf_platform_density_web_test`, with a page's ratio of 2.625 limited to 2, and zoomed to 1.5 and to 3; and on a Pixel 9 Pro XL, whose display has 2.25, with no limit, 2, and 1: the frame's size, taps, the phone turned and turned back, and the application left and returned to.
+
+## A frame without a UI closes what it had open (libwgf-haxe's find, 2026-12-31)
+
+A game that begins a UI only while its menu is open, as the ARPG's M5 does, had its modal cancelled in the frame it opened, from the second time on: whether a modal was given "the frame before" was set by the frames that had a UI alone, so one opened again after frames without any wasn't new, and the Escape that opened it closed it. A frame that doesn't begin the screen's UI now closes a modal, giving its focus back, an open dropdown, whose list came back open, and a tooltip, as a UI that doesn't give them does. A render target's UI isn't affected: a game may draw it less often than each frame. Checked by `wgf_ui_popup_test`, which fails without this.

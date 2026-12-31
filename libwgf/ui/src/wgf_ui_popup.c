@@ -64,7 +64,16 @@ static bool focus(wgf_ui_priv_popups_t *popups, char *focused, int *at, int *lo,
     return moved;
 }
 
-static const wgf_ui_priv_popup_hooks_t hooks = {begin, end, focus};
+static void close_all(wgf_ui_priv_popups_t *popups, char *focused)
+{
+    if (popups->modal.was && focused != NULL) {
+        wgf_core_priv_format(focused, sizeof(popups->modal.before), "%s", popups->modal.before);
+    }
+    popups->modal.was = popups->eaten = false;
+    popups->dropdown.owner[0] = popups->tip.id[0] = '\0';
+}
+
+static const wgf_ui_priv_popup_hooks_t hooks = {begin, end, focus, close_all};
 
 void wgf_ui_priv_install_popups(void)
 {

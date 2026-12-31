@@ -46,6 +46,9 @@ typedef struct wgf_ui_priv_popup_hooks_t {
      * to `hi`: placed on its first as it opens, and returned as it closes. Whether it was moved
      * into the modal, to be scrolled to. */
     bool (*focus)(wgf_ui_priv_popups_t *popups, char *focus, int *at, int *lo, int *hi);
+    /* A frame that didn't begin the screen's UI: whatever was open is closed, as it is by a UI that
+     * doesn't give it. A modal's focus is given back to `focus`, unless it is NULL. */
+    void (*close)(wgf_ui_priv_popups_t *popups, char *focus);
 } wgf_ui_priv_popup_hooks_t;
 
 void wgf_ui_priv_set_popup_hooks(const wgf_ui_priv_popup_hooks_t *hooks); /* wgf_ui.c's */

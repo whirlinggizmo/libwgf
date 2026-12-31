@@ -16,7 +16,7 @@
  * choosing none, by a press off it that doesn't do anything else, and by not being given; a modal
  * that the widgets under don't answer, the focus placed on its first widget, retained among its own, and
  * given back as it closes; a tooltip shown once the pointer rests on its widget, below it;
- * and the whole UI's alpha. */
+ * and the whole UI's alpha. A frame without a UI closes them all, as not giving them does. */
 
 static int failures;
 
@@ -307,6 +307,44 @@ static void on_frame(void *user)
     case 35:
         form();
         expect(cancels == 2 && !modal, "Escape again: cancelled");
+        break;
+    case 36: /* a game that begins a UI only while its menu is open */
+        form();
+        expect(wgf_ui_set_focus("other"), "a widget focused");
+        break;
+    case 37: modal = true; form(); break;
+    case 38:
+        form();
+        expect(strcmp(wgf_ui_get_focus(), "yes") == 0, "the focus in the modal");
+        tap(SAPP_KEYCODE_ESCAPE);
+        break;
+    case 39:
+        form();
+        expect(cancels == 3 && !modal, "Escape: cancelled");
+        break;
+    case 40: break; /* no UI begun */
+    case 41: tap(SAPP_KEYCODE_ESCAPE); break;
+    case 42:
+        modal = true;
+        form();
+        expect(cancels == 3 && modal, "opened again after frames without a UI: not cancelled by the same Escape");
+        expect(strcmp(wgf_ui_get_focus(), "yes") == 0, "the focus on its first widget again");
+        break;
+    case 43: modal = false; break; /* closed with the whole UI */
+    case 44:
+        form();
+        expect(strcmp(wgf_ui_get_focus(), "other") == 0, "and given back to the widget that had it");
+        click_on("dd");
+        break;
+    case 45: form(); break;
+    case 46: break; /* its list open, and no UI begun */
+    case 47:
+        form();
+        click_item(1); /* "under", as the list is closed */
+        break;
+    case 48:
+        form();
+        expect(unders == 3 && quality == 0, "a frame without a UI: its dropdown closed");
         wgf_app_quit();
         break;
     default: break;
@@ -319,7 +357,7 @@ int main(void)
     wgf_app_start(NULL, NULL, on_frame, NULL, NULL);
     while (wgf_app_step()) {
     }
-    expect(frame_number >= 36, "every frame ran");
+    expect(frame_number >= 49, "every frame ran");
     expect(!wgf_ui_tooltip("x") && wgf_ui_dropdown("d", "a", 0) == 0 && !wgf_ui_begin_modal("m") &&
                !wgf_ui_is_modal_cancelled(),
            "outside a begun UI: refused");
