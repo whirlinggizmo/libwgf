@@ -51,7 +51,7 @@ static void init(void *user)
     wgf_actor_set_position(spiral, 400, 300, 0);
     wgf_actor_set_parent(spiral, layer);
 
-    bunnies = wgf_sprite_batch_create(wgf_texture_create("textures/wabbit_alpha.png"));
+    bunnies = wgf_sprite_batch_create(wgf_texture_create("textures/rabbit.png"));
     wgf_sprite_batch_set_count(bunnies, BUNNIES);
     wgf_sprite_batch_set_alpha_mode(bunnies, WGF_ALPHA_MODE_ADD, 0.5f);
     for (i = 0; i < BUNNIES; i++) {

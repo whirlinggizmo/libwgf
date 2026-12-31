@@ -70,7 +70,7 @@ function init() {
     Asset.setHost("assets");
     Render.setClearColor(0xF5F5F5FF);
     layer = Layer2d.create();
-    texture = Texture.create("textures/wabbit_alpha.png");
+    texture = Texture.create("textures/rabbit.png");
 }
 
 function frame() {

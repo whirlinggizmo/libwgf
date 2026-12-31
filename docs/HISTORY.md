@@ -4280,3 +4280,7 @@ A ring of fire thrown over a floor required a behavior that set the velocity and
 - **Found with it, and mended**: a world dump wrote an emitter's box and then a sphere of 0, which replaced the box as the dump was loaded.
 - **Size**: 0.4 KB more in gfx-bloom, and 0.1 KB less in gfx-lit-particles. The first form was 0.9 KB and 0.6 KB more; it is one function now, and the emitters are compiled for size. A particle is born as fast so in node: 44 ns at a point for 42, 58 in a box for 52, 73 in a sphere for 75, and 89 on an ellipsoid's shell with a normal velocity for 93.
 - **Checked** by `wgf_gfx_emitter_test` and `wgf_ecs_scene_file_test`, under the address sanitizer too, and in gfx-particles, which has a shockwave now.
+
+## A rabbit of our own (libwgf-beef's find, Rob's go, 2026-12-30)
+
+`wabbit_alpha.png`, from raylib's resources, had no known author or license. A file of its name in `elsassph/nme-bunnymark` appears to be the drawing it was shortened from, and that repository's license states that the images belong to Iain Lobb and aren't to be used without his agreement. `rabbit.png`, drawn for libwgf-beef and under CC0 (Rob's), replaces it in three examples and the bunnymark: 32 by 32 as it was, so the bunnymark's sprites cover the pixels they did.

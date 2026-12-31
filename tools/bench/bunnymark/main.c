@@ -41,7 +41,7 @@
  * as raylib draws them. Each bunny is a sprite on a 2D layer, an actor of its own, as a
  * libwgf game would write it (helix-legacy's row, a Sprite2D each, is the like of it).
  *
- * The bunny is raylib's wabbit_alpha.png, as helix's is (examples/assets/CREDITS.md).
+ * The bunny is libwgf's own rabbit.png, as large as raylib's, which helix's has.
  * Two ways to draw them: a sprite actor a bunny (the default), of which there are at most
  * 65535, so past about 65000 bunnies the application reports it in its line ("limit") instead of
  * drawing them; or, with batch=1, one sprite batch (wgf_sprite_batch.h) containing every bunny
@@ -176,7 +176,7 @@ static void init(void *user)
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(0xF5F5F5FFu);
     b.layer = wgf_layer2d_create();
-    b.texture = wgf_texture_create("textures/wabbit_alpha.png");
+    b.texture = wgf_texture_create("textures/rabbit.png");
     if (b.batched) {
         b.batch = wgf_sprite_batch_create(b.texture);
         wgf_sprite_batch_set_pivot(b.batch, 0, 0); /* raylib's DrawTexture places the top-left */

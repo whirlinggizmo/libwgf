@@ -101,7 +101,7 @@ static void init(void *user)
 
     /* the HUD: two rounded buttons, and bunnies hit only where they show */
     g.hud = wgf_layer2d_create();
-    bunny = wgf_texture_create("textures/wabbit_alpha.png");
+    bunny = wgf_texture_create("textures/rabbit.png");
     for (i = 0; i < BUNNIES; i++) {
         g.bunnies[i] = wgf_sprite_create(bunny);
         wgf_actor_set_parent(g.bunnies[i], g.hud);

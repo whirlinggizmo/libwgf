@@ -16,7 +16,6 @@ From libwgt's `examples/assets/`, which took them from wgrender's, unchanged:
 | `sounds/click_004.ogg` | UI Audio | Kenney | [kenney.nl](https://kenney.nl) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `sounds/jump.wav`, `sounds/coin.wav` | rising tones for the game rung (examples/sizes/game) | libwgf, made by a script | | as libwgf |
 | `environments/venice_sunset_1k.hdr` | Venice Sunset | Greg Zaal | [Poly Haven](https://polyhaven.com/a/venice_sunset) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `textures/wabbit_alpha.png` | the bunnymark's bunny, for `tools/bench/bunnymark` | unknown | raylib 5.5's `examples/textures/resources/`, unchanged; redistributed with the bunnymarks of raylib, PixiJS, and others | unknown: raylib's resources table lists its author and license as unknown; carried by Rob's decision (2026-11-14) |
 | `environments/studio_small_09_1k.hdr` | Studio Small 09 | Sergej Majboroda | [Poly Haven](https://polyhaven.com/a/studio_small_09) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `models/robot.glb` | the robot, skinned, with its 14 animations, for gfx-skinning and the robots benchmark | @Quaternius ([patreon.com/quaternius](https://www.patreon.com/quaternius)) | raylib 6.2's `examples/models/resources/models/gltf/`, unchanged, copied from helix's `engines/raylib/parity/assets/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `models/woman_casual/woman_casual.glb` | A Quaternius woman, one outfit, with its Idle_Neutral, Run and Walk clips (wgrender baked its colours into a palette texture, and drew the blob shadow under it): the character of libwgt's and wgrender-c's examples, for the programs that are theirs in the size table | Quaternius | [Ultimate Modular Women](https://quaternius.com) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -27,6 +26,7 @@ From libwgt's `examples/assets/`, which took them from wgrender's, unchanged:
 Made by Whirling Gizmo for its libraries, under libwgf's zlib license:
 
 - `sheets/gem.png`, `sheets/gem.json`: a gem turning, four frames drawn in a script and packed by `tools/pack_sprite_sheet.py` (trimmed, 120 ms each); the feature test's atlas.
+- `textures/rabbit.png`: a rabbit from above, its nose up, gray so that a tint shows as it is; drawn for libwgf-beef's gfx-particles, for that example here too, gfx-picking, gfx-sprite-batch, and the bunnymark. Under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), not zlib.
 - `ui/options.rml`, `ui/options.rcss`, `ui/skin.png`: the ui-document example's menu, written here; the sprite sheet made by `tools/gen_ui_skin.py`.
 - `textures/flame.png`, `textures/particle.png`: from libwgt's `examples/assets/`, made by wgrender's `tools/gen_particle_textures.py`; `textures/flame.{bc7,astc,etc2}.ktx` made from the PNG by `tools/compress_textures.py`.
 - `textures/tiles_normal.png`: from libwgt's `examples/assets/`, made by wgrender's `tools/gen_material_assets.py`.

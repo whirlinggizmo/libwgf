@@ -57,7 +57,7 @@
 
 #define PARTICLE_PATH "textures/particle.png"
 #define FLAME_PATH "textures/flame.png" /* a 4x4 flipbook */
-#define RABBIT_PATH "textures/wabbit_alpha.png"
+#define RABBIT_PATH "textures/rabbit.png"
 
 #define ORBIT_RADIUS 16.0f
 #define ORBIT_SPEED 0.15f /* radians a second */
