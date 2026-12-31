@@ -6,6 +6,7 @@
 #include "wgf_web_canvas.h"
 #define finish emscripten_force_exit
 #else
+#include <GL/gl.h>
 #define finish exit
 #endif
 
@@ -90,6 +91,18 @@ static void expect_pixel(wgf_texture_read_t r, int x, int y, wgf_color_t color, 
     }
 }
 
+/* The samples the window has, which may be fewer than it asked for: a display may not have any to give. */
+static int window_samples(void)
+{
+#ifdef __EMSCRIPTEN__
+    return 1;
+#else
+    GLint samples = 0;
+    glGetIntegerv(GL_SAMPLES, &samples);
+    return samples;
+#endif
+}
+
 /* The screen's triangle has edges between its white and the clear color, where the window has samples. */
 static void expect_smooth(wgf_texture_read_t r)
 {
@@ -102,7 +115,9 @@ static void expect_smooth(wgf_texture_read_t r)
             between += red > clear + 8 && red < 247;
         }
     }
-    if (wgf_window_get_msaa_samples() > 1) expect(between > 10, "the screen's edges read as smooth as they are shown");
+    printf("the window has %d sample(s), and the screen's read %d pixel(s) between its colors\n",
+           window_samples(), between);
+    if (window_samples() > 1) expect(between > 10, "the screen's edges read as smooth as they are shown");
 }
 
 static void on_frame(void *user)
