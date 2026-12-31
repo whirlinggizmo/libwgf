@@ -162,6 +162,7 @@ void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled)
 
 static wgf_gfx_priv_layer3d_scaled_t layer3d_look; /* wgf_gfx_layer3d_look.c's */
 static float layer3d_scale = 1.0f;
+static int layer3d_samples; /* 0: the screen's */
 
 void wgf_gfx_priv_layer3d_set_scale(float scale)
 {
@@ -171,6 +172,16 @@ void wgf_gfx_priv_layer3d_set_scale(float scale)
 float wgf_gfx_priv_layer3d_get_scale(void)
 {
     return layer3d_scale;
+}
+
+void wgf_gfx_priv_layer3d_set_samples(int samples)
+{
+    layer3d_samples = samples;
+}
+
+int wgf_gfx_priv_layer3d_get_samples(void)
+{
+    return layer3d_samples;
 }
 
 void wgf_gfx_priv_set_layer3d_look(wgf_gfx_priv_layer3d_scaled_t look)

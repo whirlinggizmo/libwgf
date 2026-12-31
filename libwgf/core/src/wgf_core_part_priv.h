@@ -66,6 +66,8 @@ typedef enum wgf_core_priv_part_order_t {
                                      end one */
     WGF_CORE_PRIV_PART_TRAILS,    /* 3D trails (libwgf/gfx/src/trail/wgf_gfx_trail.c) */
     WGF_CORE_PRIV_PART_LOOK3D,    /* 3D layers' bloom and grading (libwgf/gfx/src/layer/wgf_gfx_layer3d_look.c) */
+    WGF_CORE_PRIV_PART_TWINS,     /* pipelines for targets unlike the screen
+                                     (libwgf/gfx/src/render/wgf_gfx_render_twins.c) */
     WGF_CORE_PRIV_PART_LIGHT_VOLUMES, /* light volumes (libwgf/gfx/src/layer/wgf_gfx_light_volume.c) */
     WGF_CORE_PRIV_PART_FOG,       /* 3D layers' fog (libwgf/gfx/src/layer/wgf_gfx_fog.c) */
     WGF_CORE_PRIV_PART_DECALS,    /* 3D decals (libwgf/gfx/src/decal/wgf_gfx_decal3d.c) */

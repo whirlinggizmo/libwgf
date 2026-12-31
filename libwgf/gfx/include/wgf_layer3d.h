@@ -207,7 +207,8 @@ WGF_API wgf_decal_mode_t wgf_layer3d_get_decal_mode(wgf_actor_t layer);
  * - It is the layer's alone: 2D, the UI, and other layers don't glow.
  * - A layer with bloom or grading (below) is drawn into an image of its own first, which costs the GPU time by
  *   its pixels, whatever is on the layer: a smaller 3D scale (wgf_render_set_3d_scale) lowers it, and most
- *   of it is multisampling's (WGF_WINDOW_FLAG_MSAA), paid for twice.
+ *   of it is multisampling's (WGF_WINDOW_FLAG_MSAA), paid for twice: once, where the layer alone has it
+ *   (wgf_render_set_3d_msaa_samples).
  * - It is for a view on the screen. A layer drawn into a render target of the application's is drawn without
  *   any of these, and so is one on a GPU without such images (logged once).
  *

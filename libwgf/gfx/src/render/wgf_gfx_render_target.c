@@ -134,6 +134,18 @@ void wgf_render_end_target(void)
     wgf_gfx_priv_render_enter_pass(0, 0, 0, 0);
 }
 
+bool wgf_render_set_target_msaa_samples(wgf_texture_t target, int samples)
+{
+    if (!wgf_gfx_priv_texture_set_target_samples(target, samples)) return false;
+    if (samples != 0) wgf_gfx_priv_render_enable_twins();
+    return true;
+}
+
+int wgf_render_get_target_msaa_samples(wgf_texture_t target)
+{
+    return wgf_gfx_priv_texture_get_target_samples(target);
+}
+
 bool wgf_render_set_target_clear_color(wgf_texture_t target, wgf_color_t color)
 {
     return wgf_gfx_priv_texture_set_clear_color(target, color);

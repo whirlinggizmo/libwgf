@@ -3828,7 +3828,8 @@ export declare function wgf_window_set_icon(rgba: Uint8Array | ArrayBuffer | nul
  *   TRANSPARENT  Desktop: where the window system allows it. Web: the page under the canvas
  *                shows.
  *   MSAA         A request. A platform may provide fewer samples, and gfx draws with what the
- *                window obtained (wgf_window_get_msaa_samples).
+ *                window obtained (wgf_window_get_msaa_samples). A 3D layer's samples may be
+ *                changed as the application runs (wgf_render_set_3d_msaa_samples).
  *   VSYNC_OFF    Frames run as fast as they can, or at the target fps. The web is always in
  *                step with the display.
  *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full
@@ -5706,8 +5707,8 @@ export declare function wgf_texture_create(path: string | null): wgf_texture_t;
  * - You draw into it between wgf_render_begin_target and wgf_render_end_target
  *   (wgf_render.h).
  * - You then use it as any texture: drawn (wgf_draw_texture), on a sprite, or on a material.
- * - It has the screen's pixel format and samples (wgf_window_get_msaa_samples), and a depth buffer of
- *   its own, so whatever draws to the screen draws into it. Those are released once it hasn't been
+ * - It has the screen's pixel format, its samples (or others: wgf_render_set_target_msaa_samples), and a depth
+ *   buffer of its own, so whatever draws to the screen draws into it. Those are released once it hasn't been
  *   drawn into for about a second, and created again when it is: a picture drawn once retains its image alone.
  * - It doesn't have mipmaps.
  * - It is created from numbers: READY at once, without a path.
@@ -9777,7 +9778,8 @@ export declare function wgf_layer3d_get_decal_mode(layer: wgf_actor_t | 0): wgf_
  * - It is the layer's alone: 2D, the UI, and other layers don't glow.
  * - A layer with bloom or grading (below) is drawn into an image of its own first, which costs the GPU time by
  *   its pixels, whatever is on the layer: a smaller 3D scale (wgf_render_set_3d_scale) lowers it, and most
- *   of it is multisampling's (WGF_WINDOW_FLAG_MSAA), paid for twice.
+ *   of it is multisampling's (WGF_WINDOW_FLAG_MSAA), paid for twice: once, where the layer alone has it
+ *   (wgf_render_set_3d_msaa_samples).
  * - It is for a view on the screen. A layer drawn into a render target of the application's is drawn without
  *   any of these, and so is one on a GPU without such images (logged once).
  *
@@ -12031,6 +12033,31 @@ export declare function wgf_render_set_3d_scale(scale: number): boolean;
 export declare function wgf_render_get_3d_scale(): number;
 
 /**
+ * Sets or gets how many samples a pixel a 3D layer's view of the screen is drawn with, at any time: 4 smooths its
+ * edges, 1 doesn't, and 0 (the default) has the window's (WGF_WINDOW_FLAG_MSAA), which are fixed as it opens.
+ *
+ * - A game whose settings have smooth edges opens its window without MSAA, and sets this.
+ * - A view with other samples than the window's is drawn as one at a 3D scale is: into a target of its own, drawn
+ *   back over the visible area. What set_3d_scale states of such a view is so here too, and both may be set.
+ * - 2D, text, and the UI have the window's samples, whatever this is.
+ * - With MSAA in the window as well, the window's samples are drawn and stored too, for the 2D alone.
+ * - A view drawn into a render target has the target's (wgf_render_set_target_msaa_samples).
+ * - An application that never sets it doesn't link any of this.
+ *
+ * The getter returns what is drawn with: the window's for 0, and 1 where the GPU can't draw with 4. The setter
+ * returns false, without changing anything, for a number that isn't 0, 1, or 4.
+ */
+export declare function wgf_render_set_3d_msaa_samples(samples: number): boolean;
+
+/**
+ * Sets or gets how many samples a pixel a 3D layer's view of the screen is drawn with, at any time: 4 smooths its
+ * edges, 1 doesn't, and 0 (the default) has the window's (WGF_WINDOW_FLAG_MSAA), which are fixed as it opens.
+ *
+ * See wgf_render_set_3d_msaa_samples for the rest.
+ */
+export declare function wgf_render_get_3d_msaa_samples(): number;
+
+/**
  * Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
  *
  * - Draw calls and triangles count every pass: the layers', the shadows', the render
@@ -12170,6 +12197,26 @@ export declare function wgf_render_set_target_clear_color(target: wgf_texture_t 
  * See wgf_render_set_target_clear_color for the rest.
  */
 export declare function wgf_render_get_target_clear_color(target: wgf_texture_t | 0): wgf_color_t;
+
+/**
+ * Sets or gets how many samples a pixel `target` is drawn with: 4 smooths the edges of what is drawn into it, 1
+ * doesn't, and 0 (the default) has the window's (wgf_window_get_msaa_samples).
+ *
+ * - Set it once the target is created. Setting another number later blanks the target, until it is drawn into again.
+ * - Its samples are stored only while it is drawn into, as its depth is (wgf_texture_create_target).
+ *
+ * The getter returns what is drawn with, and 0 for a texture that isn't a render target. The setter returns false
+ * for one, and for a number that isn't 0, 1, or 4.
+ */
+export declare function wgf_render_set_target_msaa_samples(target: wgf_texture_t | 0, samples: number): boolean;
+
+/**
+ * Sets or gets how many samples a pixel `target` is drawn with: 4 smooths the edges of what is drawn into it, 1
+ * doesn't, and 0 (the default) has the window's (wgf_window_get_msaa_samples).
+ *
+ * See wgf_render_set_target_msaa_samples for the rest.
+ */
+export declare function wgf_render_get_target_msaa_samples(target: wgf_texture_t | 0): number;
 
 /**
  * Adds, clears, or counts screen effects: post-processing of the finished frame.

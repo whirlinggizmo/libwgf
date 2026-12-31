@@ -13,7 +13,6 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
-#include "wgf_platform_priv.h"
 #include "wgf_render.h"
 #include "wgf_texture.h"
 
@@ -32,20 +31,19 @@
  * images each half the one before, and the picture is drawn onto the screen with it added, graded
  * (wgf_gfx_look.glsl).
  *
- * Every pipeline is made for the screen's format, and a pass into another requires its own: each one applied
- * while a picture is drawn is exchanged for its twin, the same but for its format, made the first time
- * (exchanged), so nothing that draws on a layer knows of this. A part of its own, the layer's hook, which the
- * first of these calls sets, so an application without them doesn't link any of it. */
+ * What draws on a layer doesn't know of this: a pass into the picture is drawn with twins of the screen's
+ * pipelines (wgf_gfx_render_twins.c). A part of its own, the layer's hook, which the first of these calls sets,
+ * so an application without them doesn't link any of it. */
 
 #define MAX_LEVELS 7
 #define LEAST_LEVEL 12 /* pixels: the chain ends before a level's shorter side is less */
-#define PICTURE_FORMAT SG_PIXELFORMAT_RGBA16F
+#define PICTURE_FORMAT WGF_GFX_PRIV_PICTURE_FORMAT
 
 enum { PROGRAM_FIRST, PROGRAM_DOWN, PROGRAM_UP, PROGRAM_GLOW, PROGRAM_FINAL, PROGRAMS };
 
 typedef struct target_t {
     wgf_texture_t texture;
-    int width, height;
+    int width, height, samples;
 } target_t;
 
 /* A view's images: the layer's picture, and its bloom's levels. */
@@ -62,11 +60,6 @@ typedef struct step_t {
     bool turned;
 } step_t;
 
-typedef struct twin_t {
-    uint32_t base; /* a pipeline's id, 0 for none */
-    sg_pipeline twin;
-} twin_t;
-
 static struct {
     view_t *views;
     int view_count, view_capacity, used; /* `used`: this frame's */
@@ -75,51 +68,7 @@ static struct {
     int step_count, step_capacity;
     sg_shader shaders[PROGRAMS];
     sg_pipeline pipelines[PROGRAMS];
-    twin_t twins[WGF_GFX_PRIV_PIPELINE_POOL_SIZE];
-    int twin_count;
 } look;
-
-/* --------------------------------------------------- the pictures' pipelines ---- */
-
-/* `pipeline`'s twin for a picture's pass: itself where one can't be made. Few enough to look through. */
-static sg_pipeline exchanged(sg_pipeline pipeline)
-{
-    sg_pipeline_desc desc;
-    twin_t *slot = NULL;
-    int i;
-    for (i = 0; i < look.twin_count; i++) {
-        if (look.twins[i].base == pipeline.id) return look.twins[i].twin;
-    }
-    for (i = 0; i < look.twin_count && slot == NULL; i++) { /* one whose own was destroyed, a custom shader's */
-        const sg_pipeline base = {look.twins[i].base};
-        if (sg_query_pipeline_state(base) == SG_RESOURCESTATE_INVALID) slot = &look.twins[i];
-    }
-    if (slot != NULL) {
-        sg_destroy_pipeline(slot->twin);
-    } else {
-        if (look.twin_count == (int)(sizeof(look.twins) / sizeof(look.twins[0]))) return pipeline;
-        slot = &look.twins[look.twin_count++];
-    }
-    desc = sg_query_pipeline_desc(pipeline);
-    desc.colors[0].pixel_format = PICTURE_FORMAT;
-    if (desc.colors[0].blend.enabled && desc.colors[0].blend.dst_factor_rgb == SG_BLENDFACTOR_ONE) {
-        desc.colors[0].blend.src_factor_alpha = SG_BLENDFACTOR_ZERO; /* added light: its alpha isn't brightness */
-        desc.colors[0].blend.dst_factor_alpha = SG_BLENDFACTOR_ONE;
-    }
-    desc.label = "wgf-look-twin";
-    slot->base = pipeline.id;
-    slot->twin = sg_make_pipeline(&desc);
-    return slot->twin;
-}
-
-/* The targets' hook: whether the pass that begins draws a picture. */
-static void at_pass(wgf_texture_t target)
-{
-    int i;
-    bool picture = false;
-    for (i = 0; i < look.used && target != 0; i++) picture = picture || look.views[i].picture.texture == target;
-    wgf_platform_priv_set_pipeline_exchange(picture ? exchanged : NULL);
-}
 
 /* ------------------------------------------------------------- the images ---- */
 
@@ -131,9 +80,13 @@ static void release_target(target_t *target)
 
 static bool ensure_target(target_t *target, int width, int height, bool plain)
 {
-    if (target->texture != 0 && target->width == width && target->height == height) return true;
+    const int samples = plain ? 1 : wgf_gfx_priv_layer3d_get_samples();
+    if (target->texture != 0 && target->width == width && target->height == height && target->samples == samples) {
+        return true;
+    }
     release_target(target);
-    target->texture = wgf_gfx_priv_texture_create_target_of(width, height, PICTURE_FORMAT, plain);
+    target->texture = wgf_gfx_priv_texture_create_target_of(width, height, PICTURE_FORMAT, plain, samples);
+    target->samples = samples;
     target->width = width;
     target->height = height;
     return target->texture != 0;
@@ -160,13 +113,14 @@ static void release_view(view_t *view)
     for (i = 0; i < MAX_LEVELS; i++) release_target(&view->levels[i]);
 }
 
-/* Whether the GPU draws into such an image, with the screen's samples, and blends there. */
+/* Whether the GPU draws into such an image, with the view's samples, and blends there. */
 static bool supported(void)
 {
     const sg_pixelformat_info info = sg_query_pixelformat(PICTURE_FORMAT);
-    const int samples = sg_query_desc().environment.defaults.sample_count;
+    const int samples = wgf_gfx_priv_layer3d_get_samples(); /* its own are fewer where the format can't have them */
     static bool logged;
-    if (info.render && info.blend && info.filter && (info.msaa || samples <= 1)) {
+    if (info.render && info.blend && info.filter &&
+        (info.msaa || samples != 0 || sg_query_desc().environment.defaults.sample_count <= 1)) {
         return true;
     }
     if (!logged) wgf_log_warn("wgf_layer3d: the GPU can't draw into float images: bloom and grading aren't drawn");
@@ -365,7 +319,7 @@ static bool draw_look(wgf_actor_t layer, wgf_actor_t camera,
         !wgf_render_begin_target(view->picture.texture)) {
         return false;
     }
-    wgf_gfx_priv_render_set_pass_hook(at_pass);
+    wgf_gfx_priv_render_enable_twins();
     draw(layer, camera, true);
     wgf_render_end_target();
     blooming = set.bloom > 0.0f && make_bloom(view, set.bloom_threshold, set.bloom_radius, set.tonemap);
@@ -398,7 +352,6 @@ static void stop(void)
 {
     int i;
     for (i = 0; i < look.view_count; i++) release_view(&look.views[i]);
-    for (i = 0; i < look.twin_count; i++) sg_destroy_pipeline(look.twins[i].twin);
     for (i = 0; i < PROGRAMS; i++) { /* sokol_gfx is still up: gfx stops its parts first */
         if (look.pipelines[i].id != SG_INVALID_ID) sg_destroy_pipeline(look.pipelines[i]);
         if (look.shaders[i].id != SG_INVALID_ID) sg_destroy_shader(look.shaders[i]);
@@ -407,8 +360,6 @@ static void stop(void)
     free(look.steps);
     memset(&look, 0, sizeof(look));
     wgf_gfx_priv_set_layer3d_look(NULL);
-    wgf_gfx_priv_render_set_pass_hook(NULL);
-    wgf_platform_priv_set_pipeline_exchange(NULL);
 }
 
 static wgf_core_priv_part_t part = {.name = "3d look",

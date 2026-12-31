@@ -41,6 +41,7 @@ typedef struct texture_t {
     /* a render target (wgf_texture_create_target): drawn into, as the screen is */
     bool target;
     wgf_color_t clear_color; /* what a pass into it starts cleared to */
+    int samples;             /* 0: the screen's (wgf_render_set_target_msaa_samples) */
     sg_pixel_format format;  /* its color's, where it isn't the screen's (create_target_of); 0 otherwise */
     bool plain;              /* one sample a pixel and no depth, whatever the screen has */
     sg_image images[2];     /* its samples (with MSAA), its depth */
@@ -731,13 +732,6 @@ static void free_target_objects(texture_t *texture_ptr)
     for (i = 0; i < 2; i++) wgf_gfx_priv_destroy_later(nothing, texture_ptr->images[i]);
 }
 
-/* The samples a target is drawn with: the screen's, but for a plain one. */
-static int samples_of(const texture_t *t)
-{
-    const int samples = sg_query_desc().environment.defaults.sample_count;
-    return samples > 1 && !t->plain ? samples : 1;
-}
-
 /* The pixel format of a target's image, and of its samples. */
 static sg_pixel_format target_format(const texture_t *t)
 {
@@ -745,6 +739,19 @@ static sg_pixel_format target_format(const texture_t *t)
     return t->format != _SG_PIXELFORMAT_DEFAULT ? t->format
            : screen != _SG_PIXELFORMAT_DEFAULT  ? screen
                                                 : SG_PIXELFORMAT_RGBA8;
+}
+
+int wgf_gfx_priv_texture_obtained_samples(int samples, sg_pixel_format format)
+{
+    const int screen = sg_query_desc().environment.defaults.sample_count;
+    if (samples == 0) return screen > 1 ? screen : 1;
+    return samples > 1 && sg_query_pixelformat(format).msaa ? samples : 1;
+}
+
+/* The samples a target is drawn with: the screen's or its own, but for a plain one. */
+static int samples_of(const texture_t *t)
+{
+    return t->plain ? 1 : wgf_gfx_priv_texture_obtained_samples(t->samples, target_format(t));
 }
 
 /* What a target requires only while it is drawn into: its samples, and its depth. Made with it, let go of once it
@@ -842,10 +849,11 @@ static void release_idle_targets(void)
 
 wgf_texture_t wgf_gfx_priv_texture_create_target(int width, int height)
 {
-    return wgf_gfx_priv_texture_create_target_of(width, height, _SG_PIXELFORMAT_DEFAULT, false);
+    return wgf_gfx_priv_texture_create_target_of(width, height, _SG_PIXELFORMAT_DEFAULT, false, 0);
 }
 
-wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pixel_format format, bool plain)
+wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pixel_format format, bool plain,
+                                                    int samples)
 {
     wgf_texture_t texture = 0;
     texture_t *t;
@@ -867,6 +875,7 @@ wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pi
     t->target = true;
     t->format = format;
     t->plain = plain;
+    t->samples = samples;
     t->clear_color = 0x00000000u; /* transparent black */
     t->drawn_into = wgf_gfx_priv_render_get_last_frame();
     if (wgf_gfx_priv_render_is_lost()) return texture; /* its GPU objects made when the context is back */
@@ -876,6 +885,54 @@ wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pi
         return 0;
     }
     return texture;
+}
+
+/* A target's GPU objects as `samples` has them: its image too, as one drawn into and one resolved into differ. */
+static bool remake_target(texture_t *t, int samples)
+{
+    const sg_view nothing = {SG_INVALID_ID};
+    const sg_image none = {SG_INVALID_ID};
+    int i;
+    forget_binding();
+    wgf_gfx_priv_destroy_later(t->view, t->image);
+    free_target_objects(t);
+    t->view = nothing;
+    t->image = none;
+    for (i = 0; i < 3; i++) t->attachments[i] = nothing;
+    for (i = 0; i < 2; i++) t->images[i] = none;
+    t->samples = samples;
+    return make_target_objects(t);
+}
+
+bool wgf_gfx_priv_texture_set_target_samples(wgf_texture_t texture, int samples)
+{
+    texture_t *t = texture_of(texture);
+    int before, had;
+    if (t == NULL || !t->target || (samples != 0 && samples != 1 && samples != 4)) return false;
+    before = t->samples;
+    had = samples_of(t);
+    t->samples = samples;
+    if (samples_of(t) == had || t->image.id == SG_INVALID_ID) return true; /* or made when the context is back */
+    if (remake_target(t, samples)) return true;
+    wgf_log_error("wgf_render_set_target_msaa_samples: the GPU didn't accept %d for a %dx%d target", samples, t->width,
+                  t->height);
+    remake_target(t, before);
+    return false;
+}
+
+int wgf_gfx_priv_texture_get_target_samples(wgf_texture_t texture)
+{
+    const texture_t *t = texture_of(texture);
+    return t != NULL && t->target ? samples_of(t) : 0;
+}
+
+bool wgf_gfx_priv_texture_differs_from_screen(wgf_texture_t texture, sg_pixel_format *format, int *samples)
+{
+    const texture_t *t = texture_of(texture);
+    if (t == NULL || !t->target || t->plain) return false;
+    *format = target_format(t);
+    *samples = samples_of(t);
+    return t->format != _SG_PIXELFORMAT_DEFAULT || *samples != wgf_gfx_priv_texture_obtained_samples(0, *format);
 }
 
 /* A blank texture's GPU objects: an image the application writes, and its view. */

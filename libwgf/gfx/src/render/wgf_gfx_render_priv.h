@@ -127,9 +127,14 @@ void wgf_gfx_priv_render_enter_pass(int pass, wgf_handle_t texture, int width, i
  * drawn (`draw` false: a target left open is ended), and after the uploads (true: each
  * target's pass drawn, before the screen's). */
 void wgf_gfx_priv_render_set_targets(void (*hook)(bool draw));
-/* Called as each target's pass is drawn, with its target, and with 0 as it ends (NULL: nothing): the part whose
- * targets aren't of the screen's format (wgf_gfx_layer3d_look.c). */
+/* Called as each target's pass is drawn, with its target, and with 0 as it ends (NULL: nothing): the
+ * twins' (wgf_gfx_render_twins.c). */
 void wgf_gfx_priv_render_set_pass_hook(void (*hook)(wgf_handle_t target));
+/* From now on, a pass into a target of another format or number of samples than the screen's is drawn with
+ * pipelines of its own, made from the screen's: called by what creates such a target. */
+void wgf_gfx_priv_render_enable_twins(void);
+/* The format of a layer's picture for bloom and grading (wgf_gfx_layer3d_look.c), whose alpha is brightness. */
+#define WGF_GFX_PRIV_PICTURE_FORMAT SG_PIXELFORMAT_RGBA16F
 /* The screen effects' hook (wgf_gfx_render_effect.c), set by the first effect added:
  * BEGIN as a frame starts (true: its screen's pass goes through the effects and is
  * recorded flipped, as a target's is on GL), SCREEN before the screen's pass begins

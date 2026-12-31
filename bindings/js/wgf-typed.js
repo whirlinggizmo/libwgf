@@ -3950,6 +3950,10 @@ export const Render = Object.freeze({
     set3dScale: raw.wgf_render_set_3d_scale,
     // wgf: member get3dScale call calls wgf_render_get_3d_scale
     get3dScale: raw.wgf_render_get_3d_scale,
+    // wgf: member set3dMsaaSamples call calls wgf_render_set_3d_msaa_samples
+    set3dMsaaSamples: raw.wgf_render_set_3d_msaa_samples,
+    // wgf: member get3dMsaaSamples call calls wgf_render_get_3d_msaa_samples
+    get3dMsaaSamples: raw.wgf_render_get_3d_msaa_samples,
     // wgf: member getDrawCalls call calls wgf_render_get_draw_calls
     getDrawCalls: raw.wgf_render_get_draw_calls,
     // wgf: member getTriangleCount call calls wgf_render_get_triangle_count
@@ -3972,6 +3976,10 @@ export const Render = Object.freeze({
     setTargetClearColor(target, color) { return raw.wgf_render_set_target_clear_color(unwrap(target), color); },
     // wgf: member getTargetClearColor call calls wgf_render_get_target_clear_color
     getTargetClearColor(target) { return raw.wgf_render_get_target_clear_color(unwrap(target)); },
+    // wgf: member setTargetMsaaSamples call calls wgf_render_set_target_msaa_samples
+    setTargetMsaaSamples(target, samples) { return raw.wgf_render_set_target_msaa_samples(unwrap(target), samples); },
+    // wgf: member getTargetMsaaSamples call calls wgf_render_get_target_msaa_samples
+    getTargetMsaaSamples(target) { return raw.wgf_render_get_target_msaa_samples(unwrap(target)); },
     // wgf: member addEffect call calls wgf_render_add_effect
     addEffect(material) { return raw.wgf_render_add_effect(unwrap(material)); },
     // wgf: member clearEffects call calls wgf_render_clear_effects

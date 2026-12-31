@@ -57,6 +57,7 @@ wgf_layer(gfx
         src/render/wgf_gfx_render_send.c
         src/render/wgf_gfx_render_effect.c
         src/render/wgf_gfx_render_target.c
+        src/render/wgf_gfx_render_twins.c
         src/shape/wgf_gfx_shape2d.c
         src/shape/wgf_gfx_shape3d.c
         src/sprite/wgf_gfx_sprite.c
@@ -219,6 +220,16 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_light_specular_window_test)
     wgf_window_test(gfx wgf_gfx_shadow_point_window_test)
     wgf_window_test(gfx wgf_gfx_depth_window_test)
+    wgf_window_test(gfx wgf_gfx_samples_window_test)
+    if(TARGET wgf_gfx_samples_window_test) # and again in a window with MSAA
+        find_package(Python3 COMPONENTS Interpreter)
+        add_test(NAME wgf_gfx_samples_msaa_window_test
+                 COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/run_in_xvfb.py"
+                         $<TARGET_FILE:wgf_gfx_samples_window_test>)
+        set_tests_properties(wgf_gfx_samples_msaa_window_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+        wgf_test_data_home(wgf_gfx_samples_msaa_window_test)
+        set_property(TEST wgf_gfx_samples_msaa_window_test APPEND PROPERTY ENVIRONMENT WGF_TEST_MSAA=1)
+    endif()
     foreach(test wgf_gfx_shader_window_test wgf_gfx_effect_window_test wgf_gfx_cubemap_window_test
             wgf_gfx_layer3d_look_window_test wgf_gfx_lit_window_test wgf_gfx_fog_window_test
             wgf_gfx_light_volume_window_test)
@@ -245,6 +256,7 @@ if(WGF_TESTS)
                              "$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map" --absent
                              wgf_gfx_sprite_nine3d.c wgf_gfx_priv_sprite_nine3d wgf_gfx_sprite_material.c
                              wgf_gfx_layer3d_scale.c wgf_render_set_3d_scale
+                             wgf_render_set_3d_msaa_samples wgf_gfx_render_twins.c
                              wgf_gfx_layer3d_look.c wgf_gfx_outline.c wgf_gfx_fog.c
                              wgf_gfx_light_volume.c wgf_gfx_light_volume_bake.c)
         endif()

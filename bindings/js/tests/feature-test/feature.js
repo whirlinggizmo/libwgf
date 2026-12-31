@@ -1007,6 +1007,9 @@ function gfx() {
     Render.getHeight();
     expect(Render.set3dScale(0.75) && Render.get3dScale() === 0.75 && !Render.set3dScale(3)
         && Render.set3dScale(1), "the 3D scale set, one above 2 refused, and set back");
+    expect(Render.set3dMsaaSamples(4) && Render.get3dMsaaSamples() === 4 && !Render.set3dMsaaSamples(3)
+        && Render.set3dMsaaSamples(1) && Render.get3dMsaaSamples() === 1 && Render.set3dMsaaSamples(0),
+        "the 3D layers' samples set, 3 refused, and set back");
     expect(Presentation.set(PresentationMode.EXPAND, 320, 180) && Presentation.getMode() === PresentationMode.EXPAND
         && Presentation.getWidth() === 320 && Presentation.getHeight() === 180, "a presentation");
     expect(Presentation.getVisible().z >= 320 && Presentation.getScale() > 0, "what it shows, and its scale");
@@ -1621,6 +1624,8 @@ function navigation() {
 function renderTarget() {
     target = Texture.createTarget(64, 48);
     expect(target !== null && target.getWidth() === 64, "a render target");
+    expect(Render.setTargetMsaaSamples(target, 4) && Render.getTargetMsaaSamples(target) === 4
+        && Render.setTargetMsaaSamples(target, 0) && !Render.setTargetMsaaSamples(target, 2), "its samples");
     expect(Render.setTargetClearColor(target, Color.get(ColorStock.DARKGRAY))
         && Render.getTargetClearColor(target) === Color.get(ColorStock.DARKGRAY), "its clear color");
     expect(!Render.beginTarget(tiles) && Render.beginTarget(target), "a texture that isn't a target refused, a target begun");

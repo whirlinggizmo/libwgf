@@ -129,6 +129,9 @@ HOW = [
      'create what the scene requires and wait until `wgf_resource_get_pending_count` is 0 '
      '(`wgf_resource_get_failed_count` for what is missing); then `wgf_layer3d_prepare_shaders` with what may change '
      'in play, draw the scene behind the cover, and lift it once `wgf_render_get_waiting_count` is 0', None),
+    ('A settings menu\'s graphics: smooth edges on or off, sharp or fast, without a restart',
+     'the window opened without WGF_WINDOW_FLAG_MSAA, then `wgf_render_set_3d_msaa_samples` at 4 or 1 and '
+     '`wgf_render_set_3d_scale` below 1, whenever the player changes them; the 2D and the UI stay sharp', None),
     ('A glow around flames and lamps (bloom), or a mood for the whole scene',
      '`wgf_layer3d_set_bloom` on the 3D layer, over what is lit brighter than white: an "emissive" color '
      'past 1, '

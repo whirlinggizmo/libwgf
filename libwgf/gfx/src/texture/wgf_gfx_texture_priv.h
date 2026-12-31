@@ -48,8 +48,16 @@ void wgf_gfx_priv_texture_region_uv(const wgf_gfx_priv_texture_uv_t *at, float x
 void wgf_gfx_priv_texture_hold_bindings(bool on);
 
 /* A render target (wgf_texture_create_target) whose color is of `format`, 0 for the screen's; `plain` with one
- * sample a pixel and no depth, whatever the screen has. */
-wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pixel_format format, bool plain);
+ * sample a pixel and no depth, whatever the screen has; else with `samples` (set_target_samples). */
+wgf_texture_t wgf_gfx_priv_texture_create_target_of(int width, int height, sg_pixel_format format, bool plain,
+                                                    int samples);
+/* A target's samples (wgf_render_set_target_msaa_samples): 0 the screen's, 1, or 4; and what it has. */
+bool wgf_gfx_priv_texture_set_target_samples(wgf_texture_t texture, int samples);
+int wgf_gfx_priv_texture_get_target_samples(wgf_texture_t texture);
+/* What is obtained for `samples` (0, 1, or 4) in `format`, once gfx runs. */
+int wgf_gfx_priv_texture_obtained_samples(int samples, sg_pixel_format format);
+/* Whether a target that isn't plain has another format or number of samples than the screen: its own. */
+bool wgf_gfx_priv_texture_differs_from_screen(wgf_texture_t texture, sg_pixel_format *format, int *samples);
 
 /* A render target's (wgf_texture_create_target): what a pass into it draws into, and its
  * size; false for a texture that isn't one. And what a pass into it starts cleared to

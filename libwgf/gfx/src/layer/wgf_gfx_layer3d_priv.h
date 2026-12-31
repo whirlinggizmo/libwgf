@@ -98,6 +98,9 @@ void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled);
 /* The scale itself, 1 until it is set. */
 void wgf_gfx_priv_layer3d_set_scale(float scale);
 float wgf_gfx_priv_layer3d_get_scale(void);
+/* And the samples a view of the screen is drawn with, 0 the screen's (wgf_render_set_3d_msaa_samples). */
+void wgf_gfx_priv_layer3d_set_samples(int samples);
+int wgf_gfx_priv_layer3d_get_samples(void);
 /* The same for a layer with bloom or grading (wgf_gfx_layer3d_look.c), asked before the scale's, whose scale it
  * draws at itself. */
 void wgf_gfx_priv_set_layer3d_look(wgf_gfx_priv_layer3d_scaled_t look);

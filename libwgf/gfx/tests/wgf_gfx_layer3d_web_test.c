@@ -34,8 +34,8 @@
  * one's depth offset placing it over the other (a bar's fill over its back), a negative one
  * behind; a nine-slice sprite, its corners preserved and its edges and middle stretched; and 2D
  * drawn before and after the layer,
- * under and over it. The same at a 3D scale of a half. Then under a presentation (FIT, 32 by 32 on
- * 64 by 32): the layer fills the design area, between the bars, scaled too. */
+ * under and over it. The same at a 3D scale of a half, and with 4 samples of the view's own. Then under a
+ * presentation (FIT, 32 by 32 on 64 by 32): the layer fills the design area, between the bars, scaled too. */
 
 static int failures;
 static wgf_actor_t layer, camera, lit, glass, sun, bar_back, bar_fill, frame;
@@ -243,6 +243,22 @@ static void on_frame(void *user)
                  3, "scaled: the glass blended over the red, as unscaled");
     wgf_actor_set_visible(glass, false);
     expect(wgf_render_set_3d_scale(1.0f), "the 3D scale back to 1");
+
+    /* samples of the view's own: a target with 4, resolved, in a canvas without */
+    draw_frame();
+    {
+        const double before = wgf_render_get_gpu_bytes();
+        expect(wgf_render_get_3d_msaa_samples() == 1 && wgf_render_set_3d_msaa_samples(4) &&
+                   wgf_render_get_3d_msaa_samples() == 4,
+               "4 samples a pixel for the views alone");
+        draw_frame();
+        expect(wgf_render_get_gpu_bytes() > before + 64 * 32 * 4 * 3, /* less the scale's target, released since */
+               "4 samples: stored for the view");
+    }
+    expect_pixel(24, 16, WGF_COLOR_RED, 0, "4 samples: the unlit cube, its color as it is");
+    expect_pixel(1, 1, WGF_COLOR_WHITE, 0, "4 samples: 2D drawn after it, over it");
+    expect_pixel(60, 4, WGF_COLOR_DARKGRAY, 0, "4 samples: the clear color past the models");
+    expect(wgf_render_set_3d_msaa_samples(0) && wgf_render_get_3d_msaa_samples() == 1, "the canvas's again");
 
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 32, 32);
     draw_frame();

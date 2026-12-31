@@ -93,7 +93,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Generated meshes** | plane, cube, sphere, cylinder, cone, capsule, torus; meshes from arrays, changed in place | meshes from buffers | primitive meshes, ArrayMesh, SurfaceTool, ImmediateMesh | `GenMesh*`, par_shapes |
 | **Global illumination** | the environment's light only | none | VoxelGI, SDFGI, LightmapGI | none |
 | **Reflection probes** | none | none | ReflectionProbe | none |
-| **Anti-aliasing** | MSAA (4 samples) | MSAA | MSAA, FXAA, TAA, FSR 2 | MSAA |
+| **Anti-aliasing** | MSAA (4 samples): the window's, or the 3D's and each render target's own, changed at any time | MSAA | MSAA, FXAA, TAA, FSR 2 | MSAA |
 | **Debug drawing** | shapes as actors (lines, cubes, spheres), immediate 3D | `draw_debug3d`, lines | none built in | raylib's 3D shapes |
 | **CSG** | none | none | CSG shapes | none |
 | **Grid maps (3D tiles)** | none | none | GridMap | none |

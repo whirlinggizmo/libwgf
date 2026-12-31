@@ -4284,3 +4284,13 @@ A ring of fire thrown over a floor required a behavior that set the velocity and
 ## A rabbit of our own (libwgf-beef's find, Rob's go, 2026-12-30)
 
 `wabbit_alpha.png`, from raylib's resources, had no known author or license. A file of its name in `elsassph/nme-bunnymark` appears to be the drawing it was shortened from, and that repository's license states that the images belong to Iain Lobb and aren't to be used without his agreement. `rabbit.png`, drawn for libwgf-beef and under CC0 (Rob's), replaces it in three examples and the bunnymark: 32 by 32 as it was, so the bunnymark's sprites cover the pixels they did.
+
+## The 3D's samples, changed as the application runs (libwgf-haxe's request, Rob's go, 2026-12-30)
+
+The window's MSAA is fixed as it opens, so a game's "smooth edges" setting required a restart.
+
+- **`wgf_render_set_3d_msaa_samples`**: 1 or 4 for the 3D layers' views, 0 for the window's. A view with others than the window's is drawn as one at a 3D scale is, into a target of its own.
+- **`wgf_render_set_target_msaa_samples`**: the same for a target, which had the window's. A picture for an inventory is smooth in a window without samples.
+- **sokol_gfx requires a pipeline of as many samples as its pass has.** The first plan was a change to it. The look had the answer already: a pipeline exchanged for its twin as it is applied, for the picture's format. Its code is a file of its own now, and a twin is of a format and a number of samples.
+- **Checked** by `wgf_gfx_samples_window_test`, in a window without MSAA and in one with it, with a model, one see-through and outlined, a shape, a sprite, text, and particles: set back and forth, the pictures are the same byte for byte, and with 1 through a target the same as on a screen of 1; and in a browser by `wgf_gfx_layer3d_web_test`.
+- **Size**: a page with bloom, which has the twins too, grew by 0.2 KB, and is 0.3 KB smaller than before with the look compiled for size: it is a few passes a frame, which the GPU draws.

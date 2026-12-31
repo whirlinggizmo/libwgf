@@ -147,7 +147,8 @@ typedef enum wgf_window_flag_t {
  *   TRANSPARENT  Desktop: where the window system allows it. Web: the page under the canvas
  *                shows.
  *   MSAA         A request. A platform may provide fewer samples, and gfx draws with what the
- *                window obtained (wgf_window_get_msaa_samples).
+ *                window obtained (wgf_window_get_msaa_samples). A 3D layer's samples may be
+ *                changed as the application runs (wgf_render_set_3d_msaa_samples).
  *   VSYNC_OFF    Frames run as fast as they can, or at the target fps. The web is always in
  *                step with the display.
  *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full

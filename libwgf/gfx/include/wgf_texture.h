@@ -65,8 +65,8 @@ WGF_API_CREATE wgf_texture_t wgf_texture_create(const char *path);
  * - You draw into it between wgf_render_begin_target and wgf_render_end_target
  *   (wgf_render.h).
  * - You then use it as any texture: drawn (wgf_draw_texture), on a sprite, or on a material.
- * - It has the screen's pixel format and samples (wgf_window_get_msaa_samples), and a depth buffer of
- *   its own, so whatever draws to the screen draws into it. Those are released once it hasn't been
+ * - It has the screen's pixel format, its samples (or others: wgf_render_set_target_msaa_samples), and a depth
+ *   buffer of its own, so whatever draws to the screen draws into it. Those are released once it hasn't been
  *   drawn into for about a second, and created again when it is: a picture drawn once retains its image alone.
  * - It doesn't have mipmaps.
  * - It is created from numbers: READY at once, without a path.

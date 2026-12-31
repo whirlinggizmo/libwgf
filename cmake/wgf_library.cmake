@@ -26,6 +26,7 @@ set(WGF_SIZE_SOURCES
     wgf_gfx_decode_stb.c wgf_gfx_png.c wgf_gfx_ktx.c wgf_audio_decoders_impl.c   # files decoded
     wgf_gfx_fontstash_impl.c   # a font's glyphs made
     wgf_gfx_animation_events.c   # a clip's events: few, and most frames none
+    wgf_gfx_layer3d_look.c wgf_gfx_layer3d_scale.c   # a few passes a frame, drawn by the GPU
     wgf_gfx_shadow.c wgf_gfx_shadow_mesh.c   # shadow maps: as fast so, most of it calls to the GPU
     wgf_gfx_model_file.c   # a file's tree built
     wgf_ecs_scene_file.c   # read, and its actors made
