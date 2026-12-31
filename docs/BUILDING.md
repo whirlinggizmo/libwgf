@@ -298,8 +298,9 @@ text       string="..."  font="path"  size=s  color=#..  wrap=w
            align=left|center|right,top|middle|bottom  facing=camera|camera-y|up|free
            outline_width=N  outline_color=#RRGGBBAA  shadow_offset=X,Y  shadow_color=#RRGGBBAA
 emitter2d  texture="path"  source_rect=x,y,w,h  frames=columns,rows,count,per_second  rate=r
-           emitting=true|false  max=n  life=min,max  spawn_box=hw,hh | spawn_circle=r
+           emitting=true|false  max=n  life=min,max  spawn_box=hw,hh | spawn_ellipse=rx,ry
            spawn_shell=true|false  velocity=x,y[,spread[,variance]]  gravity=x,y  drag=d
+           normal_velocity=speed[,variance] (outward from the spawn shape)
            inherit=f  stretch=s  aligned=true|false  wander=distance,per_second
            orbit=min,max  pulse=per_second,depth  local_space=true|false
            size=start,end[,variance]  color=#..,#..  size_keys=t:s,...  color_keys=t:#..,...
@@ -309,7 +310,7 @@ emitter2d  texture="path"  source_rect=x,y,w,h  frames=columns,rows,count,per_se
            lingering=true|false (wgf_emitter2d.h), and as it is created, placed: prewarm=s,
            burst=n (that many at once) (in an application with emitters: one that creates one,
            as a game is whose scene files name one; elsewhere a plain actor, warned)
-emitter3d  as emitter2d, in 3D: spawn_box=hx,hy,hz | spawn_sphere=r,
+emitter3d  as emitter2d, in 3D: spawn_box=hx,hy,hz | spawn_ellipsoid=rx,ry,rz,
            velocity=x,y,z[,spread[,variance]], gravity=x,y,z, and lit=0..1, light_layer=bits
            (wgf_emitter3d.h; created once a layer3d has been, as a model is)
 decal3d    texture="path"  normal_texture="path"  size=w,h,d  tint=#..  roughness=0..1 (-1: the surface's)

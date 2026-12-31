@@ -8398,13 +8398,21 @@ export declare class Emitter2d extends ActorKindBase {
      *
      * - setSpawnBox: particles are born anywhere in a box around the position, given by its half
      *   sizes (default: a point).
-     * - setSpawnCircle: particles are born evenly within a circle. A radius below 0 is refused.
-     * - The box and the circle each replace the other.
+     * - setSpawnEllipse: particles are born evenly within an ellipse, given by its two radii: a circle
+     *   if they are equal. A radius below 0 is refused.
+     * - The box and the ellipse each replace the other, and each turns as its actor does.
      * - setVelocity: particles move along (x, y), at its length's speed (default: still). The
      *   direction is in the emitter's own frame, so it turns as its actor does. (0, -1) is up the
      *   screen for an emitter that isn't turned.
      * - Each particle's direction is turned up to `spread` radians either way (TAU: every way). Its
      *   speed is faster or slower by up to `speed_variance` (0..1) of it.
+     * - setNormalVelocity: each particle also moves at `speed` along the spawn shape's normal where it
+     *   is born, faster or slower by up to `variance` (0..1) of it (default: 0). It is added to
+     *   setVelocity's, so that alone it is an explosion, and with a shell a ring that widens. A speed
+     *   below 0 moves them inward.
+     * - Inside the shape, the normal is that of the same shape made small enough to have the particle on
+     *   its outline: straight from the middle in a circle, toward an edge in a box. At a point, it is any
+     *   way.
      * - setGravity: an acceleration, in layer units a second squared, along the layer's axes
      *   (default: none).
      */
@@ -8421,13 +8429,14 @@ export declare class Emitter2d extends ActorKindBase {
      *
      * See setSpawnBox for the rest.
      */
-    setSpawnCircle(radius: number): boolean;
+    setSpawnEllipse(radius_x: number, radius_y: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See setSpawnBox for the rest.
      */
-    getSpawnCircle(): number;
+    getSpawnEllipse<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getSpawnEllipse(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets where particles are born, and how they move.
      *
@@ -8458,6 +8467,19 @@ export declare class Emitter2d extends ActorKindBase {
      *
      * See setSpawnBox for the rest.
      */
+    setNormalVelocity(speed: number, variance: number): boolean;
+    /**
+     * Sets or gets where particles are born, and how they move.
+     *
+     * See setSpawnBox for the rest.
+     */
+    getNormalVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getNormalVelocity(into?: Vec2 | null): Vec2;
+    /**
+     * Sets or gets where particles are born, and how they move.
+     *
+     * See setSpawnBox for the rest.
+     */
     setGravity(x: number, y: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
@@ -8469,7 +8491,7 @@ export declare class Emitter2d extends ActorKindBase {
     /**
      * Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
      * (default: off).
-     * - With a circle, they are born at its radius.
+     * - With an ellipse, they are born evenly along its outline.
      * - With a box, they are born on its edges, with an edge picked by its length.
      * - A box with a half size of 0 is a line, and its shell is that line's ends.
      */
@@ -8477,7 +8499,7 @@ export declare class Emitter2d extends ActorKindBase {
     /**
      * Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
      * (default: off).
-     * - With a circle, they are born at its radius.
+     * - With an ellipse, they are born evenly along its outline.
      * - With a box, they are born on its edges, with an edge picked by its length.
      * - A box with a half size of 0 is a line, and its shell is that line's ends.
      */
@@ -9059,12 +9081,20 @@ export declare class Emitter3d extends ActorKindBase {
      *
      * - setSpawnBox: particles are born anywhere in a box around the position, given by its half
      *   sizes (default: a point).
-     * - setSpawnSphere: particles are born evenly within a sphere. A radius below 0 is refused.
-     * - The box and the sphere each replace the other.
+     * - setSpawnEllipsoid: particles are born evenly within an ellipsoid, given by its three radii: a
+     *   sphere if they are equal. A radius of 0 flattens it into an ellipse. One below 0 is refused.
+     * - The box and the ellipsoid each replace the other, and each turns as its actor does.
      * - setVelocity: particles move along (x, y, z), at its length's speed (default: still). The
      *   direction is in the emitter's own frame, so it turns as its actor does.
      * - Each particle's direction is spread evenly within a cone of `spread` radians about it (PI:
      *   every way). Its speed is faster or slower by up to `speed_variance` (0..1) of it.
+     * - setNormalVelocity: each particle also moves at `speed` along the spawn shape's normal where it
+     *   is born, faster or slower by up to `variance` (0..1) of it (default: 0). It is added to
+     *   setVelocity's, so that alone it is an explosion, and with a shell and a flat ellipsoid a ring
+     *   that widens in its plane. A speed below 0 moves them inward.
+     * - Inside the shape, the normal is that of the same shape made small enough to have the particle on
+     *   its surface: straight from the middle in a sphere, toward a face in a box. At a point, it is any
+     *   way.
      * - setGravity: an acceleration, in layer units a second squared, along the layer's axes
      *   (default: none).
      */
@@ -9081,13 +9111,14 @@ export declare class Emitter3d extends ActorKindBase {
      *
      * See setSpawnBox for the rest.
      */
-    setSpawnSphere(radius: number): boolean;
+    setSpawnEllipsoid(radius_x: number, radius_y: number, radius_z: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See setSpawnBox for the rest.
      */
-    getSpawnSphere(): number;
+    getSpawnEllipsoid<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getSpawnEllipsoid(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets where particles are born, and how they move.
      *
@@ -9118,6 +9149,19 @@ export declare class Emitter3d extends ActorKindBase {
      *
      * See setSpawnBox for the rest.
      */
+    setNormalVelocity(speed: number, variance: number): boolean;
+    /**
+     * Sets or gets where particles are born, and how they move.
+     *
+     * See setSpawnBox for the rest.
+     */
+    getNormalVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
+    getNormalVelocity(into?: Vec2 | null): Vec2;
+    /**
+     * Sets or gets where particles are born, and how they move.
+     *
+     * See setSpawnBox for the rest.
+     */
     setGravity(x: number, y: number, z: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
@@ -9129,7 +9173,8 @@ export declare class Emitter3d extends ActorKindBase {
     /**
      * Sets or gets whether particles are born on the spawn shape's surface, rather than inside it
      * (default: off).
-     * - With a sphere, they are born at its radius.
+     * - With an ellipsoid, they are born evenly over its surface. One with a radius of 0 is an ellipse,
+     *   and its shell is that ellipse's outline.
      * - With a box, they are born on its faces, with a face picked by its area.
      * - A box with a half size of 0 is a rectangle, and its shell is that rectangle's outline.
      */
@@ -9137,7 +9182,8 @@ export declare class Emitter3d extends ActorKindBase {
     /**
      * Sets or gets whether particles are born on the spawn shape's surface, rather than inside it
      * (default: off).
-     * - With a sphere, they are born at its radius.
+     * - With an ellipsoid, they are born evenly over its surface. One with a radius of 0 is an ellipse,
+     *   and its shell is that ellipse's outline.
      * - With a box, they are born on its faces, with a face picked by its area.
      * - A box with a half size of 0 is a rectangle, and its shell is that rectangle's outline.
      */

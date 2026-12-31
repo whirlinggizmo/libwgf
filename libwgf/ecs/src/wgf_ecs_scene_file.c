@@ -73,7 +73,8 @@ enum {
     V_ALPHA,  /* opaque, mask, blend, add */
     V_FACING, /* camera, camera-y, up, free */
     V_COLORS, /* 1 to 8 colors, a list */
-    V_NUM23,  /* two or three numbers */
+    V_NUM12,  /* one or two numbers */
+    V_NUM23,
     V_NUM24,
     V_NUM35,
     V_SIZE_KEYS,  /* 1 to 8 of t:size, t in 0..1, a list: times in n[0..], sizes in n[8..] */
@@ -114,7 +115,7 @@ typedef struct kind_t {
         {"seed", V_INT}, {"ending", V_BOOL}, {"lingering", V_BOOL},                                                    \
         {"spawn_shell", V_BOOL}, {"aligned", V_BOOL}, {"wander", V_NUM2}, {"orbit", V_NUM2}, {"pulse", V_NUM2},       \
         {"local_space", V_BOOL}, {"palette_blend", V_BOOL}, {"birth_color", V_COLOR}, {"visible", V_BOOL},           \
-        {"pickable", V_BOOL}
+        {"pickable", V_BOOL}, {"normal_velocity", V_NUM12}
 
 static const kind_t kinds[] = {
     {"transform", ROLE_TRANSFORM, 0, {{"position", V_NUM3}, {"rotation", V_NUM3}, {"scale", V_NUM3}}, false},
@@ -201,7 +202,7 @@ static const kind_t kinds[] = {
      WGF_ACTOR_KIND_EMITTER2D,
      {EMITTER_KEYS,
       {"spawn_box", V_NUM2},
-      {"spawn_circle", V_NUM},
+      {"spawn_ellipse", V_NUM2},
       {"velocity", V_NUM24},
       {"gravity", V_NUM2}},
      false},
@@ -210,7 +211,7 @@ static const kind_t kinds[] = {
      WGF_ACTOR_KIND_EMITTER3D,
      {EMITTER_KEYS,
       {"spawn_box", V_NUM3},
-      {"spawn_sphere", V_NUM},
+      {"spawn_ellipsoid", V_NUM3},
       {"velocity", V_NUM35},
       {"gravity", V_NUM3},
       {"lit", V_NUM},
@@ -433,6 +434,7 @@ static bool parse_value(int type, const char *text, value_t *v)
         case V_NUM2: return parse_list(text, v, 2, 2);
         case V_NUM3: return parse_list(text, v, 3, 3);
         case V_NUM4: return parse_list(text, v, 4, 4);
+        case V_NUM12: return parse_list(text, v, 1, 2);
         case V_NUM23: return parse_list(text, v, 2, 3);
         case V_NUM24: return parse_list(text, v, 2, 4);
         case V_NUM35: return parse_list(text, v, 3, 5);

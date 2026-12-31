@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "791317469eeb2fa8" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "477ff98f706d3152" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -10870,13 +10870,21 @@ export function wgf_emitter2d_prewarm(emitter, seconds) {
  *
  * - set_spawn_box: particles are born anywhere in a box around the position, given by its half
  *   sizes (default: a point).
- * - set_spawn_circle: particles are born evenly within a circle. A radius below 0 is refused.
- * - The box and the circle each replace the other.
+ * - set_spawn_ellipse: particles are born evenly within an ellipse, given by its two radii: a circle
+ *   if they are equal. A radius below 0 is refused.
+ * - The box and the ellipse each replace the other, and each turns as its actor does.
  * - set_velocity: particles move along (x, y), at its length's speed (default: still). The
  *   direction is in the emitter's own frame, so it turns as its actor does. (0, -1) is up the
  *   screen for an emitter that isn't turned.
  * - Each particle's direction is turned up to `spread` radians either way (TAU: every way). Its
  *   speed is faster or slower by up to `speed_variance` (0..1) of it.
+ * - set_normal_velocity: each particle also moves at `speed` along the spawn shape's normal where it
+ *   is born, faster or slower by up to `variance` (0..1) of it (default: 0). It is added to
+ *   set_velocity's, so that alone it is an explosion, and with a shell a ring that widens. A speed
+ *   below 0 moves them inward.
+ * - Inside the shape, the normal is that of the same shape made small enough to have the particle on
+ *   its outline: straight from the middle in a circle, toward an edge in a box. At a point, it is any
+ *   way.
  * - set_gravity: an acceleration, in layer units a second squared, along the layer's axes
  *   (default: none).
  */
@@ -10897,26 +10905,27 @@ export function wgf_emitter2d_get_spawn_box(emitter, into) {
     return vector(ret, 2, into);
 }
 
-// wgf: call wgf_emitter2d_set_spawn_circle
+// wgf: call wgf_emitter2d_set_spawn_ellipse
 /**
  * Sets or gets where particles are born, and how they move.
  *
  * See wgf_emitter2d_set_spawn_box for the rest.
  */
-export function wgf_emitter2d_set_spawn_circle(emitter, radius) {
-    const value = host["_wgf_emitter2d_set_spawn_circle"](emitter, radius);
+export function wgf_emitter2d_set_spawn_ellipse(emitter, radius_x, radius_y) {
+    const value = host["_wgf_emitter2d_set_spawn_ellipse"](emitter, radius_x, radius_y);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter2d_get_spawn_circle
+// wgf: call wgf_emitter2d_get_spawn_ellipse
 /**
  * Sets or gets where particles are born, and how they move.
  *
  * See wgf_emitter2d_set_spawn_box for the rest.
  */
-export function wgf_emitter2d_get_spawn_circle(emitter) {
-    const value = host["_wgf_emitter2d_get_spawn_circle"](emitter);
-    return value;
+export function wgf_emitter2d_get_spawn_ellipse(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter2d_get_spawn_ellipse"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter2d_set_velocity
@@ -10964,6 +10973,29 @@ export function wgf_emitter2d_get_speed_variance(emitter) {
     return value;
 }
 
+// wgf: call wgf_emitter2d_set_normal_velocity
+/**
+ * Sets or gets where particles are born, and how they move.
+ *
+ * See wgf_emitter2d_set_spawn_box for the rest.
+ */
+export function wgf_emitter2d_set_normal_velocity(emitter, speed, variance) {
+    const value = host["_wgf_emitter2d_set_normal_velocity"](emitter, speed, variance);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter2d_get_normal_velocity
+/**
+ * Sets or gets where particles are born, and how they move.
+ *
+ * See wgf_emitter2d_set_spawn_box for the rest.
+ */
+export function wgf_emitter2d_get_normal_velocity(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter2d_get_normal_velocity"](ret, emitter);
+    return vector(ret, 2, into);
+}
+
 // wgf: call wgf_emitter2d_set_gravity
 /**
  * Sets or gets where particles are born, and how they move.
@@ -10991,7 +11023,7 @@ export function wgf_emitter2d_get_gravity(emitter, into) {
 /**
  * Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
  * (default: off).
- * - With a circle, they are born at its radius.
+ * - With an ellipse, they are born evenly along its outline.
  * - With a box, they are born on its edges, with an edge picked by its length.
  * - A box with a half size of 0 is a line, and its shell is that line's ends.
  */
@@ -11004,7 +11036,7 @@ export function wgf_emitter2d_set_spawn_shell(emitter, on) {
 /**
  * Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
  * (default: off).
- * - With a circle, they are born at its radius.
+ * - With an ellipse, they are born evenly along its outline.
  * - With a box, they are born on its edges, with an edge picked by its length.
  * - A box with a half size of 0 is a line, and its shell is that line's ends.
  */
@@ -11908,12 +11940,20 @@ export function wgf_emitter3d_prewarm(emitter, seconds) {
  *
  * - set_spawn_box: particles are born anywhere in a box around the position, given by its half
  *   sizes (default: a point).
- * - set_spawn_sphere: particles are born evenly within a sphere. A radius below 0 is refused.
- * - The box and the sphere each replace the other.
+ * - set_spawn_ellipsoid: particles are born evenly within an ellipsoid, given by its three radii: a
+ *   sphere if they are equal. A radius of 0 flattens it into an ellipse. One below 0 is refused.
+ * - The box and the ellipsoid each replace the other, and each turns as its actor does.
  * - set_velocity: particles move along (x, y, z), at its length's speed (default: still). The
  *   direction is in the emitter's own frame, so it turns as its actor does.
  * - Each particle's direction is spread evenly within a cone of `spread` radians about it (PI:
  *   every way). Its speed is faster or slower by up to `speed_variance` (0..1) of it.
+ * - set_normal_velocity: each particle also moves at `speed` along the spawn shape's normal where it
+ *   is born, faster or slower by up to `variance` (0..1) of it (default: 0). It is added to
+ *   set_velocity's, so that alone it is an explosion, and with a shell and a flat ellipsoid a ring
+ *   that widens in its plane. A speed below 0 moves them inward.
+ * - Inside the shape, the normal is that of the same shape made small enough to have the particle on
+ *   its surface: straight from the middle in a sphere, toward a face in a box. At a point, it is any
+ *   way.
  * - set_gravity: an acceleration, in layer units a second squared, along the layer's axes
  *   (default: none).
  */
@@ -11934,26 +11974,27 @@ export function wgf_emitter3d_get_spawn_box(emitter, into) {
     return vector(ret, 3, into);
 }
 
-// wgf: call wgf_emitter3d_set_spawn_sphere
+// wgf: call wgf_emitter3d_set_spawn_ellipsoid
 /**
  * Sets or gets where particles are born, and how they move.
  *
  * See wgf_emitter3d_set_spawn_box for the rest.
  */
-export function wgf_emitter3d_set_spawn_sphere(emitter, radius) {
-    const value = host["_wgf_emitter3d_set_spawn_sphere"](emitter, radius);
+export function wgf_emitter3d_set_spawn_ellipsoid(emitter, radius_x, radius_y, radius_z) {
+    const value = host["_wgf_emitter3d_set_spawn_ellipsoid"](emitter, radius_x, radius_y, radius_z);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter3d_get_spawn_sphere
+// wgf: call wgf_emitter3d_get_spawn_ellipsoid
 /**
  * Sets or gets where particles are born, and how they move.
  *
  * See wgf_emitter3d_set_spawn_box for the rest.
  */
-export function wgf_emitter3d_get_spawn_sphere(emitter) {
-    const value = host["_wgf_emitter3d_get_spawn_sphere"](emitter);
-    return value;
+export function wgf_emitter3d_get_spawn_ellipsoid(emitter, into) {
+    const ret = result(12);
+    host["_wgf_emitter3d_get_spawn_ellipsoid"](ret, emitter);
+    return vector(ret, 3, into);
 }
 
 // wgf: call wgf_emitter3d_set_velocity
@@ -12001,6 +12042,29 @@ export function wgf_emitter3d_get_speed_variance(emitter) {
     return value;
 }
 
+// wgf: call wgf_emitter3d_set_normal_velocity
+/**
+ * Sets or gets where particles are born, and how they move.
+ *
+ * See wgf_emitter3d_set_spawn_box for the rest.
+ */
+export function wgf_emitter3d_set_normal_velocity(emitter, speed, variance) {
+    const value = host["_wgf_emitter3d_set_normal_velocity"](emitter, speed, variance);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter3d_get_normal_velocity
+/**
+ * Sets or gets where particles are born, and how they move.
+ *
+ * See wgf_emitter3d_set_spawn_box for the rest.
+ */
+export function wgf_emitter3d_get_normal_velocity(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter3d_get_normal_velocity"](ret, emitter);
+    return vector(ret, 2, into);
+}
+
 // wgf: call wgf_emitter3d_set_gravity
 /**
  * Sets or gets where particles are born, and how they move.
@@ -12028,7 +12092,8 @@ export function wgf_emitter3d_get_gravity(emitter, into) {
 /**
  * Sets or gets whether particles are born on the spawn shape's surface, rather than inside it
  * (default: off).
- * - With a sphere, they are born at its radius.
+ * - With an ellipsoid, they are born evenly over its surface. One with a radius of 0 is an ellipse,
+ *   and its shell is that ellipse's outline.
  * - With a box, they are born on its faces, with a face picked by its area.
  * - A box with a half size of 0 is a rectangle, and its shell is that rectangle's outline.
  */
@@ -12041,7 +12106,8 @@ export function wgf_emitter3d_set_spawn_shell(emitter, on) {
 /**
  * Sets or gets whether particles are born on the spawn shape's surface, rather than inside it
  * (default: off).
- * - With a sphere, they are born at its radius.
+ * - With an ellipsoid, they are born evenly over its surface. One with a radius of 0 is an ellipse,
+ *   and its shell is that ellipse's outline.
  * - With a box, they are born on its faces, with a face picked by its area.
  * - A box with a half size of 0 is a rectangle, and its shell is that rectangle's outline.
  */

@@ -59,17 +59,20 @@ static void apply(wgf_actor_t actor, const char *key, const double *n, int count
     } else if (strcmp(key, "spawn_box") == 0) {
         if (n[0] >= 0.0 && n[1] >= 0.0 && at(n, count, 2) >= 0.0f) {
             e->box = wgf_vec3_make((float)n[0], (float)n[1], d == 3 ? at(n, count, 2) : 0.0f);
-            e->sphere = 0.0f;
+            e->ellipsoid = wgf_vec3_make(0, 0, 0);
         }
-    } else if (strcmp(key, "spawn_circle") == 0 || strcmp(key, "spawn_sphere") == 0) {
-        if (n[0] >= 0.0) {
-            e->sphere = (float)n[0];
+    } else if (strcmp(key, "spawn_ellipse") == 0 || strcmp(key, "spawn_ellipsoid") == 0) {
+        if (n[0] >= 0.0 && n[1] >= 0.0 && at(n, count, 2) >= 0.0f) {
+            e->ellipsoid = wgf_vec3_make((float)n[0], (float)n[1], d == 3 ? at(n, count, 2) : 0.0f);
             e->box = wgf_vec3_make(0, 0, 0);
         }
     } else if (strcmp(key, "velocity") == 0) {
         e->velocity = wgf_vec3_make((float)n[0], (float)n[1], d == 3 ? (float)n[2] : 0.0f);
         e->spread = fmaxf(at(n, count, d), 0.0f);
         e->speed_variance = fminf(fmaxf(at(n, count, d + 1), 0.0f), 1.0f);
+    } else if (strcmp(key, "normal_velocity") == 0) {
+        e->normal_speed = (float)n[0];
+        e->normal_variance = fminf(fmaxf(at(n, count, 1), 0.0f), 1.0f);
     } else if (strcmp(key, "gravity") == 0) {
         e->gravity = wgf_vec3_make((float)n[0], (float)n[1], d == 3 ? (float)n[2] : 0.0f);
     } else if (strcmp(key, "drag") == 0) {
@@ -171,6 +174,7 @@ static const char *line(wgf_actor_t actor)
 {
     static const char *const alpha[] = {"opaque", "mask", "blend", "add"};
     const wgf_gfx_priv_emitter_t *e = emitter_of(actor);
+    const bool round_shape = e != NULL && (e->ellipsoid.x > 0.0f || e->ellipsoid.y > 0.0f || e->ellipsoid.z > 0.0f);
     int i;
     out.length = 0;
     out.text[0] = '\0';
@@ -183,13 +187,17 @@ static const char *line(wgf_actor_t actor)
     put(" frames=%d,%d,%d,%.9g rate=%.9g emitting=%s max=%d life=%.9g,%.9g", e->columns, e->rows, e->frames,
         e->frames_per_second, e->rate, e->emitting ? "true" : "false", e->max, e->life_min, e->life_max);
     if (e->two_d) {
-        put(" spawn_box=%.9g,%.9g spawn_circle=%.9g velocity=%.9g,%.9g,%.9g,%.9g gravity=%.9g,%.9g", e->box.x, e->box.y,
-            e->sphere, e->velocity.x, e->velocity.y, e->spread, e->speed_variance, e->gravity.x, e->gravity.y);
+        put(" spawn_box=%.9g,%.9g", e->box.x, e->box.y);
+        if (round_shape) put(" spawn_ellipse=%.9g,%.9g", e->ellipsoid.x, e->ellipsoid.y);
+        put(" velocity=%.9g,%.9g,%.9g,%.9g gravity=%.9g,%.9g", e->velocity.x, e->velocity.y, e->spread,
+            e->speed_variance, e->gravity.x, e->gravity.y);
     } else {
-        put(" spawn_box=%.9g,%.9g,%.9g spawn_sphere=%.9g velocity=%.9g,%.9g,%.9g,%.9g,%.9g gravity=%.9g,%.9g,%.9g",
-            e->box.x, e->box.y, e->box.z, e->sphere, e->velocity.x, e->velocity.y, e->velocity.z, e->spread,
-            e->speed_variance, e->gravity.x, e->gravity.y, e->gravity.z);
+        put(" spawn_box=%.9g,%.9g,%.9g", e->box.x, e->box.y, e->box.z);
+        if (round_shape) put(" spawn_ellipsoid=%.9g,%.9g,%.9g", e->ellipsoid.x, e->ellipsoid.y, e->ellipsoid.z);
+        put(" velocity=%.9g,%.9g,%.9g,%.9g,%.9g gravity=%.9g,%.9g,%.9g", e->velocity.x, e->velocity.y, e->velocity.z,
+            e->spread, e->speed_variance, e->gravity.x, e->gravity.y, e->gravity.z);
     }
+    if (e->normal_speed != 0.0f) put(" normal_velocity=%.9g,%.9g", e->normal_speed, e->normal_variance);
     put(" spawn_shell=%s drag=%.9g inherit=%.9g stretch=%.9g aligned=%s wander=%.9g,%.9g orbit=%.9g,%.9g "
         "pulse=%.9g,%.9g local_space=%s",
         e->shell ? "true" : "false", e->drag, e->inherit, e->stretch, e->aligned ? "true" : "false", e->wander,

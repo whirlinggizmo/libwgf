@@ -682,7 +682,9 @@ function makeLayer() {
     expect(smoke.setLife(0.2, 0.5) && near(smoke.getLife().x, 0.2) && near(smoke.getLife().y, 0.5),
         "its life");
     expect(smoke.setSpawnBox(1, 2, 3) && near(smoke.getSpawnBox().z, 3), "its spawn box");
-    expect(smoke.setSpawnSphere(4) && near(smoke.getSpawnSphere(), 4), "its spawn sphere");
+    expect(smoke.setSpawnEllipsoid(4, 2, 0) && near(smoke.getSpawnEllipsoid().y, 2), "its spawn ellipsoid");
+    expect(smoke.setNormalVelocity(-3, 0.5) && near(smoke.getNormalVelocity().x, -3)
+        && near(smoke.getNormalVelocity().y, 0.5) && smoke.setNormalVelocity(0, 0), "its normal velocity");
     expect(smoke.setVelocity(0, 5, 0, 0.5, 0.25) && near(smoke.getVelocity().y, 5)
         && near(smoke.getSpread(), 0.5) && near(smoke.getSpeedVariance(), 0.25), "its velocity");
     expect(smoke.setGravity(0, -9.8, 0) && near(smoke.getGravity().y, -9.8), "its gravity");
@@ -1211,7 +1213,9 @@ function gfx() {
     expect(emitter.setLife(0.2, 0.5) && near(emitter.getLife().x, 0.2) && near(emitter.getLife().y, 0.5),
         "its life");
     expect(emitter.setSpawnBox(2, 3) && near(emitter.getSpawnBox().y, 3), "its spawn box");
-    expect(emitter.setSpawnCircle(4) && near(emitter.getSpawnCircle(), 4), "its spawn circle");
+    expect(emitter.setSpawnEllipse(4, 2) && near(emitter.getSpawnEllipse().y, 2), "its spawn ellipse");
+    expect(emitter.setNormalVelocity(-3, 0.5) && near(emitter.getNormalVelocity().x, -3)
+        && near(emitter.getNormalVelocity().y, 0.5) && emitter.setNormalVelocity(0, 0), "its normal velocity");
     expect(emitter.setVelocity(10, 0, 0.5, 0.25) && near(emitter.getVelocity().x, 10)
         && near(emitter.getSpread(), 0.5) && near(emitter.getSpeedVariance(), 0.25), "its velocity");
     expect(emitter.setGravity(0, 10) && near(emitter.getGravity().y, 10), "its gravity");

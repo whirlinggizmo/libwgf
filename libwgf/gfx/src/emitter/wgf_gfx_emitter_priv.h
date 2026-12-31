@@ -52,9 +52,10 @@ typedef struct wgf_gfx_priv_emitter_t {
     int live;                /* particles in the window: the `live` before `next` may be alive */
     float life_min, life_max;
     wgf_vec3_t box;          /* spawn box half sizes */
-    float sphere;            /* > 0: spawn in a sphere (2D: a circle) of this radius instead */
+    wgf_vec3_t ellipsoid;    /* its radii, any > 0: spawn in it (2D: an ellipse) instead */
     wgf_vec3_t velocity;     /* direction x speed, in the emitter's own frame */
     float spread, speed_variance;
+    float normal_speed, normal_variance; /* along the spawn shape's normal where each is born */
     wgf_vec3_t gravity;
     float drag;              /* per second */
     float stretch;           /* seconds of motion */

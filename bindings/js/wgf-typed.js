@@ -2048,10 +2048,10 @@ export class Emitter2d extends Actor {
     setSpawnBox(half_width, half_height) { return raw.wgf_emitter2d_set_spawn_box(this.handle, half_width, half_height); }
     // wgf: member getSpawnBox call calls wgf_emitter2d_get_spawn_box
     getSpawnBox(into) { return raw.wgf_emitter2d_get_spawn_box(this.handle, into); }
-    // wgf: member setSpawnCircle call calls wgf_emitter2d_set_spawn_circle
-    setSpawnCircle(radius) { return raw.wgf_emitter2d_set_spawn_circle(this.handle, radius); }
-    // wgf: member getSpawnCircle call calls wgf_emitter2d_get_spawn_circle
-    getSpawnCircle() { return raw.wgf_emitter2d_get_spawn_circle(this.handle); }
+    // wgf: member setSpawnEllipse call calls wgf_emitter2d_set_spawn_ellipse
+    setSpawnEllipse(radius_x, radius_y) { return raw.wgf_emitter2d_set_spawn_ellipse(this.handle, radius_x, radius_y); }
+    // wgf: member getSpawnEllipse call calls wgf_emitter2d_get_spawn_ellipse
+    getSpawnEllipse(into) { return raw.wgf_emitter2d_get_spawn_ellipse(this.handle, into); }
     // wgf: member setVelocity call calls wgf_emitter2d_set_velocity
     setVelocity(x, y, spread, speed_variance) { return raw.wgf_emitter2d_set_velocity(this.handle, x, y, spread, speed_variance); }
     // wgf: member getVelocity call calls wgf_emitter2d_get_velocity
@@ -2060,6 +2060,10 @@ export class Emitter2d extends Actor {
     getSpread() { return raw.wgf_emitter2d_get_spread(this.handle); }
     // wgf: member getSpeedVariance call calls wgf_emitter2d_get_speed_variance
     getSpeedVariance() { return raw.wgf_emitter2d_get_speed_variance(this.handle); }
+    // wgf: member setNormalVelocity call calls wgf_emitter2d_set_normal_velocity
+    setNormalVelocity(speed, variance) { return raw.wgf_emitter2d_set_normal_velocity(this.handle, speed, variance); }
+    // wgf: member getNormalVelocity call calls wgf_emitter2d_get_normal_velocity
+    getNormalVelocity(into) { return raw.wgf_emitter2d_get_normal_velocity(this.handle, into); }
     // wgf: member setGravity call calls wgf_emitter2d_set_gravity
     setGravity(x, y) { return raw.wgf_emitter2d_set_gravity(this.handle, x, y); }
     // wgf: member getGravity call calls wgf_emitter2d_get_gravity
@@ -2220,10 +2224,10 @@ export class Emitter3d extends Actor {
     setSpawnBox(half_x, half_y, half_z) { return raw.wgf_emitter3d_set_spawn_box(this.handle, half_x, half_y, half_z); }
     // wgf: member getSpawnBox call calls wgf_emitter3d_get_spawn_box
     getSpawnBox(into) { return raw.wgf_emitter3d_get_spawn_box(this.handle, into); }
-    // wgf: member setSpawnSphere call calls wgf_emitter3d_set_spawn_sphere
-    setSpawnSphere(radius) { return raw.wgf_emitter3d_set_spawn_sphere(this.handle, radius); }
-    // wgf: member getSpawnSphere call calls wgf_emitter3d_get_spawn_sphere
-    getSpawnSphere() { return raw.wgf_emitter3d_get_spawn_sphere(this.handle); }
+    // wgf: member setSpawnEllipsoid call calls wgf_emitter3d_set_spawn_ellipsoid
+    setSpawnEllipsoid(radius_x, radius_y, radius_z) { return raw.wgf_emitter3d_set_spawn_ellipsoid(this.handle, radius_x, radius_y, radius_z); }
+    // wgf: member getSpawnEllipsoid call calls wgf_emitter3d_get_spawn_ellipsoid
+    getSpawnEllipsoid(into) { return raw.wgf_emitter3d_get_spawn_ellipsoid(this.handle, into); }
     // wgf: member setVelocity call calls wgf_emitter3d_set_velocity
     setVelocity(x, y, z, spread, speed_variance) { return raw.wgf_emitter3d_set_velocity(this.handle, x, y, z, spread, speed_variance); }
     // wgf: member getVelocity call calls wgf_emitter3d_get_velocity
@@ -2232,6 +2236,10 @@ export class Emitter3d extends Actor {
     getSpread() { return raw.wgf_emitter3d_get_spread(this.handle); }
     // wgf: member getSpeedVariance call calls wgf_emitter3d_get_speed_variance
     getSpeedVariance() { return raw.wgf_emitter3d_get_speed_variance(this.handle); }
+    // wgf: member setNormalVelocity call calls wgf_emitter3d_set_normal_velocity
+    setNormalVelocity(speed, variance) { return raw.wgf_emitter3d_set_normal_velocity(this.handle, speed, variance); }
+    // wgf: member getNormalVelocity call calls wgf_emitter3d_get_normal_velocity
+    getNormalVelocity(into) { return raw.wgf_emitter3d_get_normal_velocity(this.handle, into); }
     // wgf: member setGravity call calls wgf_emitter3d_set_gravity
     setGravity(x, y, z) { return raw.wgf_emitter3d_set_gravity(this.handle, x, y, z); }
     // wgf: member getGravity call calls wgf_emitter3d_get_gravity

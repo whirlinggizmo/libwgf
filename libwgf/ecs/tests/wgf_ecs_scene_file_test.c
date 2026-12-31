@@ -774,7 +774,8 @@ int main(void)
                                                          "size_keys=0:0.5,0.2:2,1:3 "
                                                          "color_keys=0:#E0E0E000,0.1:#E0E0E080,1:#60606000 "
                                                          "spawn_shell=true aligned=true wander=0.5,2 orbit=1,3 "
-                                                         "pulse=4,2 local_space=true lit=0.75 light_layer=6\n"
+                                                         "pulse=4,2 local_space=true lit=0.75 light_layer=6 "
+                                                         "spawn_ellipsoid=0.4,0,0.4 normal_velocity=14\n"
                                                          "  motion\n"
                                                          "end\n");
             wgf_actor_t smoke;
@@ -802,6 +803,16 @@ int main(void)
             expect(wgf_emitter3d_get_lit(smoke) == 0.75f && wgf_emitter3d_get_light_layer(smoke) == 6 &&
                        strstr(wgf_world_dump(), " lingering=false lit=0.75 light_layer=6\n") != NULL,
                    "its light and its light layers, dumped too");
+            expect(near(wgf_emitter3d_get_spawn_ellipsoid(smoke).x, 0.4f) &&
+                       wgf_emitter3d_get_spawn_ellipsoid(smoke).y == 0.0f &&
+                       wgf_emitter3d_get_normal_velocity(smoke).x == 14.0f &&
+                       wgf_emitter3d_get_normal_velocity(smoke).y == 0.0f &&
+                       strstr(wgf_world_dump(), " spawn_ellipsoid=0.400000006,0,0.400000006 ") != NULL &&
+                       strstr(wgf_world_dump(), " normal_velocity=14,0 ") != NULL,
+                   "its ellipsoid and normal velocity, dumped too");
+            wgf_emitter3d_set_spawn_box(smoke, 1, 2, 3);
+            expect(strstr(wgf_world_dump(), " spawn_box=1,2,3 velocity=") != NULL,
+                   "a box dumped alone: an ellipsoid after it would replace it");
             expect(strstr(wgf_world_dump(), "spawn_shell=true drag=0 inherit=0 stretch=0 aligned=true wander=0.5,2 "
                                             "orbit=1,3 pulse=4,1 local_space=true") != NULL,
                    "and dumped");

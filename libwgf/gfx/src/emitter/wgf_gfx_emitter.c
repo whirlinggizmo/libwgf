@@ -183,54 +183,64 @@ static wgf_vec3_t birth_velocity(wgf_gfx_priv_emitter_t *e)
     return wgf_vec3_scale(wgf_mat4_transform_direction(e->turn, dir), speed);
 }
 
-/* A point on the box's surface (the rectangle's outline in 2D), from `inside` within it: a
- * face picked by its area (an edge by its length; a line's ends alike), placed on it, either
- * side (helix-raylib's). Only the half sizes above 0 are the shape's own dimensions. */
-static wgf_vec3_t on_box(wgf_gfx_priv_emitter_t *e, wgf_vec3_t inside)
+/* Where in the spawn shape, from its middle, turned as its actor is: evenly within the ellipsoid (ellipse), or
+ * within the box; with a shell, evenly on its surface (outline). Only the sizes above 0 are the shape's own
+ * dimensions: with one at 0 it is flat, and with two a line, whose ends are its shell. `velocity` gains the
+ * speed along the normal there: the surface's, or that of the same shape through the point; any way at a point. */
+static wgf_vec3_t spawn_offset(wgf_gfx_priv_emitter_t *e, wgf_vec3_t *velocity)
 {
-    float half[3], offset[3], area[3], total = 0.0f, pick;
-    int axes[3], count = 0, k, j;
-    half[0] = e->box.x, half[1] = e->box.y, half[2] = e->two_d ? 0.0f : e->box.z;
-    offset[0] = inside.x, offset[1] = inside.y, offset[2] = inside.z;
+    const bool ellipsoid = e->ellipsoid.x > 0.0f || e->ellipsoid.y > 0.0f || e->ellipsoid.z > 0.0f;
+    const wgf_vec3_t of = ellipsoid ? e->ellipsoid : e->box;
+    const float size[3] = {of.x, of.y, of.z};
+    float at[3], normal[3] = {0.0f, 0.0f, 0.0f}, across[3]; /* across: 1 over a size, as a face's area goes by */
+    float most = 0.0f, total = 0.0f;
+    int axes[3] = {0, 1, 2}, count = 0, k, i;
     for (k = 0; k < 3; k++) {
-        if (half[k] > 0.0f) axes[count++] = k;
+        if (!(size[k] > 0.0f)) continue;
+        across[count] = 1.0f / size[k];
+        most = fmaxf(most, across[count]);
+        total += across[count];
+        axes[count++] = k;
     }
-    if (count == 0) return inside;
-    for (k = 0; k < count; k++) { /* the face across axis k: the full sizes of the others */
-        area[k] = 1.0f;
-        for (j = 0; j < count; j++) {
-            if (j != k) area[k] *= 2.0f * half[axes[j]];
+    if (ellipsoid || (count == 0 && e->normal_speed != 0.0f)) {
+        const int n = count > 0 ? count : e->two_d ? 2 : 3;
+        float out = 1.0f, square;
+        int tries = 0;
+        do {
+            const wgf_vec2_t around = draw_cos_sin(TAU * random01(e));
+            const float z = n == 3 ? signed_random(e) : 0.0f, ring = sqrtf(fmaxf(0.0f, 1.0f - z * z));
+            const float way[3] = {n == 1 ? copysignf(1.0f, around.x) : around.x * ring, around.y * ring, z};
+            at[0] = at[1] = at[2] = square = 0.0f;
+            for (i = 0; i < n; i++) {
+                k = axes[i];
+                at[k] = way[i] * size[k];
+                normal[k] = count > 0 ? way[i] * across[i] : way[i];
+                square += normal[k] * normal[k];
+            }
+            /* a sphere's points stretched into an ellipsoid's are closest where it is stretched least: as many
+               are drawn again there, so that they are even over its surface (a sphere's are) */
+        } while (e->shell && n > 1 && total < most * (float)n && ++tries < 16 && random01(e) * most > sqrtf(square));
+        if (!e->shell) out = n == 3 ? cbrtf(random01(e)) : n == 2 ? sqrtf(random01(e)) : random01(e);
+        for (k = 0; k < 3; k++) at[k] *= out;
+    } else {
+        int face = 0;
+        for (k = 0; k < 3; k++) at[k] = size[k] * signed_random(e);
+        if (e->shell && count > 0) { /* on a face picked by its area, either side (helix-raylib's) */
+            float pick = random01(e) * total;
+            for (i = 0; i < count - 1 && pick >= across[i]; i++) pick -= across[i];
+            at[axes[i]] = (random01(e) < 0.5f ? -1.0f : 1.0f) * size[axes[i]];
         }
-        total += area[k];
+        for (i = 1; i < count; i++) { /* the face it is on, or nearest to, by the sizes */
+            if (fabsf(at[axes[i]]) * across[i] > fabsf(at[axes[face]]) * across[face]) face = i;
+        }
+        normal[axes[face]] = copysignf(1.0f, at[axes[face]]);
     }
-    pick = random01(e) * total;
-    for (k = 0; k < count - 1 && pick >= area[k]; k++) pick -= area[k];
-    offset[axes[k]] = (random01(e) < 0.5f ? -1.0f : 1.0f) * half[axes[k]];
-    return wgf_vec3_make(offset[0], offset[1], offset[2]);
-}
-
-/* Where in the spawn shape, from its middle: anywhere in the box, or evenly within the
- * sphere (circle); with a shell, on its surface (outline) instead. */
-static wgf_vec3_t spawn_offset(wgf_gfx_priv_emitter_t *e)
-{
-    const wgf_vec3_t box = e->box;
-    wgf_vec3_t inside;
-    if (e->sphere > 0.0f) {
-        const float phi = TAU * random01(e);
-        if (e->two_d) {
-            const float r = e->shell ? e->sphere : e->sphere * sqrtf(random01(e));
-            const wgf_vec2_t around = draw_cos_sin(phi);
-            return wgf_vec3_make(around.x * r, around.y * r, 0.0f);
-        }
-        {
-            const float z = signed_random(e), ring = sqrtf(fmaxf(0.0f, 1.0f - z * z));
-            const float r = e->shell ? e->sphere : e->sphere * cbrtf(random01(e));
-            const wgf_vec2_t around = draw_cos_sin(phi);
-            return wgf_vec3_make(around.x * ring * r, around.y * ring * r, z * r);
-        }
+    if (e->normal_speed != 0.0f) { /* drawn only for one, so a seed's particles without it stay as they were */
+        const wgf_vec3_t way = wgf_vec3_normalize(wgf_vec3_make(normal[0], normal[1], normal[2]));
+        const float speed = e->normal_speed * (1.0f + e->normal_variance * signed_random(e));
+        *velocity = wgf_vec3_add(*velocity, wgf_vec3_scale(wgf_mat4_transform_direction(e->turn, way), speed));
     }
-    inside = wgf_vec3_make(box.x * signed_random(e), box.y * signed_random(e), box.z * signed_random(e));
-    return e->shell ? on_box(e, inside) : inside;
+    return wgf_mat4_transform_direction(e->turn, wgf_vec3_make(at[0], at[1], at[2]));
 }
 
 /* The axis a new particle orbits: the emitter's velocity's direction, turned as its actor
@@ -285,8 +295,8 @@ static wgf_color_t birth_tint(const wgf_gfx_priv_emitter_t *e, float random)
  * when the ring is full). */
 static void spawn(wgf_gfx_priv_emitter_t *e, float when, wgf_vec3_t at)
 {
-    const wgf_vec3_t v = birth_velocity(e);
-    const wgf_vec3_t offset = spawn_offset(e);
+    wgf_vec3_t v = birth_velocity(e);
+    const wgf_vec3_t offset = spawn_offset(e, &v);
     /* in local space, particles move with the emitter: its motion isn't thrown in too */
     const wgf_vec3_t moving = wgf_vec3_scale(e->movement_velocity, e->local ? 0.0f : e->inherit);
     wgf_gfx_priv_particle_t *p = &e->ring[e->next];

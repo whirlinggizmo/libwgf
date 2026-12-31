@@ -129,29 +129,39 @@ WGF_API bool wgf_emitter2d_prewarm(wgf_actor_t emitter, float seconds);
  *
  * - set_spawn_box: particles are born anywhere in a box around the position, given by its half
  *   sizes (default: a point).
- * - set_spawn_circle: particles are born evenly within a circle. A radius below 0 is refused.
- * - The box and the circle each replace the other.
+ * - set_spawn_ellipse: particles are born evenly within an ellipse, given by its two radii: a circle
+ *   if they are equal. A radius below 0 is refused.
+ * - The box and the ellipse each replace the other, and each turns as its actor does.
  * - set_velocity: particles move along (x, y), at its length's speed (default: still). The
  *   direction is in the emitter's own frame, so it turns as its actor does. (0, -1) is up the
  *   screen for an emitter that isn't turned.
  * - Each particle's direction is turned up to `spread` radians either way (TAU: every way). Its
  *   speed is faster or slower by up to `speed_variance` (0..1) of it.
+ * - set_normal_velocity: each particle also moves at `speed` along the spawn shape's normal where it
+ *   is born, faster or slower by up to `variance` (0..1) of it (default: 0). It is added to
+ *   set_velocity's, so that alone it is an explosion, and with a shell a ring that widens. A speed
+ *   below 0 moves them inward.
+ * - Inside the shape, the normal is that of the same shape made small enough to have the particle on
+ *   its outline: straight from the middle in a circle, toward an edge in a box. At a point, it is any
+ *   way.
  * - set_gravity: an acceleration, in layer units a second squared, along the layer's axes
  *   (default: none). */
 WGF_API bool wgf_emitter2d_set_spawn_box(wgf_actor_t emitter, float half_width, float half_height);
 WGF_API wgf_vec2_t wgf_emitter2d_get_spawn_box(wgf_actor_t emitter);
-WGF_API bool wgf_emitter2d_set_spawn_circle(wgf_actor_t emitter, float radius);
-WGF_API float wgf_emitter2d_get_spawn_circle(wgf_actor_t emitter); /* 0: the box */
+WGF_API bool wgf_emitter2d_set_spawn_ellipse(wgf_actor_t emitter, float radius_x, float radius_y);
+WGF_API wgf_vec2_t wgf_emitter2d_get_spawn_ellipse(wgf_actor_t emitter); /* both 0: the box */
 WGF_API bool wgf_emitter2d_set_velocity(wgf_actor_t emitter, float x, float y, float spread, float speed_variance);
 WGF_API wgf_vec2_t wgf_emitter2d_get_velocity(wgf_actor_t emitter);
 WGF_API float wgf_emitter2d_get_spread(wgf_actor_t emitter);
 WGF_API float wgf_emitter2d_get_speed_variance(wgf_actor_t emitter);
+WGF_API bool wgf_emitter2d_set_normal_velocity(wgf_actor_t emitter, float speed, float variance);
+WGF_API wgf_vec2_t wgf_emitter2d_get_normal_velocity(wgf_actor_t emitter); /* x the speed, y the variance */
 WGF_API bool wgf_emitter2d_set_gravity(wgf_actor_t emitter, float x, float y);
 WGF_API wgf_vec2_t wgf_emitter2d_get_gravity(wgf_actor_t emitter);
 
 /* Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
  * (default: off).
- * - With a circle, they are born at its radius.
+ * - With an ellipse, they are born evenly along its outline.
  * - With a box, they are born on its edges, with an edge picked by its length.
  * - A box with a half size of 0 is a line, and its shell is that line's ends. */
 WGF_API bool wgf_emitter2d_set_spawn_shell(wgf_actor_t emitter, bool on);

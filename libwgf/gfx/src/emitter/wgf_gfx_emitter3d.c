@@ -159,7 +159,7 @@ bool wgf_emitter3d_set_spawn_box(wgf_actor_t emitter, float half_x, float half_y
     wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
     if (e == NULL || !(half_x >= 0.0f) || !(half_y >= 0.0f) || !(half_z >= 0.0f)) return false;
     e->box = wgf_vec3_make(half_x, half_y, half_z);
-    e->sphere = 0.0f;
+    e->ellipsoid = wgf_vec3_make(0, 0, 0);
     return true;
 }
 
@@ -169,19 +169,19 @@ wgf_vec3_t wgf_emitter3d_get_spawn_box(wgf_actor_t emitter)
     return e != NULL ? e->box : wgf_vec3_make(0, 0, 0);
 }
 
-bool wgf_emitter3d_set_spawn_sphere(wgf_actor_t emitter, float radius)
+bool wgf_emitter3d_set_spawn_ellipsoid(wgf_actor_t emitter, float radius_x, float radius_y, float radius_z)
 {
     wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    if (e == NULL || !(radius >= 0.0f)) return false;
-    e->sphere = radius;
+    if (e == NULL || !(radius_x >= 0.0f) || !(radius_y >= 0.0f) || !(radius_z >= 0.0f)) return false;
+    e->ellipsoid = wgf_vec3_make(radius_x, radius_y, radius_z);
     e->box = wgf_vec3_make(0, 0, 0);
     return true;
 }
 
-float wgf_emitter3d_get_spawn_sphere(wgf_actor_t emitter)
+wgf_vec3_t wgf_emitter3d_get_spawn_ellipsoid(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->sphere : 0.0f;
+    return e != NULL ? e->ellipsoid : wgf_vec3_make(0, 0, 0);
 }
 
 bool wgf_emitter3d_set_spawn_shell(wgf_actor_t emitter, bool on)
@@ -224,6 +224,21 @@ float wgf_emitter3d_get_speed_variance(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
     return e != NULL ? e->speed_variance : 0.0f;
+}
+
+bool wgf_emitter3d_set_normal_velocity(wgf_actor_t emitter, float speed, float variance)
+{
+    wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    if (e == NULL) return false;
+    e->normal_speed = speed;
+    e->normal_variance = fminf(fmaxf(variance, 0.0f), 1.0f);
+    return true;
+}
+
+wgf_vec2_t wgf_emitter3d_get_normal_velocity(wgf_actor_t emitter)
+{
+    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    return e != NULL ? wgf_vec2_make(e->normal_speed, e->normal_variance) : wgf_vec2_make(0, 0);
 }
 
 bool wgf_emitter3d_set_gravity(wgf_actor_t emitter, float x, float y, float z)

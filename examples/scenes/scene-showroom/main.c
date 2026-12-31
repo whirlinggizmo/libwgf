@@ -133,7 +133,7 @@ static void init(void *user)
     wgf_emitter3d_set_max(g.smoke, 256);
     wgf_emitter3d_set_rate(g.smoke, 24.0f);
     wgf_emitter3d_set_life(g.smoke, 2.0f, 3.0f);
-    wgf_emitter3d_set_spawn_sphere(g.smoke, 0.08f);
+    wgf_emitter3d_set_spawn_ellipsoid(g.smoke, 0.08f, 0.08f, 0.08f);
     wgf_emitter3d_set_velocity(g.smoke, 0.0f, 0.5f, -0.8f, 0.2f, 0.2f);
     wgf_emitter3d_set_spin(g.smoke, -0.6f, 0.6f);
     wgf_emitter3d_clear_size_keys(g.smoke);

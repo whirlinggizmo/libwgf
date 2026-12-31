@@ -157,6 +157,10 @@ HOW = [
      '`wgf_emitter3d_set_lit` at 1 on the emitter, with `wgf_emitter3d_set_alpha_mode` at BLEND (ADD, the default, '
      'is for what glows); an emitter for each place, as its particles are lit by the 16 lights that reach them '
      'most', 'gfx-lit-particles'),
+    ('An explosion, or a ring of fire that widens over the floor',
+     '`wgf_emitter3d_set_normal_velocity`: each particle goes outward from the spawn shape where it is born; for the '
+     'ring a flat ellipsoid (`wgf_emitter3d_set_spawn_ellipsoid` at 0.4, 0, 0.4) and its rim alone '
+     '(`wgf_emitter3d_set_spawn_shell`), then `wgf_emitter3d_burst`', 'gfx-particles'),
     ('Find an actor, or walk the tree',
      '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on '
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),

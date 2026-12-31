@@ -1,5 +1,6 @@
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "emitter/wgf_gfx_emitter_priv.h"
 #include "render/wgf_gfx_render_priv.h"
@@ -382,7 +383,7 @@ static void test_start(void)
 
     /* the sphere: within its radius, and not only near the middle */
     wgf_actor_set_position(e, 1, 2, 3);
-    expect(wgf_emitter3d_set_spawn_sphere(e, 2) && wgf_emitter3d_get_spawn_sphere(e) == 2 &&
+    expect(wgf_emitter3d_set_spawn_ellipsoid(e, 2, 2, 2) && wgf_emitter3d_get_spawn_ellipsoid(e).y == 2 &&
                wgf_emitter3d_get_spawn_box(e).x == 0,
            "a sphere instead of the box");
     expect(wgf_emitter3d_burst(e, 500), "a burst");
@@ -394,10 +395,10 @@ static void test_start(void)
         filled = filled || r > 1.8f;
     }
     expect(inside && filled, "within the sphere, out to its edge");
-    expect(!wgf_emitter3d_set_spawn_sphere(e, -1), "no negative radius");
+    expect(!wgf_emitter3d_set_spawn_ellipsoid(e, -1, -1, -1), "no negative radius");
 
     /* 2D: the circle stays in the screen's plane */
-    expect(wgf_emitter2d_set_spawn_circle(flat, 10) && wgf_emitter2d_burst(flat, 100), "a circle");
+    expect(wgf_emitter2d_set_spawn_ellipse(flat, 10, 10) && wgf_emitter2d_burst(flat, 100), "a circle");
     inside = true;
     for (int i = 0; i < 100; i++) {
         wgf_gfx_priv_emitter_particle(flat, i, born, motion, shape);
@@ -650,12 +651,12 @@ static void test_orbit(void)
     const wgf_actor_t flat = wgf_emitter2d_create(), deep = wgf_emitter3d_create(), range = wgf_emitter2d_create();
     wgf_actor_set_position(flat, 200, 100, 0);
     wgf_emitter2d_set_life(flat, 100, 100);
-    wgf_emitter2d_set_spawn_circle(flat, 40);
+    wgf_emitter2d_set_spawn_ellipse(flat, 40, 40);
     expect(wgf_emitter2d_set_orbit(flat, 2, 2), "a 2D orbit");
     wgf_emitter2d_burst(flat, 20);
     wgf_actor_set_position(deep, 1, 2, 3);
     wgf_emitter3d_set_life(deep, 100, 100);
-    wgf_emitter3d_set_spawn_sphere(deep, 2);
+    wgf_emitter3d_set_spawn_ellipsoid(deep, 2, 2, 2);
     expect(wgf_emitter3d_set_orbit(deep, 0.5f, 0.5f), "a 3D orbit");
     wgf_emitter3d_burst(deep, 20);
     for (int step = 1; step <= 10; step++) {
@@ -775,10 +776,10 @@ static void test_shells(void)
     const wgf_actor_t ring = wgf_emitter2d_create(), ball = wgf_emitter3d_create(), crate = wgf_emitter3d_create(),
                       flat = wgf_emitter3d_create();
     wgf_actor_set_position(ring, 10, 20, 0);
-    wgf_emitter2d_set_spawn_circle(ring, 30);
+    wgf_emitter2d_set_spawn_ellipse(ring, 30, 30);
     expect(wgf_emitter2d_set_spawn_shell(ring, true), "a circle's shell");
     wgf_emitter2d_burst(ring, 200);
-    wgf_emitter3d_set_spawn_sphere(ball, 2);
+    wgf_emitter3d_set_spawn_ellipsoid(ball, 2, 2, 2);
     wgf_emitter3d_set_spawn_shell(ball, true);
     wgf_emitter3d_burst(ball, 200);
     wgf_emitter3d_set_spawn_box(crate, 1, 2, 3);
@@ -818,6 +819,163 @@ static void test_shells(void)
     wgf_actor_destroy(flat, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
+/* Ellipsoids: evenly over the surface, or the outline of a flat one; and the velocity along a spawn shape's
+ * normal, in its shell, inside it, and at a point, turned as the actor is, beside the emitter's own. */
+static void test_normal_velocity(void)
+{
+    enum { COUNT = 2000 };
+    float born[4], motion[4], shape[4];
+    bool rim = true, outward = true, surface = true, along = true, faces = true, inward = true, turned = true,
+         flat = true, within = true, kept = true;
+    float near_middle = 0, length = 0, middle_length = 0;
+    wgf_vec3_t sum = {0, 0, 0};
+    wgf_actor_t e = wgf_emitter3d_create();
+    wgf_emitter3d_set_max(e, COUNT);
+    expect(wgf_emitter3d_get_normal_velocity(e).x == 0 && wgf_emitter3d_get_normal_velocity(e).y == 0,
+           "no normal velocity by default");
+    expect(wgf_emitter3d_set_normal_velocity(e, 14, 3) && wgf_emitter3d_get_normal_velocity(e).x == 14 &&
+               wgf_emitter3d_get_normal_velocity(e).y == 1,
+           "a normal velocity, its variance held to 1");
+    expect(!wgf_emitter2d_set_normal_velocity(e, 1, 0) && !wgf_emitter3d_set_normal_velocity(0, 1, 0),
+           "not of another kind, or none");
+    expect(!wgf_emitter3d_set_spawn_ellipsoid(e, 1, 1, -1) && wgf_emitter3d_set_spawn_ellipsoid(e, 0.4f, 0, 0.4f) &&
+               wgf_emitter3d_get_spawn_ellipsoid(e).z == 0.4f && wgf_emitter3d_get_spawn_ellipsoid(e).y == 0,
+           "a flat ellipsoid");
+
+    /* a ring thrown outward over a floor */
+    wgf_emitter3d_set_normal_velocity(e, 14, 0);
+    wgf_emitter3d_set_spawn_shell(e, true);
+    wgf_emitter3d_burst(e, 200);
+    for (int i = 0; i < 200; i++) {
+        wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+        rim = rim && born[1] == 0 && fabsf(hypotf(born[0], born[2]) - 0.4f) < 1e-5f;
+        outward = outward && motion[1] == 0 && fabsf(motion[0] - born[0] * 35) < 1e-3f &&
+                  fabsf(motion[2] - born[2] * 35) < 1e-3f;
+    }
+    expect(rim, "its shell is its rim");
+    expect(outward, "and each goes outward in its plane");
+
+    /* the same, stood up by its actor, with a velocity of its own too */
+    wgf_emitter3d_clear(e);
+    wgf_actor_set_rotation(e, 3.14159265f / 2, 0, 0);
+    wgf_emitter3d_set_velocity(e, 0, 5, 0, 0, 0);
+    wgf_emitter3d_burst(e, 200);
+    for (int i = 0; i < 200; i++) {
+        wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+        turned = turned && fabsf(born[2]) < 1e-5f && fabsf(hypotf(born[0], born[1]) - 0.4f) < 1e-5f &&
+                 fabsf(motion[0] - born[0] * 35) < 1e-3f && fabsf(motion[1] - born[1] * 35) < 1e-3f &&
+                 fabsf(fabsf(motion[2]) - 5) < 1e-3f;
+    }
+    expect(turned, "turned as its actor is, its velocity added");
+    wgf_actor_set_rotation(e, 0, 0, 0);
+    wgf_emitter3d_set_velocity(e, 0, 0, 0, 0, 0);
+
+    /* evenly along a long ellipse's outline: as many near its middle as that much of its length */
+    wgf_emitter3d_clear(e);
+    wgf_emitter3d_set_spawn_ellipsoid(e, 10, 1, 0);
+    wgf_emitter3d_burst(e, COUNT);
+    for (int i = 0; i < COUNT; i++) {
+        wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+        if (fabsf(born[0]) < 5) near_middle += 1.0f / COUNT;
+    }
+    for (int i = 0; i < 3600; i++) {
+        const float a = (float)i * 6.2831853f / 3600, piece = hypotf(10 * sinf(a), cosf(a));
+        length += piece;
+        if (fabsf(10 * cosf(a)) < 5) middle_length += piece;
+    }
+    expect(fabsf(near_middle - middle_length / length) < 0.04f, "evenly along an ellipse");
+
+    /* an ellipsoid with three radii: on it, along its gradient */
+    wgf_emitter3d_clear(e);
+    wgf_emitter3d_set_spawn_ellipsoid(e, 1, 2, 3);
+    wgf_emitter3d_set_normal_velocity(e, 2, 0);
+    wgf_emitter3d_burst(e, COUNT);
+    for (int i = 0; i < COUNT; i++) {
+        wgf_vec3_t normal;
+        wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+        surface = surface && fabsf(born[0] * born[0] + born[1] * born[1] / 4 + born[2] * born[2] / 9 - 1) < 1e-4f;
+        normal = wgf_vec3_scale(wgf_vec3_normalize(wgf_vec3_make(born[0], born[1] / 4, born[2] / 9)), 2);
+        along = along && wgf_vec3_length(wgf_vec3_sub(normal, wgf_vec3_make(motion[0], motion[1], motion[2]))) < 1e-3f;
+        sum = wgf_vec3_add(sum, wgf_vec3_make(born[0] / COUNT, born[1] / COUNT, born[2] / COUNT));
+    }
+    expect(surface, "on the ellipsoid");
+    expect(along, "along its normal");
+    expect(wgf_vec3_length(sum) < 0.15f, "on every side of it");
+
+    /* a box: across the face it is on; and inside, away from the face it is nearest to */
+    for (int shell = 1; shell >= 0; shell--) {
+        wgf_emitter3d_clear(e);
+        wgf_emitter3d_set_spawn_box(e, 1, 2, 3);
+        wgf_emitter3d_set_spawn_shell(e, shell == 1);
+        wgf_emitter3d_set_normal_velocity(e, shell == 1 ? 4.0f : -4.0f, 0);
+        wgf_emitter3d_burst(e, 500);
+        for (int i = 0; i < 500; i++) {
+            float part[3];
+            int k, face = 0;
+            wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+            for (k = 0; k < 3; k++) {
+                part[k] = fabsf(born[k]) / (float)(k + 1);
+                if (part[k] > part[face]) face = k;
+            }
+            for (k = 0; k < 3; k++) {
+                const float side = born[k] < 0 ? -4.0f : 4.0f, wanted = k != face ? 0.0f : shell == 1 ? side : -side;
+                if (shell == 1) faces = faces && part[face] == 1 && motion[k] == wanted;
+                else inward = inward && motion[k] == wanted;
+            }
+        }
+    }
+    expect(faces, "out of a box's faces");
+    expect(inward, "a speed below 0 is inward");
+
+    /* a point: any way, at its speed, faster or slower within its variance */
+    wgf_emitter3d_clear(e);
+    wgf_emitter3d_set_spawn_box(e, 0, 0, 0);
+    wgf_emitter3d_set_normal_velocity(e, 10, 0.5f);
+    wgf_emitter3d_burst(e, COUNT);
+    sum = wgf_vec3_make(0, 0, 0);
+    for (int i = 0; i < COUNT; i++) {
+        float speed;
+        wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+        speed = wgf_vec3_length(wgf_vec3_make(motion[0], motion[1], motion[2]));
+        within = within && speed > 4.99f && speed < 15.01f;
+        sum = wgf_vec3_add(sum, wgf_vec3_make(motion[0] / COUNT, motion[1] / COUNT, motion[2] / COUNT));
+    }
+    expect(within && wgf_vec3_length(sum) < 1, "a point's go every way, within its variance");
+    wgf_actor_destroy(e, WGF_ACTOR_DESTROY_CHILDREN);
+
+    /* 2D: in the plane; and an emitter without one has the particles its seed had */
+    e = wgf_emitter2d_create();
+    wgf_emitter2d_set_seed(e, 7);
+    expect(wgf_emitter2d_set_spawn_ellipse(e, 30, 10) && wgf_emitter2d_get_spawn_ellipse(e).x == 30 &&
+               wgf_emitter2d_set_normal_velocity(e, 100, 0),
+           "an ellipse");
+    wgf_emitter2d_burst(e, 200);
+    for (int i = 0; i < 200; i++) {
+        const float *b = born;
+        wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+        within = within && b[0] * b[0] / 900 + b[1] * b[1] / 100 <= 1.0001f;
+        flat = flat && b[2] == 0 && motion[2] == 0 && fabsf(hypotf(motion[0], motion[1]) - 100) < 1e-2f &&
+               fabsf(motion[0] * b[1] / 100 - motion[1] * b[0] / 900) < 1e-2f;
+    }
+    expect(within && flat, "within it, along its normal, in the plane");
+    {
+        float first[50][4];
+        for (int run = 0; run < 2; run++) {
+            wgf_emitter2d_clear(e);
+            wgf_emitter2d_set_seed(e, 7);
+            wgf_emitter2d_set_normal_velocity(e, 0, run == 0 ? 0.0f : 1.0f);
+            wgf_emitter2d_burst(e, 50);
+            for (int i = 0; i < 50; i++) {
+                wgf_gfx_priv_emitter_particle(e, i, born, motion, shape);
+                if (run == 0) memcpy(first[i], born, sizeof(born));
+                else kept = kept && memcmp(first[i], born, sizeof(born)) == 0 && motion[0] == 0;
+            }
+        }
+    }
+    expect(kept, "a speed of 0 doesn't change a seed's particles");
+    wgf_actor_destroy(e, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 /* Local space: particles follow a moved emitter (paused, they hold, as it does); in world
  * space they stay; and in local space velocity isn't inherited. */
 static void test_local_space(void)
@@ -829,7 +987,7 @@ static void test_local_space(void)
         const wgf_actor_t e = k == 0 ? local : world;
         wgf_actor_set_position(e, 100, 100, 0);
         wgf_emitter2d_set_life(e, 100, 100);
-        wgf_emitter2d_set_spawn_circle(e, 20);
+        wgf_emitter2d_set_spawn_ellipse(e, 20, 20);
         wgf_emitter2d_set_inherit_velocity(e, 1);
         wgf_emitter2d_burst(e, 10);
     }
@@ -960,7 +1118,7 @@ static void test_behaviors_drawn(void)
     wgf_emitter3d_set_wander(deep, 1, 1);
     wgf_emitter3d_set_orbit(deep, 1, 2);
     wgf_emitter3d_set_pulse(deep, 2, 1);
-    wgf_emitter3d_set_spawn_sphere(deep, 1);
+    wgf_emitter3d_set_spawn_ellipsoid(deep, 1, 1, 1);
     wgf_emitter3d_set_spawn_shell(deep, true);
     wgf_emitter3d_set_local_space(deep, true);
     wgf_emitter3d_set_aligned_to_motion(deep, true);
@@ -999,6 +1157,7 @@ int main(void)
     test_orbit();
     test_pulse();
     test_shells();
+    test_normal_velocity();
     test_local_space();
     test_aligned();
     test_behaviors_drawn();

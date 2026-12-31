@@ -4269,3 +4269,14 @@ Android's MsQuic was linked for pages of 4 KB alone: an application with it isn'
 With the add-on's Clips at NLA tracks, only an object's last track had its events: Blender's exporter forgets where a track starts and ends at the object's next one, and the add-on read them once all were written. They are kept as each track is exported now. The check's scene had one track, so it passed. A clip whose markers can't be placed is reported, and `--strict` exits with 1 for a problem found only in writing. **Checked** by `tools/check_blender.py` with a second track, which fails without this, in Blender 5.1.2 and 4.5.6; and by a model of 9 tracks, whose 23 events are those its actions have.
 
 **Mended after** (the Lich session's find and Rob's suggestion, the same day): with Clips at None, the exporter hasn't any ranges, and each export logged an error, its file as it should be. Nothing is done about events there now. Where clips are wanted, a model without animation is noted, not warned of, and animation that no clip was made of is a problem. The check fails on an error the exporter logs of the add-on.
+
+## Particles outward from where they are born (the Lich session's request, Rob's go, 2026-12-30)
+
+A ring of fire thrown over a floor required a behavior that set the velocity and emitted one particle, 420 times.
+
+- **`wgf_emitter3d_set_normal_velocity`** (`normal_velocity=14`): a speed along the spawn shape's normal where each particle is born, beside its velocity. "Outward" was the first name, and wrong for a speed below 0; "normal speed" reads as the usual one (Rob's). Inside a shape, the normal is that of the same shape through the particle, so a filled box throws toward its faces as its shell does.
+- **`wgf_emitter3d_set_spawn_ellipsoid`** (`spawn_ellipsoid=0.4,0,0.4`) replaces the sphere, and `wgf_emitter2d_set_spawn_ellipse` the circle: helix-raylib's shape. A radius of 0 flattens it, and its shell is then the rim. Particles are even over its surface; a sphere's stretched into it are not, and are closest at the ends of a long one.
+- **A spawn shape turns as its actor does.** Its velocity did, and its box didn't, so a turned one threw its particles askew of it.
+- **Found with it, and mended**: a world dump wrote an emitter's box and then a sphere of 0, which replaced the box as the dump was loaded.
+- **Size**: 0.4 KB more in gfx-bloom, and 0.1 KB less in gfx-lit-particles. The first form was 0.9 KB and 0.6 KB more; it is one function now, and the emitters are compiled for size. A particle is born as fast so in node: 44 ns at a point for 42, 58 in a box for 52, 73 in a sphere for 75, and 89 on an ellipsoid's shell with a normal velocity for 93.
+- **Checked** by `wgf_gfx_emitter_test` and `wgf_ecs_scene_file_test`, under the address sanitizer too, and in gfx-particles, which has a shockwave now.

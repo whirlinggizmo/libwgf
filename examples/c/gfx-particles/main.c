@@ -40,6 +40,9 @@
  * orbiting it, moves with it in local space; and rabbits thrown from the lower left, each
  * turned along its motion as it arcs.
  *
+ * And a shockwave over the ground every few seconds: a ring born on a flat ellipsoid's rim, each
+ * particle thrown outward along the rim's normal.
+ *
  *   click / tap   confetti
  *   Space         pause the steady emitters (the particles alive finish their lives)
  *   O             stop or restart the camera
@@ -58,11 +61,14 @@
 
 #define ORBIT_RADIUS 16.0f
 #define ORBIT_SPEED 0.15f /* radians a second */
+#define SHOCK_SECONDS 2.5f
 
 static struct {
     wgf_actor_t layer, camera, flat;
     wgf_actor_t fountain, sparks, smoke, flame, confetti;
     wgf_actor_t fireflies, vortex, aura, rabbits; /* helix-raylib's behaviors */
+    wgf_actor_t shockwave;
+    int shocks; /* so far */
     bool paused, orbit;
     bool wander, pulse, circling, shell, local, aligned;
     float time, orbit_angle; /* radians around the fountain; holds while the orbit is stopped */
@@ -114,7 +120,7 @@ static void make_smoke(wgf_texture_t texture)
     wgf_emitter3d_set_max(g.smoke, 512);
     wgf_emitter3d_set_rate(g.smoke, 30.0f);
     wgf_emitter3d_set_life(g.smoke, 3.0f, 4.5f);
-    wgf_emitter3d_set_spawn_sphere(g.smoke, 0.3f);
+    wgf_emitter3d_set_spawn_ellipsoid(g.smoke, 0.3f, 0.3f, 0.3f);
     wgf_emitter3d_set_velocity(g.smoke, 0.0f, 1.4f, 0.0f, 0.35f, 0.3f);
     wgf_emitter3d_set_gravity(g.smoke, 0.35f, 0.0f, 0.0f); /* a breeze */
     wgf_emitter3d_set_spin(g.smoke, -0.8f, 0.8f);
@@ -140,7 +146,7 @@ static void make_flame(wgf_texture_t texture)
     wgf_emitter3d_set_frames(g.flame, 4, 4, 0, 0.0f);
     wgf_emitter3d_set_rate(g.flame, 40.0f);
     wgf_emitter3d_set_life(g.flame, 0.7f, 1.1f);
-    wgf_emitter3d_set_spawn_sphere(g.flame, 0.3f);
+    wgf_emitter3d_set_spawn_ellipsoid(g.flame, 0.3f, 0.3f, 0.3f);
     wgf_emitter3d_set_velocity(g.flame, 0.0f, 1.8f, 0.0f, 0.2f, 0.3f);
     wgf_emitter3d_set_drag(g.flame, 0.8f);
     wgf_emitter3d_set_spin(g.flame, -1.5f, 1.5f);
@@ -188,7 +194,7 @@ static void make_fireflies(wgf_texture_t texture)
     wgf_emitter3d_set_max(g.fireflies, 256);
     wgf_emitter3d_set_rate(g.fireflies, 30.0f);
     wgf_emitter3d_set_life(g.fireflies, 4.0f, 6.0f);
-    wgf_emitter3d_set_spawn_sphere(g.fireflies, 1.6f);
+    wgf_emitter3d_set_spawn_ellipsoid(g.fireflies, 1.6f, 1.6f, 1.6f);
     wgf_emitter3d_set_size(g.fireflies, 0.18f, 0.12f, 0.3f);
     wgf_emitter3d_clear_color_keys(g.fireflies);
     wgf_emitter3d_add_color_key(g.fireflies, 0.0f, wgf_color_make(200, 255, 90, 0));
@@ -208,13 +214,27 @@ static void make_vortex(wgf_texture_t texture)
     wgf_emitter3d_set_max(g.vortex, 2048);
     wgf_emitter3d_set_rate(g.vortex, 350.0f);
     wgf_emitter3d_set_life(g.vortex, 2.0f, 3.0f);
-    wgf_emitter3d_set_spawn_sphere(g.vortex, 1.2f);
+    wgf_emitter3d_set_spawn_ellipsoid(g.vortex, 1.2f, 1.2f, 1.2f);
     wgf_emitter3d_set_spawn_shell(g.vortex, true);
     wgf_emitter3d_set_velocity(g.vortex, 0.0f, 0.6f, 0.0f, 0.0f, 0.3f);
     wgf_emitter3d_set_orbit(g.vortex, 1.5f, 2.5f);
     wgf_emitter3d_set_size(g.vortex, 0.12f, 0.04f, 0.3f);
     wgf_emitter3d_set_color(g.vortex, wgf_color_make(190, 120, 255, 255), wgf_color_make(80, 40, 255, 0));
     wgf_emitter3d_prewarm(g.vortex, 3.0f);
+}
+
+/* A shockwave over the ground: born on a flat ellipsoid's rim, and each thrown outward from it. */
+static void make_shockwave(wgf_texture_t texture)
+{
+    g.shockwave = add_emitter(texture, 0.0f, 0.1f, 0.0f);
+    wgf_emitter3d_set_max(g.shockwave, 1024);
+    wgf_emitter3d_set_life(g.shockwave, 0.8f, 1.0f);
+    wgf_emitter3d_set_spawn_ellipsoid(g.shockwave, 0.5f, 0.0f, 0.5f);
+    wgf_emitter3d_set_spawn_shell(g.shockwave, true);
+    wgf_emitter3d_set_normal_velocity(g.shockwave, 14.0f, 0.05f);
+    wgf_emitter3d_set_drag(g.shockwave, 2.4f);
+    wgf_emitter3d_set_size(g.shockwave, 0.45f, 0.15f, 0.3f);
+    wgf_emitter3d_set_color(g.shockwave, wgf_color_make(120, 255, 170, 255), wgf_color_make(20, 120, 60, 0));
 }
 
 /* The comet's aura, on the 2D layer: born on a circle's shell around it, orbiting it, and
@@ -227,7 +247,7 @@ static void make_aura(wgf_texture_t texture)
     wgf_emitter2d_set_max(g.aura, 1024);
     wgf_emitter2d_set_rate(g.aura, 160.0f);
     wgf_emitter2d_set_life(g.aura, 0.8f, 1.4f);
-    wgf_emitter2d_set_spawn_circle(g.aura, 26.0f);
+    wgf_emitter2d_set_spawn_ellipse(g.aura, 26.0f, 26.0f);
     wgf_emitter2d_set_spawn_shell(g.aura, true);
     wgf_emitter2d_set_orbit(g.aura, 2.0f, 3.5f);
     wgf_emitter2d_set_local_space(g.aura, true);
@@ -284,6 +304,7 @@ static void init(void *user)
     make_confetti(particle);
     make_fireflies(particle);
     make_vortex(particle);
+    make_shockwave(particle);
     make_aura(particle);
     wgf_resource_release(particle); /* each emitter retains its own reference */
     flame = wgf_texture_create(FLAME_PATH);
@@ -317,6 +338,10 @@ static void frame(void *user)
     /* the sparks' source circles the fountain; the sparks stay where they were born */
     wgf_actor_set_position(g.sparks, 3.5f * cosf(g.time * 1.3f), 1.5f + 0.8f * sinf(g.time * 2.1f),
                           3.5f * sinf(g.time * 1.3f));
+    if (!g.paused && (int)(g.time / SHOCK_SECONDS) >= g.shocks) {
+        g.shocks = (int)(g.time / SHOCK_SECONDS) + 1;
+        wgf_emitter3d_burst(g.shockwave, 420);
+    }
     if (wgf_mouse_is_pressed(WGF_MOUSE_BUTTON_LEFT)) {
         const wgf_vec2_t mouse = wgf_mouse_get_position();
         burst_confetti(mouse.x, mouse.y);

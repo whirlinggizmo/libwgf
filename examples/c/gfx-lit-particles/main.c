@@ -47,7 +47,7 @@ static wgf_actor_t add_smoke(wgf_texture_t texture, float x, float z)
     wgf_emitter3d_set_max(smoke, 128);
     wgf_emitter3d_set_rate(smoke, 14);
     wgf_emitter3d_set_life(smoke, 4, 5);
-    wgf_emitter3d_set_spawn_sphere(smoke, 0.15f);
+    wgf_emitter3d_set_spawn_ellipsoid(smoke, 0.15f, 0.15f, 0.15f);
     wgf_emitter3d_set_velocity(smoke, 0, 0.8f, 0, 0.2f, 0.2f);
     wgf_emitter3d_set_spin(smoke, -0.5f, 0.5f);
     wgf_emitter3d_set_size(smoke, 0.6f, 2.2f, 0.3f);
