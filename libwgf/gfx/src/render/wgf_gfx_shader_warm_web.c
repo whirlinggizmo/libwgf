@@ -1,6 +1,8 @@
 #include "render/wgf_gfx_shader_warm_priv.h"
 
 #include <emscripten/em_js.h>
+#include <stdlib.h>
+#include "wgf_platform_priv.h"
 
 /* Whether the two sources' program has ended its linking, started by the first call. A browser
  * that compiles on its own threads reports it (KHR_parallel_shader_compile); in another the
@@ -53,7 +55,17 @@ bool wgf_gfx_priv_shader_is_warmed(void)
     return !none;
 }
 
+/* The texts are warmed as sokol_gfx will compile them: the platform changes a large uniform block's declaration. */
 bool wgf_gfx_priv_shader_warm(const char *vertex, const char *fragment)
 {
-    return none || wgf_gfx_js_shader_warm(vertex, fragment) != 0;
+    char *vertex_text, *fragment_text;
+    bool ended;
+    if (none) return true;
+    vertex_text = wgf_platform_priv_shader_text(vertex);
+    fragment_text = wgf_platform_priv_shader_text(fragment);
+    ended = wgf_gfx_js_shader_warm(vertex_text != NULL ? vertex_text : vertex,
+                                   fragment_text != NULL ? fragment_text : fragment) != 0;
+    free(vertex_text);
+    free(fragment_text);
+    return ended;
 }

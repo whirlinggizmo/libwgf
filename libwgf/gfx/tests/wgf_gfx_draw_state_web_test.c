@@ -6,12 +6,14 @@
 #include <emscripten/html5.h>
 
 #include "render/wgf_gfx_render_priv.h"
+#include "render/wgf_gfx_shader_warm_priv.h"
 #include "wgf_app.h"
 #include "wgf_platform_priv.h"
 #include "wgf_web_canvas.h"
 
 /* What a draw is given on the web from the first 3D layer on (wgf_platform_sokol_impl.c), in a browser
  * (tools/run_in_browser.py), every draw read back.
+ *   - A shader compiled ahead is compiled from the text that sokol_gfx compiles.
  *   - A shader's large block is in a uniform buffer: each of its vectors is written to a pixel of its own, for blocks
  *     that change and that return, hundreds in a frame, each written once.
  *   - A draw's vertices are in a vertex array: a color from vertices and one from instances, from buffers and places
@@ -147,11 +149,23 @@ static sg_pipeline make_pipeline(sg_shader shader, bool vertices, bool with_indi
     return sg_make_pipeline(&desc);
 }
 
-static void make(void)
+/* The texts the page compiles, retained from here on; and whether the second pair's fragment text is the first's, with
+ * its large block declared as one. */
+EM_JS(void, retain_sources, (void), {
+    const sources = Module["wgfTestSources"] = [], call = GLctx.shaderSource;
+    GLctx.shaderSource = function(shader, text) {
+        sources.push(text);
+        return call.apply(GLctx, arguments);
+    };
+})
+EM_JS(int, sources_agree, (void), {
+    const sources = Module["wgfTestSources"];
+    return sources.length === 4 && sources[1] === sources[3] && sources[1].includes("large_block{") ? 1 : 0;
+})
+
+static sg_shader_desc blocks_desc(void)
 {
     sg_shader_desc shader = {.vertex_func.source = blocks_vertex, .fragment_func.source = blocks_fragment};
-    sg_shader made;
-    int i;
     shader.uniform_blocks[0] = (sg_shader_uniform_block){
         .stage = SG_SHADERSTAGE_FRAGMENT, .size = sizeof(small), .layout = SG_UNIFORMLAYOUT_STD140,
         .glsl_uniforms[0] = {.type = SG_UNIFORMTYPE_FLOAT4, .array_count = SMALL, .glsl_name = "small"}};
@@ -161,6 +175,14 @@ static void make(void)
     shader.uniform_blocks[1] = (sg_shader_uniform_block){
         .stage = SG_SHADERSTAGE_FRAGMENT, .size = sizeof(other), .layout = SG_UNIFORMLAYOUT_STD140,
         .glsl_uniforms[0] = {.type = SG_UNIFORMTYPE_FLOAT4, .array_count = LARGE, .glsl_name = "other"}};
+    return shader;
+}
+
+static void make(void)
+{
+    const sg_shader_desc shader = blocks_desc();
+    sg_shader made;
+    int i;
     blocks = make_pipeline(sg_make_shader(&shader), false, false);
     made = sg_make_shader(&(sg_shader_desc){
         .vertex_func.source = vertices_vertex, .fragment_func.source = vertices_fragment,
@@ -301,6 +323,17 @@ static void test_vertices(void)
     }
 }
 
+/* A shader compiled ahead (wgf_gfx_priv_shader_warm) is the text sokol_gfx then compiles: another text would be
+ * compiled as it is first drawn with, a frame of 60 to 170 ms for each shader from an empty cache. */
+static void test_warm(void)
+{
+    const sg_shader_desc shader = blocks_desc();
+    retain_sources();
+    wgf_gfx_priv_shader_warm(blocks_vertex, blocks_fragment);
+    sg_destroy_shader(sg_make_shader(&shader));
+    expect(sources_agree(), "a shader is compiled ahead as it is compiled after");
+}
+
 static void on_frame(void *user)
 {
     (void)user;
@@ -314,6 +347,7 @@ static void on_frame(void *user)
         rows = 0;
         draw_blocks("without vertices, as those before are deleted");
         make();
+        test_warm();
         count_calls();
     } else {
         write_indices(0, false);

@@ -142,6 +142,11 @@ void wgf_platform_priv_set_pipeline_exchange(sg_pipeline (*hook)(sg_pipeline pip
  * vertices are set from vertex arrays, and the large blocks of a shader made after this are in uniform buffers. */
 void wgf_platform_priv_keep_uniforms(void);
 
+/* A shader's text as sokol_gfx's compiling is given it from here on, to be freed, or NULL where it is `source`
+ * itself: what compiles a shader ahead of sokol_gfx compiles this text, or the browser compiles it twice, the second
+ * time as it is first drawn with. */
+char *wgf_platform_priv_shader_text(const char *source);
+
 /* sokol_app only: maintain the application while the loop runs (true), and allow it to
  * end (false). On the web, main returns while the browser runs the frames, which
  * would otherwise end the application before the first; natively, nothing to do. */

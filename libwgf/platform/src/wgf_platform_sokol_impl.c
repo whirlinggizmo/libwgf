@@ -665,8 +665,9 @@ static char *append(char *to, const char *text, size_t length)
     return to + length;
 }
 
-/* `uniform vec4 NAME[n];` becomes `layout(std140) uniform NAME_block{vec4 NAME[n];};` */
-static void shader_source(GLuint shader, const GLchar *source)
+/* A shader's text as it is compiled: for a large block, `uniform vec4 NAME[n];` becomes
+ * `layout(std140) uniform NAME_block{vec4 NAME[n];};`. NULL without the memory. */
+static char *block_text(const char *source)
 {
     static const char before[] = "layout(std140) uniform ", between[] = "_block{", after[] = "};";
     const char *from, *type, *name, *end;
@@ -679,10 +680,7 @@ static void shader_source(GLuint shader, const GLchar *source)
         }
     }
     to = made = (char *)malloc(room);
-    if (made == NULL) {
-        glShaderSource(shader, 1, &source, NULL);
-        return;
-    }
+    if (made == NULL) return NULL;
     while ((from = strstr(source, "uniform ")) != NULL) {
         to = append(to, source, (size_t)(from - source));
         if (read_block(from, &type, &name, &length, &end) >= BUFFERED_VECTORS) {
@@ -698,7 +696,14 @@ static void shader_source(GLuint shader, const GLchar *source)
         }
     }
     append(to, source, strlen(source) + 1);
-    glShaderSource(shader, 1, (const GLchar *const *)&made, NULL);
+    return made;
+}
+
+static void shader_source(GLuint shader, const GLchar *source)
+{
+    char *made = block_text(source);
+    const GLchar *text = made != NULL ? made : source;
+    glShaderSource(shader, 1, &text, NULL);
     free(made);
 }
 
@@ -897,6 +902,16 @@ void wgf_platform_priv_keep_uniforms(void)
 {
 }
 #endif
+
+char *wgf_platform_priv_shader_text(const char *source)
+{
+#if defined(WGF_WEB_GL)
+    return wgf_platform_priv_sent != NULL ? block_text(source) : NULL;
+#else
+    (void)source;
+    return NULL;
+#endif
+}
 
 #include "util/sokol_gl.h"
 #if !defined(SOKOL_DUMMY_BACKEND)
