@@ -97,6 +97,8 @@ From the references, for a crowd of lit, animated characters in a town at night 
    - **A choice by layer**, as the application runs, so that a weak GPU retains 8 lights a model: lights found through a number cost an integrated GPU 21 to 32% more when it was measured (item 1).
    - **Shorter lists.** A block lists by its line of sight, so it lists lights that it looks past; slices by depth would shorten them.
    - **The shaders built ahead.** `wgf_layer3d_prepare_shaders` predicts the shaders of 8 lights a model.
+5. **Emitters and trails tested against the view** (found in the ARPG suite, 2026-12-31; any game's). A model, a sprite, a text, and a decal out of view aren't drawn; an emitter and a trail are, in full, and the GPU clips them, so a game feeds only the emitters near its camera, as the suite does its torches. Gyre and Unity skip them. A trail's points are stored, so its box is exact. An emitter's particles are placed by the vertex shader, so its box is worked out from them: every live one, with its size and its stretch, as the box that picks a lit emitter's lights looks at 256 of them at most and bounds their middles; for many small emitters in view that walk may cost more than it saves, so it is timed on such a scene. Whether an emitter out of view is still advanced is a separate choice.
+6. **A texture bound only where its unit has another** (helix's profile of the suite's M4 at high, 2026-12-31): of 4,442 GL calls a frame, 940 bind a texture and 688 select a unit, the largest share left after the vertex arrays and uniform buffers.
 
 ## Distribution: when the API settles
 
