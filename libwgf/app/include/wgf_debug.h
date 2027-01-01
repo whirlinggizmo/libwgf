@@ -109,7 +109,7 @@ typedef enum wgf_frame_part_t {
                                      agents' steering (wgf_nav_agent.h) */
     WGF_FRAME_PART_ANIMATION = 1, /* models' animations and blend spaces: clips sampled and
                                      blended, joints placed */
-    WGF_FRAME_PART_SKINNING = 2,  /* skins' joint matrices, worked out as their models are drawn */
+    WGF_FRAME_PART_SKINNING = 2,  /* skins' joint matrices, worked out as a 3D layer is drawn, out of view too */
     WGF_FRAME_PART_DRAW = 3,      /* layers drawn on the CPU (wgf_layer2d_draw, wgf_layer3d_draw,
                                      wherever they are called): culled, sorted, and recorded; and
                                      the frame's draws submitted as it ends */
