@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <GLES3/gl3.h>
@@ -324,14 +325,21 @@ static void test_vertices(void)
 }
 
 /* A shader compiled ahead (wgf_gfx_priv_shader_warm) is the text sokol_gfx then compiles: another text would be
- * compiled as it is first drawn with, a frame of 60 to 170 ms for each shader from an empty cache. */
+ * compiled as it is first drawn with, a frame of 60 to 170 ms for each shader from an empty cache. And it is
+ * compiled ahead once, however often it is asked for: it is known by the layer's text, not by the text compiled. */
 static void test_warm(void)
 {
     const sg_shader_desc shader = blocks_desc();
     retain_sources();
+    void *held[64];
+    int i;
     wgf_gfx_priv_shader_warm(blocks_vertex, blocks_fragment);
+    /* asked again, it isn't compiled again, with the texts it was compiled from at other places in memory */
+    for (i = 0; i < 64; i++) held[i] = malloc((size_t)(i + 1) * 16);
+    wgf_gfx_priv_shader_warm(blocks_vertex, blocks_fragment);
+    for (i = 0; i < 64; i++) free(held[i]);
     sg_destroy_shader(sg_make_shader(&shader));
-    expect(sources_agree(), "a shader is compiled ahead as it is compiled after");
+    expect(sources_agree(), "a shader is compiled ahead once, as it is compiled after");
 }
 
 static void on_frame(void *user)

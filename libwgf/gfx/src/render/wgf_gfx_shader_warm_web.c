@@ -9,11 +9,12 @@
  * linking is done where the GPU's commands are, so a fence after it has passed once it is
  * done. A program refused, or one that 300 frames didn't end, is reported as ended: sokol's own
  * compiling then reports why. */
-EM_JS(int, wgf_gfx_js_shader_warm, (const char *vertex, const char *fragment), {
+EM_JS(int, wgf_gfx_js_shader_warm, (const char *of_vertex, const char *of_fragment, const char *vertex,
+                                   const char *fragment), {
     var gl = GLctx;
     if (!gl || gl.isContextLost()) return 1;
     var all = Module.wgfWarmShaders || (Module.wgfWarmShaders = new Map());
-    var key = vertex + ' ' + fragment;
+    var key = of_vertex + ' ' + of_fragment; /* the layer's own texts' places: the texts compiled are made each call */
     var warm = all.get(key);
     if (!warm || warm.gl !== gl) {
         var compiled = function(type, source) {
@@ -63,7 +64,7 @@ bool wgf_gfx_priv_shader_warm(const char *vertex, const char *fragment)
     if (none) return true;
     vertex_text = wgf_platform_priv_shader_text(vertex);
     fragment_text = wgf_platform_priv_shader_text(fragment);
-    ended = wgf_gfx_js_shader_warm(vertex_text != NULL ? vertex_text : vertex,
+    ended = wgf_gfx_js_shader_warm(vertex, fragment, vertex_text != NULL ? vertex_text : vertex,
                                    fragment_text != NULL ? fragment_text : fragment) != 0;
     free(vertex_text);
     free(fragment_text);
