@@ -42,6 +42,8 @@ typedef enum wgf_core_priv_part_order_t {
     WGF_CORE_PRIV_PART_TEXT,      /* fonts and fontstash (libwgf/gfx/src/text/wgf_gfx_font.c) */
     WGF_CORE_PRIV_PART_LAYER3D,   /* 3D layers' frames and their GPU objects (libwgf/gfx/src/layer/) */
     WGF_CORE_PRIV_PART_SHADOWS,   /* shadow maps (libwgf/gfx/src/layer/wgf_gfx_shadow.c): drawn as the frame flushes */
+    WGF_CORE_PRIV_PART_LIGHT_CELLS, /* lights read by the pixel (libwgf/gfx/src/layer/wgf_gfx_light_cells.c): flushed
+                                       after the shadows, whose fits its tables have */
     WGF_CORE_PRIV_PART_ENVIRONMENT, /* environments (libwgf/gfx/src/layer/wgf_gfx_environment.c) */
     WGF_CORE_PRIV_PART_TEXTURE_READS, /* textures read back (libwgf/gfx/src/texture/wgf_gfx_texture_read.c) */
     WGF_CORE_PRIV_PART_IMAGES,    /* images on the CPU (libwgf/gfx/src/texture/wgf_gfx_image.c) */

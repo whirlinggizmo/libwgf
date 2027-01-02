@@ -179,6 +179,29 @@ WGF_API bool wgf_layer3d_set_tonemap(wgf_actor_t layer, wgf_layer3d_tonemap_t to
 WGF_API wgf_layer3d_tonemap_t wgf_layer3d_get_tonemap(wgf_actor_t layer);
 WGF_API float wgf_layer3d_get_exposure(wgf_actor_t layer);
 
+/* How a layer's models are lit: wgf_layer3d_set_lighting. */
+typedef enum wgf_layer3d_lighting_t {
+    WGF_LAYER3D_LIGHTING_PER_MODEL = 0, /* each model by the lights that reach it most */
+    WGF_LAYER3D_LIGHTING_PER_PIXEL = 1, /* each pixel by the lights that reach it most */
+} wgf_layer3d_lighting_t;
+
+/* Sets or gets how the layer's models are lit (default: WGF_LAYER3D_LIGHTING_PER_MODEL).
+ *
+ * WGF_LAYER3D_LIGHTING_PER_MODEL: a model is lit by the 8 lights that reach it most. Where more than 8 reach a floor
+ * made in pieces, a light may end in a straight line at a piece's border.
+ *
+ * WGF_LAYER3D_LIGHTING_PER_PIXEL: the view is divided into small cells, and each pixel is lit by the 8 lights that
+ * reach its cell most, so a light doesn't end at a model's border, and many models can share a draw whatever lights
+ * reach them. Where more than 8 overlap, the weakest may end at a cell's border, a fainter line;
+ * wgf_model_set_max_lights allows up to 16, with which it is fainter still. It costs some CPU time a frame, in
+ * proportion to the lights in view and to what they reach. Whether a pixel costs the GPU more or less depends on the
+ * GPU and the scene, so time it where it is to run. A model's own limits (wgf_model_set_max_lights,
+ * wgf_model_set_max_shadows) are then its pixels'. Emitters, trails, and shapes are lit as they are per model.
+ *
+ * set_lighting returns false if `lighting` isn't a wgf_layer3d_lighting_t. */
+WGF_API bool wgf_layer3d_set_lighting(wgf_actor_t layer, wgf_layer3d_lighting_t lighting);
+WGF_API wgf_layer3d_lighting_t wgf_layer3d_get_lighting(wgf_actor_t layer);
+
 /* Sets or gets how the layer's decals are drawn (default: WGF_DECAL_MODE_FULL), a game's quality to choose.
  *
  * At FULL a decal is lit as the surface is, with its own roughness and bumps: blood can be wet. Each pixel of a

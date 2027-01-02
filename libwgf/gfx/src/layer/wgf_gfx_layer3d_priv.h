@@ -13,6 +13,7 @@
 
 #define WGF_GFX_PRIV_MAX_DRAW_LIGHTS 8   /* lights a model is drawn with (the shader's array) */
 #define WGF_GFX_PRIV_MODEL_SHADOWS 4     /* of them, how many shadow a model by default */
+#define WGF_GFX_PRIV_MAX_PIXEL_LIGHTS 16 /* and a pixel, where its layer is lit so (wgf_gfx_light_cells.c) */
 #define WGF_GFX_PRIV_MAX_LAYER_LIGHTS 256 /* lights considered in one layer's draw */
 
 /* A light as it shades, in its layer's space. */

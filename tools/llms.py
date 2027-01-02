@@ -143,6 +143,8 @@ HOW = [
     ('Many still lights, a hall of torches or a street of lamps, for about what one costs',
      '`wgf_light_set_baked` on each, a `wgf_light_volume_create` box around the place, and `wgf_light_volume_bake` once '
      'its files are loaded; what moves or flickers stays live', 'gfx-light-volume'),
+    ('Many lights that overlap on a floor in pieces, where a light ends in a straight line at a piece\'s border',
+     '`wgf_layer3d_set_lighting` at PER_PIXEL: each pixel is lit by the lights that reach it most', ''),
     ('Fog: a far edge hidden, a haze over the distance, or a mist on the floor',
      '`wgf_layer3d_set_linear_fog` (clear to one distance, whole from another), `wgf_layer3d_set_exponential_fog`, or '
      '`wgf_layer3d_set_floor_fog`, any of them at once, then `wgf_layer3d_set_linear_fog_enabled` and its likes; its '

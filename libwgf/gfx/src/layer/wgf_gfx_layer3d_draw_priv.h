@@ -52,6 +52,8 @@ typedef struct wgf_gfx_priv_layer3d_item_t {
     int lights[WGF_GFX_PRIV_MAX_DRAW_LIGHTS]; /* into the draw's lights */
     int light_count;
     int volume; /* the light volume it is lit by, the frame's, from 1; 0 none */
+    int cells;  /* its pixels' lights: which of the draw's lists, from 1 (wgf_gfx_light_cells.c); 0: `lights` */
+    bool many_lights; /* and they may be more than 8 */
     int highlights; /* how many of them, its first, have a highlight (wgf_light_set_specular) */
     bool highlights_whole; /* and each of its lights shows all of its own */
     bool casting, receiving; /* shadows: its model's */
@@ -75,6 +77,7 @@ typedef struct wgf_gfx_priv_layer3d_draw_t {
     int first, count; /* its items */
     int first_light, light_count;
     bool volumes; /* it has baked light volumes (wgf_gfx_light_volume.c) */
+    int cells; /* its table of lights read by the pixel, the frame's, from 1 (wgf_gfx_light_cells.c); 0 none */
     int simple_decals; /* its decals' batch at SIMPLE; -1: none */
     int shapes; /* its 3D shapes' side layer of immediate mode (-1: none), drawn after its opaque models */
     wgf_actor_t layer;
@@ -114,13 +117,13 @@ typedef struct wgf_gfx_priv_layer3d_frame_t {
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[2 * 2 * 2 * 3 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
+    sg_shader shaders[2 * 2 * 2 * 5 * 3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
     bool shaders_out; /* there wasn't room for one: no more are made */
-    char *fragments[2 * 2 * 2 * 3 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop,
+    char *fragments[2 * 2 * 2 * 5 * MODEL_FRAGMENTS]; /* each fragment shader's text in each form of its light loop,
                                                          then with decals, then all of them with a light volume, then
                                                          all of those with fog, joined when first required */
     /* by blended, double sided, mirrored, and the shader */
-    sg_pipeline pipelines[8 * 2 * 2 * 2 * 3 * 3 * MODEL_FRAGMENTS];
+    sg_pipeline pipelines[8 * 2 * 2 * 2 * 5 * 3 * MODEL_FRAGMENTS];
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;

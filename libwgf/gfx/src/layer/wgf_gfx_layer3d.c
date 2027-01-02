@@ -20,6 +20,7 @@
 #include "sprite/wgf_gfx_sprite3d_priv.h"
 #include "layer/wgf_gfx_layer3d_draw_priv.h"
 #include "layer/wgf_gfx_layer3d_priv.h"
+#include "layer/wgf_gfx_light_cells_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
@@ -667,6 +668,7 @@ typedef struct walk_models_t {
     bool orthographic;
     bool decals; /* the layer's are laid on what is drawn (FULL) */
     bool simple_decals; /* or drawn over it (SIMPLE) */
+    bool cells; /* its models are lit per pixel (wgf_gfx_light_cells.c) */
     wgf_gfx_priv_layer3d_light_here_t light; /* what a part that draws its own actors lights them by */
 } walk_models_t;
 
@@ -791,10 +793,10 @@ typedef struct group_key_t {
     wgf_material_t material;
     wgf_mesh_t mesh;
     int primitive;
-    bool blended, double_sided, mirrored, skinned, receiving, shadow_only;
+    bool blended, double_sided, mirrored, skinned, receiving, shadow_only, many_lights;
     unsigned char shadowed;
     int light_count, lights[WGF_GFX_PRIV_MAX_DRAW_LIGHTS];
-    int volume;
+    int volume, cells;
     int decal_count, decals[WGF_GFX_PRIV_MAX_DRAW_DECALS];
     bool material_sprite; /* and what a sprite's draw sets: its texture and its alpha cutoff */
     uint32_t base_view, base_sampler;
@@ -826,6 +828,8 @@ static void item_key(const item_t *item, group_key_t *key)
     key->light_count = item->light_count;
     for (i = 0; i < item->light_count; i++) key->lights[i] = item->lights[i];
     key->volume = item->volume;
+    key->cells = item->cells;
+    key->many_lights = item->many_lights;
     key->decal_count = item->decal_count;
     for (i = 0; i < item->decal_count; i++) key->decals[i] = item->decals[i];
 }
@@ -1146,7 +1150,7 @@ static int light_layers_of(const wgf_gfx_priv_actor_t *model_ptr)
                : 1;
 }
 
-/* How many lights may light a model, found as its light layers are. */
+/* How many lights may light a model, or each of its pixels, found as its light layers are. */
 static int max_lights_of(const wgf_gfx_priv_actor_t *model_ptr)
 {
     const wgf_gfx_priv_actor_t *root_ptr = model_ptr->from_file ? wgf_gfx_priv_actor_raw(model_ptr->file_root) : NULL;
@@ -1159,7 +1163,7 @@ bool wgf_model_set_max_lights(wgf_actor_t model, int count)
 {
     wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
     if (actor_ptr == NULL) return false;
-    count = count < 0 ? 0 : (count > WGF_GFX_PRIV_MAX_DRAW_LIGHTS ? WGF_GFX_PRIV_MAX_DRAW_LIGHTS : count);
+    count = count < 0 ? 0 : (count > WGF_GFX_PRIV_MAX_PIXEL_LIGHTS ? WGF_GFX_PRIV_MAX_PIXEL_LIGHTS : count);
     actor_ptr->as.model.max_lights = (unsigned char)(count + 1);
     return true;
 }
@@ -1317,10 +1321,21 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->box_lo = box_lo;
         item->box_hi = box_hi;
         item->volume = draw->volumes && !shadow_only ? wgf_gfx_priv_light_volumes->choose(material, box_lo, box_hi) : 0;
-        item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT && !shadow_only
+        item->cells = 0;
+        item->many_lights = max_lights > WGF_GFX_PRIV_MAX_DRAW_LIGHTS;
+        if (w->cells && material->shading != WGF_MATERIAL_SHADING_UNLIT && !shadow_only) {
+            /* its pixels' cells list them */
+            item->cells = wgf_gfx_priv_light_cells->set(light_layers_of(actor_ptr), 1 << item->volume >> 1, max_lights,
+                                                        max_shadows, receives);
+            wgf_gfx_priv_light_cells->lit(box_lo, box_hi);
+        }
+        item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT && !shadow_only && !w->cells
                                 ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
                                                             light_layers_of(actor_ptr), 1 << item->volume >> 1, box_lo,
-                                                            box_hi, item->lights, max_lights)
+                                                            box_hi, item->lights,
+                                                            max_lights < WGF_GFX_PRIV_MAX_DRAW_LIGHTS
+                                                                ? max_lights
+                                                                : WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                                 : 0;
         finish_lights(draw, item, max_shadows);
         item->decal_count = max_decals > 0 && !shadow_only && material->shading != WGF_MATERIAL_SHADING_UNLIT
@@ -1431,7 +1446,13 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
     item->receiving = true;
     item->box_lo = wgf_vec3_sub(at, reach);
     item->box_hi = wgf_vec3_add(at, reach);
-    item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT
+    item->many_lights = false;
+    if (w->cells && material->shading != WGF_MATERIAL_SHADING_UNLIT) {
+        item->cells = wgf_gfx_priv_light_cells->set(1, 0, WGF_GFX_PRIV_MAX_DRAW_LIGHTS, WGF_GFX_PRIV_MODEL_SHADOWS,
+                                                    true);
+        wgf_gfx_priv_light_cells->lit(item->box_lo, item->box_hi);
+    }
+    item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT && !w->cells
                             ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count, 1,
                                                         0, item->box_lo, item->box_hi, item->lights,
                                                         WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
@@ -1856,6 +1877,9 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
         decals.begin();
         visit_each(visit_decal, &w);
     }
+    w.cells = wgf_gfx_priv_light_cells != NULL &&
+              layer_ptr->as.layer3d.lighting == WGF_LAYER3D_LIGHTING_PER_PIXEL;
+    if (w.cells) wgf_gfx_priv_light_cells->begin();
     visit_each(visit_model, &w);
     if (w.simple_decals) {
         int count;
@@ -1874,6 +1898,10 @@ static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
     if (frame.sprite_count > 0) {
         sprite_pass_item(false, w.sprite_camera);
         sprite_pass_item(true, w.sprite_camera);
+    }
+    if (w.cells) {
+        draw = &frame.draws[frame.draw_count];
+        draw->cells = wgf_gfx_priv_light_cells->build(frame.draw_count, draw, &frame.lights[draw->first_light]);
     }
     frame.text_count = 0;
     visit_each(visit_text, &w);
@@ -2025,7 +2053,8 @@ typedef struct {
        application downloads */
     bool sun, local;
     /* its light loop's form: every light of the part with all of its highlight, none with any, or neither
-       (LIGHTS_FULL and the others; wgf_light_set_specular) */
+       (LIGHTS_FULL and the others; wgf_light_set_specular), or its pixels' own (LIGHTS_CELLS and
+       LIGHTS_CELLS_MANY) */
     int lights;
     bool decals; /* a lit one's: some are laid on it (wgf_gfx_model_decals.glsl) */
     bool fogged; /* with the layer's fog around it (wgf_gfx_fog.c) */
@@ -2036,12 +2065,32 @@ typedef struct {
 #define VIEW_DECALS 11
 #define UB_DECALS 5
 
-enum { LIGHTS_FULL, LIGHTS_PLAIN, LIGHTS_MIXED, LIGHTS_KINDS };
+/* LIGHTS_CELLS: its pixels' lights, in place of LIGHTS_MIXED's functions (wgf_gfx_light_cells.c); LIGHTS_CELLS_MANY: up
+ * to 16 of them, apart, as a pixel of 8 would cost more by it */
+enum { LIGHTS_FULL, LIGHTS_PLAIN, LIGHTS_MIXED, LIGHTS_CELLS, LIGHTS_CELLS_MANY, LIGHTS_KINDS };
 /* the kinds with decals are numbered after the rest, those with a light volume after all of them, and those with fog
  * after all of those */
 enum { DECALS_FROM = 3 * LIGHTS_KINDS, BAKED_FROM = 2 * DECALS_FROM, FOGGED_FROM = 2 * BAKED_FROM };
 
 static const char *fragment_source(sg_backend backend, int fragment, int lights, bool with_decals);
+
+/* Whether a form reads its pixels' lights. */
+static bool is_cells(int lights)
+{
+    return lights == LIGHTS_CELLS || lights == LIGHTS_CELLS_MANY;
+}
+
+/* fragment_source's, or, for its pixels' lights, what is made of it once and retained. */
+static const char *form_source(int fragment, int lights, bool with_decals)
+{
+    const bool cells = is_cells(lights);
+    char **own = &frame.fragments[((with_decals ? LIGHTS_KINDS : 0) + lights) * MODEL_FRAGMENTS + fragment];
+    const char *text;
+    if (*own != NULL || (cells && wgf_gfx_priv_light_cells == NULL)) return *own;
+    text = fragment_source(shader_backend(), fragment, cells ? LIGHTS_MIXED : lights, with_decals);
+    if (cells && text != NULL) text = *own = wgf_gfx_priv_light_cells->patch(text, lights == LIGHTS_CELLS_MANY);
+    return text;
+}
 
 /* The kind's index in frame.shaders: its light loop's form, its vertex shader's, and its fragment shader's,
  * numbered as fragment_source's table. */
@@ -2062,7 +2111,7 @@ static const char *fragment_of(int index)
 {
     const int fragment = index % MODEL_FRAGMENTS, whole = index / (3 * MODEL_FRAGMENTS);
     const int form = whole % (2 * LIGHTS_KINDS), baked = whole % (4 * LIGHTS_KINDS);
-    const char *text = fragment_source(shader_backend(), fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
+    const char *text = form_source(fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
     if (baked != form && text != NULL) {
         char **own = &frame.fragments[baked * MODEL_FRAGMENTS + fragment];
         if (*own == NULL && wgf_gfx_priv_light_volumes != NULL) *own = wgf_gfx_priv_light_volumes->patch(text);
@@ -2205,7 +2254,7 @@ int wgf_gfx_priv_layer3d_patch_all(int *unpatched)
     *unpatched = 0;
     for (form = 0; form < 2 * LIGHTS_KINDS; form++) {
         for (fragment = 2; fragment < MODEL_FRAGMENTS; fragment++) { /* past the unlit two */
-            const char *text = fragment_source(shader_backend(), fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
+            const char *text = form_source(fragment, form % LIGHTS_KINDS, form >= LIGHTS_KINDS);
             char *with = text != NULL ? wgf_gfx_priv_light_volumes->patch(text) : NULL;
             patched += with != NULL;
             *unpatched += text != NULL && with == NULL;
@@ -2269,8 +2318,10 @@ static sg_shader model_shader(const shader_kind_t *kind)
         desc = *full;
         desc.fragment_func.source = fragment_of(index);
         if (kind->fogged && wgf_gfx_priv_fog != NULL) wgf_gfx_priv_fog->describe(&desc);
-        if (kind->unlit) memset(&desc.uniform_blocks[UB_fs_lights], 0, sizeof(desc.uniform_blocks[UB_fs_lights]));
-        if (!kind->shadows) {
+        if (kind->unlit || is_cells(kind->lights)) {
+            memset(&desc.uniform_blocks[UB_fs_lights], 0, sizeof(desc.uniform_blocks[UB_fs_lights]));
+        }
+        if (!kind->shadows || is_cells(kind->lights)) { /* the cells' table has them */
             memset(&desc.uniform_blocks[UB_fs_shadows], 0, sizeof(desc.uniform_blocks[UB_fs_shadows]));
         }
         for (i = 0; i < SG_MAX_VIEW_BINDSLOTS; i++) {
@@ -2286,6 +2337,7 @@ static sg_shader model_shader(const shader_kind_t *kind)
                 desc.texture_sampler_pairs[pairs++] = pair;
             }
         }
+        if (is_cells(kind->lights) && wgf_gfx_priv_light_cells != NULL) wgf_gfx_priv_light_cells->describe(&desc);
         if (kind->baked && wgf_gfx_priv_light_volumes != NULL) wgf_gfx_priv_light_volumes->describe(&desc);
         frame.shaders[index] = sg_make_shader(&desc);
         if (frame.shaders[index].id == SG_INVALID_ID) { /* once, not at every draw */
@@ -2436,6 +2488,11 @@ static const wgf_gfx_priv_shadow_binding_t *shadow_of(const layer_draw_t *draw)
     return &fit->shadow;
 }
 
+const wgf_gfx_priv_shadow_binding_t *wgf_gfx_priv_layer3d_shadow_of(int index)
+{
+    return index >= 0 && index < frame.draw_count ? shadow_of(&frame.draws[index]) : NULL;
+}
+
 static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, const wgf_gfx_priv_env_lighting_t *env)
 {
     const wgf_gfx_priv_shadow_binding_t *shadow = shadow_of(draw);
@@ -2452,6 +2509,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     int shadows = 0; /* the lights that shadow it, so far */
     const wgf_gfx_priv_material_texture_t *mask;
     bool masked;
+    const bool cells = item->cells > 0 && draw->cells > 0; /* an unlit one doesn't have any */
     int t, i;
 
     if (material != NULL && material->custom != NULL) { /* drawn by its own shader: the custom part's */
@@ -2576,6 +2634,16 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             kind.shadows = true;
         }
     }
+    if (cells) {
+        wgf_gfx_priv_cell_shadows_t has = WGF_GFX_PRIV_CELL_SHADOWS_NONE;
+        if (item->receiving) {
+            has = wgf_gfx_priv_light_cells->shadows(draw, &frame.lights[draw->first_light], item, count, shadow);
+        }
+        fs.u_material[1] = wgf_gfx_priv_light_cells_code(item->cells, item->receiving);
+        kind.shadows = has != WGF_GFX_PRIV_CELL_SHADOWS_NONE;
+        kind.sun = has == WGF_GFX_PRIV_CELL_SHADOWS_SUN && !kind.alpha_tested;
+        kind.local = has == WGF_GFX_PRIV_CELL_SHADOWS_LOCAL && !kind.alpha_tested;
+    }
     if (!kind.unlit) {
         kind.environment = scene.u_env[0] > 0.0f;
         for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
@@ -2587,9 +2655,11 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
     kind.decals = !kind.unlit && item->decal_count > 0 && decals.is_ready();
     if (kind.decals) decals.bind(&bindings.views[VIEW_DECALS], &bindings.samplers[VIEW_DECALS]);
     kind.baked = item->volume > 0;
-    kind.lights = item->highlights_whole || item->light_count == 0 ? LIGHTS_FULL
-                  : item->highlights == 0                           ? LIGHTS_PLAIN
-                                                                    : LIGHTS_MIXED;
+    kind.lights = cells                                              ? LIGHTS_CELLS + (item->many_lights ? 1 : 0)
+                  : item->highlights_whole || item->light_count == 0 ? LIGHTS_FULL
+                  : item->highlights == 0                            ? LIGHTS_PLAIN
+                                                                     : LIGHTS_MIXED;
+    if (cells) wgf_gfx_priv_light_cells->bind(draw->cells, &bindings);
 
     /* bound: what the kind's shader declares, no more */
     if (!kind.maps) {
@@ -2627,8 +2697,8 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs));
             sg_apply_uniforms(UB_fs_params, &SG_RANGE(fs));
             sg_apply_uniforms(UB_fs_scene, &SG_RANGE(scene));
-            if (!kind.unlit) sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
-            if (kind.shadows) sg_apply_uniforms(UB_fs_shadows, &SG_RANGE(shadow_data));
+            if (!kind.unlit && !cells) sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
+            if (kind.shadows && !cells) sg_apply_uniforms(UB_fs_shadows, &SG_RANGE(shadow_data));
             if (kind.decals) decals.apply(item->decals, item->decal_count, UB_DECALS);
             if (kind.fogged) wgf_gfx_priv_fog->send(&draw->fog, WGF_GFX_PRIV_FOG_TO_COLOR);
             sg_draw(begin, end - begin, count);
@@ -2896,8 +2966,10 @@ typedef struct layer_has_t {
     struct lights_has_t {
         bool whole, plain, part;    /* lights of all, of none, and of some of their highlight */
         bool sun, local, soft_edge; /* lights that cast: a sun, points and spots, and one whose filter is any's */
+        int suns;                   /* and how many suns */
     } lights[2]; /* for what is outside its light volumes, and for what is in one, without the lights baked there */
     bool volumes;
+    bool cells; /* its models are lit per pixel */
     bool environment;
     int decals; /* the decal layers its decals are laid on; 0 without any */
     bool fog, clear; /* seen through fog, and without any: both, where that may change */
@@ -2916,7 +2988,7 @@ static int await_kind(const layer_has_t *has, shader_kind_t *kind)
 
 /* Awaits a material's shaders: what the layer has, crossed with what may change. */
 static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_t *material, int skins, bool rigid,
-                            bool receives, bool lit, bool decaled, bool baked, unsigned int flags)
+                            bool receives, bool lit, bool many, bool decaled, bool baked, unsigned int flags)
 {
     const struct lights_has_t *lights = &has->lights[baked ? 1 : 0];
     const bool unlit = material->shading == WGF_MATERIAL_SHADING_UNLIT;
@@ -2943,7 +3015,11 @@ static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_
         for (form = 0; form < LIGHTS_KINDS; form++) {
             if (form != LIGHTS_FULL && !lit) break; /* by the ambient light alone */
             /* a model no light reaches is drawn as one whose lights are whole */
-            if (form != LIGHTS_FULL && !any_highlight && !(form == LIGHTS_PLAIN && lights->plain)) continue;
+            if (form != LIGHTS_FULL && !any_highlight && !(form == LIGHTS_PLAIN && lights->plain)) {
+                if (!is_cells(form)) continue;
+            }
+            if (lit && has->cells != is_cells(form)) continue;
+            if (is_cells(form) && many != (form == LIGHTS_CELLS_MANY)) continue;
             kind.lights = form;
             for (shadow = 0; shadow < 4; shadow++) { /* none, a sun's alone, points' and spots', any's */
                 const bool casting = lights->sun || lights->local;
@@ -2954,6 +3030,10 @@ static int prepare_material(const layer_has_t *has, const wgf_gfx_priv_material_
                 if (shadow == 3) {
                     wanted = any_shadow || lights->soft_edge || (lights->sun && lights->local) ||
                              (kind.alpha_tested && casting);
+                }
+                if (has->cells && shadow > 0 && !any_shadow && !kind.alpha_tested && casting) { /* one for the layer */
+                    const bool mixed = lights->soft_edge || (lights->sun && lights->local) || lights->suns > 1;
+                    wanted = shadow == (mixed ? 3 : lights->sun ? 1 : 2);
                 }
                 if (!wanted) continue;
                 kind.shadows = shadow > 0;
@@ -3003,7 +3083,7 @@ static int prepare_model(const layer_has_t *has, wgf_actor_t actor, const wgf_gf
         if (material == NULL || material->custom != NULL) continue;
         skinned = actor_ptr->as.model.skin_root != 0 && primitive.skin.id != SG_INVALID_ID;
         count += prepare_material(has, material, skinned, skinned && primitive.rigid_index_count > 0, receives,
-                                  lit, decaled, baked, flags);
+                                  lit, max_lights_of(actor_ptr) > WGF_GFX_PRIV_MAX_DRAW_LIGHTS, decaled, baked, flags);
     }
     return count;
 }
@@ -3015,6 +3095,7 @@ static void note_light(const wgf_gfx_priv_light_t *light, bool held, struct ligh
     *(light->specular >= 1.0f ? &lights->whole : light->specular > 0.0f ? &lights->part : &lights->plain) = true;
     if (!light->shadow_casting || held) return;
     *(sun ? &lights->sun : &lights->local) = true;
+    lights->suns += sun ? 1 : 0;
     if (light->shadow_filter == WGF_LIGHT_SHADOW_FILTER_SOFTER && light->type != WGF_LIGHT_TYPE_POINT) {
         lights->soft_edge = true;
     }
@@ -3037,6 +3118,8 @@ int wgf_layer3d_prepare_shaders(wgf_actor_t layer, unsigned int flags)
     }
     if ((flags & WGF_LAYER3D_CHANGE_DECALS) != 0 && decal_install != NULL) decal_install();
     make_prepared = make_awaited;
+    has.cells = wgf_gfx_priv_light_cells != NULL &&
+                layer_ptr->as.layer3d.lighting == WGF_LAYER3D_LIGHTING_PER_PIXEL;
     has.volumes = wgf_gfx_priv_light_volumes != NULL && wgf_gfx_priv_light_volumes->begin(layer);
     for (pass = 0; pass < 2; pass++) { /* its lights and decals, then its models */
         int count = 0;

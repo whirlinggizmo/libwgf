@@ -5,6 +5,7 @@
 #include "material/wgf_gfx_shader_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "layer/wgf_gfx_layer3d_draw_priv.h"
+#include "layer/wgf_gfx_light_cells_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_math_draw_trig_priv.h"
@@ -93,7 +94,9 @@ static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_
     out->camera_time[2] = draw->camera_position.z;
     out->camera_time[3] = (float)wgf_gfx_priv_render_get_frame_seconds();
     memcpy(out->ambient_count, draw->ambient, sizeof(draw->ambient));
-    out->ambient_count[3] = (float)item->light_count;
+    out->ambient_count[3] = item->cells > 0 && draw->cells > 0
+                                ? wgf_gfx_priv_light_cells_code(item->cells, item->receiving)
+                                : (float)item->light_count;
     out->output[0] = item->material_sprite                          ? item->cutoff /* a sprite's own alpha mode */
                      : material->alpha_mode == WGF_ALPHA_MODE_MASK ? material->alpha_cutoff
                                                                    : 0.0f;
@@ -154,6 +157,7 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
     const wgf_gfx_priv_shader_t *bound = wgf_gfx_priv_material_custom_bind(item->material, &params, textures);
     wgf_gfx_priv_shader_t *shader = (wgf_gfx_priv_shader_t *)bound; /* its pipelines are made here */
     const wgf_gfx_priv_shader_program_t *program;
+    const sg_shader_desc *desc; /* its shader's, or its twin's */
     wgf_gfx_priv_mesh_primitive_t primitive;
     sg_bindings bindings;
     sg_pipeline pipeline;
@@ -195,14 +199,20 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
         bind_library(program, WGF_GFX_PRIV_SHADER_VIEW_DECAL, pictures, sampler, &bindings);
     }
     /* its pipeline; a twin's that is being built: not drawn until it is there, as any model's */
+    desc = program->desc;
+    if (item->cells > 0 && draw->cells > 0) {
+        bool reads;
+        if (!wgf_gfx_priv_light_cells->twin(&pipeline, &desc, !draw->screen, &reads)) return;
+        if (reads) wgf_gfx_priv_light_cells->bind(draw->cells, &bindings);
+    }
     if (item->volume > 0) {
-        if (!wgf_gfx_priv_light_volumes->apply(pipeline, program->desc, item->volume, &bindings,
+        if (!wgf_gfx_priv_light_volumes->apply(pipeline, desc, item->volume, &bindings,
                                                draw->fogged ? &draw->fog : NULL, !draw->screen)) {
             return;
         }
     } else if (!draw->fogged) {
         sg_apply_pipeline(pipeline);
-    } else if (!wgf_gfx_priv_fog->apply(pipeline, program->desc, &draw->fog, WGF_GFX_PRIV_FOG_TO_COLOR,
+    } else if (!wgf_gfx_priv_fog->apply(pipeline, desc, &draw->fog, WGF_GFX_PRIV_FOG_TO_COLOR,
                                         !draw->screen)) {
         return;
     }

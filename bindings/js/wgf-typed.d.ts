@@ -9900,6 +9900,29 @@ export declare class Layer3d extends ActorKindBase {
      */
     getExposure(): number;
     /**
+     * Sets or gets how the layer's models are lit (default: Layer3dLighting.MODEL).
+     *
+     * Layer3dLighting.MODEL: a model is lit by the 8 lights that reach it most. Where more than 8 reach a floor
+     * made in pieces, a light may end in a straight line at a piece's border.
+     *
+     * Layer3dLighting.PIXEL: the view is divided into small cells, and each pixel is lit by the 8 lights that
+     * reach its cell most, so a light doesn't end at a model's border, and many models can share a draw whatever lights
+     * reach them. Where more than 8 overlap, the weakest may end at a cell's border, a fainter line;
+     * Model.setMaxLights allows up to 16, with which it is fainter still. It costs some CPU time a frame, in
+     * proportion to the lights in view and to what they reach. Whether a pixel costs the GPU more or less depends on the
+     * GPU and the scene, so time it where it is to run. A model's own limits (Model.setMaxLights,
+     * Model.setMaxShadows) are then its pixels'. Emitters, trails, and shapes are lit as they are per model.
+     *
+     * setLighting returns false if `lighting` isn't a Layer3dLighting.
+     */
+    setLighting(lighting: Layer3dLighting): boolean;
+    /**
+     * Sets or gets how the layer's models are lit (default: Layer3dLighting.MODEL).
+     *
+     * See setLighting for the rest.
+     */
+    getLighting(): Layer3dLighting;
+    /**
      * Sets or gets how the layer's decals are drawn (default: DecalMode.FULL), a game's quality to choose.
      *
      * At FULL a decal is lit as the surface is, with its own roughness and bumps: blood can be wet. Each pixel of a
@@ -10778,7 +10801,8 @@ export declare class Model extends ActorKindBase {
      * A model is lit by the 8 lights that reach it most, or fewer (setMaxLights). Of those that cast shadows, the
      * strongest `count` shadow it; the others light it without a shadow. More is closer to the truth and
      * costs more on every pixel of the model. Pieces of one floor given different counts, or fewer than
-     * cast on them, may show a line where they meet.
+     * cast on them, may show a line where they meet. On a layer lit per pixel (Layer3d.setLighting) the count is
+     * of the lights that shadow each pixel.
      *
      * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
      * to 0..8. getMaxShadows returns 0 for a handle that isn't a model.
@@ -10791,19 +10815,22 @@ export declare class Model extends ActorKindBase {
      */
     getMaxShadows(): number;
     /**
-     * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+     * Sets or gets how many lights light the model at once, 0..16 (default: 8): those that reach it most, by their
      * priority and then their strength there (Light).
      *
      * Each costs time on every pixel of the model, so give a hall's many small things 2 or 3: each has the ones
      * that matter where it lies, and nothing goes black. On a model that moves, a small count may show as one light
-     * takes another's place. The ambient light isn't counted.
+     * takes another's place. The ambient light isn't counted. On a layer lit per pixel (Layer3d.setLighting) the
+     * count is of each pixel's lights: those that reach its cell of the view most. More than 8 has an effect there alone,
+     * and costs more on the pixels that so many reach; a layer lit per model, and a custom shader on either, uses 8 at
+     * most.
      *
      * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
-     * to 0..8. getMaxLights returns 0 for a handle that isn't a model.
+     * to 0..16. getMaxLights returns 0 for a handle that isn't a model.
      */
     setMaxLights(count: number): boolean;
     /**
-     * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+     * Sets or gets how many lights light the model at once, 0..16 (default: 8): those that reach it most, by their
      * priority and then their strength there (Light).
      *
      * See setMaxLights for the rest.
@@ -19025,6 +19052,10 @@ export declare const KeyboardKey: { readonly NONE: KeyboardKey; readonly SPACE: 
 // type Layer3dChangeFlag
 export type Layer3dChangeFlag = 0 | 1 | 2 | 4 | 8;
 export declare const Layer3dChangeFlag: { readonly NONE: Layer3dChangeFlag; readonly HIGHLIGHTS: Layer3dChangeFlag; readonly SHADOWS: Layer3dChangeFlag; readonly DECALS: Layer3dChangeFlag; readonly FOG: Layer3dChangeFlag; };
+
+// type Layer3dLighting
+export type Layer3dLighting = 0 | 1;
+export declare const Layer3dLighting: { readonly MODEL: Layer3dLighting; readonly PIXEL: Layer3dLighting; };
 
 // type Layer3dTonemap
 export type Layer3dTonemap = 0 | 1 | 2;

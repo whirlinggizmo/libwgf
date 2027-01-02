@@ -89,6 +89,8 @@ wgf_layer(gfx
         src/layer/wgf_gfx_layer3d_look.c
         src/layer/wgf_gfx_fog.c
         src/layer/wgf_gfx_fog_hooks.c
+        src/layer/wgf_gfx_light_cells.c
+        src/layer/wgf_gfx_light_cells_hooks.c
         src/layer/wgf_gfx_light_volume.c
         src/layer/wgf_gfx_light_volume_bake.c
         src/layer/wgf_gfx_light_volume_hooks.c
@@ -157,6 +159,7 @@ if(WGF_TESTS)
         wgf_test(gfx wgf_gfx_layer3d_look_test)
         wgf_test(gfx wgf_gfx_fog_test)
         wgf_test(gfx wgf_gfx_light_volume_test)
+        wgf_test(gfx wgf_gfx_light_cells_test)
         wgf_test(gfx wgf_gfx_environment_test)
         wgf_test(gfx wgf_gfx_shape3d_test)
         wgf_test(gfx wgf_gfx_text_test)
@@ -215,6 +218,7 @@ if(WGF_TESTS)
     wgf_window_test(gfx wgf_gfx_lit_window_test)
     wgf_window_test(gfx wgf_gfx_fog_window_test)
     wgf_window_test(gfx wgf_gfx_light_volume_window_test)
+    wgf_window_test(gfx wgf_gfx_light_cells_window_test)
     wgf_window_test(gfx wgf_gfx_decal3d_window_test)
     wgf_window_test(gfx wgf_gfx_emitter_lit_window_test)
     wgf_window_test(gfx wgf_gfx_light_specular_window_test)
@@ -232,7 +236,7 @@ if(WGF_TESTS)
     endif()
     foreach(test wgf_gfx_shader_window_test wgf_gfx_effect_window_test wgf_gfx_cubemap_window_test
             wgf_gfx_layer3d_look_window_test wgf_gfx_lit_window_test wgf_gfx_fog_window_test
-            wgf_gfx_light_volume_window_test)
+            wgf_gfx_light_volume_window_test wgf_gfx_light_cells_window_test)
         if(TARGET ${test}) # the tests' packed shaders, from where they are
             target_compile_definitions(${test} PRIVATE WGF_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/tests")
         endif()
@@ -258,7 +262,7 @@ if(WGF_TESTS)
                              wgf_gfx_layer3d_scale.c wgf_render_set_3d_scale
                              wgf_render_set_3d_msaa_samples wgf_gfx_render_twins.c
                              wgf_gfx_layer3d_look.c wgf_gfx_outline.c wgf_gfx_fog.c
-                             wgf_gfx_light_volume.c wgf_gfx_light_volume_bake.c)
+                             wgf_gfx_light_volume.c wgf_gfx_light_volume_bake.c wgf_gfx_light_cells.c)
         endif()
     endif()
     wgf_web_test(gfx wgf_gfx_target_web_test 1)
@@ -269,6 +273,14 @@ if(WGF_TESTS)
     if(TARGET wgf_gfx_shader_web_test)
         target_link_options(wgf_gfx_shader_web_test PRIVATE
             "SHELL:--preload-file ${CMAKE_CURRENT_SOURCE_DIR}/tests/shaders/flat.wgfshader@/wgf/shaders/flat.wgfshader")
+    endif()
+    wgf_web_test(gfx wgf_gfx_light_cells_web_test 1)
+    if(TARGET wgf_gfx_light_cells_web_test)
+        target_compile_definitions(wgf_gfx_light_cells_web_test PRIVATE WGF_TEST_FILES="")
+        foreach(shader lit bands)
+            target_link_options(wgf_gfx_light_cells_web_test PRIVATE "SHELL:--preload-file \
+${CMAKE_CURRENT_SOURCE_DIR}/tests/shaders/${shader}.wgfshader@/wgf/shaders/${shader}.wgfshader")
+        endforeach()
     endif()
     wgf_web_test(gfx wgf_gfx_effect_web_test 1)
     if(TARGET wgf_gfx_effect_web_test)

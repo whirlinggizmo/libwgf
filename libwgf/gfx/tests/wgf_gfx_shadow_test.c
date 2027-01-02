@@ -438,7 +438,7 @@ static void test_many(void)
     CHECK(wgf_model_set_max_shadows(model, -1) && wgf_model_get_max_shadows(model) == 0);
     CHECK(!wgf_model_set_max_shadows(camera, 2) && wgf_model_set_max_shadows(model, 4));
     CHECK(wgf_model_get_max_lights(model) == 8 && wgf_model_get_max_lights(0) == 0);
-    CHECK(wgf_model_set_max_lights(model, 20) && wgf_model_get_max_lights(model) == 8);
+    CHECK(wgf_model_set_max_lights(model, 20) && wgf_model_get_max_lights(model) == 16);
     CHECK(wgf_model_set_max_lights(model, -1) && wgf_model_get_max_lights(model) == 0);
     CHECK(!wgf_model_set_max_lights(camera, 2) && wgf_model_set_max_lights(model, 8));
     for (i = 0; i < 20; i++) { /* the later, the nearer, and so the stronger */

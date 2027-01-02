@@ -116,6 +116,7 @@ typedef struct wgf_gfx_priv_layer3d_t {
     wgf_color_t color_filter;
     wgf_gfx_priv_fog_t fog;
     int decal_mode; /* wgf_decal_mode_t */
+    int lighting;   /* wgf_layer3d_lighting_t */
     bool culling;
     bool depth_cleared; /* the depth cleared before each of its draws (wgf_layer3d_set_depth_cleared) */
     /* its environment (wgf_environment.h; a reference held on each, released as the layer

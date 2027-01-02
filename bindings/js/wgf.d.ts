@@ -1002,6 +1002,13 @@ export declare const WGF_LAYER3D_CHANGE_FOG: 8;
 export type wgf_layer3d_change_flag_t = typeof WGF_LAYER3D_CHANGE_NONE | typeof WGF_LAYER3D_CHANGE_HIGHLIGHTS | typeof WGF_LAYER3D_CHANGE_SHADOWS | typeof WGF_LAYER3D_CHANGE_DECALS | typeof WGF_LAYER3D_CHANGE_FOG;
 
 /**
+ * How a layer's models are lit: wgf_layer3d_set_lighting.
+ */
+export declare const WGF_LAYER3D_LIGHTING_PER_MODEL: 0;
+export declare const WGF_LAYER3D_LIGHTING_PER_PIXEL: 1;
+export type wgf_layer3d_lighting_t = typeof WGF_LAYER3D_LIGHTING_PER_MODEL | typeof WGF_LAYER3D_LIGHTING_PER_PIXEL;
+
+/**
  * A light: an actor that lights the layer it is on (wgf_layer3d.h).
  *
  * Place and aim it with the actor calls (wgf_actor_look_at). A light shines down its -z.
@@ -9756,6 +9763,31 @@ export declare function wgf_layer3d_get_tonemap(layer: wgf_actor_t | 0): wgf_lay
 export declare function wgf_layer3d_get_exposure(layer: wgf_actor_t | 0): number;
 
 /**
+ * Sets or gets how the layer's models are lit (default: WGF_LAYER3D_LIGHTING_PER_MODEL).
+ *
+ * WGF_LAYER3D_LIGHTING_PER_MODEL: a model is lit by the 8 lights that reach it most. Where more than 8 reach a floor
+ * made in pieces, a light may end in a straight line at a piece's border.
+ *
+ * WGF_LAYER3D_LIGHTING_PER_PIXEL: the view is divided into small cells, and each pixel is lit by the 8 lights that
+ * reach its cell most, so a light doesn't end at a model's border, and many models can share a draw whatever lights
+ * reach them. Where more than 8 overlap, the weakest may end at a cell's border, a fainter line;
+ * wgf_model_set_max_lights allows up to 16, with which it is fainter still. It costs some CPU time a frame, in
+ * proportion to the lights in view and to what they reach. Whether a pixel costs the GPU more or less depends on the
+ * GPU and the scene, so time it where it is to run. A model's own limits (wgf_model_set_max_lights,
+ * wgf_model_set_max_shadows) are then its pixels'. Emitters, trails, and shapes are lit as they are per model.
+ *
+ * set_lighting returns false if `lighting` isn't a wgf_layer3d_lighting_t.
+ */
+export declare function wgf_layer3d_set_lighting(layer: wgf_actor_t | 0, lighting: wgf_layer3d_lighting_t): boolean;
+
+/**
+ * Sets or gets how the layer's models are lit (default: WGF_LAYER3D_LIGHTING_PER_MODEL).
+ *
+ * See wgf_layer3d_set_lighting for the rest.
+ */
+export declare function wgf_layer3d_get_lighting(layer: wgf_actor_t | 0): wgf_layer3d_lighting_t;
+
+/**
  * Sets or gets how the layer's decals are drawn (default: WGF_DECAL_MODE_FULL), a game's quality to choose.
  *
  * At FULL a decal is lit as the surface is, with its own roughness and bumps: blood can be wet. Each pixel of a
@@ -11062,7 +11094,8 @@ export declare function wgf_model_is_shadow_receiving(model: wgf_actor_t | 0): b
  * A model is lit by the 8 lights that reach it most, or fewer (set_max_lights). Of those that cast shadows, the
  * strongest `count` shadow it; the others light it without a shadow. More is closer to the truth and
  * costs more on every pixel of the model. Pieces of one floor given different counts, or fewer than
- * cast on them, may show a line where they meet.
+ * cast on them, may show a line where they meet. On a layer lit per pixel (wgf_layer3d_set_lighting) the count is
+ * of the lights that shadow each pixel.
  *
  * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
  * to 0..8. get_max_shadows returns 0 for a handle that isn't a model.
@@ -11077,20 +11110,23 @@ export declare function wgf_model_set_max_shadows(model: wgf_actor_t | 0, count:
 export declare function wgf_model_get_max_shadows(model: wgf_actor_t | 0): number;
 
 /**
- * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+ * Sets or gets how many lights light the model at once, 0..16 (default: 8): those that reach it most, by their
  * priority and then their strength there (wgf_light.h).
  *
  * Each costs time on every pixel of the model, so give a hall's many small things 2 or 3: each has the ones
  * that matter where it lies, and nothing goes black. On a model that moves, a small count may show as one light
- * takes another's place. The ambient light isn't counted.
+ * takes another's place. The ambient light isn't counted. On a layer lit per pixel (wgf_layer3d_set_lighting) the
+ * count is of each pixel's lights: those that reach its cell of the view most. More than 8 has an effect there alone,
+ * and costs more on the pixels that so many reach; a layer lit per model, and a custom shader on either, uses 8 at
+ * most.
  *
  * Set on a glTF file's root, it is that of each of its nodes that doesn't have its own. It is clamped
- * to 0..8. get_max_lights returns 0 for a handle that isn't a model.
+ * to 0..16. get_max_lights returns 0 for a handle that isn't a model.
  */
 export declare function wgf_model_set_max_lights(model: wgf_actor_t | 0, count: number): boolean;
 
 /**
- * Sets or gets how many lights light the model at once, 0..8 (default: 8): those that reach it most, by their
+ * Sets or gets how many lights light the model at once, 0..16 (default: 8): those that reach it most, by their
  * priority and then their strength there (wgf_light.h).
  *
  * See wgf_model_set_max_lights for the rest.

@@ -26,7 +26,7 @@ const {
     SpriteFacing, Stage, Layer2d, Layer3d, Layer3dChangeFlag, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch, Trail3d,
-    Decal3d, DecalMode,
+    Decal3d, DecalMode, Layer3dLighting,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
     UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Websocket, WebsocketStatus, Webtransport, WebtransportStatus, Window, WindowFlag, WindowOrientation, World, attach,
     getHeldObjectCount,
@@ -632,6 +632,9 @@ function makeLayer() {
         && Math.abs(layer3d.getAmbientIntensity() - 0.2) < 1e-6, "its ambient light");
     expect(layer3d.setTonemap(Layer3dTonemap.ACES, 0.5) && layer3d.getTonemap() === Layer3dTonemap.ACES
         && layer3d.getExposure() === 0.5 && layer3d.setTonemap(Layer3dTonemap.NEUTRAL, 0), "its tone mapping");
+    expect(layer3d.getLighting() === Layer3dLighting.MODEL && layer3d.setLighting(Layer3dLighting.PIXEL)
+        && layer3d.getLighting() === Layer3dLighting.PIXEL && layer3d.setLighting(Layer3dLighting.MODEL),
+        "its models lit per model or per pixel");
     expect(layer3d.setCulling(false) && !layer3d.isCulling() && layer3d.setCulling(true), "its culling");
     expect(!layer3d.isDepthCleared() && layer3d.setDepthCleared(true) && layer3d.isDepthCleared()
         && layer3d.setDepthCleared(false), "its depth cleared before it draws");
@@ -790,7 +793,7 @@ function makeLayer() {
     expect(model.getMaxShadows() === 4 && model.setMaxShadows(8) && model.getMaxShadows() === 8
         && model.setMaxShadows(4), "how many lights can shadow it");
     expect(model.getMaxLights() === 8 && model.setMaxLights(2) && model.getMaxLights() === 2
-        && model.setMaxLights(8), "how many lights light it");
+        && model.setMaxLights(20) && model.getMaxLights() === 16 && model.setMaxLights(8), "how many lights light it");
     const volume = LightVolume.create(4, 2, 4, 0.5);
     volume.setParent(layer3d);
     expect(volume.getKind() === ActorKind.LIGHT_VOLUME && !sun.isBaked() && sun.setBaked(true) && sun.isBaked()
